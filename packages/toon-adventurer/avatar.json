@@ -1,0 +1,222 @@
+{
+  "$schema": "https://avatarspec.org/schema/0.1/avatar.json",
+  "avatarSpec": "0.1",
+  "kind": "instance",
+  "id": "urn:avatarspec:example:toon-adventurer",
+  "name": "Toon Adventurer",
+  "description": "An L2 (embodied 2D) sample: Kenney's CC0 Toon Characters Female adventurer as one sprite atlas, walking left and right, with a body clip, an L0 still and an L1 loop for each of the eight core states, glad, and a greet. Stills and loops are cut from the same atlas frames the body plays. Side view only: the art faces east and is mirrored for west. Large-size only (48 px and up).",
+  "levels": [
+    "L0",
+    "L1",
+    "L2"
+  ],
+  "label": {
+    "idle": "{name}",
+    "listening": "{name}, listening",
+    "thinking": "{name}, thinking",
+    "working": "{name}, working",
+    "speaking": "{name}, speaking",
+    "needs-you": "{name}, needs you",
+    "error": "{name}, error",
+    "offline": "{name}, offline"
+  },
+  "display": {
+    "minPx": 48,
+    "below": "badge"
+  },
+  "upstream": {
+    "name": "Toon Characters 1",
+    "author": "Kenney",
+    "version": "2019-09-26",
+    "license": "CC0-1.0",
+    "url": "https://kenney.nl/assets/toon-characters-1",
+    "files": "Female adventurer/Tilesheet/character_femaleAdventurer_sheetHD.png and .xml"
+  },
+  "assets": {
+    "L0": {
+      "formats": [
+        "image/png"
+      ],
+      "files": {
+        "idle": "l0/idle.png",
+        "listening": "l0/listening.png",
+        "thinking": "l0/thinking.png",
+        "working": "l0/working.png",
+        "speaking": "l0/speaking.png",
+        "needs-you": "l0/needs-you.png",
+        "error": "l0/error.png",
+        "offline": "l0/offline.png",
+        "glad": "l0/glad.png"
+      },
+      "sizes": {
+        "image/png": [
+          64,
+          128,
+          512
+        ]
+      },
+      "purpose": [
+        "any"
+      ]
+    },
+    "L1": {
+      "formats": [
+        "image/webp",
+        "image/apng"
+      ],
+      "loop": {
+        "seconds": 2,
+        "frame0": "rest"
+      },
+      "files": {
+        "idle": "l1/idle.webp",
+        "listening": "l1/listening.webp",
+        "thinking": "l1/thinking.webp",
+        "working": "l1/working.webp",
+        "speaking": "l1/speaking.webp",
+        "needs-you": "l1/needs-you.webp",
+        "error": "l1/error.webp",
+        "offline": "l1/offline.webp",
+        "glad": "l1/glad.webp",
+        "greet": "l1/greet.webp"
+      }
+    }
+  },
+  "body": {
+    "directions": 2,
+    "order": [
+      "e",
+      "w"
+    ],
+    "mirror": "horizontal",
+    "atlas": {
+      "image": "body/sheet.png",
+      "data": "body/sheet.json",
+      "format": "texturepacker"
+    },
+    "clips": {
+      "locomotion.idle": [
+        "idle"
+      ],
+      "locomotion.walk": [
+        "walk"
+      ],
+      "locomotion.run": [
+        "run"
+      ],
+      "idle": [
+        "idle"
+      ],
+      "listening": [
+        "listen"
+      ],
+      "thinking": [
+        "think"
+      ],
+      "working": [
+        "work"
+      ],
+      "speaking": [
+        "talk"
+      ],
+      "needs-you": [
+        "call"
+      ],
+      "error": [
+        "flinch"
+      ],
+      "offline": [
+        "down"
+      ],
+      "glad": [
+        "cheer"
+      ],
+      "interact.greet.initiator": [
+        "greet"
+      ],
+      "interact.greet.responder": [
+        "greet"
+      ]
+    },
+    "fps": 8
+  },
+  "motion": {
+    "reducedMotion": "frame0",
+    "maxFps": 8
+  },
+  "card": {
+    "height": 1.6
+  },
+  "license": {
+    "code": "Apache-2.0",
+    "art": "CC0-1.0",
+    "permissions": {
+      "avatarPermission": "everyone",
+      "commercialUsage": "corporation",
+      "modification": "allowModificationRedistribution",
+      "creditNotation": "unnecessary",
+      "allowRedistribution": true,
+      "embodiment": "anyone"
+    }
+  },
+  "integrity": {
+    "body/sheet.json": "sha256-NzAXmTFT3UXN23QPJ6T6BvA4lxPGR8qO8GBWlX+EWnY=",
+    "body/sheet.png": "sha256-3fEYO/EqXJM9cdZza6yaXllk9GpcddknAE0VBuPb9Y8=",
+    "l0/error-128.png": "sha256-2ac/scd4x6M0FIskLhX6unBqY6FaAZEXC0c8cG9CReY=",
+    "l0/error-512.png": "sha256-EaQJq2S/+ep4wgI2BZzHJuaCZ8Ql237Q5okUEY3HqkU=",
+    "l0/error-64.png": "sha256-Let9tvWMMvwCu15vzirF51sfA2PcKMltRMaf6T8NgfY=",
+    "l0/error.png": "sha256-hpXcxLFGFRFgkfG/hn/w0aGN21RUih4WOMwjXvdCg5c=",
+    "l0/glad-128.png": "sha256-80u33lKHh489jj1KN7abcuQpBOTElS//TyftEizIl1U=",
+    "l0/glad-512.png": "sha256-ZbT66it1hbtxCK/vCmGIY14sILPJXctcg/8w7RA0rd8=",
+    "l0/glad-64.png": "sha256-NC30dQoNWchqDUVCF9nbUzosQo8nblTe7/OZYbYSJVI=",
+    "l0/glad.png": "sha256-NAywKInQKJkvl6OPtYLOgDcytYGlaYyarDGEF3syAhQ=",
+    "l0/idle-128.png": "sha256-YqpGDho5lyD1VJ31EBgEs8XcbvfqRIU8jz9j2v0sMpQ=",
+    "l0/idle-512.png": "sha256-K2qlmQ47hresnZSpYK2kVEJIXBa8PiyICIx0glAhhc4=",
+    "l0/idle-64.png": "sha256-xuvKXkzx671lW5Tifig+RsW+k9CVdwvaWhoNUkbG/x0=",
+    "l0/idle.png": "sha256-ZEEO9cD15bS9OSTWpx2L4TpjrLcV+iVU4KmGy0ltSvY=",
+    "l0/listening-128.png": "sha256-0e5oxrIBGPbieJfnTk7KE7R/jM5dSnDIEQECogwgUjA=",
+    "l0/listening-512.png": "sha256-Bb3JiZMf31GduIE73YifhidShuqEyh6no1zyQW9S8WU=",
+    "l0/listening-64.png": "sha256-il4lN2Rvj7nJXwDmEBhV5pqeE86Vo6E8R8vKHzNJ6wo=",
+    "l0/listening.png": "sha256-u8zNwQQbO5XQF7a6F9xLNUWTIXjd4GIJ0OjKSntF7NA=",
+    "l0/needs-you-128.png": "sha256-TG2DZ4BM6gj1KAVaTdmPDEtO9Ay+13q5/Z+1pfwRySE=",
+    "l0/needs-you-512.png": "sha256-qJm2/Vt0zisyf7bqXKuNSb/jR7xJWOm/5jRTDC91f8Q=",
+    "l0/needs-you-64.png": "sha256-D8fd0A+2hsKqoIMWdSvOP1r0wDmVm1bbDNlrUUfsNUU=",
+    "l0/needs-you.png": "sha256-vS3NyguRrSL7uzTTBZEnuWwbggZWeARrMwdOXVrD6Yw=",
+    "l0/offline-128.png": "sha256-pwMByKvfa5LAhhdcaVMfxGNlMMC8iTK7wel2NQnrDso=",
+    "l0/offline-512.png": "sha256-pvNGCHDnPeD5Si/1OH9RhnCFgHNuPLcA9tgPcX0niuE=",
+    "l0/offline-64.png": "sha256-lpTZWlu+vfilBITT/h+pEmxswZiBWQNMGpoe+sSf38A=",
+    "l0/offline.png": "sha256-Z65dvKyx+/8LhJLCCwPHT7CW/7UfdHb74xuhGYHDjo4=",
+    "l0/speaking-128.png": "sha256-Nan1nWDZpY1vSGpUe/7bwVIbfAzru7FCSAhgScteKuo=",
+    "l0/speaking-512.png": "sha256-GkfSJJK9q0YVggswFDhRFXcMENdbhFpMlzMQEP0cU3A=",
+    "l0/speaking-64.png": "sha256-qOQO83KI6gSZizvr3Oc7n1XKYwSsxR51f2vIEVRTXz8=",
+    "l0/speaking.png": "sha256-/oGaAvtLAFoQtqCemEF3G3UCaM3aXpTh0vk4ucfo/io=",
+    "l0/thinking-128.png": "sha256-Y6OIiyw+ROfqgm6hG5UeDx922+bWg7E7hcIX0PjwD6E=",
+    "l0/thinking-512.png": "sha256-YTGHepf74hCu1V7mQAUsQoIhrazUeK7/YhMKTj34ZnA=",
+    "l0/thinking-64.png": "sha256-vp56MNlJYzC8FqkrcgMOL3OkqwnOSO6obbcR3NUPWFM=",
+    "l0/thinking.png": "sha256-EXe+ckLZkVFz0HS5Y7WX3ZEfFe1tBFtVhKMbyzTBphQ=",
+    "l0/working-128.png": "sha256-KiFbvsuRqxvou3SvNEnxZFuyMBJwwlzWIxr9thGwIN0=",
+    "l0/working-512.png": "sha256-GQ9k55oKT6G/VX4kOClzAaYRdsA4TPGPh6KA2Ua0Acs=",
+    "l0/working-64.png": "sha256-6j3goPvh8mQ03yhlQkcxl9VWOzDxC4+IiZ+6tPXMvLE=",
+    "l0/working.png": "sha256-2upkUJFnMUT9TsSwKbETUloV+5Hbvd9L3n7MKcQZ+Zg=",
+    "l1/error.apng": "sha256-ARpEpXMBQRx86IfPcw0RMlHmawW0a77ER8e91OG6WT8=",
+    "l1/error.webp": "sha256-MnWjb5E5Gjt8AJX+1MAuPL37gPVNIy4RuiL50KaeCgQ=",
+    "l1/glad.apng": "sha256-exJFe8YzJFsUqx7LnYd5gqsOwbtC/b6eUvAgNn0Wj3E=",
+    "l1/glad.webp": "sha256-u2yjNFbgx7FwTf5e3hUYj1jyg2FGI+uJZTRoHmPvgeY=",
+    "l1/greet.apng": "sha256-yFpOZI7gTKd1xn2xneno4ucrY5hXYGoasTvqL19Lkn0=",
+    "l1/greet.webp": "sha256-Y1t2SkayVb6ZGcPa3xhXtm2gLhM8/Tnb2fm6/wP2oTY=",
+    "l1/idle.apng": "sha256-fOq/4I7X/IaYcH8RQ2+iV/J7LhWI8obG8c+pAPfWgX0=",
+    "l1/idle.webp": "sha256-JWVfkLSCzefNYrivNjerYnPn4T60KBQJhlYixBRdXvo=",
+    "l1/listening.apng": "sha256-nuUxrLZq4J/r2xmmqFmjMnqvq7+98FJVnwIT1jp2y98=",
+    "l1/listening.webp": "sha256-kn5hwxKZef2IqDAstypfU25NmekBxjIl2NDDHMXaiMg=",
+    "l1/needs-you.apng": "sha256-ITS7hlmcsr/0Rlya0j2nbs8y6ae5fUaYInb7xVEAOOc=",
+    "l1/needs-you.webp": "sha256-PtwUQkKCS1JWYsYbbKxkeNK88ZwBfB+CW3PLLnPs92A=",
+    "l1/offline.apng": "sha256-9mwOmn9zcV66mTpIdKulKHNGn/xO6w1IZLmp0U/GDYI=",
+    "l1/offline.webp": "sha256-J6PZfWjLWW1IepdclUptKT4hWEtSGUrgl46zRsPAlSM=",
+    "l1/speaking.apng": "sha256-JuzVsEjzUeXgQguOJoJxw/dquLi2WhXkMwbEmBfAtnc=",
+    "l1/speaking.webp": "sha256-rxrF/JqGzcK9pBfCXJgAUiuT8UPaVS5DuI2ggVb2o3M=",
+    "l1/thinking.apng": "sha256-vuKpkMWPQqMCkl4K3eGYgAgP1O2T7aN4tSos93b/Oy0=",
+    "l1/thinking.webp": "sha256-WB6wtTdt48owLT3YHTMWlvFvc/JdHumJ3P27fl5nn8w=",
+    "l1/working.apng": "sha256-NhshaqDC1T6zHYcmZkfyhuBlQZAuKxpTK8nf6e0nq+A=",
+    "l1/working.webp": "sha256-13N3gg7ZCq9Uu5GUt+nNsnzfTsmhukacBMJ4Lvo+ugc="
+  }
+}

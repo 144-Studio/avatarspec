@@ -1,0 +1,20 @@
+{
+  "$comment": "Short namespaces for extension values. Vendor namespaces are first come, first served; see REGISTRY.md.",
+  "reserved": ["avatarspec", "as", "core"],
+  "namespaces": {
+    "blockbuddies": {
+      "owner": "144 Studio, LLC",
+      "project": "Block Buddies",
+      "contact": "https://blockbuddies.io",
+      "description": "Extension values used by the Block Buddies generator and its live service",
+      "registered": "2026-12-23"
+    },
+    "dorkos": {
+      "owner": "Dork Labs",
+      "project": "DorkOS",
+      "contact": "https://dorkos.ai",
+      "description": "Extension values emitted by the DorkOS host and producer",
+      "registered": "2026-12-23"
+    }
+  }
+}

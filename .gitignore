@@ -1,0 +1,7 @@
+node_modules/
+.temp/
+build/
+*.log
+.DS_Store
+site/dist/
+site/walls.local.txt

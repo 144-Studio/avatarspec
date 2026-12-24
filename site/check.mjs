@@ -1,0 +1,75 @@
+// Checks a built site: every local link and fragment resolves, no inline script or style, nothing unpublishable.
+
+import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
+import { join, posix, relative } from 'node:path';
+
+// Words that must never ship: chat and agent ids, local paths. Names to keep out (people, other work) go one per
+// line in site/walls.local.txt, which is not committed, so the list itself is never published.
+const LOCAL_WALLS = new URL('./walls.local.txt', import.meta.url);
+const WALLS = [
+  ...(existsSync(LOCAL_WALLS) ? readFileSync(LOCAL_WALLS, 'utf8').split('\n').map((w) => w.trim()).filter(Boolean)
+    .map((w) => new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i')) : []),
+  /dork:chat/i, /\bchat [0-9a-f]{8}-/i, /\.dork\//i, /\/Users\//, /\/home\/[a-z]/,
+  // A ULID (agent and chat ids), other than the made-up one the stream example uses.
+  /\b(?!01J9Z3K8QW4V6X2M7N5P0R1T8A\b)(?=[0-9A-Z]*[A-Z])[0-7][0-9A-HJKMNP-TV-Z]{25}\b/,
+];
+
+function walk(dir, out = []) {
+  for (const name of readdirSync(dir)) {
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) walk(p, out); else out.push(p);
+  }
+  return out;
+}
+
+export function checkSite(dist) {
+  const problems = [];
+  const files = walk(dist);
+  const ids = new Map();
+  const htmlFiles = files.filter((f) => f.endsWith('.html'));
+  const urlOf = (f) => `/${relative(dist, f).split('\\').join('/')}`;
+  for (const f of htmlFiles) {
+    const html = readFileSync(f, 'utf8');
+    ids.set(urlOf(f), new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1])));
+  }
+  const resolveTarget = (url) => {
+    const clean = decodeURIComponent(url);
+    const p = join(dist, clean);
+    if (clean.endsWith('/')) return existsSync(join(p, 'index.html')) ? `${clean}index.html` : null;
+    if (existsSync(p) && statSync(p).isFile()) return clean;
+    return null;
+  };
+  for (const f of htmlFiles) {
+    const html = readFileSync(f, 'utf8');
+    const here = urlOf(f);
+    if (/<script(?![^>]*\bsrc=)[^>]*>/i.test(html)) problems.push(`${here}: inline <script>`);
+    if (/<style[\s>]/i.test(html)) problems.push(`${here}: <style> element`);
+    if (/\sstyle="/i.test(html)) problems.push(`${here}: style attribute`);
+    if (/\son[a-z]+="/i.test(html)) problems.push(`${here}: inline event handler`);
+    const refs = [...html.matchAll(/<[a-z][a-z0-9-]*\s[^>]*>/gi)].flatMap((tag) => [...tag[0].matchAll(/\s(?:href|src)="([^"]+)"/g)].map((m) => m[1]));
+    for (const raw of refs) {
+      const ref = raw.replace(/&amp;/g, '&');
+      if (/^[a-z][a-z0-9+.-]*:/i.test(ref) || ref.startsWith('//')) continue;
+      const [path, frag] = ref.split('#');
+      let target;
+      if (path === '') target = here;
+      else {
+        const abs = path.startsWith('/') ? path : posix.join(posix.dirname(here), path) + (path.endsWith('/') ? '/' : '');
+        target = resolveTarget(abs);
+        if (!target) { problems.push(`${here}: broken link ${ref}`); continue; }
+      }
+      if (frag && target.endsWith('.html') && !ids.get(target)?.has(decodeURIComponent(frag))) {
+        problems.push(`${here}: missing fragment ${ref}`);
+      }
+    }
+  }
+  for (const f of files) {
+    if (!/\.(html|md|json|txt|js|mjs|css|svg|sse)$/.test(f)) continue;
+    const text = readFileSync(f, 'utf8');
+    for (const re of WALLS) {
+      const m = re.exec(text);
+      if (m) problems.push(`${urlOf(f)}: walls match ${re} near "${text.slice(Math.max(0, m.index - 30), m.index + 40).replace(/\s+/g, ' ')}"`);
+    }
+  }
+  return problems;
+}

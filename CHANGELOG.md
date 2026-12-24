@@ -1,0 +1,18 @@
+# Changelog
+
+All notable changes to Avatar Spec are listed here, newest first. Versions before 1.0 are drafts.
+
+## 0.1.0-draft.3 (2026-12-23)
+
+- Two security reviews of the host contract are applied (§7.4, §7.9, §8.3, §11): a module gets only the public profile, runs in an opaque-origin frame that is killed if it navigates, loads from hash-pinned bytes sent over the port, and returns data, never DOM.
+- Declarative generators with option overrides (§7.3): a state is an options object over a style definition, checked by six conformance rules, with a remix format for state-only art and timelines and a baking step for L1 loops.
+- Expression tiers (§3.9): semantic states, then expression presets, then optional blendshapes, so a host can always fall back one tier. The defaults are in `registry/expressions.json`.
+- `display.minPx` and `display.below` (§7.2, §8.2): a package that reads only at larger sizes says so, and a host shows its badge and label, or a fallback generator, below that size.
+- Attention marks (§3.4): `?` for `input` and `select`, `!` for `approval`, `auth` and `alert`, chosen per package with `renderer.attentionMarks`.
+- Standard host moves (§7.3, §8.2): `tilt` held on `thinking` and `curious`, one `bob` on `glad` and `greet`, applied by the host as a CSS transform for every package. `renderer.hostMotion` overrides them.
+- `seed.defaultName` (§7.3): an optional one-way name derived from an agent id, stored once and used as the seed, so a private id never reaches a URL.
+- Resolver hygiene (§3.3): a bad `ttl` takes the default, a bad or future `since` is dropped, and one bad claim never changes another agent's result. The reference resolver passes 36 of 36 vectors.
+- A conformance suite in `conformance/` (§9): machine-readable cases, 1,000 test seeds and sample packages, run with `node conformance/run.mjs`.
+- The renderer bridge schema, `schema/0.1/bridge.json`: every message of `avatarspec-renderer/0.1` as a closed schema, with the public-profile expression subset (§8.3).
+- Governance and policy documents: `CHARTER.md`, `GOVERNANCE.md`, `CONTRIBUTING.md` and `SECURITY.md`, beside `TRADEMARKS.md` and the licences.
+- CI and `npm run check`: resolver vectors, conformance cases, and validation of the schemas, example manifests and stream transcripts (`tools/validate.mjs`) on every push and pull request.

@@ -1,0 +1,21 @@
+event: org.avatarspec.snapshot
+id: 41
+data: {"type":"org.avatarspec.snapshot","seq":41,"time":"2026-12-23T18:30:00.000Z","id":"019414e2-0000-7000-8000-000000000041","producer":"https://dorkos.example/api/avatars","schema":"https://avatarspec.org/schema/0.1","data":{"seq":41,"schema":"https://avatarspec.org/schema/0.1","agents":[{"agent":"scout","expression":{"state":"working","detail":"Running the deploy","since":"2026-12-23T18:29:40.000Z","ttl":120,"source":"runtime","mood":null,"event":null},"package":{"id":"urn:avatarspec:generator:blockbuddies","level":"L1"}},{"agent":"archivist","expression":{"state":"idle","mood":"glad","reason":"indexed the archive","since":"2026-12-23T18:25:10.000Z","ttl":600,"source":"agent","event":null},"package":{"id":"urn:avatarspec:generator:blockbuddies","level":"L1"}}],"vocabulary":{"states":{"dorkos:paused-at-limit":"offline"},"moods":{},"events":{}}}}
+
+event: org.avatarspec.state.changed
+id: 42
+data: {"type":"org.avatarspec.state.changed","agent":"scout","seq":42,"time":"2026-12-23T18:30:02.117Z","id":"019414e2-7c3a-7d2b-9f3e-2b1c5a6d7e8f","data":{"state":"needs-you","attention":"approval","since":"2026-12-23T18:30:02.117Z","ttl":86400,"source":"runtime","mood":null,"event":null}}
+
+: keep-alive
+
+event: org.avatarspec.heartbeat
+id: 43
+data: {"type":"org.avatarspec.heartbeat","seq":43,"time":"2026-12-23T18:30:32.000Z","id":"019414e2-0000-7000-8000-000000000043","data":{"agents":["scout","archivist"]}}
+
+event: org.avatarspec.state.changed
+id: 44
+data: {"type":"org.avatarspec.state.changed","agent":"scout","seq":44,"time":"2026-12-23T18:31:10.400Z","id":"019414e3-1111-7000-8000-000000000044","data":{"state":"working","detail":"Deploying","since":"2026-12-23T18:31:10.400Z","ttl":120,"source":"runtime","mood":null,"event":null}}
+
+event: org.avatarspec.state.changed
+id: 45
+data: {"type":"org.avatarspec.state.changed","agent":"scout","seq":45,"time":"2026-12-23T18:31:40.000Z","id":"019414e3-2222-7000-8000-000000000045","data":{"state":"idle","since":"2026-12-23T18:31:40.000Z","source":"runtime","mood":null,"event":"celebrate"}}

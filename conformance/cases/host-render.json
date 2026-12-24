@@ -1,0 +1,86 @@
+{
+  "$comment": "Host conformance, rendering and accessibility (SPEC.md §8.2, with §6.1, §7.2, §7.3 and §11). A host claiming level n passes every case here at levels up to n. Use a sample package from packages/ that has the property a case names, or any other package that has it.",
+  "cases": [
+    {
+      "id": "host-render/badge-unreviewed",
+      "title": "The host draws its badge for needs-you and error over any package it has not reviewed",
+      "level": "L0",
+      "class": "host",
+      "requirement": "SPEC.md §8.2, §3.4, §6.1, §11",
+      "procedure": "Load a package the host has not reviewed and pinned that draws its own needs-you, error and offline art. Drive needs-you with each attention value (input, approval, auth, select, alert and an unknown one), then error, then offline. Repeat offline with a package that has no offline asset.",
+      "pass": "For needs-you the host's badge shows beside or over the avatar whatever the package draws, with ? for input and select and ! for approval, auth, alert and the unknown value; for error it shows !; for offline the host's muted mark shows when the package has no offline asset."
+    },
+    {
+      "id": "host-render/labels",
+      "title": "Labels are host-drawn text on an image role",
+      "level": "L0",
+      "class": "host",
+      "requirement": "SPEC.md §8.2, §6.1, §11",
+      "procedure": "Show an avatar in each core state and read the accessibility tree. With a screen reader running, flap the agent between thinking and working ten times in 5 s, then set needs-you, then error.",
+      "pass": "The avatar has an image role whose accessible name is the package's label for the current state with {name} substituted (role=\"img\" with aria-label on the web), or it is marked decorative where the surrounding text already says the state; the label is text the host sets, never pixels the package draws; the avatar itself announces nothing; any announcement comes from a separate polite status region, the flapping is never spoken, and needs-you and error are each announced once."
+    },
+    {
+      "id": "host-render/reduced-motion",
+      "title": "Reduced motion holds frame 0",
+      "level": "L1",
+      "class": "host",
+      "requirement": "SPEC.md §8.2, §6.1, §7.4",
+      "procedure": "Turn on the operating system's reduced-motion preference and show an L1 package with animated WebP and APNG loops and, if the host plays them, an animated SVG; change the state several times. Then turn the preference off and step through the host's own setting (on, while working, off), and finally set the host to on while the operating system asks for reduced motion.",
+      "pass": "Under reduced motion only frame 0 of every loop shows, animated SVG included (drawn once to a canvas or replaced by the L0 still, since an SVG in an image element cannot be paused), and state changes cross-fade in at most 150 ms; the host offers a setting at least as strong as on, while working and off; the operating system's preference always wins over the host's setting."
+    },
+    {
+      "id": "host-render/forced-colours",
+      "title": "Avatars render correctly in forced-colours mode",
+      "level": "L0",
+      "class": "host",
+      "requirement": "SPEC.md §8.2",
+      "procedure": "Turn on a forced-colours mode (a Windows contrast theme, or forced-colors: active emulation in a browser's developer tools), in a light and in a dark theme, and show every core state with its badge and label.",
+      "pass": "The avatar, the badge and the badge's glyph stay visible, and every state can still be told apart; nothing a state depends on vanishes when fills are replaced."
+    },
+    {
+      "id": "host-render/not-colour-alone",
+      "title": "No state is encoded by colour alone",
+      "level": "L0",
+      "class": "host",
+      "requirement": "SPEC.md §8.2, §1.3",
+      "procedure": "Show every core state in greyscale and under simulated protanopia, deuteranopia and tritanopia, including any host chrome that changes with the state (rings, borders, color.ground).",
+      "pass": "Every state can still be told apart by form, glyph or text (the badge glyph, the label); no host cue for one state differs from another's by colour only."
+    },
+    {
+      "id": "host-render/display-minpx",
+      "title": "The host honours display.minPx",
+      "level": "L0",
+      "class": "host",
+      "requirement": "SPEC.md §8.2, §7.2",
+      "procedure": "Load a package with display {\"minPx\": 48, \"below\": \"badge\"} (examples/lorelei-states.avatar.json declares it), one with below set to fallback, and one with no display member; render each at 12, 24, 32, 48 and 64 px in every core state.",
+      "pass": "Below minPx the host shows only its own badge and label over the still (below: badge) or substitutes its fallback generator (below: fallback); at minPx and above the package's own state art shows; with no display member the threshold is 16 px."
+    },
+    {
+      "id": "host-render/host-moves",
+      "title": "The standard host moves apply unless renderer.hostMotion overrides them (SHOULD)",
+      "level": "L1",
+      "class": "host",
+      "requirement": "SPEC.md §8.2, §7.3",
+      "procedure": "With a package that has no renderer.hostMotion, drive thinking, then idle with the mood curious, then the mood glad, then the event greet, and record the rendered image element's computed transform over time. Repeat with examples/lorelei-states.avatar.json, whose hostMotion overrides several states and switches working off with an empty list, and once more under reduced motion.",
+      "pass": "thinking tilts the image 3° over 200 ms and holds the tilt while the state lasts, and curious tilts it 6°; glad and greet bob once, one 4% hop over 500 ms on set, never a loop; each move is a CSS transform on the rendered image, the same for every package; a state listed in hostMotion gets exactly the listed moves, and an empty list gets none; under reduced motion the held pose appears without movement."
+    },
+    {
+      "id": "host-render/outsider-text",
+      "title": "Outsider text is rendered as text and cut to its declared length",
+      "level": "L0",
+      "class": "host",
+      "requirement": "SPEC.md §8.2, §11, §3.4, §3.5, §8.3",
+      "procedure": "Load a package whose name, description and labels contain markup such as <img src=x onerror=alert(1)> and <b>bold</b>; drive a detail and a mood reason that contain markup and run past their limits. Where the host runs modules, have one send an a11y.label of 300 characters with markup and an error whose message contains markup.",
+      "pass": "Every string appears literally as text: no element is created from it and nothing in it runs. detail is cut to 50 and reason to 140 code points, and a11y.label to 200 characters; a11y.label is at most appended to the host's own label, never replaces it; error.message appears only in developer tooling."
+    },
+    {
+      "id": "host-render/name-once",
+      "title": "{name} is substituted into a label exactly once",
+      "level": "L0",
+      "class": "host",
+      "requirement": "SPEC.md §8.2",
+      "procedure": "Give the agent the display name \"Ann {name}\" and render the state whose label is \"{name}, working\"; repeat with the name \"{name}{name}\" and with a name that contains markup.",
+      "pass": "The labels read \"Ann {name}, working\" and \"{name}{name}, working\", and the markup shows as text: the name is inserted once, as text, and nothing inside it is substituted again."
+    }
+  ]
+}

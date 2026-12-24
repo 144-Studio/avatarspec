@@ -1,0 +1,62 @@
+{
+  "$schema": "https://avatarspec.org/schema/0.1/avatar.json",
+  "$comment": "Illustrative L0 instance manifest with no files on disk; for a real, checked L0 instance package see packages/minimal-l0/.",
+  "avatarSpec": "0.1",
+  "kind": "instance",
+  "id": "https://example.com/avatars/scout/",
+  "name": "Scout",
+  "levels": [
+    "L0"
+  ],
+  "label": {
+    "idle": "{name}",
+    "listening": "{name}, listening",
+    "thinking": "{name}, thinking",
+    "working": "{name}, working",
+    "speaking": "{name}, speaking",
+    "needs-you": "{name}, needs you",
+    "error": "{name}, error",
+    "offline": "{name}, offline"
+  },
+  "color": {
+    "ground": "#1F3A5F"
+  },
+  "assets": {
+    "L0": {
+      "formats": [
+        "image/png"
+      ],
+      "files": {
+        "idle": "scout-idle.png",
+        "thinking": "scout-thinking.png",
+        "working": "scout-working.png",
+        "speaking": "scout-speaking.png",
+        "needs-you": "scout-needs-you.png",
+        "error": "scout-error.png",
+        "offline": "scout-offline.png"
+      },
+      "sizes": {
+        "image/png": [
+          64,
+          512
+        ]
+      },
+      "purpose": [
+        "any",
+        "maskable"
+      ]
+    }
+  },
+  "license": {
+    "code": "CC0-1.0",
+    "art": "CC0-1.0",
+    "permissions": {
+      "avatarPermission": "everyone",
+      "commercialUsage": "corporation",
+      "modification": "allowModificationRedistribution",
+      "creditNotation": "unnecessary",
+      "allowRedistribution": true,
+      "embodiment": "anyone"
+    }
+  }
+}

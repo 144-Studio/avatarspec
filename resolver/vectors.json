@@ -1,0 +1,269 @@
+{
+  "version": "0.1",
+  "description": "Normative test vectors for the Avatar Spec reference resolver. `expect.expression` is matched as a subset of the resolved expression (keys listed must be deep-equal; `null` must be null). `expect.sessions` is matched the same way against the per-session result; only own properties count. `expect.warnings` is the exact number of warnings when given.",
+  "vectors": [
+    {
+      "name": "single working claim",
+      "now": "2026-12-23T18:30:10.000Z",
+      "claims": [ { "kind": "state", "value": "working", "since": "2026-12-23T18:30:00.000Z" } ],
+      "expect": { "expression": { "state": "working", "since": "2026-12-23T18:30:00.000Z", "ttl": 120, "source": "runtime", "mood": null, "event": null } }
+    },
+    {
+      "name": "no claims is idle at now",
+      "now": "2026-12-23T18:30:10.000Z",
+      "claims": [],
+      "expect": { "expression": { "state": "idle", "since": "2026-12-23T18:30:10.000Z", "source": "runtime", "mood": null, "event": null } }
+    },
+    {
+      "name": "error beats working",
+      "now": "2026-12-23T18:30:10.000Z",
+      "claims": [
+        { "kind": "state", "value": "working", "since": "2026-12-23T18:30:05.000Z" },
+        { "kind": "state", "value": "error", "since": "2026-12-23T18:30:00.000Z", "cause": "failed" }
+      ],
+      "expect": { "expression": { "state": "error", "cause": "failed", "since": "2026-12-23T18:30:00.000Z" } }
+    },
+    {
+      "name": "needs-you beats speaking; offline beats error",
+      "now": "2026-12-23T18:30:10.000Z",
+      "claims": [
+        { "kind": "state", "value": "speaking", "since": "2026-12-23T18:30:05.000Z" },
+        { "kind": "state", "value": "needs-you", "since": "2026-12-23T18:30:00.000Z", "attention": "approval" },
+        { "kind": "state", "value": "error", "since": "2026-12-23T18:30:01.000Z" },
+        { "kind": "state", "value": "offline", "since": "2026-12-23T18:30:02.000Z", "cause": "paused" }
+      ],
+      "expect": { "expression": { "state": "offline", "cause": "paused" } }
+    },
+    {
+      "name": "lapsed thinking falls to idle, never offline",
+      "now": "2026-12-23T18:30:10.000Z",
+      "claims": [ { "kind": "state", "value": "thinking", "since": "2026-12-23T18:28:00.000Z" } ],
+      "expect": { "expression": { "state": "idle", "mood": null } }
+    },
+    {
+      "name": "needs-you from two hours ago is still live (24 h default)",
+      "now": "2026-12-23T18:30:10.000Z",
+      "claims": [ { "kind": "state", "value": "needs-you", "since": "2026-12-23T16:30:10.000Z", "attention": "input" } ],
+      "expect": { "expression": { "state": "needs-you", "attention": "input", "ttl": 86400 } }
+    },
+    {
+      "name": "renewal of the same state keeps the latest since",
+      "now": "2026-12-23T18:30:10.000Z",
+      "claims": [
+        { "kind": "state", "value": "working", "since": "2026-12-23T18:29:50.000Z" },
+        { "kind": "state", "value": "working", "since": "2026-12-23T18:30:05.000Z" }
+      ],
+      "expect": { "expression": { "state": "working", "since": "2026-12-23T18:30:05.000Z" } }
+    },
+    {
+      "name": "mood shows while idle",
+      "now": "2026-12-23T18:30:10.000Z",
+      "claims": [ { "kind": "mood", "value": "glad", "since": "2026-12-23T18:30:00.000Z", "source": "agent", "reason": "shipped the style guide" } ],
+      "expect": { "expression": { "state": "idle", "mood": "glad", "reason": "shipped the style guide", "ttl": 600, "source": "agent" } }
+    },
+    {
+      "name": "mood is suppressed while working",
+      "now": "2026-12-23T18:30:10.000Z",
+      "claims": [
+        { "kind": "state", "value": "working", "since": "2026-12-23T18:30:05.000Z" },
+        { "kind": "mood", "value": "glad", "since": "2026-12-23T18:30:00.000Z", "source": "agent", "reason": "shipped" }
+      ],
+      "expect": { "expression": { "state": "working", "mood": null }, "suppressedMood": { "mood": "glad" } }
+    },
+    {
+      "name": "mood without a reason is ignored with a warning",
+      "now": "2026-12-23T18:30:10.000Z",
+      "claims": [ { "kind": "mood", "value": "curious", "since": "2026-12-23T18:30:00.000Z", "source": "agent" } ],
+      "expect": { "expression": { "state": "idle", "mood": null }, "warnings": 1 }
+    },
+    {
+      "name": "mood TTL is clamped to 3600: 3000 s old still shows",
+      "now": "2026-12-23T18:30:10.000Z",
+      "claims": [ { "kind": "mood", "value": "sheepish", "since": "2026-12-23T17:40:10.000Z", "ttl": 7200, "source": "operator", "reason": "resting pose" } ],
+      "expect": { "expression": { "state": "idle", "mood": "sheepish", "ttl": 3600, "source": "operator" } }
+    },
+    {
+      "name": "mood TTL is clamped to 3600: 4000 s old has lapsed",
+      "now": "2026-12-23T18:30:10.000Z",
+      "claims": [ { "kind": "mood", "value": "sheepish", "since": "2026-12-23T17:23:30.000Z", "ttl": 7200, "source": "operator", "reason": "resting pose" } ],
+      "expect": { "expression": { "state": "idle", "mood": null } }
+    },
+    {
+      "name": "celebrate is live for three seconds",
+      "now": "2026-12-23T18:30:10.000Z",
+      "claims": [ { "kind": "event", "value": "celebrate", "since": "2026-12-23T18:30:09.000Z", "source": "agent" } ],
+      "expect": { "expression": { "state": "idle", "event": "celebrate", "mood": null } }
+    },
+    {
+      "name": "a finished celebrate resolves into the mood glad",
+      "now": "2026-12-23T18:30:10.000Z",
+      "claims": [ { "kind": "event", "value": "celebrate", "since": "2026-12-23T18:30:00.000Z", "source": "agent" } ],
+      "expect": { "expression": { "state": "idle", "event": null, "mood": "glad", "reason": "celebrate", "since": "2026-12-23T18:30:03.000Z" } }
+    },
+    {
+      "name": "greet is live for three seconds and leaves no mood",
+      "now": "2026-12-23T18:30:10.000Z",
+      "claims": [
+        { "kind": "state", "value": "working", "since": "2026-12-23T18:30:00.000Z" },
+        { "kind": "event", "value": "greet", "since": "2026-12-23T18:30:09.000Z", "source": "runtime" }
+      ],
+      "expect": { "expression": { "state": "working", "event": "greet", "mood": null } }
+    },
+    {
+      "name": "a finished greet leaves nothing behind",
+      "now": "2026-12-23T18:30:10.000Z",
+      "claims": [ { "kind": "event", "value": "greet", "since": "2026-12-23T18:30:00.000Z" } ],
+      "expect": { "expression": { "state": "idle", "event": null, "mood": null } }
+    },
+    {
+      "name": "unknown extension state renders as its inline fallback and takes its precedence",
+      "now": "2026-12-23T18:30:10.000Z",
+      "claims": [
+        { "kind": "state", "value": "error", "since": "2026-12-23T18:30:05.000Z" },
+        { "kind": "state", "value": "dorkos:paused-at-limit", "fallback": "offline", "since": "2026-12-23T18:30:00.000Z" }
+      ],
+      "expect": { "expression": { "state": "offline" } }
+    },
+    {
+      "name": "known extension state keeps its own name",
+      "now": "2026-12-23T18:30:10.000Z",
+      "claims": [ { "kind": "state", "value": "dorkos:paused-at-limit", "since": "2026-12-23T18:30:00.000Z" } ],
+      "options": { "vocabulary": { "states": { "dorkos:paused-at-limit": "offline" } }, "known": { "states": ["dorkos:paused-at-limit"] } },
+      "expect": { "expression": { "state": "dorkos:paused-at-limit" } }
+    },
+    {
+      "name": "extension state without any fallback is ignored with a warning",
+      "now": "2026-12-23T18:30:10.000Z",
+      "claims": [ { "kind": "state", "value": "acme:dancing", "since": "2026-12-23T18:30:00.000Z" } ],
+      "expect": { "expression": { "state": "idle" }, "warnings": 1 }
+    },
+    {
+      "name": "extension mood that falls back to null is dropped silently",
+      "now": "2026-12-23T18:30:10.000Z",
+      "claims": [ { "kind": "mood", "value": "acme:smug", "fallback": null, "since": "2026-12-23T18:30:00.000Z", "source": "agent", "reason": "why not" } ],
+      "expect": { "expression": { "state": "idle", "mood": null }, "warnings": 0 }
+    },
+    {
+      "name": "aggregation: the hottest session wins and counts are reported",
+      "now": "2026-12-23T18:30:10.000Z",
+      "claims": [
+        { "kind": "state", "value": "working", "since": "2026-12-23T18:30:00.000Z", "session": "A" },
+        { "kind": "state", "value": "needs-you", "since": "2026-12-23T18:30:05.000Z", "session": "B", "attention": "approval" }
+      ],
+      "expect": { "expression": { "state": "needs-you", "session": "B", "sessions": { "working": 1, "needs-you": 1 } } }
+    },
+    {
+      "name": "aggregation: ties go to the most recent since",
+      "now": "2026-12-23T18:30:10.000Z",
+      "claims": [
+        { "kind": "state", "value": "thinking", "since": "2026-12-23T18:30:00.000Z", "session": "A" },
+        { "kind": "state", "value": "thinking", "since": "2026-12-23T18:30:05.000Z", "session": "B" }
+      ],
+      "expect": { "expression": { "state": "thinking", "session": "B", "since": "2026-12-23T18:30:05.000Z", "sessions": { "thinking": 2 } } }
+    },
+    {
+      "name": "unknown attention becomes alert; attention on other states is dropped",
+      "now": "2026-12-23T18:30:10.000Z",
+      "claims": [
+        { "kind": "state", "value": "needs-you", "since": "2026-12-23T18:30:00.000Z", "attention": "wink" }
+      ],
+      "expect": { "expression": { "state": "needs-you", "attention": "alert" } }
+    },
+    {
+      "name": "attention is not carried on a working state",
+      "now": "2026-12-23T18:30:10.000Z",
+      "claims": [ { "kind": "state", "value": "working", "since": "2026-12-23T18:30:00.000Z", "attention": "approval" } ],
+      "expect": { "expression": { "state": "working" }, "absent": ["attention"] }
+    },
+    {
+      "name": "unknown cause is dropped, the state stays",
+      "now": "2026-12-23T18:30:10.000Z",
+      "claims": [ { "kind": "state", "value": "offline", "since": "2026-12-23T18:30:00.000Z", "cause": "vacation" } ],
+      "expect": { "expression": { "state": "offline" }, "absent": ["cause"] }
+    },
+    {
+      "name": "detail is truncated to 50 characters",
+      "now": "2026-12-23T18:30:10.000Z",
+      "claims": [ { "kind": "state", "value": "working", "since": "2026-12-23T18:30:00.000Z", "detail": "Searching the repository for every call site of the resolver and its tests" } ],
+      "expect": { "expression": { "state": "working", "detail": "Searching the repository for every call site of th" } }
+    },
+    {
+      "name": "listening lives 30 seconds: 20 s old is live",
+      "now": "2026-12-23T18:30:10.000Z",
+      "claims": [ { "kind": "state", "value": "listening", "since": "2026-12-23T18:29:50.000Z" } ],
+      "expect": { "expression": { "state": "listening", "ttl": 30 } }
+    },
+    {
+      "name": "listening lives 30 seconds: 40 s old has lapsed",
+      "now": "2026-12-23T18:30:10.000Z",
+      "claims": [ { "kind": "state", "value": "listening", "since": "2026-12-23T18:29:30.000Z" } ],
+      "expect": { "expression": { "state": "idle" } }
+    },
+    {
+      "name": "explicit ttl overrides the default",
+      "now": "2026-12-23T18:30:10.000Z",
+      "claims": [ { "kind": "state", "value": "working", "since": "2026-12-23T18:30:00.000Z", "ttl": 5 } ],
+      "expect": { "expression": { "state": "idle" } }
+    },
+    {
+      "name": "latest mood wins when several are live",
+      "now": "2026-12-23T18:30:10.000Z",
+      "claims": [
+        { "kind": "mood", "value": "glad", "since": "2026-12-23T18:30:00.000Z", "source": "agent", "reason": "a" },
+        { "kind": "mood", "value": "curious", "since": "2026-12-23T18:30:05.000Z", "source": "agent", "reason": "b" }
+      ],
+      "expect": { "expression": { "state": "idle", "mood": "curious", "reason": "b" } }
+    },
+    {
+      "name": "an invalid since is ignored with a warning",
+      "now": "2026-12-23T18:30:10.000Z",
+      "claims": [ { "kind": "state", "value": "working", "since": "yesterday" } ],
+      "expect": { "expression": { "state": "idle" }, "warnings": 1 }
+    },
+    {
+      "name": "R1: a non-numeric ttl takes the default, so an hour-old working claim has lapsed, with a warning",
+      "now": "2026-12-23T18:30:10.000Z",
+      "claims": [ { "kind": "state", "value": "working", "since": "2026-12-23T17:30:00.000Z", "ttl": "x" } ],
+      "expect": { "expression": { "state": "idle", "mood": null }, "absent": ["ttl"], "warnings": 1 }
+    },
+    {
+      "name": "R2: a since outside the Date range is dropped with a warning, never thrown; the valid claim resolves",
+      "now": "2026-12-23T18:30:10.000Z",
+      "claims": [
+        { "kind": "state", "value": "error", "since": 9e15, "cause": "failed" },
+        { "kind": "state", "value": "working", "since": "2026-12-23T18:30:00.000Z" }
+      ],
+      "expect": { "expression": { "state": "working", "since": "2026-12-23T18:30:00.000Z" }, "absent": ["cause"], "warnings": 1 }
+    },
+    {
+      "name": "R3: a since more than 5 s in the future is dropped with a warning; the valid working claim wins",
+      "now": "2026-12-23T18:30:10.000Z",
+      "claims": [
+        { "kind": "state", "value": "thinking", "since": "2999-01-01T00:00:00.000Z" },
+        { "kind": "state", "value": "working", "since": "2026-12-23T18:30:00.000Z" }
+      ],
+      "expect": { "expression": { "state": "working", "since": "2026-12-23T18:30:00.000Z" }, "warnings": 1 }
+    },
+    {
+      "name": "R4: a session id of __proto__ survives in the per-session output",
+      "now": "2026-12-23T18:30:10.000Z",
+      "claims": [
+        { "kind": "state", "value": "working", "since": "2026-12-23T18:30:00.000Z", "session": "A" },
+        { "kind": "state", "value": "working", "since": "2026-12-23T18:30:05.000Z", "session": "__proto__" }
+      ],
+      "expect": {
+        "expression": { "state": "working", "session": "__proto__", "sessions": { "working": 2 } },
+        "sessions": {
+          "A": { "state": "working", "since": "2026-12-23T18:30:00.000Z", "source": "runtime", "ttl": 120 },
+          "__proto__": { "state": "working", "since": "2026-12-23T18:30:05.000Z", "source": "runtime", "ttl": 120 }
+        }
+      }
+    },
+    {
+      "name": "R5: detail drops a bidi control (U+202E) and is cut to 50 code points, not UTF-16 units",
+      "now": "2026-12-23T18:30:10.000Z",
+      "claims": [ { "kind": "state", "value": "working", "since": "2026-12-23T18:30:00.000Z", "detail": "Searching the repository for every call site‮ of t🎉he resolver" } ],
+      "expect": { "expression": { "state": "working", "detail": "Searching the repository for every call site of t🎉" } }
+    }
+  ]
+}

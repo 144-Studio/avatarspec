@@ -1,0 +1,50 @@
+{
+  "$comment": "Converter input for the Open Peeps states package. One combined 'expression' part, so no blink or talk timeline; speaking alternates two expression variants in the baked loops only. Large-size only.",
+  "package": "open-peeps-states",
+  "style": "open-peeps",
+  "name": "Open Peeps (DiceBear) with states",
+  "description": "The CC0 DiceBear Open Peeps style given the eight core states and three moods as option overrides: the seed sets every identity part, each state pins only the combined expression part and a state mark. The definition is a remix of open-peeps 11.2.1 that only adds a probability-0 'mark' component with weight-0 variants, so idle renders identical to upstream. Large-size only (48 px and up).",
+  "definition": "inputs/open-peeps-states.definition.json",
+  "upstream": {
+    "style": "open-peeps",
+    "version": "11.2.1",
+    "license": "CC0-1.0",
+    "url": "https://www.dicebear.com/styles/open-peeps/"
+  },
+  "expressionParts": ["expression", "mark"],
+  "options": {},
+  "expressions": {
+    "idle": {},
+    "listening": { "expressionVariant": ["smile"] },
+    "thinking": { "expressionVariant": ["suspicious"], "markVariant": ["dots"], "markProbability": 100 },
+    "working": { "expressionVariant": ["driven"] },
+    "speaking": { "expressionVariant": ["explaining"] },
+    "needs-you": { "expressionVariant": ["concerned"], "markVariant": ["question"], "markProbability": 100 },
+    "error": { "expressionVariant": ["hectic"], "markVariant": ["cross"], "markProbability": 100 },
+    "offline": { "expressionVariant": ["eyesClosed"], "markVariant": ["zzz"], "markProbability": 100 },
+    "glad": { "expressionVariant": ["smileBig"] },
+    "curious": { "expressionVariant": ["awe"] },
+    "sheepish": { "expressionVariant": ["cute"] }
+  },
+  "attentionMarks": {
+    "input": ["question"],
+    "select": ["question"],
+    "approval": ["bang"],
+    "auth": ["bang"],
+    "alert": ["bang"]
+  },
+  "talkFrames": { "open": ["explaining"], "closed": ["smile"], "note": "Open Peeps draws eyes and mouth as one part, so the eyes change with each frame; the package is large-size only, where this reads as talking." },
+  "talkPart": "expression",
+  "hostMotion": {
+    "thinking": ["tilt"],
+    "curious": ["tilt-6"],
+    "glad": ["bob"],
+    "greet": ["bob"],
+    "needs-you": ["pop"],
+    "error": ["slip"],
+    "sheepish": ["shrink"],
+    "celebrate": ["hop"]
+  },
+  "display": { "minPx": 48, "below": "badge" },
+  "bake": { "seconds": 4, "fps": 24 }
+}

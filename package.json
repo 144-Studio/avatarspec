@@ -1,0 +1,23 @@
+{
+  "name": "avatarspec",
+  "version": "0.1.0-draft.3",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node resolver/test.mjs",
+    "conformance": "node conformance/run.mjs",
+    "validate": "node tools/validate.mjs",
+    "check": "node resolver/test.mjs && node --test component/test/ && node conformance/run.mjs && node tools/validate.mjs",
+    "test:component": "node --test component/test/",
+    "build:site": "node site/build.mjs"
+  },
+  "devDependencies": {
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
+    "marked": "18.4.4"
+  }
+}

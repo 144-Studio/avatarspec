@@ -1,0 +1,305 @@
+{
+  "seed": {
+    "type": "string"
+  },
+  "size": {
+    "type": "number",
+    "min": 1,
+    "max": 4096
+  },
+  "idRandomization": {
+    "type": "boolean"
+  },
+  "title": {
+    "type": "string"
+  },
+  "flip": {
+    "type": "enum",
+    "values": [
+      "none",
+      "horizontal",
+      "vertical",
+      "both"
+    ],
+    "list": true
+  },
+  "fontFamily": {
+    "type": "string",
+    "list": true
+  },
+  "fontWeight": {
+    "type": "number",
+    "min": 1,
+    "max": 1000,
+    "list": true
+  },
+  "scale": {
+    "type": "range",
+    "min": 0,
+    "max": 10
+  },
+  "borderRadius": {
+    "type": "range",
+    "min": 0,
+    "max": 50
+  },
+  "rotate": {
+    "type": "range",
+    "min": -360,
+    "max": 360
+  },
+  "translateX": {
+    "type": "range",
+    "min": -1000,
+    "max": 1000
+  },
+  "translateY": {
+    "type": "range",
+    "min": -1000,
+    "max": 1000
+  },
+  "cheeksVariant": {
+    "type": "enum",
+    "values": [
+      "blush"
+    ],
+    "list": true,
+    "weighted": true
+  },
+  "cheeksProbability": {
+    "type": "number",
+    "min": 0,
+    "max": 100
+  },
+  "eyesVariant": {
+    "type": "enum",
+    "values": [
+      "angry",
+      "bigPupils",
+      "calm",
+      "closed",
+      "happy",
+      "lookDown",
+      "lookSide",
+      "lookUp",
+      "pupils",
+      "sleepy",
+      "small",
+      "sparkle",
+      "squint",
+      "tallPupils",
+      "uneven",
+      "wink"
+    ],
+    "list": true,
+    "weighted": true
+  },
+  "eyesProbability": {
+    "type": "number",
+    "min": 0,
+    "max": 100
+  },
+  "faceVariant": {
+    "type": "enum",
+    "values": [
+      "bean",
+      "blob",
+      "circle",
+      "hexagon",
+      "pebble",
+      "softSquare",
+      "squircle",
+      "tall",
+      "wide"
+    ],
+    "list": true,
+    "weighted": true
+  },
+  "faceProbability": {
+    "type": "number",
+    "min": 0,
+    "max": 100
+  },
+  "mouthVariant": {
+    "type": "enum",
+    "values": [
+      "bigSmile",
+      "cat",
+      "frown",
+      "gasp",
+      "grin",
+      "laugh",
+      "line",
+      "open",
+      "smile",
+      "smileOpen",
+      "smirk",
+      "teeth",
+      "tongue",
+      "wavy",
+      "wide"
+    ],
+    "list": true,
+    "weighted": true
+  },
+  "mouthProbability": {
+    "type": "number",
+    "min": 0,
+    "max": 100
+  },
+  "markVariant": {
+    "type": "enum",
+    "values": [
+      "bang",
+      "cross",
+      "dots",
+      "question",
+      "zzz"
+    ],
+    "list": true,
+    "weighted": true
+  },
+  "markProbability": {
+    "type": "number",
+    "min": 0,
+    "max": 100
+  },
+  "backgroundColor": {
+    "type": "color",
+    "list": true
+  },
+  "backgroundColorFill": {
+    "type": "enum",
+    "values": [
+      "solid",
+      "linear",
+      "radial"
+    ],
+    "list": true
+  },
+  "backgroundColorFillStops": {
+    "type": "range",
+    "min": 2
+  },
+  "backgroundColorAngle": {
+    "type": "range",
+    "min": -360,
+    "max": 360
+  },
+  "backgroundColorOrder": {
+    "type": "enum",
+    "values": [
+      "random",
+      "fixed"
+    ]
+  },
+  "faceColor": {
+    "type": "color",
+    "list": true
+  },
+  "faceColorFill": {
+    "type": "enum",
+    "values": [
+      "solid",
+      "linear",
+      "radial"
+    ],
+    "list": true
+  },
+  "faceColorFillStops": {
+    "type": "range",
+    "min": 2
+  },
+  "faceColorAngle": {
+    "type": "range",
+    "min": -360,
+    "max": 360
+  },
+  "faceColorOrder": {
+    "type": "enum",
+    "values": [
+      "random",
+      "fixed"
+    ]
+  },
+  "inkColor": {
+    "type": "color",
+    "list": true
+  },
+  "inkColorFill": {
+    "type": "enum",
+    "values": [
+      "solid",
+      "linear",
+      "radial"
+    ],
+    "list": true
+  },
+  "inkColorFillStops": {
+    "type": "range",
+    "min": 2
+  },
+  "inkColorAngle": {
+    "type": "range",
+    "min": -360,
+    "max": 360
+  },
+  "inkColorOrder": {
+    "type": "enum",
+    "values": [
+      "random",
+      "fixed"
+    ]
+  },
+  "tags": {
+    "type": "enum",
+    "values": [
+      "mood:negative",
+      "mood:positive"
+    ],
+    "list": true,
+    "open": true
+  },
+  "animation": {
+    "type": "boolean"
+  },
+  "animationSpeed": {
+    "type": "range",
+    "min": 0.1,
+    "max": 10
+  },
+  "animationDelay": {
+    "type": "range",
+    "min": -3600,
+    "max": 3600
+  },
+  "animationRespectReducedMotion": {
+    "type": "boolean"
+  },
+  "blinkAnimation": {
+    "type": "boolean"
+  },
+  "blinkAnimationSpeed": {
+    "type": "range",
+    "min": 0.1,
+    "max": 10
+  },
+  "blinkAnimationDelay": {
+    "type": "range",
+    "min": -3600,
+    "max": 3600
+  },
+  "talkAnimation": {
+    "type": "boolean"
+  },
+  "talkAnimationSpeed": {
+    "type": "range",
+    "min": 0.1,
+    "max": 10
+  },
+  "talkAnimationDelay": {
+    "type": "range",
+    "min": -3600,
+    "max": 3600
+  }
+}

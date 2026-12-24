@@ -1,0 +1,190 @@
+// Tests for the pure parts of <as-avatar>. Run from the draft root: node --test component/test/
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import {
+  deriveSeed, sha256Hex, pickCandidate, fnv1a, chooseLevel, pickSize, instanceAsset, sampleAsset,
+  badgeFor, hostMovesFor, displayMode, isSafePath, substituteName, labelFor, modeFor, moveKeyFor,
+  coreStateOf, rankLoops, claimsFromExpression, sriToHex, sniff, cleanName, STANDARD_HOST_MOVES, HOST_MOVES, MAX_LOOPS,
+} from '../as-avatar.js';
+import { resolve } from '../../resolver/resolver.mjs';
+
+const read = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url), 'utf8'));
+const moods = read('../../packages/moods-states/avatar.json');
+const minimal = read('../../packages/minimal-l0/avatar.json');
+const samples = read('../../packages/moods-states/samples/index.json');
+const motion = read('../../registry/motion.json');
+
+test('seed derivation: sha256 of the name, hex, matching the sample folders', async () => {
+  for (const a of samples.avatars) assert.equal(await deriveSeed(moods.seed, a.name), a.hash);
+});
+
+test('seed derivation: the prefix is hashed before the input', async () => {
+  const spec = { input: 'name', derive: 'sha256', prefix: 'example/name/v1:' };
+  assert.equal(await deriveSeed(spec, 'scout'), await sha256Hex('example/name/v1:scout'));
+  assert.notEqual(await deriveSeed(spec, 'scout'), await deriveSeed({ input: 'name', derive: 'sha256' }, 'scout'));
+  assert.match(await deriveSeed(spec, 'scout'), /^[0-9a-f]{64}$/);
+});
+
+test('seed derivation: derive none passes a name through, refuses an id, and unknown normalisations are refused', async () => {
+  assert.equal(await deriveSeed({ input: 'name', derive: 'none' }, 'scout'), 'scout');
+  await assert.rejects(deriveSeed({ input: 'id', derive: 'none' }, 'x'), { code: 'seed' });
+  await assert.rejects(deriveSeed({ input: 'name', derive: 'sha256', normalize: 'mystery' }, 'x'), { code: 'seed' });
+});
+
+test('candidate pick: stable for one avatar, varied across a crowd', () => {
+  const list = ['a.webp', 'b.webp', 'c.webp'];
+  assert.equal(pickCandidate('one.webp', 'scout', 'idle'), 'one.webp');
+  for (const seed of ['scout', 'nova', 'echo']) {
+    assert.equal(pickCandidate(list, seed, 'idle'), pickCandidate(list, seed, 'idle'));
+  }
+  const picks = new Set(Array.from({ length: 40 }, (_, i) => pickCandidate(list, `agent-${i}`, 'idle')));
+  assert.equal(picks.size, 3);
+  assert.equal(pickCandidate([], 'x', 'idle'), null);
+  assert.equal(fnv1a('scout'), fnv1a('scout'));
+});
+
+test('level selection: L1 only when the package, the motion setting and the state allow it', () => {
+  const L01 = ['L0', 'L1'];
+  assert.deepEqual(chooseLevel({ levels: ['L0'] }), { level: 'L0', reason: 'package' });
+  assert.deepEqual(chooseLevel({ levels: L01 }), { level: 'L1', reason: null });
+  assert.equal(chooseLevel({ levels: L01, requested: 'L0' }).reason, 'requested');
+  assert.equal(chooseLevel({ levels: L01, reducedMotion: true }).reason, 'reduced-motion');
+  assert.equal(chooseLevel({ levels: L01, motion: 'off' }).reason, 'motion-off');
+  assert.equal(chooseLevel({ levels: L01, motion: 'working', core: 'idle' }).reason, 'motion-working');
+  assert.equal(chooseLevel({ levels: L01, motion: 'working', core: 'working' }).level, 'L1');
+  assert.equal(chooseLevel({ levels: L01, below: true }).reason, 'below-min');
+  assert.equal(chooseLevel({ levels: L01, moduleRenderer: true }).reason, 'module-refused');
+});
+
+test('size selection: next size up, never upscaled', () => {
+  assert.equal(pickSize([64, 128, 512], 24), 64);
+  assert.equal(pickSize([64, 128, 512], 96), 128);
+  assert.equal(pickSize([64, 128, 512], 192), 512);
+  assert.equal(pickSize([64, 128, 512], 2048), 512);
+});
+
+test('instance assets: SVG first by format preference, PNG by size, missing states fall back to idle', () => {
+  const a = minimal.assets;
+  assert.deepEqual(instanceAsset(a, 'L0', ['working']), { path: 'disc-working.svg', mode: 'working', fallback: false });
+  const pngOnly = { L0: { formats: ['image/png'], files: { idle: 'x-idle.png' }, sizes: { 'image/png': [64, 512] } } };
+  assert.equal(instanceAsset(pngOnly, 'L0', ['idle'], { size: 48, dpr: 2 }).path, 'x-idle-512.png');
+  assert.equal(instanceAsset(pngOnly, 'L0', ['idle'], { size: 32, dpr: 1 }).path, 'x-idle-64.png');
+  const r = instanceAsset(pngOnly, 'L0', ['error']);
+  assert.equal(r.mode, 'idle');
+  assert.equal(r.fallback, true);
+  assert.equal(instanceAsset(a, 'L1', ['idle']), null);
+  const ext = instanceAsset(a, 'L0', ['acme:dancing', 'glad']);
+  assert.equal(ext.path, 'disc-glad.svg');
+});
+
+test('instance assets: L1 candidates are picked per seed', () => {
+  const assets = { L1: { files: { idle: ['a.webp', 'b.webp'] } } };
+  const one = instanceAsset(assets, 'L1', ['idle'], { seed: 'scout' }).path;
+  assert.equal(instanceAsset(assets, 'L1', ['idle'], { seed: 'scout' }).path, one);
+});
+
+test('sample assets: L0 PNG at small sizes, SVG above 64 device px, L1 WebP', () => {
+  const files = { 'idle.svg': 'h', 'idle-64.png': 'h', 'idle-512.png': 'h', 'idle-512.webp': 'h', 'working.svg': 'h', 'working-64.png': 'h', 'working-512.webp': 'h' };
+  assert.equal(sampleAsset('L0', ['working'], { size: 24, dpr: 2 }, files).path, 'working-64.png');
+  assert.equal(sampleAsset('L0', ['working'], { size: 48, dpr: 2 }, files).path, 'working.svg');
+  assert.equal(sampleAsset('L1', ['working'], { size: 96 }, files).path, 'working-512.webp');
+  const fb = sampleAsset('L1', ['offline'], { size: 96 }, files);
+  assert.equal(fb.mode, 'idle');
+  assert.equal(fb.fallback, true);
+});
+
+test('badge glyph by attention, error and offline', () => {
+  assert.deepEqual(badgeFor({ attention: 'input' }, 'needs-you'), { glyph: '?', kind: 'attention' });
+  assert.equal(badgeFor({ attention: 'select' }, 'needs-you').glyph, '?');
+  for (const a of ['approval', 'auth', 'alert', undefined]) assert.equal(badgeFor({ attention: a }, 'needs-you').glyph, '!');
+  assert.deepEqual(badgeFor({}, 'error'), { glyph: '!', kind: 'error' });
+  assert.deepEqual(badgeFor({}, 'offline'), { glyph: 'z', kind: 'offline' });
+  assert.equal(badgeFor({}, 'working'), null);
+  assert.equal(badgeFor({}, 'error', { trusted: true, hasAsset: true }), null);
+  assert.equal(badgeFor({}, 'error', { trusted: true, hasAsset: false }).glyph, '!');
+});
+
+test('badge: an unknown attention resolves to alert and draws !', () => {
+  const { expression } = resolve([{ kind: 'state', value: 'needs-you', attention: 'mystery', since: 0 }], { now: 1000 });
+  assert.equal(badgeFor(expression, 'needs-you').glyph, '!');
+});
+
+test('host moves: the standard set matches the registry, hostMotion overrides, an empty list switches off', () => {
+  assert.deepEqual(STANDARD_HOST_MOVES, motion.standardHostMoves);
+  for (const name of Object.keys(motion.hostMoves)) assert.ok(name in HOST_MOVES, `${name} is implemented`);
+  assert.deepEqual(hostMovesFor('thinking', null), ['tilt']);
+  assert.deepEqual(hostMovesFor('curious', undefined), ['tilt-6']);
+  assert.deepEqual(hostMovesFor('glad', {}), ['bob']);
+  assert.deepEqual(hostMovesFor('working', {}), []);
+  assert.deepEqual(hostMovesFor('error', moods.renderer), ['slip']);
+  assert.deepEqual(hostMovesFor('thinking', { hostMotion: { thinking: [] } }), []);
+  assert.equal(HOST_MOVES.tilt.hold, true);
+  assert.equal(HOST_MOVES.bob.hold, undefined);
+  assert.equal(HOST_MOVES.bob.duration, 500);
+});
+
+test('move key: a live event first, then a mood while idle, then the state', () => {
+  assert.equal(moveKeyFor({ state: 'idle', event: 'greet', mood: 'glad' }), 'greet');
+  assert.equal(moveKeyFor({ state: 'idle', mood: 'curious' }), 'curious');
+  assert.equal(moveKeyFor({ state: 'thinking', mood: null }), 'thinking');
+  assert.equal(modeFor({ state: 'idle', event: 'celebrate' }), 'glad');
+  assert.equal(modeFor({ state: 'working', mood: 'glad' }), 'working');
+});
+
+test('display.minPx: badge-over-still or fallback below it, normal at and above it', () => {
+  const lorelei = read('../../packages/lorelei-states/avatar.json');
+  assert.deepEqual(displayMode(24, lorelei.display), { mode: 'badge', minPx: 48 });
+  assert.equal(displayMode(48, lorelei.display).mode, 'normal');
+  assert.equal(displayMode(96, lorelei.display).mode, 'normal');
+  assert.equal(displayMode(24, { minPx: 48, below: 'fallback' }).mode, 'fallback');
+  assert.deepEqual(displayMode(16, undefined), { mode: 'normal', minPx: 16 });
+  assert.equal(displayMode(12, undefined).mode, 'badge');
+});
+
+test('loop budget: heroes first, then document order, at most 8', () => {
+  const list = Array.from({ length: 12 }, (_, i) => ({ id: i, hero: i === 10 }));
+  const granted = rankLoops(list).map((c) => c.id);
+  assert.equal(MAX_LOOPS, 8);
+  assert.deepEqual(granted, [10, 0, 1, 2, 3, 4, 5, 6]);
+});
+
+test('labels: {name} substituted exactly once and literally', () => {
+  assert.equal(substituteName('{name}, working', 'Scout'), 'Scout, working');
+  assert.equal(substituteName('{name} {name}', 'A'), 'A {name}');
+  assert.equal(substituteName('{name}', '$& $1'), '$& $1');
+  assert.equal(labelFor(minimal, 'needs-you', 'needs-you', 'Scout'), 'Scout, needs you');
+  assert.equal(labelFor(minimal, 'acme:dancing', 'idle', 'Scout'), 'Scout');
+  assert.equal(labelFor({ label: { idle: { en: '{name}', fr: '{name} (fr)' } } }, 'idle', 'idle', 'Scout', 'fr-CA'), 'Scout (fr)');
+  assert.equal(cleanName('Sc‮out\u0007'), 'Scout');
+});
+
+test('paths: SPEC.md §7.1 safe-path rule', () => {
+  for (const ok of ['a.svg', 'samples/x/idle.svg']) assert.ok(isSafePath(ok), ok);
+  for (const bad of ['', '/a.svg', '../a.svg', 'a/./b', 'a//b', 'http://x/a', 'a\\b', '%2e%2e/a', 'a:b']) assert.ok(!isSafePath(bad), bad);
+});
+
+test('extension states render as their declared core fallback', () => {
+  assert.equal(coreStateOf('acme:dancing', { 'acme:dancing': 'working' }), 'working');
+  assert.equal(coreStateOf('acme:unknown', {}), 'idle');
+  assert.equal(coreStateOf('error', {}), 'error');
+});
+
+test('claims from an expression: TTLs lapse, a heartbeat renews, a resolved mood survives without its reason', () => {
+  const since = Date.parse('2026-12-23T18:00:00Z');
+  const expr = { state: 'working', since: new Date(since).toISOString(), ttl: 120, source: 'runtime' };
+  assert.equal(resolve(claimsFromExpression(expr, since), { now: since + 60_000 }).expression.state, 'working');
+  assert.equal(resolve(claimsFromExpression(expr, since), { now: since + 121_000 }).expression.state, 'idle');
+  assert.equal(resolve(claimsFromExpression(expr, since, since + 100_000), { now: since + 121_000 }).expression.state, 'working');
+  const mood = { state: 'idle', mood: 'glad', since: new Date(since).toISOString(), ttl: 600, source: 'agent' };
+  assert.equal(resolve(claimsFromExpression(mood, since), { now: since + 1000 }).expression.mood, 'glad');
+});
+
+test('integrity and sniffing helpers', async () => {
+  assert.equal(sriToHex('sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU='), await sha256Hex(''));
+  assert.equal(sriToHex('sha384-abc'), null);
+  const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  assert.equal(sniff(png, 'a.png'), 'image/png');
+  assert.equal(sniff(new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"/>'), 'a.svg'), 'image/svg+xml');
+  assert.equal(sniff(new TextEncoder().encode('<svg/>'), 'a.png'), null);
+});

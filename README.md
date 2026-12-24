@@ -1,0 +1,68 @@
+# Avatar Spec (draft)
+
+**An open specification for agent avatars that show what the agent is doing.** Any agent, any host, any fidelity, with no code written for the pair.
+
+Version 0.1, draft 3 (2026-12-23). Status: **draft for public review**. Steward: 144 Studio, LLC. Home: [avatarspec.org](https://avatarspec.org). Versions before 1.0 may change between drafts; [VERSIONING.md](VERSIONING.md) says how.
+
+## What is here
+
+| File | What |
+|---|---|
+| [SPEC.md](SPEC.md) | The core: layers, the eight-state vocabulary with precedence and TTLs, moods and events, the expression record, the extension rule, fidelity levels L0–L3, the avatar package and `avatar.json`, the host contract (resolve, render, sandbox, budgets, accessibility, privacy), conformance, versioning |
+| [STREAM.md](STREAM.md) | The state protocol: the six-field frame, event types, ordering and resume, liveness and coalescing, the Server-Sent Events binding (required), WebSocket, polling and webhooks (optional), the CloudEvents binding |
+| [SCENE.md](SCENE.md) | Companion: the body state struct, pose and path events, facing and gaze, locomotion, the five-step avatar-to-avatar handshake |
+| [ADAPTERS.md](ADAPTERS.md) | Informative: how DorkOS, Claude Code, A2A, Linear, MCP, AG-UI, the model streaming APIs, LangChain, OpenAI Agents, CrewAI, Slack, Copilot, Devin, OpenHands and Codex pets map onto the vocabulary |
+| [`schema/0.1/`](schema/0.1/) | JSON Schema 2020-12: `avatar.json` (manifest), `expression.json`, `state-changed.json`, `snapshot.json`, `bridge.json` (renderer bridge messages) |
+| [`resolver/`](resolver/) | The reference resolver (`resolver.mjs`, zero dependencies), its normative test vectors (`vectors.json`) and the runner (`test.mjs`) |
+| [`registry/`](registry/) | Namespaces, extension values with stages, generator types, the standard motion set, the default expression map and emoji fallback, the well-known document |
+| [`examples/`](examples/) | Example manifests: a production generator (Block Buddies, preview), an L0 instance of the same generator, a DiceBear style with states (Lorelei, large-size only), a module renderer demo with a real integrity hash (`module-demo/`), a minimal L0 instance manifest, and a Server-Sent Events transcript |
+| [`conformance/`](conformance/) | The conformance suite: 1,000 test seeds, machine-readable cases per class, and `run.mjs`, the runner |
+| [`packages/`](packages/) | The sample packages: Moods (all sizes), Lorelei and Open Peeps (large-size only), and a minimal L0 instance, each with checked samples |
+| [`component/`](component/) | `as-avatar.js`, the reference web component (zero dependencies), its tests and its reference |
+| [`demo/`](demo/) | The gallery: every sample package in the eight core states and three moods, drawn by the component |
+| [`site/`](site/) | The static site at avatarspec.org, generated from this repository by `npm run build:site` |
+| [`tools/`](tools/) | `validate.mjs` (schema validation with ajv) and `convert/` (the DiceBear converter that builds the packages) |
+| [CHARTER.md](CHARTER.md), [GOVERNANCE.md](GOVERNANCE.md), [MAINTAINERS.md](MAINTAINERS.md), [VERSIONING.md](VERSIONING.md) | How the project is run and how versions change |
+| [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), [CHANGELOG.md](CHANGELOG.md) | How to contribute, how to report a vulnerability, what changed |
+| [LICENSE](LICENSE), [`LICENSES/CC0-1.0.txt`](LICENSES/CC0-1.0.txt), [TRADEMARKS.md](TRADEMARKS.md) | Apache-2.0 for the text, schemas, code and tests; CC0 1.0 for sample art and fixtures; the marks are not licensed |
+
+## Names and prefixes
+
+| Thing | Choice |
+|---|---|
+| Specification name | **Avatar Spec** |
+| Home | `avatarspec.org` |
+| Manifest version member | `"avatarSpec": "0.1"`; `$schema` at `https://avatarspec.org/schema/0.1/avatar.json` |
+| Event type prefix | `org.avatarspec.` (reverse-DNS, e.g. `org.avatarspec.state.changed`) |
+| Avatar ids | `urn:avatarspec:<generator>:<seed>` or any stable URI |
+| Extension values | `<namespace>:<name>`; reserved namespaces `avatarspec`, `as`, `core` |
+| Short prefix | `as-`: the web component is `<as-avatar>`, CSS variables are `--as-*` |
+| Renderer bridge | `avatarspec-renderer/0.1` |
+| Discovery | `/.well-known/avatarspec.json` |
+
+## Run the checks
+
+```sh
+npm ci
+npm run check
+npm run build:site
+```
+
+`check` runs the resolver vectors (`node resolver/test.mjs`), the component tests, the conformance runner (`node conformance/run.mjs`) and the schema validator (`node tools/validate.mjs`). The vectors are normative for resolver behaviour. A host may use its own resolver if it passes them. `build:site` writes `site/dist/` and fails on a broken link, an inline script or style, or an unpublishable string; [site/README.md](site/README.md) has the details.
+
+## Status
+
+Draft 3 is the first draft published for review. It carries two security design reviews of the host contract and the stream, applied in full ([CHANGELOG.md](CHANGELOG.md)), the reference resolver with its normative vectors, the conformance suite, four sample packages, the `<as-avatar>` reference component and the site.
+
+Open before 1.0:
+
+- The budget numbers in SPEC.md §8.4 are first estimates from shipped systems and will move with measurement.
+- Attested state (STREAM.md §8) is planned for 0.2. Until then a stream is advisory: a host must not present it as verification of who an agent is (SPEC.md §11).
+- Levels L2 and L3 (blendshapes, rigged bodies) have no sample packages yet.
+- The sample packages cover three DiceBear styles and one minimal instance. More styles, and a second independent host implementation, are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Reference implementations
+
+- **Component:** [`component/as-avatar.js`](component/as-avatar.js) renders any L0 or L1 package, resolves claims with the reference resolver, follows a stream, honours reduced motion and draws the badge and label itself (SPEC.md §8, informative). [`demo/`](demo/) shows it.
+- **Packages:** [`packages/`](packages/) holds four sample packages built by [`tools/convert/`](tools/convert/) from three DiceBear CC0 styles plus a minimal L0 instance, each checked by the conformance suite and rebuilt byte for byte.
+- **Manifests:** [`examples/`](examples/) shows the other shapes a package can take, including a production generator and a module renderer with a real integrity hash.

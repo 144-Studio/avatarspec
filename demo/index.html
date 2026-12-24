@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Avatar Spec gallery</title>
+  <link rel="stylesheet" href="demo.css">
+  <script type="module" src="../component/as-avatar.js"></script>
+  <script type="module" src="demo.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="hero">
+      <as-avatar id="hero" hero src="../packages/moods-states/avatar.json" name="scout" size="144"></as-avatar>
+      <div>
+        <h1>Avatar Spec gallery</h1>
+        <p>Four sample packages, each drawn by the <code>&lt;as-avatar&gt;</code> web component in the eight core states and three moods. Every image is an <code>&lt;img&gt;</code>; the badges and labels are drawn by the component, never by the package.</p>
+        <p class="status"><span id="hero-label">scout</span> <button type="button" id="play">Play a sample session</button></p>
+      </div>
+    </div>
+
+    <div class="controls" id="controls" role="group" aria-label="Gallery controls">
+      <label>State
+        <select id="state">
+          <option value="">Each column</option>
+          <option>idle</option><option>listening</option><option>thinking</option><option>working</option>
+          <option>speaking</option><option>needs-you</option><option>error</option><option>offline</option>
+        </select>
+      </label>
+      <label>Mood
+        <select id="mood">
+          <option value="">Each column</option>
+          <option value="none">None</option>
+          <option>glad</option><option>curious</option><option>sheepish</option>
+        </select>
+      </label>
+      <label>Attention
+        <select id="attention">
+          <option>approval</option><option>input</option><option>select</option><option>auth</option><option>alert</option>
+        </select>
+      </label>
+      <label class="check"><input type="checkbox" id="reduced"> Reduced motion</label>
+      <label class="check"><input type="checkbox" id="dark"> Dark</label>
+    </div>
+    <p class="note">This page plays at most eight loops at once (the hero first, then in page order); every other avatar holds its first frame, which is its still.</p>
+  </header>
+
+  <main id="gallery"></main>
+
+  <section class="howto" aria-labelledby="howto-title">
+    <h2 id="howto-title">How to use</h2>
+    <pre><code>&lt;script type="module" src="component/as-avatar.js"&gt;&lt;/script&gt;
+&lt;as-avatar src="packages/moods-states/avatar.json" name="scout" state="working" size="64"&gt;&lt;/as-avatar&gt;</code></pre>
+    <p>Set <code>state</code>, <code>mood</code> and <code>attention</code> as attributes, call <code>setClaims()</code> or <code>setExpression()</code>, or point <code>stream</code> and <code>agent</code> at a server-sent event stream. See the <a href="../component/">component reference</a>.</p>
+  </section>
+
+  <footer class="foot">
+    <p>Sample art: DiceBear Moods, Lorelei and Open Peeps styles (CC0 1.0) with states added; Disc drawn for Avatar Spec (CC0 1.0). Code: Apache-2.0.</p>
+  </footer>
+</body>
+</html>

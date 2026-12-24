@@ -1,0 +1,23 @@
+{
+  "$comment": "Registered values of seed.normalize (SPEC.md §7.3): how a host normalises an input name before hashing it into a seed. A host refuses a name it does not know. Core names change only with a minor version; vendor names are first come, first served and documented by their owner.",
+  "names": [
+    {
+      "name": "none",
+      "stage": "core",
+      "owner": "Avatar Spec",
+      "description": "The input string exactly as given."
+    },
+    {
+      "name": "simple",
+      "stage": "core",
+      "owner": "Avatar Spec",
+      "description": "Unicode NFKC normalisation, then full case folding, then trim, then every run of whitespace collapsed to one space."
+    },
+    {
+      "name": "blockbuddies/name/v1",
+      "stage": "experimental",
+      "owner": "144 Studio, LLC (Block Buddies)",
+      "description": "The Block Buddies names v1 normalisation, documented in that package; hashed with the prefix blockbuddies/name/v1:."
+    }
+  ]
+}

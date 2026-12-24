@@ -1,0 +1,144 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://avatarspec.org/schema/0.1/snapshot.json",
+  "title": "Avatar Spec stream frame: org.avatarspec.snapshot",
+  "description": "The first frame on every connection: the current resolved expression of every visible agent, which package renders it, and the producer's extension vocabulary. See STREAM.md §3–§4.",
+  "type": "object",
+  "required": [
+    "type",
+    "seq",
+    "time",
+    "id",
+    "data"
+  ],
+  "properties": {
+    "type": {
+      "const": "org.avatarspec.snapshot"
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "time": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "producer": {
+      "type": "string",
+      "format": "uri"
+    },
+    "schema": {
+      "type": "string",
+      "format": "uri"
+    },
+    "ext": {
+      "type": "object"
+    },
+    "data": {
+      "type": "object",
+      "required": [
+        "seq",
+        "agents"
+      ],
+      "properties": {
+        "seq": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The stream's current seq; deltas continue from seq + 1"
+        },
+        "schema": {
+          "type": "string",
+          "format": "uri"
+        },
+        "agents": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "agent",
+              "expression"
+            ],
+            "properties": {
+              "agent": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100,
+                "description": "Display name, informative; consumers render it as text, never as markup"
+              },
+              "expression": {
+                "$ref": "https://avatarspec.org/schema/0.1/expression.json"
+              },
+              "package": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uri"
+                  },
+                  "url": {
+                    "type": "string",
+                    "format": "uri",
+                    "pattern": "^https://",
+                    "description": "Fetched under SPEC.md §7.9 including its server-side rules (resolve first; refuse loopback, private, link-local and unique-local addresses; re-check redirects; cap size and time)"
+                  },
+                  "level": {
+                    "enum": [
+                      "L0",
+                      "L1",
+                      "L2",
+                      "L3"
+                    ]
+                  }
+                },
+                "additionalProperties": true
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "vocabulary": {
+          "type": "object",
+          "description": "Extension values this producer emits, each with its core fallback",
+          "properties": {
+            "states": {
+              "$ref": "#/$defs/fallbackMap"
+            },
+            "moods": {
+              "$ref": "#/$defs/fallbackMap"
+            },
+            "events": {
+              "$ref": "#/$defs/fallbackMap"
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": true,
+  "$defs": {
+    "fallbackMap": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^([a-z][a-z0-9-]*|[a-z0-9-]+(\\.[a-z0-9-]+)+):[a-z][a-z0-9-]*$"
+      },
+      "additionalProperties": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    }
+  }
+}

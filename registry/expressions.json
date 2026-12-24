@@ -1,0 +1,29 @@
+{
+  "$comment": "Default map from tier-1 states, moods and events to tier-2 VRM 1.0 expression presets with weights, plus the tier-1 emoji fallback for text-only hosts (SPEC.md §3.9, §7.6). A package's body.expressions overrides the presets.",
+  "presets": ["happy", "angry", "sad", "relaxed", "surprised", "neutral", "aa", "ih", "ou", "ee", "oh", "blink", "blinkLeft", "blinkRight", "lookUp", "lookDown", "lookLeft", "lookRight"],
+  "states": {
+    "idle": [["neutral", 1.0]],
+    "listening": [["neutral", 1.0], ["lookUp", 0.2]],
+    "thinking": [["neutral", 1.0], ["lookUp", 0.5]],
+    "working": [["neutral", 1.0], ["lookDown", 0.5]],
+    "speaking": [["neutral", 1.0]],
+    "needs-you": [["surprised", 0.6]],
+    "error": [["sad", 0.7]],
+    "offline": [["relaxed", 1.0], ["blink", 1.0]]
+  },
+  "moods": {
+    "glad": [["happy", 1.0]],
+    "curious": [["lookUp", 0.4], ["surprised", 0.2]],
+    "sheepish": [["relaxed", 0.6], ["lookDown", 0.4]]
+  },
+  "events": {
+    "celebrate": [["happy", 1.0]],
+    "greet": [["happy", 0.6]]
+  },
+  "speaking": "The visemes aa, ih, ou, ee and oh are driven by audio when the host has it; otherwise speaking alternates aa and neutral at about 4 Hz.",
+  "emoji": {
+    "idle": "🙂", "listening": "👂", "thinking": "🤔", "working": "⚙️", "speaking": "💬",
+    "needs-you": "❗", "needs-you/input": "❓", "needs-you/select": "❓", "error": "⚠️", "offline": "💤",
+    "glad": "😊", "curious": "🧐", "sheepish": "😅", "celebrate": "🎉", "greet": "👋"
+  }
+}

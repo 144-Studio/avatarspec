@@ -1,0 +1,68 @@
+{
+  "$comment": "Host conformance, resolution (SPEC.md §3, §8.1). The reference resolver in resolver/ passes all of these; conformance/run.mjs runs host-resolve/vectors against it. A host with its own resolver runs the same vectors and cases against its own code.",
+  "cases": [
+    {
+      "id": "host-resolve/vectors",
+      "title": "The host's resolver passes every vector in resolver/vectors.json",
+      "level": "L0",
+      "class": "host",
+      "requirement": "SPEC.md §8.1, §9.1",
+      "procedure": "For each vector, give the host's resolver the vector's claims with its now and any options (vocabulary, known), and match the result as resolver/test.mjs does: expect.expression and expect.sessions are subsets of the result (the listed keys are deep-equal, null must be null, only own properties count), expect.suppressedMood likewise, expect.warnings is the exact number of warnings when given, and every key in expect.absent is missing from the expression.",
+      "pass": "Every vector in the file passes, and the resolver never throws."
+    },
+    {
+      "id": "host-resolve/hygiene-ttl",
+      "title": "Claim hygiene: an invalid ttl takes the default",
+      "level": "L0",
+      "class": "host",
+      "requirement": "SPEC.md §3.3",
+      "procedure": "Resolve a working claim whose since is one hour before now, once each with ttl \"x\", -1 and Infinity (and NaN where the host's language can carry it); then a working claim 10 s old with ttl \"x\".",
+      "pass": "Each invalid ttl is treated as absent with one warning: the hour-old claims have lapsed under the 120 s default and resolve to idle, the 10 s old claim resolves to working with ttl 120, and nothing throws."
+    },
+    {
+      "id": "host-resolve/hygiene-since",
+      "title": "Claim hygiene: a bad or future since drops the claim",
+      "level": "L0",
+      "class": "host",
+      "requirement": "SPEC.md §3.3, §4",
+      "procedure": "Resolve one valid working claim 10 s old together with claims whose since is \"yesterday\", 9e15 (outside the JavaScript Date range), missing, and 6 s ahead of now. Then resolve, alone, a thinking claim whose since is exactly 5 s ahead of now.",
+      "pass": "The unparseable, out-of-range, missing and 6 s-ahead claims are each dropped with one warning, and the valid claim resolves to working; the claim exactly 5 s ahead is kept and resolves to thinking, since only more than 5 s ahead is dropped; nothing throws."
+    },
+    {
+      "id": "host-resolve/hygiene-isolation",
+      "title": "Claim hygiene: a bad claim never throws and never changes another agent",
+      "level": "L0",
+      "class": "host",
+      "requirement": "SPEC.md §3.3, §4",
+      "procedure": "Resolve agent A's claims once alone, and once through the host's normal input path (a stream, an adapter) alongside agent B's malformed claims: null, a number, a string, a claim of unknown kind, a claim whose value is an object, a mood without a reason and an extension state with no fallback.",
+      "pass": "No exception reaches the host; each of B's malformed claims is ignored with a warning; A's expression is identical in both runs."
+    },
+    {
+      "id": "host-resolve/session-aggregation",
+      "title": "Sessions aggregate to the hottest state, ties to the latest since",
+      "level": "L0",
+      "class": "host",
+      "requirement": "SPEC.md §3.6, §3.2",
+      "procedure": "Give the host only per-session claims for one agent, from two sessions: A working and B needs-you with attention approval; then A thinking at t and B thinking at t + 5 s. Read the agent-level expression and the per-session results each time.",
+      "pass": "The first resolves to needs-you and the second to thinking with B's since; as the vectors expect, the expression names the winning session (B both times) and counts sessions by state ({\"working\": 1, \"needs-you\": 1}, then {\"thinking\": 2})."
+    },
+    {
+      "id": "host-resolve/mood-only-idle",
+      "title": "A mood shows only while the resolved state is idle",
+      "level": "L0",
+      "class": "host",
+      "requirement": "SPEC.md §3.5, §8.1",
+      "procedure": "While the agent is working, set the mood glad from source agent with a reason; end working (by an idle claim, then separately by its TTL lapsing) while the mood is still live. Then set a mood with no reason, and a mood with ttl 7200.",
+      "pass": "While working, the expression's mood is null and the mood is held as suppressed; once the state is idle, glad shows with its reason; the mood without a reason is ignored; the 7200 s mood is clamped to 3600 s; a runtime state always wins over a mood."
+    },
+    {
+      "id": "host-resolve/lapse-idle",
+      "title": "A lapsed state falls to idle, never to offline",
+      "level": "L0",
+      "class": "host",
+      "requirement": "SPEC.md §3.1, §3.3, §8.1; STREAM.md §5",
+      "procedure": "Drive thinking, then stop every renewal and every event for the agent, and observe at 119 s and at 121 s. Repeat for listening (30 s), working and speaking (120 s each). Then keep a connected agent with no claims and no events for an hour.",
+      "pass": "Each state shows until its TTL ends and then resolves to idle, never to offline. Silence alone, however long, never produces offline: only an explicit offline claim does, and nothing is inferred from last-seen."
+    }
+  ]
+}

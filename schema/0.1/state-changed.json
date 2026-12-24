@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://avatarspec.org/schema/0.1/state-changed.json",
+  "title": "Avatar Spec stream frame: org.avatarspec.state.changed",
+  "description": "One frame of the state protocol carrying a changed expression for one agent. See STREAM.md §2–§3.",
+  "type": "object",
+  "required": ["type", "agent", "seq", "time", "id", "data"],
+  "properties": {
+    "type": { "const": "org.avatarspec.state.changed" },
+    "agent": { "type": "string", "minLength": 1, "maxLength": 200, "description": "Opaque agent id" },
+    "seq": { "type": "integer", "minimum": 0, "description": "Monotonic and contiguous per stream" },
+    "time": { "type": "string", "format": "date-time", "description": "Producer wall clock, RFC 3339 UTC" },
+    "id": { "type": "string", "format": "uuid", "description": "UUIDv7 recommended" },
+    "producer": { "type": "string", "format": "uri" },
+    "schema": { "type": "string", "format": "uri", "description": "e.g. https://avatarspec.org/schema/0.1" },
+    "ttl": { "type": "integer", "minimum": 0 },
+    "ext": { "type": "object", "description": "Vendor members keyed by registered namespace or reverse-DNS" },
+    "data": { "$ref": "https://avatarspec.org/schema/0.1/expression.json" }
+  },
+  "additionalProperties": true
+}

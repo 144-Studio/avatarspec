@@ -1,0 +1,21 @@
+{
+  "$comment": "Registered values of renderer.type (SPEC.md §7.3). A type carries its major version; a breaking change to how a type is interpreted is a new major. Stages follow REGISTRY.md.",
+  "types": [
+    {
+      "type": "module",
+      "stage": "core",
+      "owner": "Avatar Spec",
+      "description": "A sandboxed renderer module implementing the avatarspec-renderer/0.1 bridge (SPEC.md §8.3). Requires entry, api and integrity."
+    },
+    {
+      "type": "dicebear-definition/3",
+      "stage": "experimental",
+      "owner": "Avatar Spec",
+      "description": "A DiceBear style definition (definition schema 3.x, core 11) with states as option overrides: definition, core and upstream are required; expressions maps states to DiceBear options objects; bake holds the L1 baking parameters. Conformance rules (a)–(e) in SPEC.md §7.3.",
+      "references": [
+        "https://www.dicebear.com/specification/definition-schema/",
+        "https://www.dicebear.com/how-to-use/js-library/"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "$comment": "Producer conformance to STREAM.md, which a producer meets separately (SPEC.md §9.1), plus the consumer keying rule of STREAM.md §8, which is a host's. The stream does not depend on fidelity levels, so every case carries L0. examples/stream-transcript.sse shows the frames.",
+  "cases": [
+    {
+      "id": "producer-stream/snapshot-first",
+      "title": "A snapshot comes first on every connection",
+      "level": "L0",
+      "class": "producer",
+      "requirement": "STREAM.md §4, §3, §6.1",
+      "procedure": "Open the SSE route without Last-Event-ID and read the first event; drop the connection and reconnect, once without Last-Event-ID and once with a Last-Event-ID older than anything the producer can replay. A re-connection the producer can replay is judged by producer-stream/resume: STREAM.md §4 asks for a snapshot first on every re-connection but also says that a producer that can replay sends only the gap.",
+      "pass": "The first event on each of these connections is org.avatarspec.snapshot; its data.seq equals the frame's seq and its SSE id; the next event's seq is that value plus one."
+    },
+    {
+      "id": "producer-stream/seq-contiguous",
+      "title": "seq increases by exactly one per event",
+      "level": "L0",
+      "class": "producer",
+      "requirement": "STREAM.md §4, §2, §6.1",
+      "procedure": "Record at least 200 events on one connection while driving state changes, moods, events and quiet spells (so heartbeats flow) for at least two agents.",
+      "pass": "Every frame carries an unsigned integer seq exactly one greater than the frame before it, counting from the snapshot's seq, across every event type; no seq repeats or is skipped; each SSE id: line equals its frame's seq."
+    },
+    {
+      "id": "producer-stream/resume",
+      "title": "Resume by Last-Event-ID sends the gap or a fresh snapshot, never a silent partial replay",
+      "level": "L0",
+      "class": "producer",
+      "requirement": "STREAM.md §4, §6.1",
+      "procedure": "Read to seq N, drop the connection, make several state changes, then reconnect with Last-Event-ID: N, and separately with ?since=N on the route. Repeat with a cursor older than the producer's replay buffer.",
+      "pass": "Within the buffer, the missed events from N + 1 arrive in order with no repeat and no omission, followed by the live stream; beyond the buffer, a fresh snapshot with a new seq base comes first; the producer never sends a silent partial replay."
+    },
+    {
+      "id": "producer-stream/coalescing",
+      "title": "At most one state.changed per agent per 250 ms",
+      "level": "L0",
+      "class": "producer",
+      "requirement": "STREAM.md §5",
+      "procedure": "Drive one agent through thinking, working, speaking and working again in 50 ms steps, stream 500 output tokens while it speaks, and renew working several times; record that agent's frames.",
+      "pass": "No two state.changed frames for the agent are less than 250 ms apart by their time members; the last one carries the final resolved state; renewing the current state produces no state.changed; the speaking turn is a single state.changed and no token reaches the stream."
+    },
+    {
+      "id": "producer-stream/heartbeat",
+      "title": "A heartbeat at least every 30 s, and renewal before half a TTL",
+      "level": "L0",
+      "class": "producer",
+      "requirement": "STREAM.md §5, §6.1; SPEC.md §3.3",
+      "procedure": "Keep the stream quiet for 3 minutes, with one agent idle and one working (TTL 120 s) and no state change, and record every frame and comment line with its arrival time.",
+      "pass": "There is never more than 30 s without a heartbeat frame or an SSE comment line, and on the SSE binding never more than 15 s without an event or a comment line (: keep-alive); the working agent appears in a heartbeat's agents, or in another event, at least every 60 s, so it never lapses at the consumer."
+    },
+    {
+      "id": "producer-stream/public-profile",
+      "title": "A stream that leaves the trust boundary carries no detail or reason",
+      "level": "L0",
+      "class": "producer",
+      "requirement": "STREAM.md §8, §3; SPEC.md §8.5, §12",
+      "procedure": "Connect as a consumer outside the producer's trust boundary to an agent that is published but not opted in to sharing detail or reason, and drive states with detail, a mood with a reason, and several sessions.",
+      "pass": "No frame carries detail or reason, in state.changed, in the snapshot's expressions or in mood.set; where the producer offers the public profile, every expression on that stream carries only state, attention, cause, mood, event, since, ttl and source."
+    },
+    {
+      "id": "producer-stream/opt-in",
+      "title": "Publishing outside the producer's own UI is a recorded, per-agent opt-in",
+      "level": "L0",
+      "class": "producer",
+      "requirement": "STREAM.md §8; SPEC.md §8.5, §12",
+      "procedure": "With agent A not opted in, connect as an outside consumer and try to turn publication on through a frame member, a query parameter, a package manifest member and a renderer-module message. Then opt A in through the producer's own setting.",
+      "pass": "Until the setting is on, no live state of A reaches the outside consumer and none of the attempts changes that; after it, A's state flows, and the producer's record shows who turned it on and when."
+    },
+    {
+      "id": "producer-stream/keyed-by-connection",
+      "title": "Consumers key agents by (connection, agent), never by producer",
+      "level": "L0",
+      "class": "host",
+      "requirement": "STREAM.md §8",
+      "procedure": "Connect the consumer to two producers whose agents share the id \"scout\". Have the second producer set its producer member to the first's URI, send state.changed for \"scout\", and send an event whose target names the first producer's agent.",
+      "pass": "Each avatar follows only the frames of its own connection: the second producer never changes the first producer's \"scout\" and never addresses it as a gesture target, whatever its producer member says."
+    }
+  ]
+}

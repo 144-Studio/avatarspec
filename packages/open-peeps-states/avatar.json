@@ -1,0 +1,210 @@
+{
+  "$schema": "https://avatarspec.org/schema/0.1/avatar.json",
+  "avatarSpec": "0.1",
+  "kind": "generator",
+  "id": "urn:avatarspec:generator:dicebear-open-peeps-states",
+  "name": "Open Peeps (DiceBear) with states",
+  "description": "The CC0 DiceBear Open Peeps style given the eight core states and three moods as option overrides: the seed sets every identity part, each state pins only the combined expression part and a state mark. The definition is a remix of open-peeps 11.2.1 that only adds a probability-0 'mark' component with weight-0 variants, so idle renders identical to upstream. Large-size only (48 px and up).",
+  "levels": [
+    "L0",
+    "L1"
+  ],
+  "display": {
+    "minPx": 48,
+    "below": "badge"
+  },
+  "seed": {
+    "input": "name",
+    "derive": "sha256"
+  },
+  "renderer": {
+    "type": "dicebear-definition/3",
+    "definition": "open-peeps-states.definition.json",
+    "core": "11",
+    "upstream": {
+      "style": "open-peeps",
+      "version": "11.2.1",
+      "license": "CC0-1.0",
+      "url": "https://www.dicebear.com/styles/open-peeps/",
+      "remixer": "144 Studio (Avatar Spec)"
+    },
+    "descriptor": "open-peeps-states.options.json",
+    "expressionParts": [
+      "expression",
+      "mark"
+    ],
+    "version": "open-peeps-states 0.1.0",
+    "options": {},
+    "expressions": {
+      "idle": {},
+      "listening": {
+        "expressionVariant": [
+          "smile"
+        ]
+      },
+      "thinking": {
+        "expressionVariant": [
+          "suspicious"
+        ],
+        "markVariant": [
+          "dots"
+        ],
+        "markProbability": 100
+      },
+      "working": {
+        "expressionVariant": [
+          "driven"
+        ]
+      },
+      "speaking": {
+        "expressionVariant": [
+          "explaining"
+        ]
+      },
+      "needs-you": {
+        "expressionVariant": [
+          "concerned"
+        ],
+        "markVariant": [
+          "question"
+        ],
+        "markProbability": 100
+      },
+      "error": {
+        "expressionVariant": [
+          "hectic"
+        ],
+        "markVariant": [
+          "cross"
+        ],
+        "markProbability": 100
+      },
+      "offline": {
+        "expressionVariant": [
+          "eyesClosed"
+        ],
+        "markVariant": [
+          "zzz"
+        ],
+        "markProbability": 100
+      },
+      "glad": {
+        "expressionVariant": [
+          "smileBig"
+        ]
+      },
+      "curious": {
+        "expressionVariant": [
+          "awe"
+        ]
+      },
+      "sheepish": {
+        "expressionVariant": [
+          "cute"
+        ]
+      }
+    },
+    "bake": {
+      "seconds": 4,
+      "fps": 24
+    },
+    "attentionMarks": {
+      "input": [
+        "question"
+      ],
+      "select": [
+        "question"
+      ],
+      "approval": [
+        "bang"
+      ],
+      "auth": [
+        "bang"
+      ],
+      "alert": [
+        "bang"
+      ]
+    },
+    "talkFrames": {
+      "open": [
+        "explaining"
+      ],
+      "closed": [
+        "smile"
+      ],
+      "note": "Open Peeps draws eyes and mouth as one part, so the eyes change with each frame; the package is large-size only, where this reads as talking."
+    },
+    "hostMotion": {
+      "thinking": [
+        "tilt"
+      ],
+      "curious": [
+        "tilt-6"
+      ],
+      "glad": [
+        "bob"
+      ],
+      "greet": [
+        "bob"
+      ],
+      "needs-you": [
+        "pop"
+      ],
+      "error": [
+        "slip"
+      ],
+      "sheepish": [
+        "shrink"
+      ],
+      "celebrate": [
+        "hop"
+      ]
+    }
+  },
+  "urls": {
+    "L0": "https://avatarspec.org/packages/open-peeps-states/samples/{hash}/{mode}-{size}.png",
+    "L1": "https://avatarspec.org/packages/open-peeps-states/samples/{hash}/{mode}-{size}.webp",
+    "index": "https://avatarspec.org/packages/open-peeps-states/samples/{hash}/index.json",
+    "immutable": true
+  },
+  "label": {
+    "idle": "{name}",
+    "listening": "{name}, listening",
+    "thinking": "{name}, thinking",
+    "working": "{name}, working",
+    "speaking": "{name}, speaking",
+    "needs-you": "{name}, needs you",
+    "error": "{name}, error",
+    "offline": "{name}, offline"
+  },
+  "motion": {
+    "reducedMotion": "frame0",
+    "maxFps": 30
+  },
+  "license": {
+    "code": "Apache-2.0",
+    "art": "CC0-1.0",
+    "url": "https://www.dicebear.com/licenses/",
+    "permissions": {
+      "avatarPermission": "everyone",
+      "commercialUsage": "corporation",
+      "modification": "allowModificationRedistribution",
+      "creditNotation": "unnecessary",
+      "allowRedistribution": true,
+      "embodiment": "anyone"
+    }
+  },
+  "integrity": {
+    "open-peeps-states.definition.json": "sha256-AmrGVd8M4IvAaoGxoeD9QPV7b1pn4tjJvlb4t2pmwQU=",
+    "open-peeps-states.options.json": "sha256-0xnUz8cMbzJplzOmcylBx7fXcybt7EjH1lAt9QL+1Ww=",
+    "samples/index.json": "sha256-npxTA741QQXxnLXgqcII5xH8zqwv5CLIW4unP4HbDS4=",
+    "samples/3608e4bd0e693177369e17f48cdf750eb962b86aaac1bf6b50c7a46d52f7d94b/index.json": "sha256-ue2jflce7q0UpZgQHrd+1tQGHHounw+NKTiHWkSc9s4=",
+    "samples/19e05df6b2e5fb94f3ee7eed2c02d340a1128a00231f5f6949641a143ab3b57a/index.json": "sha256-gP4xO+uKq5UERoSTIxIRFePVqBs6OhlrbPlqhGN9thY=",
+    "samples/092c79e8f80e559e404bcf660c48f3522b67aba9ff1484b0367e1a4ddef7431d/index.json": "sha256-CPOMGZmMcOMUm/LzgsoumRpHE8N3ml86s3yYDrXayEA=",
+    "samples/9e135ab954828446379a956e7e12eb7254a482059c765a4e055b617ffe624057/index.json": "sha256-L/GLAqP14K7UmPJrpaVfUtLQcMoHYpRBShysKIS7JqE=",
+    "samples/fed5038bf2f427ab2ec84f85881f103c0e946e8d6252b8731f99ab0cb57729d9/index.json": "sha256-aAEuFFjpzBTE4L1X+4quXVzhZ51GdeXNDdzMYOcdVQ0=",
+    "samples/c5924fae93560d14aac075b10d3439131ad462e5fa6ef949ba4d24de4d63b4d2/index.json": "sha256-L7RP26HEShz6owDVBmpETT67Tz/SJoUPg04UfM9E7Yg=",
+    "samples/17840323ea59b5e1c1383d90f5e688fe7441b1de61ff8679d37f16591f261569/index.json": "sha256-TSCyhwP3d1+VC7aWePSBaBASSXqMdunJtDvsoRepkns=",
+    "samples/7c82602500857aa6ed0cf38c4c3e4ec645bdcaa82c00b9155eb08be100c778a9/index.json": "sha256-BosGElZOVsQB4wM+gs5X+jnn0zq2l258EWXemKtBaC0="
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "$schema": "https://avatarspec.org/schema/0.1/avatar.json",
+  "$comment": "Demo of a module renderer: the smallest package that exercises the renderer bridge (SPEC.md §8.3). The integrity hash is the real sha256 of render.js in this folder; recompute it whenever render.js changes.",
+  "avatarSpec": "0.1",
+  "kind": "generator",
+  "id": "urn:avatarspec:generator:module-demo",
+  "name": "Module demo",
+  "description": "A disc with one eye that changes with the state. Exists to test hosts' sandbox, bridge and kill rules, not to be pretty.",
+  "levels": [
+    "L0",
+    "L1"
+  ],
+  "seed": {
+    "input": "id",
+    "derive": "sha256"
+  },
+  "renderer": {
+    "type": "module",
+    "entry": "render.js",
+    "api": "avatarspec-renderer/0.1",
+    "sandbox": [
+      "iframe",
+      "wasm"
+    ],
+    "integrity": "sha256-OGOwIIdGtkGRq/f+7whMpNQKQ8rYA2uNoyOqVwYnRdE=",
+    "version": "module-demo 0.1.0"
+  },
+  "label": {
+    "idle": "{name}",
+    "listening": "{name}, listening",
+    "thinking": "{name}, thinking",
+    "working": "{name}, working",
+    "speaking": "{name}, speaking",
+    "needs-you": "{name}, needs you",
+    "error": "{name}, error",
+    "offline": "{name}, offline"
+  },
+  "motion": {
+    "reducedMotion": "frame0",
+    "maxFps": 30
+  },
+  "license": {
+    "code": "Apache-2.0",
+    "art": "CC0-1.0",
+    "permissions": {
+      "avatarPermission": "everyone",
+      "commercialUsage": "corporation",
+      "modification": "allowModificationRedistribution",
+      "creditNotation": "unnecessary",
+      "allowRedistribution": true,
+      "embodiment": "anyone"
+    }
+  }
+}

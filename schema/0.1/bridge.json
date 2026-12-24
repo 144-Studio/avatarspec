@@ -1,0 +1,550 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://avatarspec.org/schema/0.1/bridge.json",
+  "title": "Avatar Spec renderer bridge message (avatarspec-renderer/0.1)",
+  "description": "One message on the renderer bridge between a host and a sandboxed renderer module (SPEC.md §8.3). Every message is a JSON-RPC 2.0 notification, { jsonrpc: \"2.0\", method, params }, with no id, so the bridge has no requests and no responses. A host validates every message it receives before use and kills the module on an invalid one. This schema accepts a message in either direction. A module checks what it receives against #/$defs/hostToRenderer and a host checks what it receives against #/$defs/rendererToHost, so a module can never pass a host-only method. A third-party module sees only the public profile of an expression (#/$defs/publicExpression).",
+  "type": "object",
+  "oneOf": [
+    { "$ref": "#/$defs/hostToRenderer" },
+    { "$ref": "#/$defs/rendererToHost" }
+  ],
+  "$defs": {
+    "hostToRenderer": {
+      "title": "Host to renderer",
+      "description": "A message the host sends to the module: code (once, to the bootstrap, before the module exists), init, assets, set, resize, theme-changed, visibility, tick or teardown. The method selects the shape of params.",
+      "type": "object",
+      "required": ["jsonrpc", "method", "params"],
+      "properties": {
+        "jsonrpc": { "const": "2.0" },
+        "method": { "enum": ["code", "init", "assets", "set", "resize", "theme-changed", "visibility", "tick", "teardown"] },
+        "params": { "type": "object" }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        { "if": { "properties": { "method": { "const": "code" } }, "required": ["method"] }, "then": { "properties": { "params": { "$ref": "#/$defs/codeParams" } } } },
+        { "if": { "properties": { "method": { "const": "init" } }, "required": ["method"] }, "then": { "properties": { "params": { "$ref": "#/$defs/initParams" } } } },
+        { "if": { "properties": { "method": { "const": "assets" } }, "required": ["method"] }, "then": { "properties": { "params": { "$ref": "#/$defs/assetsParams" } } } },
+        { "if": { "properties": { "method": { "const": "set" } }, "required": ["method"] }, "then": { "properties": { "params": { "$ref": "#/$defs/setParams" } } } },
+        { "if": { "properties": { "method": { "const": "resize" } }, "required": ["method"] }, "then": { "properties": { "params": { "$ref": "#/$defs/size" } } } },
+        { "if": { "properties": { "method": { "const": "theme-changed" } }, "required": ["method"] }, "then": { "properties": { "params": { "$ref": "#/$defs/themeChangedParams" } } } },
+        { "if": { "properties": { "method": { "const": "visibility" } }, "required": ["method"] }, "then": { "properties": { "params": { "$ref": "#/$defs/visibilityParams" } } } },
+        { "if": { "properties": { "method": { "const": "tick" } }, "required": ["method"] }, "then": { "properties": { "params": { "$ref": "#/$defs/tickParams" } } } },
+        { "if": { "properties": { "method": { "const": "teardown" } }, "required": ["method"] }, "then": { "properties": { "params": { "$ref": "#/$defs/teardownParams" } } } }
+      ]
+    },
+    "rendererToHost": {
+      "title": "Renderer to host",
+      "description": "A message the module sends to the host: hello (posted on the frame's window, not on the port, and listed here so one schema covers every message), ready, frame, a11y, size-request, metrics or error. The method selects the shape of params.",
+      "type": "object",
+      "required": ["jsonrpc", "method", "params"],
+      "properties": {
+        "jsonrpc": { "const": "2.0" },
+        "method": { "enum": ["hello", "ready", "frame", "a11y", "size-request", "metrics", "error"] },
+        "params": { "type": "object" }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        { "if": { "properties": { "method": { "const": "hello" } }, "required": ["method"] }, "then": { "properties": { "params": { "$ref": "#/$defs/helloParams" } } } },
+        { "if": { "properties": { "method": { "const": "ready" } }, "required": ["method"] }, "then": { "properties": { "params": { "$ref": "#/$defs/readyParams" } } } },
+        { "if": { "properties": { "method": { "const": "frame" } }, "required": ["method"] }, "then": { "properties": { "params": { "$ref": "#/$defs/frameParams" } } } },
+        { "if": { "properties": { "method": { "const": "a11y" } }, "required": ["method"] }, "then": { "properties": { "params": { "$ref": "#/$defs/a11yParams" } } } },
+        { "if": { "properties": { "method": { "const": "size-request" } }, "required": ["method"] }, "then": { "properties": { "params": { "$ref": "#/$defs/sizeRequestParams" } } } },
+        { "if": { "properties": { "method": { "const": "metrics" } }, "required": ["method"] }, "then": { "properties": { "params": { "$ref": "#/$defs/metricsParams" } } } },
+        { "if": { "properties": { "method": { "const": "error" } }, "required": ["method"] }, "then": { "properties": { "params": { "$ref": "#/$defs/errorParams" } } } }
+      ]
+    },
+
+    "codeParams": {
+      "description": "The module's pinned bytes, sent once to the bootstrap before the module exists. The host has already checked integrity; the bootstrap checks the same hash again before it makes a blob: URL inside the frame.",
+      "type": "object",
+      "required": ["bytes", "integrity"],
+      "properties": {
+        "bytes": { "$ref": "#/$defs/base64" },
+        "integrity": { "$ref": "#/$defs/integrity" }
+      },
+      "additionalProperties": false
+    },
+    "initParams": {
+      "description": "Everything a module needs to start. It carries no agent id, and its theme carries only the five fixed variables.",
+      "type": "object",
+      "required": ["protocolVersion", "identity", "size", "theme", "locale", "reducedMotion", "reducedData", "forcedColors", "maxFps", "visibility", "level"],
+      "properties": {
+        "protocolVersion": { "const": "avatarspec-renderer/0.1" },
+        "identity": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "The seed input only: the string the generator is asked to draw (SPEC.md §7.3), such as a public nickname. Never a private agent id."
+        },
+        "size": { "$ref": "#/$defs/size" },
+        "theme": { "$ref": "#/$defs/theme" },
+        "locale": {
+          "type": "string",
+          "maxLength": 35,
+          "pattern": "^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$",
+          "description": "A BCP 47 language tag"
+        },
+        "reducedMotion": { "type": "boolean" },
+        "reducedData": { "type": "boolean" },
+        "forcedColors": { "type": "boolean" },
+        "maxFps": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 60,
+          "description": "The most frames per second the host will accept; it drops the rest"
+        },
+        "visibility": { "$ref": "#/$defs/visibilityValue" },
+        "level": { "$ref": "#/$defs/level" }
+      },
+      "additionalProperties": false
+    },
+    "assetsParams": {
+      "description": "One asset the package declared, as bytes. This is the only way asset bytes enter the frame. The host sends one message per asset.",
+      "type": "object",
+      "required": ["name", "blob"],
+      "properties": {
+        "name": { "$ref": "#/$defs/assetName" },
+        "blob": { "$ref": "#/$defs/base64" }
+      },
+      "additionalProperties": false
+    },
+    "setParams": {
+      "description": "The expression to show now, public profile only, and optionally the one before it so the module can move from where it was.",
+      "type": "object",
+      "required": ["expression"],
+      "properties": {
+        "expression": { "$ref": "#/$defs/publicExpression" },
+        "previous": { "$ref": "#/$defs/publicExpression" }
+      },
+      "additionalProperties": false
+    },
+    "themeChangedParams": {
+      "type": "object",
+      "required": ["theme"],
+      "properties": {
+        "theme": { "$ref": "#/$defs/theme" }
+      },
+      "additionalProperties": false
+    },
+    "visibilityParams": {
+      "type": "object",
+      "required": ["visibility"],
+      "properties": {
+        "visibility": { "$ref": "#/$defs/visibilityValue" }
+      },
+      "additionalProperties": false
+    },
+    "tickParams": {
+      "description": "The host owns the clock.",
+      "type": "object",
+      "required": ["t"],
+      "properties": {
+        "t": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Time on the host's clock, in milliseconds. Only differences between ticks mean anything."
+        }
+      },
+      "additionalProperties": false
+    },
+    "teardownParams": {
+      "description": "Always the empty object.",
+      "type": "object",
+      "additionalProperties": false
+    },
+
+    "helloParams": {
+      "description": "Posted once on the frame's window, not on the port. The host accepts it only when event.source is the frame's contentWindow and the token matches the one it wrote into the frame's document.",
+      "type": "object",
+      "required": ["protocolVersion", "token"],
+      "properties": {
+        "protocolVersion": { "const": "avatarspec-renderer/0.1" },
+        "token": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 256,
+          "description": "The per-frame random token from the as-token meta element. A sanity bound only; the host compares the value itself."
+        }
+      },
+      "additionalProperties": false
+    },
+    "readyParams": {
+      "type": "object",
+      "required": ["capabilities", "levels"],
+      "properties": {
+        "capabilities": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 3,
+          "uniqueItems": true,
+          "items": { "enum": ["svg", "bitmap", "display-list"] },
+          "description": "The kinds of frame this module can send"
+        },
+        "levels": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/level" },
+          "description": "The levels this module can render"
+        }
+      },
+      "additionalProperties": false
+    },
+    "frameParams": {
+      "description": "One frame of output. Output is data, never DOM: an SVG is drawn only as an image, a bitmap is capped at the slot size times dpr, and a display list is a closed set of operations. Exactly one of svg, bitmap or displayList.",
+      "oneOf": [
+        { "$ref": "#/$defs/frameSvg" },
+        { "$ref": "#/$defs/frameBitmap" },
+        { "$ref": "#/$defs/frameDisplayList" }
+      ]
+    },
+    "frameSvg": {
+      "type": "object",
+      "required": ["svg"],
+      "properties": {
+        "svg": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 131072,
+          "description": "SVG markup, shown only as an image and never inserted into the document. maxLength counts characters; the host also caps the UTF-8 size at 131072 bytes."
+        }
+      },
+      "additionalProperties": false
+    },
+    "frameBitmap": {
+      "description": "The ImageBitmap itself travels as a transferable in the same postMessage call, so the JSON carries only a marker and its pixel size. A host swaps the transferred bitmap for true before it validates, and checks width and height against the bitmap it received.",
+      "type": "object",
+      "required": ["bitmap", "width", "height"],
+      "properties": {
+        "bitmap": { "const": true },
+        "width": { "type": "integer", "minimum": 1, "maximum": 16384, "description": "Bitmap width in device pixels" },
+        "height": { "type": "integer", "minimum": 1, "maximum": 16384, "description": "Bitmap height in device pixels" }
+      },
+      "additionalProperties": false
+    },
+    "frameDisplayList": {
+      "type": "object",
+      "required": ["displayList"],
+      "properties": {
+        "displayList": {
+          "type": "array",
+          "maxItems": 1024,
+          "items": { "$ref": "#/$defs/displayOp" },
+          "description": "A closed set of drawing operations, run in order. fill, stroke, transform and clip set state for the operations after them, and state starts fresh at the top of every frame. Units are CSS pixels of the slot, origin at its top left corner. Anything outside this set is invalid and kills the module."
+        }
+      },
+      "additionalProperties": false
+    },
+    "a11yParams": {
+      "description": "Plain text the host MAY append to its own state label and MUST NOT let replace it. politeness off means the host does not announce it.",
+      "type": "object",
+      "required": ["label", "politeness"],
+      "properties": {
+        "label": { "type": "string", "maxLength": 200 },
+        "politeness": { "enum": ["polite", "off"] }
+      },
+      "additionalProperties": false
+    },
+    "sizeRequestParams": {
+      "description": "The size the module would like in CSS pixels. The host clamps it to the slot it has.",
+      "type": "object",
+      "required": ["w", "h"],
+      "properties": {
+        "w": { "$ref": "#/$defs/cssPixels" },
+        "h": { "$ref": "#/$defs/cssPixels" }
+      },
+      "additionalProperties": false
+    },
+    "metricsParams": {
+      "description": "Self-reported and informative only. The host enforces its budgets from its own measurements.",
+      "type": "object",
+      "required": ["frameMs"],
+      "properties": {
+        "frameMs": { "type": "number", "minimum": 0, "description": "Milliseconds the module spent on its last frame" }
+      },
+      "additionalProperties": false
+    },
+    "errorParams": {
+      "description": "message is plain text, shown only in developer tooling.",
+      "type": "object",
+      "required": ["code", "message"],
+      "properties": {
+        "code": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "message": { "type": "string", "maxLength": 500 }
+      },
+      "additionalProperties": false
+    },
+
+    "displayOp": {
+      "description": "One operation of a display list. The set is closed and the arguments are numbers, except path data, an asset name and a short text from the public profile.",
+      "oneOf": [
+        { "$ref": "#/$defs/opRect" },
+        { "$ref": "#/$defs/opCircle" },
+        { "$ref": "#/$defs/opEllipse" },
+        { "$ref": "#/$defs/opPath" },
+        { "$ref": "#/$defs/opImage" },
+        { "$ref": "#/$defs/opText" },
+        { "$ref": "#/$defs/opFill" },
+        { "$ref": "#/$defs/opStroke" },
+        { "$ref": "#/$defs/opTransform" },
+        { "$ref": "#/$defs/opClip" }
+      ]
+    },
+    "opRect": {
+      "description": "A rectangle, with an optional corner radius r.",
+      "type": "object",
+      "required": ["op", "x", "y", "w", "h"],
+      "properties": {
+        "op": { "const": "rect" },
+        "x": { "$ref": "#/$defs/coord" },
+        "y": { "$ref": "#/$defs/coord" },
+        "w": { "$ref": "#/$defs/length" },
+        "h": { "$ref": "#/$defs/length" },
+        "r": { "$ref": "#/$defs/length" }
+      },
+      "additionalProperties": false
+    },
+    "opCircle": {
+      "type": "object",
+      "required": ["op", "cx", "cy", "r"],
+      "properties": {
+        "op": { "const": "circle" },
+        "cx": { "$ref": "#/$defs/coord" },
+        "cy": { "$ref": "#/$defs/coord" },
+        "r": { "$ref": "#/$defs/length" }
+      },
+      "additionalProperties": false
+    },
+    "opEllipse": {
+      "description": "An axis-aligned ellipse. Use transform to turn it.",
+      "type": "object",
+      "required": ["op", "cx", "cy", "rx", "ry"],
+      "properties": {
+        "op": { "const": "ellipse" },
+        "cx": { "$ref": "#/$defs/coord" },
+        "cy": { "$ref": "#/$defs/coord" },
+        "rx": { "$ref": "#/$defs/length" },
+        "ry": { "$ref": "#/$defs/length" }
+      },
+      "additionalProperties": false
+    },
+    "opPath": {
+      "description": "A path. d is SVG path data, and only the characters of path data are allowed. The host also counts commands and refuses a path over its own limit.",
+      "type": "object",
+      "required": ["op", "d"],
+      "properties": {
+        "op": { "const": "path" },
+        "d": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8192,
+          "pattern": "^[MmLlHhVvCcSsQqTtAaZz0-9eE+.,\\s-]*$"
+        }
+      },
+      "additionalProperties": false
+    },
+    "opImage": {
+      "description": "An asset the host delivered with an assets message, drawn into a rectangle. The host refuses a name it did not deliver.",
+      "type": "object",
+      "required": ["op", "name", "x", "y", "w", "h"],
+      "properties": {
+        "op": { "const": "image" },
+        "name": { "$ref": "#/$defs/assetName" },
+        "x": { "$ref": "#/$defs/coord" },
+        "y": { "$ref": "#/$defs/coord" },
+        "w": { "$ref": "#/$defs/length" },
+        "h": { "$ref": "#/$defs/length" }
+      },
+      "additionalProperties": false
+    },
+    "opText": {
+      "description": "Text at a position. The host accepts only a string taken from the public profile it sent, never text a module made up.",
+      "type": "object",
+      "required": ["op", "text", "x", "y", "size"],
+      "properties": {
+        "op": { "const": "text" },
+        "text": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "x": { "$ref": "#/$defs/coord" },
+        "y": { "$ref": "#/$defs/coord" },
+        "size": { "$ref": "#/$defs/length" }
+      },
+      "additionalProperties": false
+    },
+    "opFill": {
+      "description": "Sets the fill colour for the shapes after it.",
+      "type": "object",
+      "required": ["op", "rgba"],
+      "properties": {
+        "op": { "const": "fill" },
+        "rgba": { "$ref": "#/$defs/rgba" }
+      },
+      "additionalProperties": false
+    },
+    "opStroke": {
+      "description": "Sets the outline colour and width for the shapes after it.",
+      "type": "object",
+      "required": ["op", "rgba", "width"],
+      "properties": {
+        "op": { "const": "stroke" },
+        "rgba": { "$ref": "#/$defs/rgba" },
+        "width": { "$ref": "#/$defs/length" }
+      },
+      "additionalProperties": false
+    },
+    "opTransform": {
+      "description": "Replaces the current transform with the 2D matrix [a, b, c, d, e, f].",
+      "type": "object",
+      "required": ["op", "m"],
+      "properties": {
+        "op": { "const": "transform" },
+        "m": { "$ref": "#/$defs/matrix" }
+      },
+      "additionalProperties": false
+    },
+    "opClip": {
+      "description": "Intersects the clip region with a rectangle for the operations after it.",
+      "type": "object",
+      "required": ["op", "x", "y", "w", "h"],
+      "properties": {
+        "op": { "const": "clip" },
+        "x": { "$ref": "#/$defs/coord" },
+        "y": { "$ref": "#/$defs/coord" },
+        "w": { "$ref": "#/$defs/length" },
+        "h": { "$ref": "#/$defs/length" }
+      },
+      "additionalProperties": false
+    },
+
+    "size": {
+      "description": "The slot the avatar is drawn in: its size in CSS pixels and the device pixel ratio.",
+      "type": "object",
+      "required": ["w", "h", "dpr"],
+      "properties": {
+        "w": { "$ref": "#/$defs/cssPixels" },
+        "h": { "$ref": "#/$defs/cssPixels" },
+        "dpr": { "type": "number", "exclusiveMinimum": 0, "maximum": 8 }
+      },
+      "additionalProperties": false
+    },
+    "theme": {
+      "type": "object",
+      "required": ["colorScheme", "cssVariables"],
+      "properties": {
+        "colorScheme": { "enum": ["light", "dark"] },
+        "cssVariables": { "$ref": "#/$defs/cssVariables" }
+      },
+      "additionalProperties": false
+    },
+    "cssVariables": {
+      "description": "Only these five names are ever passed. A host sends the ones it has; nothing else from its stylesheet crosses the bridge.",
+      "type": "object",
+      "properties": {
+        "--as-bg": { "$ref": "#/$defs/cssValue" },
+        "--as-fg": { "$ref": "#/$defs/cssValue" },
+        "--as-accent": { "$ref": "#/$defs/cssValue" },
+        "--as-muted": { "$ref": "#/$defs/cssValue" },
+        "--as-radius": { "$ref": "#/$defs/cssValue" }
+      },
+      "additionalProperties": false
+    },
+    "cssValue": {
+      "description": "A CSS colour or length as plain text. Quotes, angle brackets, ampersands, semicolons, braces, backslashes and control characters are refused so the value cannot break out of an attribute or a style rule if a module pastes it into markup.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[^\"'<>&;{}\\\\\\u0000-\\u001f]+$"
+    },
+
+    "publicExpression": {
+      "title": "Public profile of an expression",
+      "description": "The only expression data a third-party module receives (STREAM.md §8, SPEC.md §8.3): state, attention, cause, mood, event, since, ttl and source. It has no detail, reason, session, sessions, seq, namespaced member or agent id, and any other member makes the message invalid. The rules between members are the ones in expression.json.",
+      "type": "object",
+      "required": ["state", "since", "source"],
+      "properties": {
+        "state": { "$ref": "#/$defs/stateValue" },
+        "attention": { "enum": ["input", "approval", "auth", "select", "alert"] },
+        "cause": { "enum": ["failed", "refused", "timed-out", "cancelled", "stuck", "paused", "unavailable", "limit", "disconnected"] },
+        "mood": { "anyOf": [ { "$ref": "#/$defs/moodValue" }, { "type": "null" } ] },
+        "event": { "anyOf": [ { "$ref": "#/$defs/eventValue" }, { "type": "null" } ] },
+        "since": { "type": "string", "format": "date-time", "description": "RFC 3339 UTC; when this state began" },
+        "ttl": { "type": "integer", "minimum": 0, "description": "Seconds; absent means the state's default" },
+        "source": { "enum": ["runtime", "agent", "operator"] }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        { "if": { "required": ["attention"] }, "then": { "properties": { "state": { "anyOf": [ { "const": "needs-you" }, { "$ref": "#/$defs/extensionValue" } ] } } } },
+        { "if": { "properties": { "cause": { "enum": ["failed", "refused", "timed-out", "cancelled", "stuck"] } }, "required": ["cause"] }, "then": { "properties": { "state": { "anyOf": [ { "const": "error" }, { "$ref": "#/$defs/extensionValue" } ] } } } },
+        { "if": { "properties": { "cause": { "enum": ["paused", "unavailable", "limit", "disconnected"] } }, "required": ["cause"] }, "then": { "properties": { "state": { "anyOf": [ { "const": "offline" }, { "$ref": "#/$defs/extensionValue" } ] } } } }
+      ]
+    },
+    "stateValue": {
+      "anyOf": [
+        { "enum": ["idle", "listening", "thinking", "working", "speaking", "needs-you", "error", "offline"] },
+        { "$ref": "#/$defs/extensionValue" }
+      ]
+    },
+    "moodValue": {
+      "anyOf": [
+        { "enum": ["glad", "curious", "sheepish"] },
+        { "$ref": "#/$defs/extensionValue" }
+      ]
+    },
+    "eventValue": {
+      "anyOf": [
+        { "enum": ["celebrate", "greet"] },
+        { "$ref": "#/$defs/extensionValue" }
+      ]
+    },
+    "extensionValue": {
+      "type": "string",
+      "pattern": "^([a-z][a-z0-9-]*|[a-z0-9-]+(\\.[a-z0-9-]+)+):[a-z][a-z0-9-]*$",
+      "description": "<namespace>:<name>; namespaces avatarspec, as and core are reserved"
+    },
+
+    "level": { "enum": ["L0", "L1", "L2", "L3"] },
+    "visibilityValue": { "enum": ["visible", "hidden"] },
+    "integrity": {
+      "type": "string",
+      "pattern": "^(sha256-[A-Za-z0-9+/]{43}=|sha384-[A-Za-z0-9+/]{64}|sha512-[A-Za-z0-9+/]{86}==)$",
+      "description": "A Subresource Integrity string with one hash: sha256, sha384 or sha512, base64 encoded at its full length"
+    },
+    "base64": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9+/]*={0,2}$",
+      "contentEncoding": "base64",
+      "description": "Standard base64 (RFC 4648 section 4). The host enforces its own size caps from SPEC.md §8.4."
+    },
+    "assetName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^(?!/)(?!(?:.*/)?\\.\\.?(?:/|$))[^\\s:\\\\%]+$",
+      "description": "A path the package declared, relative to its root, under the same rule as avatar.json (SPEC.md §7.1)"
+    },
+    "cssPixels": { "type": "number", "exclusiveMinimum": 0, "maximum": 16384, "description": "A size in CSS pixels" },
+    "coord": { "type": "number", "minimum": -65536, "maximum": 65536, "description": "A position or offset in CSS pixels of the slot" },
+    "length": { "type": "number", "minimum": 0, "maximum": 65536, "description": "A length in CSS pixels of the slot" },
+    "rgba": {
+      "description": "[r, g, b, a]: r, g and b from 0 to 255, a from 0 to 1",
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "prefixItems": [
+        { "type": "number", "minimum": 0, "maximum": 255 },
+        { "type": "number", "minimum": 0, "maximum": 255 },
+        { "type": "number", "minimum": 0, "maximum": 255 },
+        { "type": "number", "minimum": 0, "maximum": 1 }
+      ],
+      "items": false
+    },
+    "matrix": {
+      "description": "A 2D affine matrix [a, b, c, d, e, f]",
+      "type": "array",
+      "minItems": 6,
+      "maxItems": 6,
+      "items": { "$ref": "#/$defs/coord" }
+    }
+  }
+}

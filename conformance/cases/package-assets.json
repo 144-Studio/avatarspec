@@ -1,0 +1,104 @@
+{
+  "$comment": "Package conformance, the asset files (SPEC.md §6.1, §7.4, §7.5, §8.4). The budgets are the v0.1 estimates of SPEC.md §8.4; a host MAY refuse a level or sub-tier that exceeds them and drop to the one below. conformance/run.mjs runs the SVG content rule, by regex, on every package it finds with files on disk.",
+  "cases": [
+    {
+      "id": "package-assets/l0-png",
+      "title": "L0 carries PNG at 64 and 512 px, or a vector",
+      "level": "L0",
+      "class": "package",
+      "requirement": "SPEC.md §6.1, §7.4, §7.5",
+      "procedure": "Read assets.L0 (for a generator, its L0 output for the first 16 seeds of conformance/seeds.json). Check that formats contains image/png. For each still in files, find its PNG renditions, the file itself and the {file}-{size}.png files that sizes declares, and decode each to read its pixel size; note whether the set also carries the still as image/svg+xml.",
+      "pass": "image/png is in formats; every still has a PNG at 64 px and at 512 px, or the set carries it as a vector (SVG); every PNG decodes, and each size-named file has the pixel size its name and sizes declare."
+    },
+    {
+      "id": "package-assets/svg-content",
+      "title": "Every SVG obeys the SVG content rule",
+      "level": "L0",
+      "class": "package",
+      "requirement": "SPEC.md §7.4, §7.3, §11",
+      "procedure": "Parse as XML every SVG the package carries or produces: every .svg file, every SVG fragment inside a style definition (renderer.definition), and, for a generator, the SVG it produces in every state for the 1,000 seeds of conformance/seeds.json. Walk every element and attribute, every processing instruction, the DOCTYPE and the text of every <style> element.",
+      "pass": "No <script> element; no event-handler (on*) attribute; no <foreignObject>; no SMIL animation element (<animate>, <animateTransform>, <animateMotion>, <animateColor>, <set>); no CSS @import; no url() other than a same-document fragment, url(#id); no href or xlink:href other than a #fragment or a data: image; no external entity or external stylesheet; nothing else that references the network. CSS animation in a <style> element is the only motion."
+    },
+    {
+      "id": "package-assets/l1-frame0",
+      "title": "Frame 0 of every L1 loop is the rest pose",
+      "level": "L1",
+      "class": "package",
+      "requirement": "SPEC.md §6.1, §7.4",
+      "procedure": "Decode frame 0 of every animated WebP and APNG loop in assets.L1 (for a generator, the baked loops reached through urls for the first 16 seeds of conformance/seeds.json) and put it beside the package's L0 still for the same state at the same size.",
+      "pass": "Frame 0 of every loop shows the state's rest pose, a picture a host can show as the state's still: side by side with the L0 still, the pose is the same. assets.L1.loop.frame0, when present, is \"rest\"."
+    },
+    {
+      "id": "package-assets/l1-duration",
+      "title": "Every L1 loop lasts at most 5 s",
+      "level": "L1",
+      "class": "package",
+      "requirement": "SPEC.md §6.1, §8.4",
+      "procedure": "Sum the frame durations of every animated WebP and APNG loop in the L1 set and read assets.L1.loop.seconds when present.",
+      "pass": "Every loop's total duration is at most 5.0 s, and loop.seconds, when declared, is greater than 0 and at most 5."
+    },
+    {
+      "id": "package-assets/l1-seamless",
+      "title": "Every L1 loop is seamless",
+      "level": "L1",
+      "class": "package",
+      "requirement": "SPEC.md §6.1",
+      "procedure": "Play every loop on repeat for at least three cycles at its own size and at 64 px, and compare the last frame with frame 0.",
+      "pass": "No visible jump, flash or pop where the last frame wraps to frame 0: that step is no larger than a typical step between neighbouring frames."
+    },
+    {
+      "id": "package-assets/l1-flashes",
+      "title": "No L1 loop flashes more than 3 times per second",
+      "level": "L1",
+      "class": "package",
+      "requirement": "SPEC.md §6.1, §8.4",
+      "procedure": "Run a flash analysis over every loop played twice in a row, so that the wrap is included, counting general and red flashes as WCAG 2.2 success criterion 2.3.1 defines them.",
+      "pass": "No one-second window of any loop contains more than 3 flashes."
+    },
+    {
+      "id": "package-assets/budget-l0",
+      "title": "L0 assets fit the L0 budget",
+      "level": "L0",
+      "class": "package",
+      "requirement": "SPEC.md §8.4",
+      "procedure": "Measure the byte size of every L0 still, every SVG and the whole L0 set (every file assets.L0 names or implies through sizes).",
+      "pass": "Each still at 64 px or less is at most 20 KB, each still at 512 px at most 100 KB and each SVG at most 128 KB; the whole set is at most 512 KB."
+    },
+    {
+      "id": "package-assets/budget-l1",
+      "title": "L1 assets fit the L1 budget",
+      "level": "L1",
+      "class": "package",
+      "requirement": "SPEC.md §8.4, §7.4",
+      "procedure": "Measure every L1 loop (bytes, canvas size, frame rate, duration), count the clips in the L1 set, measure the whole package and every animated SVG offered at L1, and read budget.L1 when present.",
+      "pass": "Each animated WebP or APNG loop is at most 512 KiB and each Lottie subset file at most 64 KB; the set has at most 8 clips; the package is at most 2 MB; every canvas is at most 512 px; frame rates are at most 30 fps at 512 px (60 fps only at 128 px or less); every loop is at most 5 s; every animated SVG is at most 128 KB; whatever budget.L1 declares is true of the files."
+    },
+    {
+      "id": "package-assets/budget-l2",
+      "title": "L2 assets fit the L2 budget",
+      "level": "L2",
+      "class": "package",
+      "requirement": "SPEC.md §8.4, §7.6",
+      "procedure": "Measure the sprite atlas (pixel size and bytes), the largest frame in its data file, the number of clips in body.clips, the machine file and the whole package.",
+      "pass": "One atlas of at most 2048 × 2048 px and 2 MB; frames of at most 256 × 256 px; at most 24 clips; machine.json at most 50 KB; the package at most 4 MB."
+    },
+    {
+      "id": "package-assets/budget-l3",
+      "title": "L3 assets fit the declared sub-tier",
+      "level": "L3",
+      "class": "package",
+      "requirement": "SPEC.md §8.4, §6.1",
+      "procedure": "Read budget.L3.tier (lite, standard or rich; an L3 package declares one). Count, for instance with the Khronos glTF Validator's report, the model's triangles, bones, skinned meshes, materials, textures and their sizes, decoded texture memory, blendshapes and download size.",
+      "pass": "The model fits its tier. lite: at most 7,500 triangles, 75 bones, 1 skinned mesh, 1 to 2 materials, 2 textures of at most 1024 × 1024 px, 10 MB of texture memory, a 5 MB download and 52 blendshapes. standard: at most 20,000 triangles, 150 bones, 2 skinned meshes, 4 materials, 25 MB of texture memory and a 10 MB download. rich: at most 70,000 triangles, 256 bones, 8 skinned meshes, 16 materials, 75 MB of texture memory and a 50 MB download."
+    },
+    {
+      "id": "package-assets/animated-svg-extra",
+      "title": "Animated SVG is only an extra beside WebP or APNG, and at most 128 KB",
+      "level": "L1",
+      "class": "package",
+      "requirement": "SPEC.md §7.4, §6.1, §7.3",
+      "procedure": "Find every animated SVG the package offers at L1: an SVG file in an L1 set, or a declarative generator's live output with an animation switch on. For each state it covers, look for an animated WebP or APNG loop of the same state, in assets.L1 or baked and reached through urls.L1. Measure each animated SVG.",
+      "pass": "Every state with an animated SVG also has an animated WebP or APNG loop; every animated SVG is at most 128 KB, moves only by CSS animation in a <style> element and passes package-assets/svg-content."
+    }
+  ]
+}

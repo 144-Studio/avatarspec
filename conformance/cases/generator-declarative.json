@@ -1,0 +1,77 @@
+{
+  "$comment": "Generator conformance for declarative generators of type dicebear-definition/3 (SPEC.md §7.3, §9.1): the descriptor check and rules (a) to (f). Rules (a) to (e) are MUSTs over the 1,000 seeds of conformance/seeds.json; rule (f) is a SHOULD judged by eye on the first 16 seeds. A generator is also a package and passes package-manifest.json and package-assets.json. A module generator is a package plus the bridge rules (host-sandbox.json).",
+  "cases": [
+    {
+      "id": "generator-declarative/descriptor-valid",
+      "title": "options and every expressions[S] validate against the descriptor",
+      "level": "L0",
+      "class": "generator",
+      "requirement": "SPEC.md §9.1, §7.3",
+      "procedure": "Load renderer.descriptor, the style's options.json, and validate renderer.options and each expressions[S] against it.",
+      "pass": "renderer.options and every expressions[S] are valid against the descriptor. This is a format check, not a trust check: the package supplies its own descriptor."
+    },
+    {
+      "id": "generator-declarative/a-idle-identical",
+      "title": "Rule (a): idle with animation off is byte-identical to upstream",
+      "level": "L0",
+      "class": "generator",
+      "requirement": "SPEC.md §7.3, §9.1",
+      "procedure": "For each of the 1,000 seeds in conformance/seeds.json, render idle from the package (renderer.definition with the seed, renderer.options and expressions.idle, every <name>Animation switch off) and render the upstream style at upstream.version with the same seed and the package's non-animation base options, both on a vanilla core of major renderer.core. Remove the <metadata> element from both outputs and compare the bytes.",
+      "pass": "All 1,000 pairs are byte-identical once <metadata>, where DiceBear writes the remix attribution, is removed."
+    },
+    {
+      "id": "generator-declarative/a-frame0-still",
+      "title": "Rule (a): with animation on, frame 0 equals the still",
+      "level": "L1",
+      "class": "generator",
+      "requirement": "SPEC.md §7.3",
+      "procedure": "For each of the 1,000 seeds, render idle with its animation switches on and evaluate the output at t = 0, reading the transform and opacity of every animated wrapper. Strip the <style> element and the animation wrappers and compare the bytes with the animation-off still of generator-declarative/a-idle-identical for the same seed. Repeat for every state whose expressions[S] turns an animation switch on, against that state's animation-off still, since each state timeline's first keyframe is the rest transform and its fill is none.",
+      "pass": "At t = 0 every animated wrapper sits at the identity transform with opacity 1, and every stripped output is byte-equal to its still, for all 1,000 seeds. A pixel diff does not count, because a paused animated layer rasterises separately."
+    },
+    {
+      "id": "generator-declarative/b-parts-only",
+      "title": "Rule (b): only expressionParts differ between states",
+      "level": "L0",
+      "class": "generator",
+      "requirement": "SPEC.md §7.3, §9.1",
+      "procedure": "Read every key of every expressions[S] and classify it: an option of a component in renderer.expressionParts, the probability of a state-only component (one the remix adds at probability 0), a <name>Animation switch, or anything else. Then, for each of the 1,000 seeds, render every state, mood and event in expressions and compare the resolved identity records (Avatar.toJSON().options: every picked variant, colour and transform) and each component's markup between every pair of states.",
+      "pass": "No expressions[S] names anything outside expressionParts except the probability of a state-only component and animation switches, and between any two states only components in expressionParts differ, for all 1,000 seeds: no identity leaks."
+    },
+    {
+      "id": "generator-declarative/c-no-tags",
+      "title": "Rule (c): expressions never use tags",
+      "level": "L0",
+      "class": "generator",
+      "requirement": "SPEC.md §7.3",
+      "procedure": "Read every expressions[S] and renderer.options.",
+      "pass": "No expressions[S] has a tags member; by the schema, neither expressions[S] nor renderer.options carries tags or seed either. Tags are global per category and would move identity parts."
+    },
+    {
+      "id": "generator-declarative/d-no-identity-hides",
+      "title": "Rule (d): no hides on identity parts, no constrained colour groups",
+      "level": "L0",
+      "class": "generator",
+      "requirement": "SPEC.md §7.3",
+      "procedure": "An identity part is a component outside renderer.expressionParts. For every variant pinned in any expressions[S] (each entry of a <part>Variant list), look the variant up in renderer.definition and read its hides list. For every colour group any expressions[S] sets, find every identity colour group in the definition whose contrastTo or notEqualTo names it.",
+      "pass": "No pinned variant hides an identity part, and no state sets a colour group that an identity group is constrained against through contrastTo or notEqualTo."
+    },
+    {
+      "id": "generator-declarative/e-remix-additive",
+      "title": "Rule (e): a remix only adds weight-0 variants, probability-0 components and animations",
+      "level": "L0",
+      "class": "generator",
+      "requirement": "SPEC.md §7.3",
+      "procedure": "Load the upstream definition at upstream.version and renderer.definition, and diff them component by component and variant by variant: geometry, colours, weights, probabilities, hides and constraints. Leave out the definition's remix attribution in meta and its $comment.",
+      "pass": "Every upstream component and variant is present with its geometry, colours, weights and probabilities unchanged; every added variant has weight 0; every added component has probability 0; the only other additions are animations timelines on existing elements and components; meta.creator is still the original artist. An unmodified copy of the upstream style passes."
+    },
+    {
+      "id": "generator-declarative/f-24px",
+      "title": "Rule (f): the states other than listening read at 24 px, or display.minPx is declared (SHOULD)",
+      "level": "L0",
+      "class": "generator",
+      "requirement": "SPEC.md §7.3, §7.2",
+      "procedure": "Render idle, thinking, working, speaking, needs-you, error and offline at 24 px for the first 16 seeds of conformance/seeds.json, on a light and on a dark ground, without the host's badge. A reviewer judges, seed by seed, whether each state can be told apart from the other six by eye. listening is exempt: it lives 30 s and the host's typing indicator shows it anyway.",
+      "pass": "Every state other than listening is told apart from the others at 24 px in light and in dark. Otherwise the manifest declares display.minPx at the smallest size where they are, the package ships as large-size only, and it passes package-manifest/display-minpx at that size."
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+# Gallery demo
+
+A static page that shows the four sample packages in [`../packages/`](../packages/) through the [`<as-avatar>`](../component/) web component: every core state and mood, for four sample seeds, with controls for state, mood, attention, reduced motion and a dark theme. It is also the source of the gallery on the Avatar Spec site.
+
+There is no build step. The page loads `../component/as-avatar.js` and `../packages/*/avatar.json` by relative URL, so serve the whole repository root, not this folder:
+
+```sh
+# from the repository root (the folder that holds SPEC.md)
+python3 -m http.server 8137
+# then open http://localhost:8137/demo/
+```
+
+Any static file server works. Opening `index.html` from disk does not: browsers refuse module scripts and `fetch()` on `file:` URLs.
+
+The page sets a strict Content Security Policy (`default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'`), with no inline script or style, to show that the component runs under one.
+
+| File | What it is |
+|---|---|
+| `index.html` | The page and its policy |
+| `demo.js` | Builds the grid and wires the controls; plays a short scripted session on the hero avatar through `setClaims()` |
+| `demo.css` | Page styles, light and dark |
+| `screenshot.png` | A capture of the page, for the site and for review |

@@ -1,0 +1,14 @@
+{
+  "$comment": "Extension states, moods and events with core fallbacks, owners and stages. See REGISTRY.md.",
+  "states": {
+    "dorkos:paused-at-limit": {
+      "fallback": "offline",
+      "owner": "Dork Labs",
+      "stage": "experimental",
+      "description": "The agent's chat is waiting for its usage limit to reset; shown as offline by hosts that do not know it",
+      "registered": "2026-12-23"
+    }
+  },
+  "moods": {},
+  "events": {}
+}

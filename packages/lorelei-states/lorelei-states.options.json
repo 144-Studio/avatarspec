@@ -1,0 +1,752 @@
+{
+  "seed": {
+    "type": "string"
+  },
+  "size": {
+    "type": "number",
+    "min": 1,
+    "max": 4096
+  },
+  "idRandomization": {
+    "type": "boolean"
+  },
+  "title": {
+    "type": "string"
+  },
+  "flip": {
+    "type": "enum",
+    "values": [
+      "none",
+      "horizontal",
+      "vertical",
+      "both"
+    ],
+    "list": true
+  },
+  "fontFamily": {
+    "type": "string",
+    "list": true
+  },
+  "fontWeight": {
+    "type": "number",
+    "min": 1,
+    "max": 1000,
+    "list": true
+  },
+  "scale": {
+    "type": "range",
+    "min": 0,
+    "max": 10
+  },
+  "borderRadius": {
+    "type": "range",
+    "min": 0,
+    "max": 50
+  },
+  "rotate": {
+    "type": "range",
+    "min": -360,
+    "max": 360
+  },
+  "translateX": {
+    "type": "range",
+    "min": -1000,
+    "max": 1000
+  },
+  "translateY": {
+    "type": "range",
+    "min": -1000,
+    "max": 1000
+  },
+  "beardVariant": {
+    "type": "enum",
+    "values": [
+      "variant01",
+      "variant02"
+    ],
+    "list": true,
+    "weighted": true
+  },
+  "beardProbability": {
+    "type": "number",
+    "min": 0,
+    "max": 100
+  },
+  "earringsVariant": {
+    "type": "enum",
+    "values": [
+      "variant01",
+      "variant02",
+      "variant03"
+    ],
+    "list": true,
+    "weighted": true
+  },
+  "earringsProbability": {
+    "type": "number",
+    "min": 0,
+    "max": 100
+  },
+  "eyebrowsVariant": {
+    "type": "enum",
+    "values": [
+      "variant01",
+      "variant02",
+      "variant03",
+      "variant04",
+      "variant05",
+      "variant06",
+      "variant07",
+      "variant08",
+      "variant09",
+      "variant10",
+      "variant11",
+      "variant12",
+      "variant13"
+    ],
+    "list": true,
+    "weighted": true
+  },
+  "eyebrowsProbability": {
+    "type": "number",
+    "min": 0,
+    "max": 100
+  },
+  "eyesVariant": {
+    "type": "enum",
+    "values": [
+      "variant01",
+      "variant02",
+      "variant03",
+      "variant04",
+      "variant05",
+      "variant06",
+      "variant07",
+      "variant08",
+      "variant09",
+      "variant10",
+      "variant11",
+      "variant12",
+      "variant13",
+      "variant14",
+      "variant15",
+      "variant16",
+      "variant17",
+      "variant18",
+      "variant19",
+      "variant20",
+      "variant21",
+      "variant22",
+      "variant23",
+      "variant24"
+    ],
+    "list": true,
+    "weighted": true
+  },
+  "eyesProbability": {
+    "type": "number",
+    "min": 0,
+    "max": 100
+  },
+  "frecklesVariant": {
+    "type": "enum",
+    "values": [
+      "variant01"
+    ],
+    "list": true,
+    "weighted": true
+  },
+  "frecklesProbability": {
+    "type": "number",
+    "min": 0,
+    "max": 100
+  },
+  "glassesVariant": {
+    "type": "enum",
+    "values": [
+      "variant01",
+      "variant02",
+      "variant03",
+      "variant04",
+      "variant05"
+    ],
+    "list": true,
+    "weighted": true
+  },
+  "glassesProbability": {
+    "type": "number",
+    "min": 0,
+    "max": 100
+  },
+  "hairVariant": {
+    "type": "enum",
+    "values": [
+      "variant01",
+      "variant02",
+      "variant03",
+      "variant04",
+      "variant05",
+      "variant06",
+      "variant07",
+      "variant08",
+      "variant09",
+      "variant10",
+      "variant11",
+      "variant12",
+      "variant13",
+      "variant14",
+      "variant15",
+      "variant16",
+      "variant17",
+      "variant18",
+      "variant19",
+      "variant20",
+      "variant21",
+      "variant22",
+      "variant23",
+      "variant24",
+      "variant25",
+      "variant26",
+      "variant27",
+      "variant28",
+      "variant29",
+      "variant30",
+      "variant31",
+      "variant32",
+      "variant33",
+      "variant34",
+      "variant35",
+      "variant36",
+      "variant37",
+      "variant38",
+      "variant39",
+      "variant40",
+      "variant41",
+      "variant42",
+      "variant43",
+      "variant44",
+      "variant45",
+      "variant46",
+      "variant47",
+      "variant48"
+    ],
+    "list": true,
+    "weighted": true
+  },
+  "hairProbability": {
+    "type": "number",
+    "min": 0,
+    "max": 100
+  },
+  "hairAccessoriesVariant": {
+    "type": "enum",
+    "values": [
+      "flowers"
+    ],
+    "list": true,
+    "weighted": true
+  },
+  "hairAccessoriesProbability": {
+    "type": "number",
+    "min": 0,
+    "max": 100
+  },
+  "headVariant": {
+    "type": "enum",
+    "values": [
+      "variant01",
+      "variant02",
+      "variant03",
+      "variant04"
+    ],
+    "list": true,
+    "weighted": true
+  },
+  "headProbability": {
+    "type": "number",
+    "min": 0,
+    "max": 100
+  },
+  "mouthVariant": {
+    "type": "enum",
+    "values": [
+      "happy01",
+      "happy02",
+      "happy03",
+      "happy04",
+      "happy05",
+      "happy06",
+      "happy07",
+      "happy08",
+      "happy09",
+      "happy10",
+      "happy11",
+      "happy12",
+      "happy13",
+      "happy14",
+      "happy15",
+      "happy16",
+      "happy17",
+      "happy18",
+      "sad01",
+      "sad02",
+      "sad03",
+      "sad04",
+      "sad05",
+      "sad06",
+      "sad07",
+      "sad08",
+      "sad09"
+    ],
+    "list": true,
+    "weighted": true
+  },
+  "mouthProbability": {
+    "type": "number",
+    "min": 0,
+    "max": 100
+  },
+  "noseVariant": {
+    "type": "enum",
+    "values": [
+      "variant01",
+      "variant02",
+      "variant03",
+      "variant04",
+      "variant05",
+      "variant06"
+    ],
+    "list": true,
+    "weighted": true
+  },
+  "noseProbability": {
+    "type": "number",
+    "min": 0,
+    "max": 100
+  },
+  "markVariant": {
+    "type": "enum",
+    "values": [
+      "bang",
+      "cross",
+      "dots",
+      "question",
+      "zzz"
+    ],
+    "list": true,
+    "weighted": true
+  },
+  "markProbability": {
+    "type": "number",
+    "min": 0,
+    "max": 100
+  },
+  "earringsColor": {
+    "type": "color",
+    "list": true
+  },
+  "earringsColorFill": {
+    "type": "enum",
+    "values": [
+      "solid",
+      "linear",
+      "radial"
+    ],
+    "list": true
+  },
+  "earringsColorFillStops": {
+    "type": "range",
+    "min": 2
+  },
+  "earringsColorAngle": {
+    "type": "range",
+    "min": -360,
+    "max": 360
+  },
+  "earringsColorOrder": {
+    "type": "enum",
+    "values": [
+      "random",
+      "fixed"
+    ]
+  },
+  "eyebrowsColor": {
+    "type": "color",
+    "list": true
+  },
+  "eyebrowsColorFill": {
+    "type": "enum",
+    "values": [
+      "solid",
+      "linear",
+      "radial"
+    ],
+    "list": true
+  },
+  "eyebrowsColorFillStops": {
+    "type": "range",
+    "min": 2
+  },
+  "eyebrowsColorAngle": {
+    "type": "range",
+    "min": -360,
+    "max": 360
+  },
+  "eyebrowsColorOrder": {
+    "type": "enum",
+    "values": [
+      "random",
+      "fixed"
+    ]
+  },
+  "eyesColor": {
+    "type": "color",
+    "list": true
+  },
+  "eyesColorFill": {
+    "type": "enum",
+    "values": [
+      "solid",
+      "linear",
+      "radial"
+    ],
+    "list": true
+  },
+  "eyesColorFillStops": {
+    "type": "range",
+    "min": 2
+  },
+  "eyesColorAngle": {
+    "type": "range",
+    "min": -360,
+    "max": 360
+  },
+  "eyesColorOrder": {
+    "type": "enum",
+    "values": [
+      "random",
+      "fixed"
+    ]
+  },
+  "frecklesColor": {
+    "type": "color",
+    "list": true
+  },
+  "frecklesColorFill": {
+    "type": "enum",
+    "values": [
+      "solid",
+      "linear",
+      "radial"
+    ],
+    "list": true
+  },
+  "frecklesColorFillStops": {
+    "type": "range",
+    "min": 2
+  },
+  "frecklesColorAngle": {
+    "type": "range",
+    "min": -360,
+    "max": 360
+  },
+  "frecklesColorOrder": {
+    "type": "enum",
+    "values": [
+      "random",
+      "fixed"
+    ]
+  },
+  "glassesColor": {
+    "type": "color",
+    "list": true
+  },
+  "glassesColorFill": {
+    "type": "enum",
+    "values": [
+      "solid",
+      "linear",
+      "radial"
+    ],
+    "list": true
+  },
+  "glassesColorFillStops": {
+    "type": "range",
+    "min": 2
+  },
+  "glassesColorAngle": {
+    "type": "range",
+    "min": -360,
+    "max": 360
+  },
+  "glassesColorOrder": {
+    "type": "enum",
+    "values": [
+      "random",
+      "fixed"
+    ]
+  },
+  "hairColor": {
+    "type": "color",
+    "list": true
+  },
+  "hairColorFill": {
+    "type": "enum",
+    "values": [
+      "solid",
+      "linear",
+      "radial"
+    ],
+    "list": true
+  },
+  "hairColorFillStops": {
+    "type": "range",
+    "min": 2
+  },
+  "hairColorAngle": {
+    "type": "range",
+    "min": -360,
+    "max": 360
+  },
+  "hairColorOrder": {
+    "type": "enum",
+    "values": [
+      "random",
+      "fixed"
+    ]
+  },
+  "hairAccessoriesColor": {
+    "type": "color",
+    "list": true
+  },
+  "hairAccessoriesColorFill": {
+    "type": "enum",
+    "values": [
+      "solid",
+      "linear",
+      "radial"
+    ],
+    "list": true
+  },
+  "hairAccessoriesColorFillStops": {
+    "type": "range",
+    "min": 2
+  },
+  "hairAccessoriesColorAngle": {
+    "type": "range",
+    "min": -360,
+    "max": 360
+  },
+  "hairAccessoriesColorOrder": {
+    "type": "enum",
+    "values": [
+      "random",
+      "fixed"
+    ]
+  },
+  "mouthColor": {
+    "type": "color",
+    "list": true
+  },
+  "mouthColorFill": {
+    "type": "enum",
+    "values": [
+      "solid",
+      "linear",
+      "radial"
+    ],
+    "list": true
+  },
+  "mouthColorFillStops": {
+    "type": "range",
+    "min": 2
+  },
+  "mouthColorAngle": {
+    "type": "range",
+    "min": -360,
+    "max": 360
+  },
+  "mouthColorOrder": {
+    "type": "enum",
+    "values": [
+      "random",
+      "fixed"
+    ]
+  },
+  "noseColor": {
+    "type": "color",
+    "list": true
+  },
+  "noseColorFill": {
+    "type": "enum",
+    "values": [
+      "solid",
+      "linear",
+      "radial"
+    ],
+    "list": true
+  },
+  "noseColorFillStops": {
+    "type": "range",
+    "min": 2
+  },
+  "noseColorAngle": {
+    "type": "range",
+    "min": -360,
+    "max": 360
+  },
+  "noseColorOrder": {
+    "type": "enum",
+    "values": [
+      "random",
+      "fixed"
+    ]
+  },
+  "outlineColor": {
+    "type": "color",
+    "list": true
+  },
+  "outlineColorFill": {
+    "type": "enum",
+    "values": [
+      "solid",
+      "linear",
+      "radial"
+    ],
+    "list": true
+  },
+  "outlineColorFillStops": {
+    "type": "range",
+    "min": 2
+  },
+  "outlineColorAngle": {
+    "type": "range",
+    "min": -360,
+    "max": 360
+  },
+  "outlineColorOrder": {
+    "type": "enum",
+    "values": [
+      "random",
+      "fixed"
+    ]
+  },
+  "skinColor": {
+    "type": "color",
+    "list": true
+  },
+  "skinColorFill": {
+    "type": "enum",
+    "values": [
+      "solid",
+      "linear",
+      "radial"
+    ],
+    "list": true
+  },
+  "skinColorFillStops": {
+    "type": "range",
+    "min": 2
+  },
+  "skinColorAngle": {
+    "type": "range",
+    "min": -360,
+    "max": 360
+  },
+  "skinColorOrder": {
+    "type": "enum",
+    "values": [
+      "random",
+      "fixed"
+    ]
+  },
+  "backgroundColor": {
+    "type": "color",
+    "list": true
+  },
+  "backgroundColorFill": {
+    "type": "enum",
+    "values": [
+      "solid",
+      "linear",
+      "radial"
+    ],
+    "list": true
+  },
+  "backgroundColorFillStops": {
+    "type": "range",
+    "min": 2
+  },
+  "backgroundColorAngle": {
+    "type": "range",
+    "min": -360,
+    "max": 360
+  },
+  "backgroundColorOrder": {
+    "type": "enum",
+    "values": [
+      "random",
+      "fixed"
+    ]
+  },
+  "tags": {
+    "type": "enum",
+    "values": [
+      "accessory:earrings",
+      "eyewear:glasses",
+      "eyewear:sunglasses",
+      "facialHair",
+      "hairLength:bald",
+      "hairLength:long",
+      "hairLength:medium",
+      "hairLength:short",
+      "headwear",
+      "mood:negative",
+      "mood:positive"
+    ],
+    "list": true,
+    "open": true
+  },
+  "animation": {
+    "type": "boolean"
+  },
+  "animationSpeed": {
+    "type": "range",
+    "min": 0.1,
+    "max": 10
+  },
+  "animationDelay": {
+    "type": "range",
+    "min": -3600,
+    "max": 3600
+  },
+  "animationRespectReducedMotion": {
+    "type": "boolean"
+  },
+  "blinkAnimation": {
+    "type": "boolean"
+  },
+  "blinkAnimationSpeed": {
+    "type": "range",
+    "min": 0.1,
+    "max": 10
+  },
+  "blinkAnimationDelay": {
+    "type": "range",
+    "min": -3600,
+    "max": 3600
+  },
+  "talkAnimation": {
+    "type": "boolean"
+  },
+  "talkAnimationSpeed": {
+    "type": "range",
+    "min": 0.1,
+    "max": 10
+  },
+  "talkAnimationDelay": {
+    "type": "range",
+    "min": -3600,
+    "max": 3600
+  }
+}

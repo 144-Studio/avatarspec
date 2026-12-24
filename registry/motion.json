@@ -1,0 +1,203 @@
+{
+  "$comment": "Motion vocabulary (SPEC.md §7.3, §6.1). Two kinds: partTimelines live in a remix as animations on the eyes, mouth or mark elements, switched per state by <name>Animation options; hostMoves are whole-tile and are the HOST's job, applied as a CSS transform on the rendered image for every package (these styles split the head across elements, so a definition cannot tilt or bob the whole face without changing idle's SVG). Numbers from the pilot packages (2026-12-23); durations in ms, percentages of the avatar size; springs critically damped. Every move holds the rest frame under reduced motion. Stages follow REGISTRY.md.",
+  "standardSet": {
+    "package": [
+      "blink"
+    ],
+    "host": [
+      "tilt",
+      "bob"
+    ]
+  },
+  "stages": {
+    "blink": "beta",
+    "tilt": "beta",
+    "bob": "beta",
+    "look": "experimental",
+    "talk": "experimental",
+    "nudge": "experimental",
+    "lean": "experimental",
+    "tilt-6": "experimental",
+    "nod": "experimental",
+    "pop": "experimental",
+    "slip": "experimental",
+    "shrink": "experimental",
+    "hop": "experimental",
+    "still": "experimental"
+  },
+  "tokens": {
+    "instant": 100,
+    "fast": 150,
+    "normal": 200,
+    "slow": 300,
+    "easeOut": [
+      0.2,
+      0.9,
+      0.3,
+      1
+    ],
+    "easeIn": [
+      0.5,
+      0,
+      0.75,
+      0
+    ],
+    "easeInOut": [
+      0.45,
+      0,
+      0.55,
+      1
+    ],
+    "spring": {
+      "stiffness": 400,
+      "damping": 30
+    }
+  },
+  "partTimelines": {
+    "blink": {
+      "target": "eyes",
+      "tracks": {
+        "scaleY": "close 60 ms (easeIn), hold 30 ms, open 90 ms (easeOut)"
+      },
+      "duration": 180,
+      "period": "a fixed 6.5 s cycle (DiceBear's blinkAnimationSpeed scales the whole timeline, so the period cannot vary without stretching the blink); the host seeds blinkAnimationDelay in [0, 6.5] so a crowd never blinks in unison",
+      "reference": "Block Buddies render.js BLINK = { close: 60, hold: 30, open: 90 }, with a per-temperament period band",
+      "reducedMotion": "none"
+    },
+    "look": {
+      "target": "eyes",
+      "tracks": {
+        "translateX": [
+          [
+            0,
+            0
+          ],
+          [
+            25,
+            6
+          ],
+          [
+            50,
+            0
+          ],
+          [
+            75,
+            -6
+          ],
+          [
+            100,
+            0
+          ]
+        ]
+      },
+      "duration": 2400,
+      "easing": "easeInOut",
+      "loop": "only at >= 48 px or in focus; below that hold the pinned glance",
+      "reducedMotion": "hold"
+    },
+    "talk": {
+      "target": "mouth",
+      "frames": "alternate the row's talk.open and talk.closed variants at 4 Hz (125 ms each)",
+      "liveFallback": "a live core cannot swap variants on a timer: hold talk.open and run scaleY 1 → 0.6 → 1 over 250 ms, alternate",
+      "reducedMotion": "hold talk.open"
+    },
+    "nudge": {
+      "target": "mark",
+      "enter": "pop: scale 0 → 1 over 200 ms, spring",
+      "repeat": "every 12 s: scale 1 → 1.15 → 1 over 300 ms easeOut/easeIn, until the state clears",
+      "origin": "the mark's centre",
+      "reducedMotion": "mark appears at once, no repeat"
+    }
+  },
+  "hostMoves": {
+    "lean": {
+      "transform": "scale 1 → 1.03, translateY 0 → -1.5%",
+      "duration": 200,
+      "easing": "easeOut",
+      "then": "hold"
+    },
+    "tilt": {
+      "transform": "rotate 0 → 3° toward the glance side",
+      "duration": 200,
+      "easing": "easeOut",
+      "then": "HOLD while the state lasts; it never returns on its own"
+    },
+    "tilt-6": {
+      "transform": "rotate 0 → 6° toward the glance side",
+      "duration": 200,
+      "easing": "easeOut",
+      "then": "HOLD while the mood lasts",
+      "note": "Block Buddies' curious tilt (6° over 400 ms in render.js, held)"
+    },
+    "bob": {
+      "transform": "translateY 0 → -4% → 0",
+      "duration": 500,
+      "easing": "-0.04 × sin(π · easeOut)",
+      "then": "ONCE, on set; never a loop",
+      "note": "Block Buddies' glad hop. Not a working loop: working holds its pose."
+    },
+    "nod": {
+      "transform": "rotate 0 → 2° → 0",
+      "duration": 500,
+      "easing": "easeInOut",
+      "loop": "while speaking",
+      "dense": "at <= 32 px: none"
+    },
+    "pop": {
+      "transform": "scale 0.96 → 1",
+      "duration": 200,
+      "easing": "spring",
+      "then": "hold",
+      "note": "needs-you entrance, together with the mark's pop"
+    },
+    "slip": {
+      "transform": "translateX 0 → 4.5%, rotate 0 → -4°",
+      "duration": 200,
+      "easing": "easeOut",
+      "then": "hold crooked, never loops",
+      "note": "Block Buddies' error slip"
+    },
+    "shrink": {
+      "transform": "scale 1 → 0.96",
+      "duration": 200,
+      "easing": "easeOut",
+      "then": "hold"
+    },
+    "hop": {
+      "transform": "translateY 0 → -10% → 0, twice",
+      "duration": 600,
+      "easing": "up easeOut, down easeIn",
+      "then": "resolve to glad (SPEC §3.5); whole event <= 1 s, well inside the 3 s cap"
+    },
+    "still": {
+      "transform": "none",
+      "note": "offline: crossfade in over 300 ms, then nothing moves. Hosts may also drop the tile to 60% opacity; that is a second cue, never the only one."
+    }
+  },
+  "loudness": [
+    "needs-you is the only state that keeps moving in a dense list (<= 32 px, many agents): its mark re-nudges every 12 s until seen.",
+    "thinking and curious hold a tilt; working holds its pose; glad and greet hop once; error and offline hold still. Moods animate once on set, then hold.",
+    "Everything stays inside 'transform' and 'opacity'."
+  ],
+  "reducedMotion": "Every movement becomes an instant swap or a crossfade of <= 150 ms. Held poses (tilt, slip, shrink) and marks stay, so nothing is lost but movement. Baked L1 frame 0 = the state's held pose.",
+  "rules": [
+    "A part timeline is switched per state through the style's <name>Animation option; a host move is applied by the host from standardHostMoves unless renderer.hostMotion overrides it for a state (an empty list switches it off).",
+    "Each timeline's first keyframe is the rest transform and its fill is none, so frame 0 equals the still (SPEC.md §7.3).",
+    "One blink clock per view (SPEC.md §8.4); blink periods are seeded per avatar so a crowd never blinks in unison.",
+    "Under reduced motion the rest frame is held; held poses and marks stay, only movement is lost."
+  ],
+  "standardHostMoves": {
+    "thinking": [
+      "tilt"
+    ],
+    "curious": [
+      "tilt-6"
+    ],
+    "glad": [
+      "bob"
+    ],
+    "greet": [
+      "bob"
+    ]
+  }
+}

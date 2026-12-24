@@ -1,0 +1,257 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://avatarspec.org/schema/0.1/expression.json",
+  "title": "Avatar Spec expression record",
+  "description": "The resolved record of what an avatar shows right now. See SPEC.md §4. Readers ignore unknown members.",
+  "type": "object",
+  "required": [
+    "state",
+    "since",
+    "source"
+  ],
+  "properties": {
+    "state": {
+      "$ref": "#/$defs/stateValue"
+    },
+    "attention": {
+      "anyOf": [
+        {
+          "enum": [
+            "input",
+            "approval",
+            "auth",
+            "select",
+            "alert"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "needs-you only; unknown values are treated as alert"
+    },
+    "cause": {
+      "anyOf": [
+        {
+          "enum": [
+            "failed",
+            "refused",
+            "timed-out",
+            "cancelled",
+            "stuck",
+            "paused",
+            "unavailable",
+            "limit",
+            "disconnected"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "error: failed | refused | timed-out | cancelled | stuck. offline: paused | unavailable | limit | disconnected."
+    },
+    "detail": {
+      "type": "string",
+      "maxLength": 50,
+      "description": "Ephemeral verb; host-local by default"
+    },
+    "mood": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/moodValue"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "event": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/eventValue"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "since": {
+      "type": "string",
+      "format": "date-time",
+      "description": "RFC 3339 UTC; when this state began"
+    },
+    "ttl": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Seconds; absent means the state's default"
+    },
+    "source": {
+      "enum": [
+        "runtime",
+        "agent",
+        "operator"
+      ]
+    },
+    "reason": {
+      "type": "string",
+      "maxLength": 140,
+      "description": "Moods only; private by default"
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Required on the stream; optional when handed to a renderer"
+    },
+    "session": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "sessions": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": [
+          "attention"
+        ]
+      },
+      "then": {
+        "properties": {
+          "state": {
+            "anyOf": [
+              {
+                "const": "needs-you"
+              },
+              {
+                "$ref": "#/$defs/extensionValue"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "cause": {
+            "enum": [
+              "failed",
+              "refused",
+              "timed-out",
+              "cancelled",
+              "stuck"
+            ]
+          }
+        },
+        "required": [
+          "cause"
+        ]
+      },
+      "then": {
+        "properties": {
+          "state": {
+            "anyOf": [
+              {
+                "const": "error"
+              },
+              {
+                "$ref": "#/$defs/extensionValue"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "cause": {
+            "enum": [
+              "paused",
+              "unavailable",
+              "limit",
+              "disconnected"
+            ]
+          }
+        },
+        "required": [
+          "cause"
+        ]
+      },
+      "then": {
+        "properties": {
+          "state": {
+            "anyOf": [
+              {
+                "const": "offline"
+              },
+              {
+                "$ref": "#/$defs/extensionValue"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "additionalProperties": true,
+  "$defs": {
+    "extensionValue": {
+      "type": "string",
+      "pattern": "^([a-z][a-z0-9-]*|[a-z0-9-]+(\\.[a-z0-9-]+)+):[a-z][a-z0-9-]*$"
+    },
+    "stateValue": {
+      "anyOf": [
+        {
+          "enum": [
+            "idle",
+            "listening",
+            "thinking",
+            "working",
+            "speaking",
+            "needs-you",
+            "error",
+            "offline"
+          ]
+        },
+        {
+          "$ref": "#/$defs/extensionValue"
+        }
+      ]
+    },
+    "moodValue": {
+      "anyOf": [
+        {
+          "enum": [
+            "glad",
+            "curious",
+            "sheepish"
+          ]
+        },
+        {
+          "$ref": "#/$defs/extensionValue"
+        }
+      ]
+    },
+    "eventValue": {
+      "anyOf": [
+        {
+          "enum": [
+            "celebrate",
+            "greet"
+          ]
+        },
+        {
+          "$ref": "#/$defs/extensionValue"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,83 @@
+/* Gallery styles. The same tokens as the Avatar Spec site, so the page reads the same on its own and inside the site. */
+:root {
+  --page: #fbfaf8;
+  --ink: #1c1c1e;
+  --soft: #5d5f66;
+  --line: #e4e1da;
+  --tint: #f1efea;
+  --tile: #f1efea;
+  --accent: #2a50b8;
+  --ground: #f4f1ea;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --page: #131316;
+  --ink: #efeee9;
+  --soft: #a3a5ab;
+  --line: #2b2b31;
+  --tint: #1d1d21;
+  --tile: #1d1d21;
+  --accent: #93adf5;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 32px clamp(16px, 4vw, 48px) 48px;
+  background: var(--page);
+  color: var(--ink);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+a { color: var(--accent); }
+h1 { font-size: 28px; line-height: 1.15; margin: 0 0 8px; letter-spacing: -0.01em; }
+h2 { font-size: 19px; margin: 0 0 4px; }
+code, pre { font: 13px/1.5 ui-monospace, "SF Mono", Menlo, monospace; }
+p { margin: 0 0 8px; max-width: 70ch; }
+.note { color: var(--soft); font-size: 13px; }
+
+.hero { display: flex; gap: 24px; align-items: center; margin-bottom: 24px; }
+.hero as-avatar { flex: none; --as-bg: var(--tile); --as-radius: 20%; }
+.status { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; color: var(--soft); }
+button, select {
+  font: inherit; color: var(--ink); background: var(--page);
+  border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; min-height: 36px;
+}
+button { cursor: pointer; transition: background-color 150ms ease-out; }
+button:hover { background: var(--tint); }
+button:focus-visible, select:focus-visible, input:focus-visible, .scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input[type="checkbox"] { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+
+.controls {
+  display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center;
+  padding: 10px 14px; margin: 0 0 8px; border-radius: 12px; background: var(--tint);
+  position: sticky; top: 8px; z-index: 1;
+}
+.controls label { display: flex; gap: 8px; align-items: center; font-size: 14px; min-height: 36px; }
+.controls .check { gap: 8px; }
+
+.row { margin-top: 40px; }
+.scroll { overflow-x: auto; margin-top: 12px; border-radius: 10px; }
+.grid { border-collapse: separate; border-spacing: 6px; }
+.grid caption { text-align: left; font-size: 13px; color: var(--soft); padding-left: 6px; }
+.grid th { font-size: 12px; font-weight: 500; color: var(--soft); text-align: center; white-space: nowrap; }
+.grid th[scope="row"] { text-align: right; padding-right: 8px; }
+.grid td { background: var(--tile); border-radius: 10px; padding: 8px; text-align: center; line-height: 0; }
+.grid.size-24 td { padding: 6px 10px; }
+.grid as-avatar { --as-radius: 18%; }
+/* Line-art styles have no background of their own; keep them on a light ground in the dark theme. */
+:root[data-theme="dark"] .ground as-avatar { --as-bg: var(--ground); }
+
+.howto { margin-top: 56px; }
+.howto pre { background: var(--tint); border-radius: 10px; padding: 12px 16px; overflow-x: auto; }
+.foot { margin-top: 32px; color: var(--soft); font-size: 13px; }
+
+@media (prefers-reduced-motion: reduce) {
+  button { transition: none; }
+}
+@media (forced-colors: active) {
+  .grid td, .controls, .howto pre { border: 1px solid CanvasText; }
+}
+@media (max-width: 640px) {
+  .hero { flex-direction: column; align-items: flex-start; }
+}

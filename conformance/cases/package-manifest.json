@@ -1,0 +1,68 @@
+{
+  "$comment": "Package conformance, the manifest (SPEC.md §6.1, §6.2, §7.1–§7.4, §9.1). A package claiming level n passes every case here at levels up to n. conformance/run.mjs runs the static parts of schema-valid, paths-safe and integrity on the manifests in examples/ and packages/.",
+  "cases": [
+    {
+      "id": "package-manifest/schema-valid",
+      "title": "The manifest validates against schema/0.1/avatar.json",
+      "level": "L0",
+      "class": "package",
+      "requirement": "SPEC.md §7.2, §9.1",
+      "procedure": "Read avatar.json at the package root as UTF-8 JSON and validate it against schema/0.1/avatar.json with a JSON Schema draft 2020-12 validator.",
+      "pass": "No validation errors. Unknown members, $comment members and namespaced members are accepted and ignored. A host rejects a manifest with any error whole, so one error fails the package."
+    },
+    {
+      "id": "package-manifest/paths-safe",
+      "title": "Every file reference is relative and stays inside the package root",
+      "level": "L0",
+      "class": "package",
+      "requirement": "SPEC.md §7.1",
+      "procedure": "Collect every file reference in the manifest: each value or candidate in assets.<level>.files and assets.<level>.small.files, every key of integrity, renderer.entry, renderer.definition, renderer.descriptor, body.atlas.image, body.atlas.data, body.model.file, body.machine, each value in body.clips, and license.marks when it is not a URL. Test each against the pattern of $defs.relativePath in schema/0.1/avatar.json, then resolve it against the package root.",
+      "pass": "Every reference is non-empty and has no scheme or colon, no backslash, no %, no leading slash and no . or .. segment, and every resolved path lies inside the package root. A host refuses the whole manifest over one failing reference, so one failure fails the package."
+    },
+    {
+      "id": "package-manifest/level-assets",
+      "title": "Every REQUIRED asset of each declared level exists",
+      "level": "L0",
+      "class": "package",
+      "requirement": "SPEC.md §6.1, §7.3, §7.4, §9.1",
+      "procedure": "For each level in levels, list what SPEC.md §6.1 makes REQUIRED: L0, a still for each core state or at least idle, with image/png among assets.L0.formats; L1, one loop per core state in animated WebP or APNG; L2, a body block with 4 or 8 facings, locomotion.idle and locomotion.walk, the core states as body clips and a sprite atlas or skeletal file; L3, a glTF 2.0 file with a humanoid rig, clips for the core states and locomotion, expressions mapped to moods and a declared budget.L3.tier. For an instance, resolve each file against the package root. For a generator, render or fetch each state for the first 16 seeds of conformance/seeds.json through its renderer or its urls templates and index.json. Decode every file as its declared format.",
+      "pass": "Every REQUIRED asset of every declared level exists and decodes as the type its formats entry declares; a generator produces each one for every sampled seed."
+    },
+    {
+      "id": "package-manifest/lower-levels",
+      "title": "Every level below the highest declared level is present",
+      "level": "L0",
+      "class": "package",
+      "requirement": "SPEC.md §6.1, §6.2, §7.2",
+      "procedure": "Read levels and take its highest level n. Check that levels contains L0 and every level below n, then run package-manifest/level-assets for each of those lower levels. An L3 package may carry pre-rendered L1 loops instead of L2's assets (SPEC.md §6.1), so for L3 accept either.",
+      "pass": "levels contains L0 and every level from L0 up to n (an L3 package that ships L1 loops may leave out L2), and every lower level passes package-manifest/level-assets, so a host at any lower level can show the package."
+    },
+    {
+      "id": "package-manifest/integrity",
+      "title": "Every integrity hash matches the file it names",
+      "level": "L0",
+      "class": "package",
+      "requirement": "SPEC.md §7.2, §7.3, §7.4, §8.3",
+      "procedure": "For each entry of integrity, check that the value matches ^sha(256|384|512)-[A-Za-z0-9+/]+={0,2}$, read the named file's bytes and compute that digest, base64-encoded. Do the same for renderer.integrity against the file renderer.entry names. For a generator with urls, fetch index.json and every file it lists for the first 16 seeds of conformance/seeds.json, and compare each file with its listed sha256.",
+      "pass": "Every declared digest equals the digest of the file's bytes; renderer.integrity, REQUIRED for a module, equals the digest of the entry file; every file reached through urls is listed in its index.json with a matching sha256. A package may leave integrity out (it SHOULD cover every file) but never declares a wrong digest."
+    },
+    {
+      "id": "package-manifest/labels",
+      "title": "A label for every core state, or a fallback that has one",
+      "level": "L0",
+      "class": "package",
+      "requirement": "SPEC.md §6.1, §7.2, §7.4, §5.2",
+      "procedure": "For each of the eight core states and each value declared in states, moods and events, look up label[value] (a string, or an object keyed by BCP 47 language tag) and, for a declared extension value, its declaration's label. Where a core state has no label, follow the fallback of SPEC.md §7.4 for a missing state (idle, with the host's badge for needs-you, error and offline); where an extension value has none, follow its declared fallback (SPEC.md §5.2).",
+      "pass": "Every core state has its own label or falls back to idle, which has one; every declared extension value has a label or falls back to a core value that has one; every label string, and every entry of a language map, is 1 to 200 characters."
+    },
+    {
+      "id": "package-manifest/display-minpx",
+      "title": "display.minPx, when declared, is in range and holds",
+      "level": "L0",
+      "class": "package",
+      "requirement": "SPEC.md §7.2, §7.3",
+      "procedure": "If display is present, check that it has no members but minPx (an integer from 8 to 512) and below (badge or fallback). Render every core state other than listening at display.minPx, or at 16 px when display is absent, on a light and on a dark ground: an instance's stills, or a generator's output for the first 16 seeds of conformance/seeds.json. Judge by eye whether the states can be told apart.",
+      "pass": "The members are in range, and at the declared minPx (16 px by default) the core states other than listening can be told apart by eye in light and in dark. A package that reads only at a larger size declares that size."
+    }
+  ]
+}

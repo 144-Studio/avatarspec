@@ -1,0 +1,1213 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://avatarspec.org/schema/0.1/avatar.json",
+  "title": "Avatar Spec package manifest (avatar.json)",
+  "description": "The manifest at the root of an Avatar Spec package. Unknown members are ignored by readers (tolerant reader); a manifest that fails this schema is rejected whole. See SPEC.md §7.",
+  "type": "object",
+  "required": [
+    "avatarSpec",
+    "kind",
+    "id",
+    "name",
+    "levels",
+    "label",
+    "license"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "format": "uri"
+    },
+    "avatarSpec": {
+      "type": "string",
+      "pattern": "^0\\.1$",
+      "description": "The Avatar Spec version this manifest targets."
+    },
+    "kind": {
+      "enum": [
+        "instance",
+        "generator"
+      ]
+    },
+    "id": {
+      "type": "string",
+      "format": "uri",
+      "description": "Stable id of the avatar or generator, e.g. urn:avatarspec:blockbuddies:0x3f9c…"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "levels": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "L0",
+          "L1",
+          "L2",
+          "L3"
+        ]
+      },
+      "minItems": 1,
+      "uniqueItems": true,
+      "contains": {
+        "const": "L0"
+      },
+      "description": "Levels present. L0 is always required."
+    },
+    "label": {
+      "type": "object",
+      "description": "Text alternative per state. Keys are core states or declared extension values; {name} is substituted. A value may be a string or an object keyed by BCP 47 language tag.",
+      "minProperties": 1,
+      "propertyNames": {
+        "$ref": "#/$defs/stateName"
+      },
+      "additionalProperties": {
+        "oneOf": [
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          {
+            "type": "object",
+            "minProperties": 1,
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        ]
+      }
+    },
+    "display": {
+      "type": "object",
+      "description": "The smallest rendered size at which the package's states read by eye, and what a host does below it (SPEC.md §7.2, §8.2)",
+      "properties": {
+        "minPx": {
+          "type": "integer",
+          "minimum": 8,
+          "maximum": 512,
+          "default": 16
+        },
+        "below": {
+          "enum": [
+            "badge",
+            "fallback"
+          ],
+          "default": "badge",
+          "description": "badge: the host's badge and label over the still; fallback: the host's fallback generator"
+        }
+      },
+      "additionalProperties": false
+    },
+    "color": {
+      "type": "object",
+      "properties": {
+        "ground": {
+          "$ref": "#/$defs/hexColor"
+        }
+      },
+      "additionalProperties": true
+    },
+    "states": {
+      "$ref": "#/$defs/extensionDeclarations"
+    },
+    "moods": {
+      "$ref": "#/$defs/extensionDeclarations"
+    },
+    "events": {
+      "$ref": "#/$defs/extensionDeclarations"
+    },
+    "assets": {
+      "type": "object",
+      "properties": {
+        "L0": {
+          "$ref": "#/$defs/assetSetL0"
+        },
+        "L1": {
+          "$ref": "#/$defs/assetSetL1"
+        }
+      },
+      "additionalProperties": true
+    },
+    "body": {
+      "$ref": "#/$defs/body"
+    },
+    "motion": {
+      "type": "object",
+      "properties": {
+        "reducedMotion": {
+          "enum": [
+            "frame0",
+            "none"
+          ],
+          "default": "frame0"
+        },
+        "maxFps": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 120
+        }
+      },
+      "additionalProperties": true
+    },
+    "budget": {
+      "type": "object",
+      "properties": {
+        "L0": {
+          "$ref": "#/$defs/budgetEntry"
+        },
+        "L1": {
+          "$ref": "#/$defs/budgetEntry"
+        },
+        "L2": {
+          "$ref": "#/$defs/budgetEntry"
+        },
+        "L3": {
+          "type": "object",
+          "properties": {
+            "tier": {
+              "enum": [
+                "lite",
+                "standard",
+                "rich"
+              ]
+            },
+            "bytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "triangles": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "bones": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    },
+    "license": {
+      "type": "object",
+      "required": [
+        "code",
+        "art"
+      ],
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 1,
+          "description": "SPDX id or \"TBD\""
+        },
+        "art": {
+          "type": "string",
+          "minLength": 1,
+          "description": "SPDX id or \"TBD\""
+        },
+        "url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "marks": {
+          "type": "string",
+          "description": "Relative file or URL of the trademark note"
+        },
+        "permissions": {
+          "type": "object",
+          "properties": {
+            "avatarPermission": {
+              "enum": [
+                "onlyAuthor",
+                "onlySeparatelyLicensedPerson",
+                "everyone"
+              ],
+              "default": "onlyAuthor"
+            },
+            "commercialUsage": {
+              "enum": [
+                "personalNonProfit",
+                "personalProfit",
+                "corporation"
+              ],
+              "default": "personalNonProfit"
+            },
+            "modification": {
+              "enum": [
+                "prohibited",
+                "allowModification",
+                "allowModificationRedistribution"
+              ],
+              "default": "prohibited"
+            },
+            "creditNotation": {
+              "enum": [
+                "required",
+                "unnecessary"
+              ],
+              "default": "required"
+            },
+            "allowRedistribution": {
+              "type": "boolean",
+              "default": false
+            },
+            "embodiment": {
+              "enum": [
+                "anyone",
+                "agentsOnly",
+                "peopleOnly",
+                "named"
+              ],
+              "default": "anyone"
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    },
+    "integrity": {
+      "type": "object",
+      "description": "Relative file path → Subresource Integrity string.",
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^sha(256|384|512)-[A-Za-z0-9+/]+={0,2}$"
+      }
+    },
+    "card": {
+      "type": "object",
+      "properties": {
+        "height": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Scene units for the 3D billboard fallback; default 1.6"
+        }
+      },
+      "additionalProperties": true
+    },
+    "seed": {
+      "type": "object",
+      "description": "Generators only: how an identity becomes a seed. When input is the agent id, derive MUST be sha256 so the raw id never reaches a renderer or a URL (SPEC.md §7.3, §12).",
+      "required": [
+        "input",
+        "derive"
+      ],
+      "properties": {
+        "input": {
+          "enum": [
+            "name",
+            "id"
+          ]
+        },
+        "normalize": {
+          "type": "string",
+          "description": "Name of a documented normalisation"
+        },
+        "derive": {
+          "enum": [
+            "sha256",
+            "none"
+          ]
+        },
+        "prefix": {
+          "type": "string",
+          "description": "String hashed before the input, e.g. blockbuddies/name/v1:"
+        },
+        "defaultName": {
+          "type": "object",
+          "description": "How a host names an agent that has no name yet and where it stores the result; the stored name is the seed from then on, so a private agent id never reaches a URL (SPEC.md §7.3, §12). Domain separation by prefix or by a frozen derivation label.",
+          "required": [
+            "from",
+            "rule",
+            "persist"
+          ],
+          "properties": {
+            "from": {
+              "enum": [
+                "id"
+              ]
+            },
+            "rule": {
+              "type": "string",
+              "description": "Name of a documented, one-way naming rule, e.g. blockbuddies/nickname/v1; it receives sha256(prefix + id) and can never spell the id back"
+            },
+            "prefix": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Domain string hashed before the id (sha256(prefix + id)); one of prefix or label is required"
+            },
+            "derive": {
+              "enum": [
+                "sha256"
+              ],
+              "description": "Always sha256; present for symmetry with seed.derive"
+            },
+            "persist": {
+              "type": "string",
+              "description": "The host field the derived name is stored in, e.g. nickname"
+            },
+            "label": {
+              "type": "string",
+              "minLength": 1,
+              "description": "A frozen label the rule mixes into its own derivation from sha256(id); the bare hash is never emitted, stored or put in a URL. One of prefix or label is required"
+            }
+          },
+          "additionalProperties": true,
+          "anyOf": [
+            {
+              "required": [
+                "prefix"
+              ]
+            },
+            {
+              "required": [
+                "label"
+              ]
+            }
+          ]
+        }
+      },
+      "additionalProperties": true,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "input": {
+                "const": "id"
+              }
+            },
+            "required": [
+              "input"
+            ]
+          },
+          "then": {
+            "properties": {
+              "derive": {
+                "const": "sha256"
+              }
+            },
+            "required": [
+              "derive"
+            ]
+          }
+        }
+      ]
+    },
+    "renderer": {
+      "type": "object",
+      "description": "Generators only: a sandboxed renderer module (iframe or Wasm, SPEC.md §8.3), or a registered declarative generator type (e.g. dicebear-definition/3) whose states are option overrides on a style definition (SPEC.md §7.3).",
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "pattern": "^(module|[a-z][a-z0-9-]*/[0-9]+)$",
+          "description": "module, or a registered declarative generator type with its major version, e.g. dicebear-definition/3. The list of types is a registry, not a closed enumeration."
+        },
+        "entry": {
+          "$ref": "#/$defs/relativePath",
+          "description": "Module renderers: the module's entry file, loaded as a blob: URL after the integrity check (SPEC.md §8.3)"
+        },
+        "api": {
+          "type": "string",
+          "pattern": "^avatarspec-renderer/0\\.1$"
+        },
+        "sandbox": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "iframe",
+              "wasm"
+            ]
+          },
+          "uniqueItems": true,
+          "minItems": 1,
+          "description": "Isolation forms the module supports. A Web Worker is not a privilege boundary and is not a value (SPEC.md §8.3)."
+        },
+        "integrity": {
+          "type": "string",
+          "pattern": "^sha(256|384|512)-[A-Za-z0-9+/]+={0,2}$"
+        },
+        "version": {
+          "type": "string"
+        },
+        "definition": {
+          "$ref": "#/$defs/relativePath",
+          "description": "Declarative generators: the definition file this package renders with, either an unmodified copy of the upstream style or a remix that only adds weight-0 variants and probability-0 components"
+        },
+        "core": {
+          "type": "string",
+          "description": "Declarative generators: the core major version the definition targets, e.g. \"11\""
+        },
+        "upstream": {
+          "type": "object",
+          "description": "Declarative generators: the style the definition derives from, for attribution and for the idle-identical test",
+          "required": [
+            "style",
+            "version"
+          ],
+          "properties": {
+            "style": {
+              "type": "string",
+              "description": "Upstream style slug, e.g. lorelei"
+            },
+            "version": {
+              "type": "string",
+              "description": "Upstream style version the idle test compares against, e.g. 11.2.1"
+            },
+            "license": {
+              "type": "string",
+              "description": "SPDX identifier of the upstream art licence, e.g. CC0-1.0"
+            },
+            "url": {
+              "type": "string",
+              "format": "uri"
+            },
+            "remixer": {
+              "type": "string",
+              "description": "Who made the remix; the definition's meta.creator stays the original artist (SPEC.md §7.3)"
+            }
+          },
+          "additionalProperties": false
+        },
+        "descriptor": {
+          "$ref": "#/$defs/relativePath",
+          "description": "Declarative generators: the style's options.json descriptor, against which options and every expressions[S] validate"
+        },
+        "expressionParts": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][A-Za-z0-9]*$"
+          },
+          "description": "Declarative generators: the only components a state may pin (rule b in SPEC.md §7.3), e.g. [\"eyes\", \"eyebrows\", \"mouth\"]"
+        },
+        "options": {
+          "type": "object",
+          "description": "Declarative generators: base options applied to every state, valid against the style's options.json; never seed or tags",
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "seed"
+                ]
+              },
+              {
+                "required": [
+                  "tags"
+                ]
+              }
+            ]
+          },
+          "additionalProperties": true
+        },
+        "expressions": {
+          "type": "object",
+          "description": "Declarative generators: per state, mood or event, a DiceBear options object (variant pins as lists, probabilities, <name>Animation switches, unconstrained colour groups) merged over the base options; valid against the style's options.json; never seed or tags",
+          "propertyNames": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/coreState"
+              },
+              {
+                "$ref": "#/$defs/coreMood"
+              },
+              {
+                "$ref": "#/$defs/coreEvent"
+              },
+              {
+                "$ref": "#/$defs/extensionValue"
+              }
+            ]
+          },
+          "additionalProperties": {
+            "type": "object",
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "seed"
+                  ]
+                },
+                {
+                  "required": [
+                    "tags"
+                  ]
+                }
+              ]
+            },
+            "additionalProperties": true
+          }
+        },
+        "attentionMarks": {
+          "type": "object",
+          "description": "Declarative generators: which mark variants a needs-you state may show per attention value (SPEC.md §7.3); the host badge still applies over unreviewed packages",
+          "properties": {
+            "input": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string"
+              }
+            },
+            "approval": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string"
+              }
+            },
+            "auth": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string"
+              }
+            },
+            "select": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string"
+              }
+            },
+            "alert": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "talkFrames": {
+          "type": "object",
+          "description": "Declarative generators: the open and closed mouth variants the converter alternates at about 4 Hz for speaking; a live core holds open under the talk timeline",
+          "required": [
+            "open",
+            "closed"
+          ],
+          "properties": {
+            "open": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string"
+              }
+            },
+            "closed": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string"
+              }
+            },
+            "note": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "hostMotion": {
+          "type": "object",
+          "description": "Declarative generators: per state, mood or event, the whole-tile moves (registry/motion.json hostMoves) the host or converter applies on the avatar's own box",
+          "propertyNames": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/coreState"
+              },
+              {
+                "$ref": "#/$defs/coreMood"
+              },
+              {
+                "$ref": "#/$defs/coreEvent"
+              },
+              {
+                "$ref": "#/$defs/extensionValue"
+              }
+            ]
+          },
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*$"
+            },
+            "description": "Moves for this state from registry/motion.json hostMoves; an empty list switches the host's standard move off for this state"
+          }
+        },
+        "bake": {
+          "type": "object",
+          "description": "Declarative generators: parameters the converter uses to bake each state's animated SVG into an L1 loop (frame 0 = rest pose)",
+          "properties": {
+            "seconds": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 5
+            },
+            "fps": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 30
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": true,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "module"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "entry",
+              "api",
+              "integrity"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "pattern": "^dicebear-definition/"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "definition",
+              "core",
+              "upstream",
+              "descriptor",
+              "expressionParts"
+            ]
+          }
+        }
+      ]
+    },
+    "urls": {
+      "type": "object",
+      "description": "Generators only: URL templates with {hash}, {variant}, {mode}, {size} placeholders for pre-rendered assets a host fetches through its own proxy, never hot-linked from a viewer's browser (SPEC.md §7.3, §8.5). index is required and lists every file with its sha256.",
+      "properties": {
+        "L0": {
+          "type": "string",
+          "format": "uri-template"
+        },
+        "L1": {
+          "type": "string",
+          "format": "uri-template"
+        },
+        "index": {
+          "type": "string",
+          "format": "uri-template",
+          "description": "Template for the per-avatar index.json listing every file with its sha256; hosts verify each fetched file against it"
+        },
+        "immutable": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": true,
+      "required": [
+        "index"
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "instance"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "required": [
+          "assets"
+        ],
+        "properties": {
+          "assets": {
+            "required": [
+              "L0"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "generator"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "required": [
+          "seed"
+        ],
+        "anyOf": [
+          {
+            "required": [
+              "renderer"
+            ]
+          },
+          {
+            "required": [
+              "urls"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "levels": {
+            "contains": {
+              "enum": [
+                "L2",
+                "L3"
+              ]
+            }
+          }
+        },
+        "required": [
+          "levels"
+        ]
+      },
+      "then": {
+        "required": [
+          "body"
+        ]
+      }
+    }
+  ],
+  "additionalProperties": true,
+  "$defs": {
+    "coreState": {
+      "enum": [
+        "idle",
+        "listening",
+        "thinking",
+        "working",
+        "speaking",
+        "needs-you",
+        "error",
+        "offline"
+      ]
+    },
+    "coreMood": {
+      "enum": [
+        "glad",
+        "curious",
+        "sheepish"
+      ]
+    },
+    "coreEvent": {
+      "enum": [
+        "celebrate",
+        "greet"
+      ]
+    },
+    "extensionValue": {
+      "type": "string",
+      "pattern": "^([a-z][a-z0-9-]*|[a-z0-9-]+(\\.[a-z0-9-]+)+):[a-z][a-z0-9-]*$",
+      "description": "<namespace>:<name>; namespaces avatarspec, as and core are reserved"
+    },
+    "stateName": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/coreState"
+        },
+        {
+          "$ref": "#/$defs/extensionValue"
+        }
+      ]
+    },
+    "clipName": {
+      "type": "string",
+      "pattern": "^([a-z][a-z0-9-]*|[a-z0-9-]+(\\.[a-z0-9-]+)+:[a-z][a-z0-9-]*|locomotion\\.(idle|walk|run|turn)|interact\\.[a-z][a-z0-9-]*\\.(initiator|responder|giver|receiver))(\\.return)?$"
+    },
+    "hexColor": {
+      "type": "string",
+      "pattern": "^#[0-9A-Fa-f]{6}$"
+    },
+    "relativePath": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?!/)(?!(?:.*/)?\\.\\.?(?:/|$))[^\\s:\\\\%]+$",
+      "description": "Relative to the package root and never escaping it: no scheme or colon, no backslash, no %, no leading slash, no . or .. segment. Hosts still resolve it against the root and refuse the manifest if it lands outside (SPEC.md §7.1)."
+    },
+    "pathOrCandidates": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/relativePath"
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/relativePath"
+          }
+        }
+      ]
+    },
+    "filesMap": {
+      "type": "object",
+      "description": "Clip or state name → file, or array of candidate files",
+      "propertyNames": {
+        "$ref": "#/$defs/clipName"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/pathOrCandidates"
+      }
+    },
+    "extensionDeclarations": {
+      "type": "object",
+      "description": "Extension values this package can draw, each with its core fallback",
+      "propertyNames": {
+        "$ref": "#/$defs/extensionValue"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "fallback"
+        ],
+        "properties": {
+          "fallback": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A core value of the same kind, or null for moods and events"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "assetSetL0": {
+      "type": "object",
+      "required": [
+        "formats",
+        "files"
+      ],
+      "properties": {
+        "formats": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "enum": [
+              "image/png",
+              "image/svg+xml",
+              "image/webp",
+              "image/jpeg"
+            ]
+          },
+          "contains": {
+            "const": "image/png"
+          }
+        },
+        "files": {
+          "$ref": "#/$defs/filesMap"
+        },
+        "sizes": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 16,
+              "maximum": 2048
+            }
+          }
+        },
+        "purpose": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "any",
+              "maskable",
+              "monochrome"
+            ]
+          },
+          "uniqueItems": true
+        },
+        "upscale": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "additionalProperties": true
+    },
+    "assetSetL1": {
+      "type": "object",
+      "required": [
+        "formats",
+        "files"
+      ],
+      "properties": {
+        "formats": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "enum": [
+              "image/webp",
+              "image/apng",
+              "application/json+lottie",
+              "application/zip+dotlottie",
+              "application/x-rive",
+              "module",
+              "image/svg+xml"
+            ]
+          },
+          "contains": {
+            "enum": [
+              "image/webp",
+              "image/apng"
+            ]
+          },
+          "description": "Preference order. image/webp or image/apng is REQUIRED; image/svg+xml (CSS animation only, rendered through an image element) is an optional extra (SPEC.md §6.1, §7.4)"
+        },
+        "loop": {
+          "type": "object",
+          "properties": {
+            "seconds": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 5
+            },
+            "frame0": {
+              "const": "rest"
+            }
+          },
+          "additionalProperties": true
+        },
+        "files": {
+          "$ref": "#/$defs/filesMap"
+        },
+        "small": {
+          "type": "object",
+          "properties": {
+            "minPx": {
+              "type": "integer",
+              "minimum": 8,
+              "maximum": 64
+            },
+            "files": {
+              "$ref": "#/$defs/filesMap"
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true,
+      "allOf": [
+        {
+          "properties": {
+            "formats": {
+              "contains": {
+                "enum": [
+                  "image/webp",
+                  "image/apng"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "compass": {
+      "enum": [
+        "n",
+        "ne",
+        "e",
+        "se",
+        "s",
+        "sw",
+        "w",
+        "nw"
+      ]
+    },
+    "body": {
+      "type": "object",
+      "required": [
+        "directions",
+        "clips"
+      ],
+      "properties": {
+        "directions": {
+          "enum": [
+            1,
+            2,
+            4,
+            8
+          ]
+        },
+        "order": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/compass"
+          },
+          "uniqueItems": true
+        },
+        "mirror": {
+          "enum": [
+            "none",
+            "horizontal"
+          ],
+          "default": "none"
+        },
+        "atlas": {
+          "type": "object",
+          "required": [
+            "image",
+            "data",
+            "format"
+          ],
+          "properties": {
+            "image": {
+              "$ref": "#/$defs/relativePath"
+            },
+            "data": {
+              "$ref": "#/$defs/relativePath"
+            },
+            "format": {
+              "enum": [
+                "aseprite",
+                "texturepacker"
+              ]
+            }
+          },
+          "additionalProperties": true
+        },
+        "model": {
+          "type": "object",
+          "required": [
+            "file",
+            "profile"
+          ],
+          "properties": {
+            "file": {
+              "$ref": "#/$defs/relativePath"
+            },
+            "profile": {
+              "enum": [
+                "VRMC_vrm-1.0",
+                "glTF-2.0"
+              ]
+            }
+          },
+          "additionalProperties": true
+        },
+        "clips": {
+          "$ref": "#/$defs/filesMap"
+        },
+        "fps": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 60
+        },
+        "runThreshold": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "m/s above which locomotion.run plays; default 2.5"
+        },
+        "machine": {
+          "$ref": "#/$defs/relativePath"
+        },
+        "expressions": {
+          "type": "object",
+          "description": "Mood → list of [VRM expression preset, weight]",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              ],
+              "minItems": 2,
+              "maxItems": 2
+            }
+          }
+        }
+      },
+      "anyOf": [
+        {
+          "required": [
+            "atlas"
+          ]
+        },
+        {
+          "required": [
+            "model"
+          ]
+        }
+      ],
+      "additionalProperties": true
+    },
+    "budgetEntry": {
+      "type": "object",
+      "properties": {
+        "bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "bytesPerAsset": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fps": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 120
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+}

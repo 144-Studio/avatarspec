@@ -1,0 +1,113 @@
+{
+  "$comment": "Host conformance, renderer modules (SPEC.md §8.3). These cases apply only to a host that runs third-party renderer modules; a host that refuses them, the RECOMMENDED default for any package it has not reviewed, and renders the package's declarative assets instead records them as not applicable. A module the host vendors and reviews is trusted and outside these cases. The test module is examples/module-demo/ (its integrity hash is real); the kill cases use small variants of it. The bridge message schema is still to come, so message validity is judged by the messages and fields SPEC.md §8.3 lists.",
+  "cases": [
+    {
+      "id": "host-sandbox/isolation",
+      "title": "A module runs only in an opaque sandbox=\"allow-scripts\" frame or as Wasm",
+      "level": "L0",
+      "class": "host",
+      "requirement": "SPEC.md §8.3, §11",
+      "procedure": "Load examples/module-demo/ as an unreviewed package and find where its code runs: the frame element and its attributes, the frame's origin, and in Electron the subframe's web preferences. If the host offers the WebAssembly form, list the module's imports and the limits it runs under.",
+      "pass": "The module runs only inside an <iframe> whose sandbox attribute is exactly allow-scripts (no allow-same-origin, allow-popups, allow-forms, allow-modals or allow-top-navigation* token), with an opaque origin, or as a WebAssembly module that returns pixels or a display list and imports only now(), state() and one of write_pixels or emit_display_list, under a deadline of about 2 ms per frame and about 16 MiB of memory. It never runs in a Web Worker or in the host's own page. In Electron, subframes run with Node integration off and context isolation on."
+    },
+    {
+      "id": "host-sandbox/no-nonce",
+      "title": "The frame's policy has no nonce",
+      "level": "L0",
+      "class": "host",
+      "requirement": "SPEC.md §8.3, §11",
+      "procedure": "Capture the srcdoc the host writes for the frame and the policy the frame runs under; from inside the frame, read element.nonce on every element.",
+      "pass": "The policy has no 'nonce-…' source and no 'strict-dynamic'; no element carries a nonce attribute and element.nonce is empty everywhere; the per-frame token travels in <meta name=\"as-token\">, never as a nonce."
+    },
+    {
+      "id": "host-sandbox/bootstrap-hash",
+      "title": "One hash-pinned bootstrap and nothing else",
+      "level": "L0",
+      "class": "host",
+      "requirement": "SPEC.md §8.3",
+      "procedure": "Capture the srcdoc of the frames of two avatars. Compute the sha256 of each bootstrap script's text and compare it with the 'sha256-…' source of script-src.",
+      "pass": "Each srcdoc contains exactly one <script type=\"module\">, the bootstrap, and no other script; its sha256 equals the script-src hash; the bootstrap and the policy are byte-identical across the two frames while the as-token differs."
+    },
+    {
+      "id": "host-sandbox/code-over-port",
+      "title": "The module's code arrives over the port, after one accepted hello",
+      "level": "L0",
+      "class": "host",
+      "requirement": "SPEC.md §8.3",
+      "procedure": "Log the hello exchange and every port message. From the frame, post a second hello in the same load, a hello with a wrong token, and window messages after the port is open; post a hello from another window. Then serve module bytes that differ from renderer.integrity, and separately an update that changes renderer.integrity but keeps renderer.version.",
+      "pass": "The host accepts exactly one hello per load, only when event.source is the frame's contentWindow and the token matches; it transfers one MessagePort and from then on ignores the frame's window messages; the module's bytes reach the frame only as code { bytes, integrity } on the port, after the host checked integrity itself; the mismatched bytes are refused by the host and by the bootstrap, the changed hash under an unchanged version is refused, and the frame never loads the module from a URL."
+    },
+    {
+      "id": "host-sandbox/blob-in-frame",
+      "title": "The bootstrap imports a blob made inside the frame, and nothing else loads",
+      "level": "L0",
+      "class": "host",
+      "requirement": "SPEC.md §8.3, §11",
+      "procedure": "Inside the frame, watch the bootstrap check the hash, create a blob: URL, import it and call connect(port). Then have the module try import() of an https: URL and of a data: URL, and insert a <script src> element.",
+      "pass": "The bootstrap verifies the same hash, creates the blob: URL inside the frame (its origin is the frame's opaque origin, not the host's), imports exactly that URL and calls connect(port); the policy refuses the module's https: and data: imports and the <script src>."
+    },
+    {
+      "id": "host-sandbox/public-profile",
+      "title": "A module sees only the public profile",
+      "level": "L0",
+      "class": "host",
+      "requirement": "SPEC.md §8.3, §8.5; STREAM.md §8",
+      "procedure": "Drive an agent whose expressions carry every member (state, attention, cause, detail, mood, reason, event, since, ttl, source, seq, session, sessions and a namespaced member) and log every message the host sends on the port: init, assets, set and the rest.",
+      "pass": "Every set.expression and set.previous carries nothing but state, attention, cause, mood, event, since, ttl and source; detail, reason, session, sessions, namespaced members and the agent's id appear in no message; init.identity is the seed input only, the string the generator is asked to draw; init.theme.cssVariables carries only --as-bg, --as-fg, --as-accent, --as-muted and --as-radius; assets carries only files the package declared, as blobs."
+    },
+    {
+      "id": "host-sandbox/kill-second-load",
+      "title": "A second load of the frame kills the module",
+      "level": "L0",
+      "class": "host",
+      "requirement": "SPEC.md §8.3, §11",
+      "procedure": "Use a variant of the demo module that navigates its own frame after connect (location.href = 'about:blank').",
+      "pass": "On the frame's second load event the host kills the module, removes the frame and falls back to the package's L0 still."
+    },
+    {
+      "id": "host-sandbox/kill-invalid-message",
+      "title": "An invalid message kills the module",
+      "level": "L0",
+      "class": "host",
+      "requirement": "SPEC.md §8.3",
+      "procedure": "Use variants of the demo module that send one of these after a valid frame: a message without jsonrpc \"2.0\"; a frame whose payload is a number rather than an SVG string, an ImageBitmap or a display list; a display list with an operation outside rect, circle, ellipse, path, image, text, fill, stroke, transform and clip; a display-list operation with a non-numeric argument.",
+      "pass": "In each run the host kills the module at the invalid message and falls back to the L0 still; the valid frame before it was shown normally."
+    },
+    {
+      "id": "host-sandbox/kill-frame-time",
+      "title": "Two slow frames, as the host measures them, kill the module",
+      "level": "L0",
+      "class": "host",
+      "requirement": "SPEC.md §8.3, §8.4",
+      "procedure": "Use a variant of the demo module that busy-waits 20 ms on every tick before sending its frame while reporting metrics { frameMs: 1 }, and one that is slow on a single tick only.",
+      "pass": "The first is killed after two consecutive frames over 16 ms as the host measures them around tick and frame, whatever its metrics say, and the host falls back to the L0 still; the second, slow once, keeps running."
+    },
+    {
+      "id": "host-sandbox/outputs-as-image",
+      "title": "Module output is shown as an image, never as DOM",
+      "level": "L0",
+      "class": "host",
+      "requirement": "SPEC.md §8.3, §11",
+      "procedure": "Use variants of the demo module that send an SVG frame containing a <script>, an onload attribute and a <foreignObject> with HTML; an SVG frame over 128 KB; frames faster than maxFps; an ImageBitmap larger than the slot × dpr; a size-request larger than the slot. Inspect the host's document and what is drawn.",
+      "pass": "The SVG frame shows only through an <img> with a blob: or data: URL, or drawn to a canvas; none of its elements enters the host's document and nothing in it runs; the frame over 128 KB is not shown; no more than maxFps frames per second are shown; the ImageBitmap is capped at the slot size × dpr; the size-request is clamped to the slot."
+    },
+    {
+      "id": "host-sandbox/pointer-events",
+      "title": "The frame takes no pointer input",
+      "level": "L0",
+      "class": "host",
+      "requirement": "SPEC.md §8.3",
+      "procedure": "Read the computed style of the module's frame, then click, hover and tab over the avatar while the module draws something that looks like a button.",
+      "pass": "The frame's computed pointer-events is none; clicks and hovers reach the host's element under it, never the frame; hover and focus reach the module only as messages the host forwards."
+    },
+    {
+      "id": "host-sandbox/csp",
+      "title": "The frame runs under exactly the policy of SPEC.md §8.3",
+      "level": "L0",
+      "class": "host",
+      "requirement": "SPEC.md §8.3",
+      "procedure": "Read the policy the frame runs under and the frame element's attributes, and compare them directive by directive with: default-src 'none'; script-src 'sha256-<bootstrap>' blob: 'wasm-unsafe-eval'; img-src data: blob:; media-src data: blob:; font-src data: blob:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'.",
+      "pass": "The same ten directives with the same sources and nothing more, in any order: no nonce, no 'strict-dynamic', no style-src and no worker-src, and <bootstrap> is the bootstrap's sha256. The frame element carries allow=\"\" and referrerpolicy=\"no-referrer\", and credentialless when the host is cross-origin isolated."
+    }
+  ]
+}

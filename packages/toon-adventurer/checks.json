@@ -14,12 +14,12 @@
     {
       "id": "l0-budget",
       "status": "pass",
-      "detail": "9 stills at 64, 128, 512 px; largest ≤ 64 px is 2502 B, largest overall 24403 B, set 323522 B"
+      "detail": "9 stills at 64, 128, 512 px; largest ≤ 64 px is 2502 B, largest overall 24403 B, set 328792 B"
     },
     {
       "id": "l1-loops",
       "status": "pass",
-      "detail": "10 loops at 512 px in WebP and APNG, frame 0 = rest = L0 still, ≤ 5 s, ≤ 512 KiB each (idle 1 pose/2 s, listening 1 pose/2 s, thinking 1 pose/2 s, working 5 poses/1.25 s, speaking 2 poses/0.5 s, needs-you 2 poses/1 s, error 1 pose/2 s, offline 1 pose/2 s, glad 1 pose/2 s, greet 6 poses/1.25 s); set webp 401802 B, apng 607352 B"
+      "detail": "10 loops at 512 px in WebP and APNG, frame 0 = rest = L0 still, ≤ 5 s, ≤ 512 KiB each (idle 1 pose/2 s, listening 1 pose/2 s, thinking 1 pose/2 s, working 5 poses/1.25 s, speaking 2 poses/0.5 s, needs-you 2 poses/1 s, error 1 pose/2 s, offline 1 pose/2 s, glad 1 pose/2 s, greet 6 poses/1.25 s); set webp 404602 B, apng 612875 B"
     },
     {
       "id": "schema",
@@ -39,7 +39,7 @@
     {
       "id": "l2-budget",
       "status": "pass",
-      "detail": "package 1599189 B ≤ 4000000 B"
+      "detail": "package 1612782 B ≤ 4000000 B"
     },
     {
       "id": "nesting",

@@ -28,7 +28,7 @@ The art is **Kenney's Toon Characters 1, Female adventurer**, CC0 1.0. It is use
 | `thinking` | `think` | think |
 | `working` | `work` | interact, then switch0/switch1 twice |
 | `speaking` | `talk` | talk and idle, 250 ms each |
-| `needs-you` | `call` | show and idle, 500 ms each |
+| `needs-you` | `call` | hang (one arm raised) and idle, 500 ms each |
 | `error` | `flinch` | hit |
 | `offline` | `away` | back (turned away), held |
 | `glad` | `cheer` | cheer1 |

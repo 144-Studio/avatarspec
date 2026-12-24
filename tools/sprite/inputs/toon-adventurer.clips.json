@@ -9,7 +9,7 @@
     "think": ["think"],
     "work": ["interact", "interact", "switch0", "switch0", "switch1", "switch1", "switch0", "switch0", "switch1", "switch1"],
     "talk": ["talk", "talk", "idle", "idle"],
-    "call": ["show", "show", "show", "show", "idle", "idle", "idle", "idle"],
+    "call": ["hang", "hang", "hang", "hang", "idle", "idle", "idle", "idle"],
     "flinch": ["hit"],
     "away": ["back"],
     "cheer": ["cheer1"],

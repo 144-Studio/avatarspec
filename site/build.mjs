@@ -6,7 +6,7 @@ import { dirname, join, posix, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Marked, Renderer } from 'marked';
 import { SITE, PAGES, GOVERNANCE, COPY, COPY_FILES, HOLD, LISTINGS, RAW_MD, NAV, CSP, HEADERS } from './config.mjs';
-import { checkSite } from './check.mjs';
+import { checkSite, checkHeld, isHeld } from './check.mjs';
 
 const SITE_DIR = dirname(fileURLToPath(import.meta.url));
 const ROOT = dirname(SITE_DIR);
@@ -30,7 +30,7 @@ const write = (sitePath, body) => {
 // ---------- what is served, and where a repository path lands on the site ----------
 
 const pageByFile = new Map(PAGES.map((p) => [p.file, p]));
-const held = new Set(HOLD);
+const held = { has: (p) => isHeld(p, HOLD) };
 const isServedFile = (p) => {
   if (held.has(p)) return false;
   if (COPY_FILES.includes(p)) return true;
@@ -462,7 +462,7 @@ buildNotFound();
 buildLlms();
 buildHeaders();
 
-const problems = checkSite(DIST);
+const problems = [...checkSite(DIST), ...checkHeld(DIST, HOLD, ROOT)];
 if (problems.length) {
   console.error(`site: ${problems.length} problem(s)`);
   for (const p of problems) console.error(`  ${p}`);

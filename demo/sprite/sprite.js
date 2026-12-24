@@ -155,8 +155,9 @@ function checkAtlas(atlas, bitmap, imagePath) {
   return frames;
 }
 
-// A label as plain text (SPEC.md §8.2): {name} replaced once, literally; control, bidi and zero-width
-// characters removed and the length cut by code point, by the reference component's own helpers.
+// A label as plain text (SPEC.md §8.2): {name} replaced once, literally; control and bidi characters and
+// the BOM removed (zero-width joiners stay, emoji need them) and the length cut by code point, by the
+// reference component's own helpers.
 function labelFor(manifest, mode) {
   const labels = isObj(manifest.label) ? manifest.label : {};
   const own = Object.hasOwn(labels, mode) && typeof labels[mode] === 'string';

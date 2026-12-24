@@ -52,10 +52,10 @@ These follow the core lead's answers for 0.1; the specification text catches up 
 
 ```sh
 # Kenney's pack, unzipped anywhere; pass the character's Tilesheet folder
-node tools/sprite/build.mjs --src "<pack>/Female adventurer/Tilesheet" --deps <folder with sharp, upng-js, ajv>
+node tools/sprite/build.mjs --src "<pack>/Female adventurer/Tilesheet" --zip <pack>.zip --deps <folder with sharp, upng-js, ajv>
 ```
 
-[`tools/sprite/kenney-xml-to-atlas.mjs`](../../tools/sprite/kenney-xml-to-atlas.mjs) turns Kenney's XML into the TexturePacker JSON. It has no dependencies and also runs on its own. The animations and clips come from [`tools/sprite/inputs/toon-adventurer.clips.json`](../../tools/sprite/inputs/toon-adventurer.clips.json). The build is deterministic: the same pack gives the same bytes.
+[`tools/sprite/kenney-xml-to-atlas.mjs`](../../tools/sprite/kenney-xml-to-atlas.mjs) turns Kenney's XML into the TexturePacker JSON. It has no dependencies and also runs on its own. The animations and clips come from [`tools/sprite/inputs/toon-adventurer.clips.json`](../../tools/sprite/inputs/toon-adventurer.clips.json). The build is deterministic: the same pack gives the same bytes. It refuses to run unless the HD sheet and XML match their pinned sha256 (and the zip, when `--zip` is given).
 
 ## Licence and provenance
 

@@ -2,11 +2,13 @@
 // hashes, and draws the body from the atlas on one canvas (SPEC.md §6.1, §7.6, §8.4; SCENE.md §3, §5).
 // No inline script or style (strict CSP), no network beyond same-origin package files, no package code.
 
+import { cleanName, substituteName } from '../../component/as-avatar.js';
+
 const PACKAGE = new URL('../../packages/toon-adventurer/avatar.json', import.meta.url);
 const NAME = 'Wren'; // a made-up agent name for the demo
 const STATES = ['idle', 'listening', 'thinking', 'working', 'speaking', 'needs-you', 'error', 'offline'];
 const MOODS = ['glad'];
-const LIMITS = { json: 256 * 1024, image: 2 * 1024 * 1024, side: 2048, frame: 256, frames: 1024, animation: 256, label: 200 };
+const LIMITS = { json: 256 * 1024, image: 2 * 1024 * 1024, side: 2048, frame: 256, frames: 1024, animation: 256, clips: 24, runThreshold: 10, timeout: 10_000 };
 const SCALE = 0.5; // atlas px → CSS px: the 192×256 frames draw at 96×128
 const PX_PER_M = 64; // CSS px per metre on the ground line
 const WALK = 1.2; // m/s
@@ -30,14 +32,37 @@ function resolve(path) {
   return url;
 }
 
+// A same-origin fetch with a timeout, read as a stream and stopped as soon as it passes `max` bytes.
 async function fetchBytes(url, max) {
-  const res = await fetch(url, { credentials: 'omit', mode: 'same-origin', redirect: 'error', referrerPolicy: 'no-referrer', cache: 'no-cache' });
-  if (!res.ok) throw new Error(`${url.pathname}: HTTP ${res.status}`);
-  const declared = Number(res.headers.get('content-length'));
-  if (declared > max) throw new Error(`${url.pathname}: larger than ${max} bytes`);
-  const bytes = await res.arrayBuffer();
-  if (bytes.byteLength > max) throw new Error(`${url.pathname}: larger than ${max} bytes`);
-  return bytes;
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), LIMITS.timeout);
+  try {
+    const res = await fetch(url, { credentials: 'omit', mode: 'same-origin', redirect: 'error', referrerPolicy: 'no-referrer', cache: 'no-cache', signal: abort.signal });
+    if (!res.ok || !res.body) throw new Error(`${url.pathname}: HTTP ${res.status}`);
+    if (Number(res.headers.get('content-length')) > max) throw new Error(`${url.pathname}: larger than ${max} bytes`);
+    const reader = res.body.getReader();
+    const out = new Uint8Array(max);
+    let n = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (n + value.byteLength > max) { abort.abort(); throw new Error(`${url.pathname}: larger than ${max} bytes`); }
+      out.set(value, n);
+      n += value.byteLength;
+    }
+    return out.slice(0, n).buffer;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// Width and height from a PNG's IHDR, so an oversized image is refused before it is decoded.
+function pngSize(bytes) {
+  const b = new Uint8Array(bytes);
+  const sig = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+  if (b.length < 24 || sig.some((v, i) => b[i] !== v) || String.fromCharCode(b[12], b[13], b[14], b[15]) !== 'IHDR') throw new Error('atlas image is not a PNG');
+  const dv = new DataView(bytes);
+  return { w: dv.getUint32(16), h: dv.getUint32(20) };
 }
 
 function base64(bytes) {
@@ -71,11 +96,14 @@ async function load() {
 
   const atlas = JSON.parse(new TextDecoder().decode(await verified(manifest, body.atlas.data, LIMITS.json)));
   const imageBytes = await verified(manifest, body.atlas.image, LIMITS.image);
+  const declared = pngSize(imageBytes);
+  if (declared.w < 1 || declared.h < 1 || declared.w > LIMITS.side || declared.h > LIMITS.side) throw new Error('atlas larger than 2048²');
   const bitmap = await createImageBitmap(new Blob([imageBytes], { type: 'image/png' }));
-  if (bitmap.width > LIMITS.side || bitmap.height > LIMITS.side) throw new Error('atlas larger than 2048²');
+  if (bitmap.width !== declared.w || bitmap.height !== declared.h) throw new Error('atlas image size changed on decode');
 
   const frames = checkAtlas(atlas, bitmap, body.atlas.image);
   const anims = atlas.animations;
+  if (Object.keys(body.clips).length > LIMITS.clips) throw new Error('more than 24 clips');
   const clips = new Map();
   for (const [clip, candidates] of Object.entries(body.clips)) {
     const name = Array.isArray(candidates) ? candidates[0] : candidates;
@@ -86,7 +114,7 @@ async function load() {
   if (!clips.has('locomotion.idle') || !clips.has('locomotion.walk')) throw new Error('no locomotion clips');
 
   const fps = typeof body.fps === 'number' && body.fps > 0 && body.fps <= 60 ? body.fps : 8;
-  const runThreshold = typeof body.runThreshold === 'number' && body.runThreshold > 0 ? body.runThreshold : 2.5;
+  const runThreshold = typeof body.runThreshold === 'number' && body.runThreshold > 0 && body.runThreshold <= LIMITS.runThreshold ? body.runThreshold : 2.5;
   return { manifest, bitmap, clips, fps, runThreshold, mirror: body.mirror === 'horizontal' };
 }
 
@@ -104,7 +132,7 @@ function checkAtlas(atlas, bitmap, imagePath) {
   if (typeof meta.image !== 'string' || !IMAGE_NAME.test(meta.image) || meta.image !== imagePath.split('/').pop()) fail('meta.image');
   if (!keysAre(meta.size, ['w', 'h']) || meta.size.w !== bitmap.width || meta.size.h !== bitmap.height) fail('meta.size');
   if (meta.scale !== '1' || (Object.hasOwn(meta, 'format') && meta.format !== 'RGBA8888')) fail('meta.scale or meta.format');
-  for (const k of ['app', 'version']) if (Object.hasOwn(meta, k) && (typeof meta[k] !== 'string' || meta[k].length > 200)) fail(`meta.${k}`);
+  for (const [k, cap] of [['app', 200], ['version', 40]]) if (Object.hasOwn(meta, k) && (typeof meta[k] !== 'string' || meta[k].length > cap)) fail(`meta.${k}`);
   if (!Array.isArray(atlas.frames) || atlas.frames.length < 1 || atlas.frames.length > LIMITS.frames) fail('frames');
   const frames = new Map();
   for (const f of atlas.frames) {
@@ -127,11 +155,13 @@ function checkAtlas(atlas, bitmap, imagePath) {
   return frames;
 }
 
-// A label as text: {name} replaced once, cut to its declared length (SPEC.md §8.2).
+// A label as plain text (SPEC.md §8.2): {name} replaced once, literally; control, bidi and zero-width
+// characters removed and the length cut by code point, by the reference component's own helpers.
 function labelFor(manifest, mode) {
   const labels = isObj(manifest.label) ? manifest.label : {};
-  const raw = typeof labels[mode] === 'string' ? labels[mode] : typeof labels.idle === 'string' ? labels.idle : '{name}';
-  return raw.replace('{name}', NAME).slice(0, LIMITS.label) + (mode in labels ? '' : `, ${mode}`);
+  const own = Object.hasOwn(labels, mode) && typeof labels[mode] === 'string';
+  const raw = own ? labels[mode] : typeof labels.idle === 'string' ? labels.idle : '{name}';
+  return cleanName(substituteName(raw, NAME)) + (own ? '' : `, ${mode}`);
 }
 
 // ---------- the page ----------

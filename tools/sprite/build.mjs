@@ -24,7 +24,8 @@ const args = process.argv.slice(2);
 const flag = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
 const SRC = flag('--src', null);
 const OUT = flag('--out', join(ROOT, 'packages', 'toon-adventurer'));
-if (!SRC) { console.error('usage: build.mjs --src <Kenney Tilesheet folder> [--deps dir] [--out dir]'); process.exit(2); }
+const ZIP = flag('--zip', null); // OPTIONAL: the downloaded pack, checked against its pinned hash
+if (!SRC) { console.error('usage: build.mjs --src <Kenney Tilesheet folder> [--zip <pack zip>] [--deps dir] [--out dir]'); process.exit(2); }
 
 const depDirs = [flag('--deps', null), process.env.AVATARSPEC_CONVERT_DEPS, join(ROOT, 'tools', 'convert')].filter(Boolean);
 const depDir = depDirs.find((d) => existsSync(join(d, 'node_modules', 'sharp')));
@@ -36,6 +37,17 @@ const Ajv2020 = require('ajv/dist/2020').default;
 const addFormats = require('ajv-formats').default ?? require('ajv-formats');
 
 const SHEET = 'character_femaleAdventurer_sheetHD';
+// The third-party inputs, pinned: the build refuses to run on anything else (LICENCES.md lists the same hashes).
+const PINNED = {
+  [`${SHEET}.png`]: 'ef33ab71269fb9191e1101915afb4f015fba3165e329c25680f01c059a94d990',
+  [`${SHEET}.xml`]: '05236d40d45d3832c9c3c471a031d4e3934d96fa6c7abfaf28767ea94667ae41',
+  'kenney_toonCharacters1.zip': '54e585338e05bb4662da78a1b19283a3dda1f90dbe527353b65a4bb88b5f6297',
+};
+function pinned(name, bytes) {
+  const got = createHash('sha256').update(bytes).digest('hex');
+  if (got !== PINNED[name]) { console.error(`${name}: sha256 ${got}, expected ${PINNED[name]}; refusing to build`); process.exit(1); }
+  return bytes;
+}
 const CLIPS = JSON.parse(readFileSync(join(HERE, 'inputs', 'toon-adventurer.clips.json'), 'utf8'));
 const STILL = 256; // the pose (192×256) on a 256 px square, before any scaling
 const SIZES = [64, 128, 512]; // {file}-{size}.png; the base file l0/<mode>.png is the pose at its native 256 px
@@ -88,6 +100,10 @@ async function smallestLosslessPng(rgba, w, h, original = null) {
   return tries.reduce((a, b) => (b.length < a.length ? b : a));
 }
 
+// The pinned inputs are checked before anything under OUT is touched.
+if (ZIP) pinned('kenney_toonCharacters1.zip', readFileSync(ZIP));
+const sheetIn = pinned(`${SHEET}.png`, readFileSync(join(SRC, `${SHEET}.png`)));
+const xmlIn = pinned(`${SHEET}.xml`, readFileSync(join(SRC, `${SHEET}.xml`)));
 console.log(`toon-adventurer → ${OUT}`);
 rmSync(OUT + '/body', { recursive: true, force: true });
 rmSync(OUT + '/l0', { recursive: true, force: true });
@@ -97,8 +113,7 @@ const files = new Map(); // package path → bytes
 const put = (p, bytes) => { writeFileSync(join(OUT, p), bytes); files.set(p, Buffer.isBuffer(bytes) ? bytes : Buffer.from(bytes)); };
 
 // ---------- the atlas ----------
-const sheetIn = readFileSync(join(SRC, `${SHEET}.png`));
-const conv = convert(readFileSync(join(SRC, `${SHEET}.xml`), 'utf8'), sheetIn, CLIPS, 'sheet.png');
+const conv = convert(xmlIn.toString('utf8'), sheetIn, CLIPS, 'sheet.png');
 const decoded = UPNG.decode(ab(sheetIn));
 const sheetRGBA = Buffer.from(UPNG.toRGBA8(decoded)[0]);
 const sheetW = decoded.width;
@@ -271,7 +286,7 @@ verdict('nesting', Object.keys(MODES).filter((m) => !(m in l0Files) || !(m in l1
 
 writeFileSync(join(OUT, 'checks.json'), json({
   package: 'toon-adventurer',
-  source: { sheet: `${SHEET}.png`, sha256: hex(sheetIn), xml: `${SHEET}.xml` },
+  source: { sheet: `${SHEET}.png`, sha256: hex(sheetIn), xml: `${SHEET}.xml`, xmlSha256: hex(xmlIn), zipChecked: Boolean(ZIP) },
   checks: report,
 }));
 const failed = report.filter((r) => r.status !== 'pass').length;

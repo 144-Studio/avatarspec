@@ -14,7 +14,7 @@ Every art asset in this package comes from one CC0 source. The manifest, atlas d
 | Official page | https://kenney.nl/assets/toon-characters-1 (now https://kenney.nl/assets/toon-characters), marked "CC0 License" |
 | Source used | OpenGameArt mirror, uploaded by Kenney, licence field "CC0": https://opengameart.org/content/toon-characters-1. File: https://opengameart.org/sites/default/files/kenney_toonCharacters1.zip. The kenney.nl download link refuses scripted downloads. |
 | Retrieved | 2026-12-24 |
-| Character used | Female adventurer, 96×128 poses (`Female adventurer/Tilesheet/character_femaleAdventurer_sheet.png` + `.xml`) |
+| Character used | Female adventurer, HD set: 192×256 poses (`Female adventurer/Tilesheet/character_femaleAdventurer_sheetHD.png` + `.xml`) |
 
 sha256 of what we took:
 
@@ -22,8 +22,10 @@ sha256 of what we took:
 |---|---|
 | `kenney_toonCharacters1.zip` | `54e585338e05bb4662da78a1b19283a3dda1f90dbe527353b65a4bb88b5f6297` |
 | `License.txt` | `ac040c4af819a4b076443c567d72b94e806bb8e29d611e64ba714bd82828eab1` |
-| `character_femaleAdventurer_sheet.png` | `15ebb3b05e4941ca47bd704276b5718e887df22489f911ad14fc124758ebfe4d` |
-| `character_femaleAdventurer_sheet.xml` | `e0d0402d0e649bc0d15ee7caf6f2d59056a09748749a368963be7d7d05f69480` |
+| `character_femaleAdventurer_sheetHD.png` | `ef33ab71269fb9191e1101915afb4f015fba3165e329c25680f01c059a94d990` |
+| `character_femaleAdventurer_sheetHD.xml` | `05236d40d45d3832c9c3c471a031d4e3934d96fa6c7abfaf28767ea94667ae41` |
+
+`tools/sprite/build.mjs` pins the two HD files and refuses to build if either hash differs; given `--zip`, it checks the zip too.
 
 The licence text, as it appears in `License.txt`:
 

@@ -39,8 +39,6 @@ export const COPY_FILES = ['component/as-avatar.js'];
 
 // Never published, even inside a copied folder.
 export const HOLD = [
-  'examples/blockbuddies.avatar.json', // the generator's package release is not out yet
-  'examples/blockbuddies-instance-heavy-kakapo.avatar.json', // its art licence is not settled yet
   'demo/README.md',
   'demo/screenshot.png',
   'demo/index.html', // the site builds its own /demo/ page from it

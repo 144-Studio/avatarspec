@@ -990,10 +990,10 @@
       "idle"
     ],
     "call": [
-      "cheer0",
-      "cheer0",
-      "cheer0",
-      "cheer0",
+      "show",
+      "show",
+      "show",
+      "show",
       "idle",
       "idle",
       "idle",
@@ -1002,8 +1002,8 @@
     "flinch": [
       "hit"
     ],
-    "down": [
-      "down"
+    "away": [
+      "back"
     ],
     "cheer": [
       "cheer1"

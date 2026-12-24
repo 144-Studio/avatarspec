@@ -14,7 +14,8 @@ const RUN = 3.2; // m/s, above the default run threshold of 2.5
 const ACCEL = 5; // m/s²
 const FACING_ON = 0.25; // m/s: facing turns only once velocity passes this the other way (hysteresis)
 const FACING_HOLD = 150; // ms between two turns at least
-const FADE = 150; // ms cross-fade between clips (SPEC.md §8.2 allows up to 200, 150 under reduced motion)
+const FADE = 150; // ms cross-fade between clips (SPEC.md §8.2 allows up to 200); none under reduced motion
+const STEP_M = 0.5; // m: position steps under reduced motion
 const BAD = new Error('package refused');
 
 // ---------- fetching, same-origin only, every file but the manifest checked against its hash ----------
@@ -73,18 +74,8 @@ async function load() {
   const bitmap = await createImageBitmap(new Blob([imageBytes], { type: 'image/png' }));
   if (bitmap.width > LIMITS.side || bitmap.height > LIMITS.side) throw new Error('atlas larger than 2048²');
 
-  // Frames: TexturePacker JSON (array), untrimmed and unrotated, inside the image and ≤ 256².
-  if (!isObj(atlas) || !Array.isArray(atlas.frames) || atlas.frames.length > LIMITS.frames) throw new Error('bad atlas frames');
-  const frames = new Map();
-  for (const f of atlas.frames) {
-    const r = isObj(f) ? f.frame : null;
-    if (typeof f.filename !== 'string' || f.filename.length > 64 || !isObj(r) || f.rotated === true || f.trimmed === true) throw new Error('bad atlas frame');
-    if (!isInt(r.w, 1, LIMITS.frame) || !isInt(r.h, 1, LIMITS.frame) || !isInt(r.x, 0, bitmap.width - r.w) || !isInt(r.y, 0, bitmap.height - r.h)) throw new Error(`frame ${f.filename.slice(0, 64)} is out of bounds`);
-    frames.set(f.filename, { x: r.x, y: r.y, w: r.w, h: r.h });
-  }
-
-  // Animations named by the clips (PixiJS/TexturePacker `animations`), each a list of known frames.
-  const anims = isObj(atlas.animations) ? atlas.animations : {};
+  const frames = checkAtlas(atlas, bitmap, body.atlas.image);
+  const anims = atlas.animations;
   const clips = new Map();
   for (const [clip, candidates] of Object.entries(body.clips)) {
     const name = Array.isArray(candidates) ? candidates[0] : candidates;
@@ -97,6 +88,43 @@ async function load() {
   const fps = typeof body.fps === 'number' && body.fps > 0 && body.fps <= 60 ? body.fps : 8;
   const runThreshold = typeof body.runThreshold === 'number' && body.runThreshold > 0 ? body.runThreshold : 2.5;
   return { manifest, bitmap, clips, fps, runThreshold, mirror: body.mirror === 'horizontal' };
+}
+
+// The atlas, checked by hand against demo/sprite/atlas.schema.json before anything is drawn: the same members,
+// types and limits, plus what a schema cannot say (frames inside the decoded image, the image named and sized
+// as the manifest and the bitmap say, animations naming only known frames). Any failure refuses the package.
+const FRAME_NAME = /^[A-Za-z][A-Za-z0-9_-]{0,63}$/;
+const IMAGE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
+const keysAre = (o, required, optional = []) => isObj(o) && required.every((k) => Object.hasOwn(o, k)) && Object.keys(o).every((k) => required.includes(k) || optional.includes(k));
+function checkAtlas(atlas, bitmap, imagePath) {
+  const fail = (why) => { throw new Error(`atlas refused: ${why}`); };
+  if (!keysAre(atlas, ['frames', 'animations', 'meta'])) fail('members');
+  const meta = atlas.meta;
+  if (!isObj(meta) || !['image', 'size', 'scale'].every((k) => Object.hasOwn(meta, k))) fail('meta');
+  if (typeof meta.image !== 'string' || !IMAGE_NAME.test(meta.image) || meta.image !== imagePath.split('/').pop()) fail('meta.image');
+  if (!keysAre(meta.size, ['w', 'h']) || meta.size.w !== bitmap.width || meta.size.h !== bitmap.height) fail('meta.size');
+  if (meta.scale !== '1' || (Object.hasOwn(meta, 'format') && meta.format !== 'RGBA8888')) fail('meta.scale or meta.format');
+  for (const k of ['app', 'version']) if (Object.hasOwn(meta, k) && (typeof meta[k] !== 'string' || meta[k].length > 200)) fail(`meta.${k}`);
+  if (!Array.isArray(atlas.frames) || atlas.frames.length < 1 || atlas.frames.length > LIMITS.frames) fail('frames');
+  const frames = new Map();
+  for (const f of atlas.frames) {
+    if (!keysAre(f, ['filename', 'frame', 'rotated', 'trimmed', 'spriteSourceSize', 'sourceSize'])) fail('frame members');
+    if (typeof f.filename !== 'string' || !FRAME_NAME.test(f.filename) || frames.has(f.filename)) fail('frame name');
+    const r = f.frame;
+    const s = f.spriteSourceSize;
+    const z = f.sourceSize;
+    if (f.rotated !== false || f.trimmed !== false || !keysAre(r, ['x', 'y', 'w', 'h']) || !keysAre(s, ['x', 'y', 'w', 'h']) || !keysAre(z, ['w', 'h'])) fail(`frame ${f.filename}`);
+    if (!isInt(r.w, 1, LIMITS.frame) || !isInt(r.h, 1, LIMITS.frame) || !isInt(r.x, 0, bitmap.width - r.w) || !isInt(r.y, 0, bitmap.height - r.h)) fail(`frame ${f.filename} bounds`);
+    if (s.x !== 0 || s.y !== 0 || s.w !== r.w || s.h !== r.h || z.w !== r.w || z.h !== r.h) fail(`frame ${f.filename} sizes`);
+    frames.set(f.filename, { x: r.x, y: r.y, w: r.w, h: r.h });
+  }
+  const anims = atlas.animations;
+  if (!isObj(anims) || Object.keys(anims).length < 1 || Object.keys(anims).length > 64) fail('animations');
+  for (const [name, list] of Object.entries(anims)) {
+    if (!FRAME_NAME.test(name) || !Array.isArray(list) || list.length < 1 || list.length > LIMITS.animation) fail(`animation ${name.slice(0, 64)}`);
+    if (!list.every((n) => typeof n === 'string' && frames.has(n))) fail(`animation ${name} names an unknown frame`);
+  }
+  return frames;
 }
 
 // A label as text: {name} replaced once, cut to its declared length (SPEC.md §8.2).
@@ -134,7 +162,7 @@ const worldWidth = () => width / PX_PER_M;
 
 function readColors() {
   const cs = getComputedStyle(document.documentElement);
-  colors = { line: cs.getPropertyValue('--line').trim() || '#e4e1da', soft: cs.getPropertyValue('--soft').trim() || '#5d5f66' };
+  colors = { tint: cs.getPropertyValue('--tint').trim() || '#f1efea', ink: cs.getPropertyValue('--ink').trim() || '#1c1c1e' };
 }
 
 function resize() {
@@ -158,7 +186,8 @@ function clipNow(now) {
     if (greet && now - sim.greetAt < (greet.length * 1000) / pkg.fps) return 'interact.greet.initiator';
     sim.greetAt = null;
   }
-  const moving = Math.abs(sim.v) > 0.05;
+  // Under reduced motion there is no walk cycle: the state's pose steps along, as an L1 card would (SCENE.md §5).
+  const moving = Math.abs(sim.v) > 0.05 && !reduced();
   if (moving) return Math.abs(sim.v) > pkg.runThreshold && pkg.clips.has('locomotion.run') ? 'locomotion.run' : 'locomotion.walk';
   if (pkg.clips.has(sim.mode)) return sim.mode;
   return pkg.clips.has('idle') ? 'idle' : 'locomotion.idle';
@@ -219,17 +248,30 @@ function drawFrame(f, facing, x, ground, alpha, move) {
   return { w, h };
 }
 
+// A soft contact ellipse under the feet, in the page's ink at low alpha; it shrinks while the body is lifted.
+function shadow(x, ground, lift) {
+  const k = Math.max(0.6, 1 - lift / 40);
+  ctx.save();
+  ctx.globalAlpha = 0.14 * k;
+  ctx.fillStyle = colors.ink;
+  ctx.beginPath();
+  ctx.ellipse(x, ground, 30 * k, 6 * k, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
 function draw(now) {
   if (!pkg || !width) return;
   if (!sim.clip) step(now, 0);
   ctx.clearRect(0, 0, width, height);
   const ground = height - 40;
-  ctx.fillStyle = colors.line;
-  ctx.fillRect(0, ground, width, 2);
-  const x = sim.x * PX_PER_M;
+  ctx.fillStyle = colors.tint;
+  ctx.fillRect(0, ground, width, height - ground);
+  // Under reduced motion the body steps between positions half a metre apart and poses swap without a fade.
+  const x = (reduced() ? Math.round(sim.x / STEP_M) * STEP_M : sim.x) * PX_PER_M;
   const move = hostMove(now, pkg.clips.get('idle')?.[0]?.h * SCALE || 128);
-  const fade = reduced() ? Math.min(FADE, 150) : FADE;
-  const t = sim.prev ? Math.min(1, (now - sim.prevAt) / fade) : 1;
+  const t = sim.prev && !reduced() ? Math.min(1, (now - sim.prevAt) / FADE) : 1;
+  shadow(x, ground, move.lift);
   if (sim.prev && t < 1) drawFrame(sim.prev.frame, sim.prev.facing, x, ground, 1 - t, move);
   else sim.prev = null;
   const box = drawFrame(frameOf(sim.clip, sim.clipAt, now), sim.facing, x, ground, t, move);

@@ -10,7 +10,7 @@ The art is **Kenney's Toon Characters 1, Female adventurer**, CC0 1.0. It is use
 |---|---|
 | `avatar.json` | The manifest: `levels` L0, L1 and L2, a label per state, `display.minPx: 48`, `body`, and `integrity` for every file |
 | `body/sheet.png` | The atlas: Kenney's HD sheet with 45 poses at 192×256, on a 1728×1280 sheet. Re-encoded losslessly |
-| `body/sheet.json` | The atlas data in TexturePacker JSON (array) form, with an `animations` map: animation name → ordered frame names |
+| `body/sheet.json` | The atlas data in TexturePacker JSON (array) form, with an `animations` map: animation name → ordered frame names. It validates against [`demo/sprite/atlas.schema.json`](../../demo/sprite/atlas.schema.json) |
 | `l0/<mode>.png`, `l0/<mode>-{64,128,512}.png` | The L0 stills. Each is the mode's pose, centred and standing on the bottom edge of a transparent square. `<mode>.png` is the native 256 px square |
 | `l1/<mode>.webp`, `l1/<mode>.apng` | The L1 loops, 512 px. They are baked from the same animations the body plays |
 | `checks.json` | The report of the build's checks |
@@ -28,9 +28,9 @@ The art is **Kenney's Toon Characters 1, Female adventurer**, CC0 1.0. It is use
 | `thinking` | `think` | think |
 | `working` | `work` | interact, then switch0/switch1 twice |
 | `speaking` | `talk` | talk and idle, 250 ms each |
-| `needs-you` | `call` | cheer0 and idle, 500 ms each |
+| `needs-you` | `call` | show and idle, 500 ms each |
 | `error` | `flinch` | hit |
-| `offline` | `down` | down |
+| `offline` | `away` | back (turned away), held |
 | `glad` | `cheer` | cheer1 |
 | `interact.greet.initiator`, `.responder` | `greet` | idle, cheer0, cheer1, cheer0, cheer1, idle |
 
@@ -48,5 +48,32 @@ node tools/sprite/build.mjs --src "<pack>/Female adventurer/Tilesheet" --deps <f
 ```
 
 [`tools/sprite/kenney-xml-to-atlas.mjs`](../../tools/sprite/kenney-xml-to-atlas.mjs) turns Kenney's XML into the TexturePacker JSON. It has no dependencies and also runs on its own. The animations and clips come from [`tools/sprite/inputs/toon-adventurer.clips.json`](../../tools/sprite/inputs/toon-adventurer.clips.json). The build is deterministic: the same pack gives the same bytes.
+
+## Licence and provenance
+
+| | |
+|---|---|
+| Pack | Toon Characters 1, by Kenney (www.kenney.nl), created 2019-09-26 |
+| Page | https://kenney.nl/assets/toon-characters-1 |
+| File used | https://opengameart.org/sites/default/files/kenney_toonCharacters1.zip, from the OpenGameArt mirror at https://opengameart.org/content/toon-characters-1. Kenney uploaded it there, and the licence field there says CC0 |
+| zip sha256 | `54e585338e05bb4662da78a1b19283a3dda1f90dbe527353b65a4bb88b5f6297` |
+| Licence | CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/ |
+
+The pack's `License.txt`, at the root of the zip, reads:
+
+```
+Toon Characters Pack 1
+
+Created/distributed by Kenney (www.kenney.nl)
+Creation date: 26-09-2019
+
+License: (Creative Commons Zero, CC0)
+http://creativecommons.org/publicdomain/zero/1.0/
+
+This content is free to use in personal, educational and commercial projects.
+Support us by crediting Kenney or www.kenney.nl (this is not mandatory)
+```
+
+Hashes of each file taken from the pack are in [`LICENCES.md`](LICENCES.md).
 
 Art: Kenney (www.kenney.nl), CC0 1.0. Manifest, atlas data and tools: Apache-2.0.

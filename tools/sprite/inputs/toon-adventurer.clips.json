@@ -9,9 +9,9 @@
     "think": ["think"],
     "work": ["interact", "interact", "switch0", "switch0", "switch1", "switch1", "switch0", "switch0", "switch1", "switch1"],
     "talk": ["talk", "talk", "idle", "idle"],
-    "call": ["cheer0", "cheer0", "cheer0", "cheer0", "idle", "idle", "idle", "idle"],
+    "call": ["show", "show", "show", "show", "idle", "idle", "idle", "idle"],
     "flinch": ["hit"],
-    "down": ["down"],
+    "away": ["back"],
     "cheer": ["cheer1"],
     "greet": ["idle", "cheer0", "cheer0", "cheer1", "cheer1", "cheer0", "cheer0", "cheer1", "cheer1", "idle"]
   },
@@ -26,7 +26,7 @@
     "speaking": ["talk"],
     "needs-you": ["call"],
     "error": ["flinch"],
-    "offline": ["down"],
+    "offline": ["away"],
     "glad": ["cheer"],
     "interact.greet.initiator": ["greet"],
     "interact.greet.responder": ["greet"]

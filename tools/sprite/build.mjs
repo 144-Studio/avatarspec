@@ -47,7 +47,7 @@ const BUDGET = { stillSmall: 20_000, stillLarge: 100_000, l0Set: 512_000, loop: 
 // mode → the animation whose frames make its L1 loop (and whose first frame is its L0 still)
 const MODES = {
   idle: 'idle', listening: 'listen', thinking: 'think', working: 'work', speaking: 'talk',
-  'needs-you': 'call', error: 'flinch', offline: 'down', glad: 'cheer',
+  'needs-you': 'call', error: 'flinch', offline: 'away', glad: 'cheer',
 };
 const EVENTS = { greet: 'greet' }; // L1 only: one-shot loops, frame 0 at rest
 const LABEL = {
@@ -222,6 +222,9 @@ const manifest = {
     version: '2019-09-26',
     license: 'CC0-1.0',
     url: 'https://kenney.nl/assets/toon-characters-1',
+    source: 'https://opengameart.org/sites/default/files/kenney_toonCharacters1.zip',
+    sha256: '54e585338e05bb4662da78a1b19283a3dda1f90dbe527353b65a4bb88b5f6297',
+    licenseText: 'License.txt at the root of the zip',
     files: `Female adventurer/Tilesheet/${SHEET}.png and .xml`,
   },
   assets: {
@@ -259,6 +262,9 @@ verdict('l2-body', [
   ...conv.frames.filter((f) => f.w > BUDGET.frame || f.h > BUDGET.frame).map((f) => `${f.name} ${f.w}×${f.h}`),
   ...(CLIPS.fps < 8 || CLIPS.fps > 12 ? [`walk at ${CLIPS.fps} fps, outside 8–12`] : []),
 ], `body has locomotion.idle, locomotion.walk, locomotion.run, the ${coreStates.length} core states, glad and interact.greet.*; ${clipCount} clips ≤ ${BUDGET.l2Clips}; frames ${conv.frames[0].w}×${conv.frames[0].h} ≤ ${BUDGET.frame}²; walk ${CLIPS.animations.walk.length} steps at ${CLIPS.fps} fps`);
+const atlasSchema = JSON.parse(readFileSync(join(ROOT, 'demo', 'sprite', 'atlas.schema.json'), 'utf8'));
+const validateAtlas = ajv.compile(atlasSchema);
+verdict('atlas-schema', validateAtlas(conv.atlas) ? [] : validateAtlas.errors.map((e) => `${e.instancePath || '/'} ${e.message}`), 'body/sheet.json validates against demo/sprite/atlas.schema.json');
 const total = [...files.values()].reduce((n, b) => n + b.length, 0) + Buffer.byteLength(manifestText);
 verdict('l2-budget', total > BUDGET.l2Package ? [`package ${total} B`] : [], `package ${total} B ≤ ${BUDGET.l2Package} B`);
 verdict('nesting', Object.keys(MODES).filter((m) => !(m in l0Files) || !(m in l1Files)).map((m) => `${m} missing at L0 or L1`), 'every core state and glad has an L0 still and an L1 loop; L2 adds the body (SPEC.md §6.2)');

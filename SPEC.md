@@ -368,7 +368,7 @@ Rules:
 }
 ```
 
-For L3, `body.model` replaces `atlas`: `{ "file": "scout.vrm", "profile": "VRMC_vrm-1.0" }`; `clips` map to glTF animation indices or VRM Animation files; `body.expressions` maps moods to VRM expression presets with weights: `{ "glad": [["happy", 1.0]], "curious": [["lookUp", 0.4]] }`.
+For L3, `body.model` replaces `atlas`: `{ "file": "scout.vrm", "profile": "VRMC_vrm-1.0" }`, and the sprite members `directions`, `order` and `mirror` are not required; `clips` name animations inside the model file or VRM Animation files; `body.expressions` maps moods to VRM expression presets with weights in [0, 1]: `{ "glad": [["happy", 1.0]], "curious": [["lookUp", 0.4]] }`.
 
 Facings are the eight compass points `n ne e se s sw w nw`. A 4-direction package maps diagonals to the nearest cardinal by its declared `order`. Left is never assumed to be a flipped right unless `mirror` is `horizontal`.
 

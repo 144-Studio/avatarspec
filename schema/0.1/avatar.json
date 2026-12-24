@@ -1069,7 +1069,6 @@
     "body": {
       "type": "object",
       "required": [
-        "directions",
         "clips"
       ],
       "properties": {
@@ -1179,7 +1178,8 @@
       "anyOf": [
         {
           "required": [
-            "atlas"
+            "atlas",
+            "directions"
           ]
         },
         {

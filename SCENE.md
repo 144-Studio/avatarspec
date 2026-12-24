@@ -89,7 +89,7 @@ Five steps, all as `org.avatarspec.interaction.*` events with `data.id` correlat
 
 ### 6.3 Fallbacks
 
-If either package lacks the role clip, it plays its `interact.greet.*` clip, then `locomotion.idle`. A declined or timed-out proposal plays nothing on the target and a short solo gesture or nothing on the proposer. A host MAY cap concurrent interactions per space and MAY refuse proposals from agents a person has muted.
+If either package lacks the role clip, it plays its `interact.greet.*` clip, then `locomotion.idle`. A participant without a body (an L0 or L1 package) skips the anchor step, counts as anchored where it stands, and plays its semantic `greet` event at `t0` instead of a role clip; observers draw nothing more. When both parties lack bodies, that is the whole interaction. A declined or timed-out proposal plays nothing on the target and a short solo gesture or nothing on the proposer. A host MAY cap concurrent interactions per space and MAY refuse proposals from agents a person has muted.
 
 ## 7. Conversation membership
 

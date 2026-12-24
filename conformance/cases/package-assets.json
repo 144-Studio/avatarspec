@@ -106,7 +106,7 @@
       "level": "L0",
       "class": "package",
       "requirement": "SPEC.md §7.1, §7.3, §7.4",
-      "procedure": "List every file on disk under the package root. Mark as reached: avatar.json; a document at the root (README, LICENCES or LICENSE, THIRD-PARTY, VENDOR, checks.json); every file the manifest names (assets, integrity keys, renderer files, body files, license.marks); the -<size>.png sibling of each SVG in a set for every entry of its sizes['image/png']; for each entry of a set's formats, the sibling of each file with that format's extension; every file a per-avatar index.json lists, where the per-avatar indexes are the integrity keys that fit urls.index with its placeholders.",
+      "procedure": "List every file on disk under the package root. Mark as reached: avatar.json; a document at the root from a closed list (README, LICENCES, LICENSE, THIRD-PARTY or VENDOR as .md or .txt, and checks.json, in any letter case; nothing else at the root is exempt); every file the manifest names (assets, integrity keys, renderer files, body files, license.marks); the -<size>.png sibling of each SVG in a set for every entry of its sizes['image/png']; for each entry of a set's formats, the sibling of each file with that format's extension; every file a per-avatar index.json lists, where the per-avatar indexes are the integrity keys that fit urls.index with its placeholders.",
       "pass": "Every file on disk is reached; nothing ships that no manifest, set or index accounts for."
     },
     {

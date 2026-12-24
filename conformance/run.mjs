@@ -731,11 +731,13 @@ function manifestChecks() {
 
 // Every file on disk under packages/<name>/ is swept, not only the files a manifest names: a file nothing
 // reaches is an orphan, every file an index lists must match its sha256, and the byte budgets of SPEC.md §8.4
-// are measured for L0 and L1. A file is reached when the manifest names it (fileReferences), when a set
+// are measured for L0 and L1 as SPEC.md §8.4 reads as of v0.1.0. A file is reached when the manifest names it
+// (fileReferences), when a set
 // implies it (an SVG's `-<size>.png` siblings for each `sizes['image/png']` entry; for each entry of a set's
 // `formats`, the sibling with that format's extension, so an `.apng` beside a `.webp` is reached), when a
 // per-avatar index.json lists it, or when it is the manifest or a document at the package root.
-const PACKAGE_DOC = /^(avatar\.json|checks\.json|(README|LICEN[CS]ES?|THIRD-PARTY|VENDOR)(\.[A-Za-z]+)?)$/i;
+// The closed list of root documents: README, LICENCES, LICENSE, THIRD-PARTY or VENDOR as .md or .txt, and checks.json.
+const PACKAGE_DOC = /^(avatar\.json|checks\.json|(README|LICENCES|LICENSE|THIRD-PARTY|VENDOR)\.(md|txt))$/i;
 const FORMAT_EXT = { 'image/png': '.png', 'image/apng': '.apng', 'image/webp': '.webp', 'image/svg+xml': '.svg', 'image/gif': '.gif', 'image/avif': '.avif', 'application/json': '.json' };
 const BUDGET = { stillSmall: 20_000, stillLarge: 100_000, svg: 128_000, l0Set: 512_000, loop: 512 * 1024, l1Package: 2_000_000, l1Clips: 12 };
 const kb = (n) => `${(n / 1000).toFixed(1)} KB`;
@@ -758,29 +760,43 @@ function rasterFacts(b) {
 
 const siblingWith = (p, ext) => p.slice(0, p.length - extname(p).length) + ext;
 
-/** One file's §8.4 budget: SVG ≤ 128 KB; an animated loop ≤ 512 KiB; a still ≤ 20 KB at 64 px or less, else ≤ 100 KB. */
-function fileBudgetProblem(rel, b) {
+// A raster is a loop by its role: a file of an L1 set (or its implied sibling), or in a generator's samples a file
+// with the extension of urls.L1 or an .apng. A loop that holds one frame may encode as a single still page, so the
+// animation chunk alone cannot decide it; any other raster with an acTL or ANIM chunk is a loop too.
+const isLoop = (f) => f.loop || (['.png', '.apng', '.webp'].includes(extname(f.rel).toLowerCase()) && rasterFacts(f.bytes)?.animated === true);
+
+/** One file's §8.4 budget: SVG ≤ 128 KB; a loop ≤ 512 KiB; a still ≤ 20 KB at 64 px or less, else ≤ 100 KB. */
+function fileBudgetProblem(f) {
+  const { rel, bytes: b } = f;
   const ext = extname(rel).toLowerCase();
   if (ext === '.svg') return b.length > BUDGET.svg ? `${rel}: SVG ${kb(b.length)} is over 128 KB` : null;
   const r = ['.png', '.apng', '.webp'].includes(ext) ? rasterFacts(b) : null;
   if (!r) return null;
-  if (r.animated) return b.length > BUDGET.loop ? `${rel}: loop ${kb(b.length)} is over 512 KiB` : null;
+  if (isLoop(f)) return b.length > BUDGET.loop ? `${rel}: loop ${kb(b.length)} is over 512 KiB` : null;
   const small = r.width !== null && r.width <= 64;
   const limit = small ? BUDGET.stillSmall : BUDGET.stillLarge;
   return b.length > limit ? `${rel}: still ${kb(b.length)} at ${r.width ?? '?'} px is over ${small ? '20' : '100'} KB` : null;
 }
 
 /**
- * Adds one avatar's set (mode → files) to the budget tallies: the L0 set per format over the core states
- * (moods and events are extras, reported as a note), the L1 set per format, and the L1 clip count.
+ * One avatar's set (mode → files) against the set budgets of SPEC.md §8.4 as of v0.1.0: the L0 set of the eight
+ * core states per format (mood and event stills are extra, a note when they push the total past 512 KB), the L1
+ * set per format, at most 12 state and mood clips, and at most one clip per event. A clip is one animated file
+ * stem, so the .webp and .apng of the same loop are one clip.
  */
-function setBudgetProblems(label, files, coreStates, notes) {
+function setBudgetProblems(label, files, coreStates, coreEvents, notes) {
   const problems = [];
-  const l0 = new Map(), l0All = new Map(), l1 = new Map(), clips = new Set();
-  for (const { mode, rel, bytes } of files) {
+  const l0 = new Map(), l0All = new Map(), l1 = new Map(), clips = new Map(); // clips: mode → set of stems
+  for (const f of files) {
+    const { mode, rel, bytes } = f;
     const ext = extname(rel).toLowerCase();
     const r = ['.png', '.apng', '.webp'].includes(ext) ? rasterFacts(bytes) : null;
-    if (r?.animated) { l1.set(ext, (l1.get(ext) ?? 0) + bytes.length); clips.add(mode); continue; }
+    if (r && isLoop(f)) {
+      l1.set(ext, (l1.get(ext) ?? 0) + bytes.length);
+      if (!clips.has(mode)) clips.set(mode, new Set());
+      clips.get(mode).add(rel.slice(0, rel.length - ext.length));
+      continue;
+    }
     if (ext !== '.svg' && !r) continue;
     l0All.set(ext, (l0All.get(ext) ?? 0) + bytes.length);
     if (coreStates.has(mode)) l0.set(ext, (l0.get(ext) ?? 0) + bytes.length);
@@ -788,11 +804,13 @@ function setBudgetProblems(label, files, coreStates, notes) {
   for (const [ext, n] of l0) if (n > BUDGET.l0Set) problems.push(`${label}: L0 set over the core states (${ext}) is ${kb(n)}, over 512 KB`);
   for (const [ext, n] of l0All) if (n > BUDGET.l0Set && (l0.get(ext) ?? 0) <= BUDGET.l0Set) notes.push(`${label}: L0 set with moods and events (${ext}) is ${kb(n)}; the 512 KB budget counts the core states`);
   for (const [ext, n] of l1) if (n > BUDGET.l1Package) problems.push(`${label}: L1 set (${ext}) is ${kb(n)}, over 2 MB`);
-  if (clips.size > BUDGET.l1Clips) problems.push(`${label}: ${clips.size} L1 clips, over 12`);
+  const stateMoodClips = [...clips].filter(([mode]) => !coreEvents.has(mode)).reduce((n, [, stems]) => n + stems.size, 0);
+  if (stateMoodClips > BUDGET.l1Clips) problems.push(`${label}: ${stateMoodClips} state and mood clips, over 12`);
+  for (const [mode, stems] of clips) if (coreEvents.has(mode) && stems.size > 1) problems.push(`${label}: ${stems.size} clips for the event ${mode}, over 1`);
   return problems;
 }
 
-function sweepPackage(dir, coreStates, nested) {
+function sweepPackage(dir, coreStates, coreEvents, nested) {
   const name = show(dir);
   const m = readJson(join(dir, 'avatar.json'));
   // A package inside this one owns its own files.
@@ -814,7 +832,7 @@ function sweepPackage(dir, coreStates, nested) {
             for (const f of s.formats ?? set.formats ?? []) if (FORMAT_EXT[f]) implied.push(siblingWith(p, FORMAT_EXT[f]));
             for (const q of implied) {
               reached.add(q);
-              if (s === set && isFile(join(dir, q))) setFiles.push({ mode, rel: q, bytes: readFileSync(join(dir, q)) });
+              if (s === set && isFile(join(dir, q))) setFiles.push({ mode, rel: q, bytes: readFileSync(join(dir, q)), loop: level === 'L1' });
             }
           }
         }
@@ -825,6 +843,7 @@ function sweepPackage(dir, coreStates, nested) {
   // Generator samples: the per-avatar indexes are the integrity keys that fit the local form of urls.index.
   const indexProblems = [];
   const avatarSets = [];
+  const l1Ext = typeof m.urls?.L1 === 'string' ? extname(m.urls.L1.replace(/[?#].*$/, '')).toLowerCase() : null;
   const localIndex = typeof m.urls?.index === 'string' ? m.urls.index.replace(/^.*?\/packages\/[^/]+\//, '') : null;
   if (localIndex && localIndex !== m.urls.index) {
     const rule = new RegExp(`^${escapeRe(localIndex).replace(/\\\{[a-z]+\\\}/g, '[^/]+')}$`);
@@ -839,7 +858,8 @@ function sweepPackage(dir, coreStates, nested) {
         if (!isFile(join(dir, rel))) { indexProblems.push(`${key} lists ${rel}, which is missing`); continue; }
         const bytes = readFileSync(join(dir, rel));
         if (sha256Hex(bytes) !== String(hex).toLowerCase()) indexProblems.push(`${rel}: sha256 does not match ${key}`);
-        files.push({ mode: f.replace(/(-\d+)?\.[A-Za-z]+$/, ''), rel, bytes });
+        const ext = extname(f).toLowerCase();
+        files.push({ mode: f.replace(/(-\d+)?\.[A-Za-z]+$/, ''), rel, bytes, loop: ext === '.apng' || ext === l1Ext });
       }
       avatarSets.push({ label: folder, files });
     }
@@ -861,8 +881,8 @@ function sweepPackage(dir, coreStates, nested) {
     check(`${name}: §8.4 budgets for L0 and L1 (${count(sets.length, 'set')})`, () => {
       const problems = [];
       for (const s of sets) {
-        for (const f of s.files) { const p = fileBudgetProblem(f.rel, f.bytes); if (p) problems.push(p); }
-        problems.push(...setBudgetProblems(s.label, s.files, coreStates, notes));
+        for (const f of s.files) { const p = fileBudgetProblem(f); if (p) problems.push(p); }
+        problems.push(...setBudgetProblems(s.label, s.files, coreStates, coreEvents, notes));
       }
       return problems;
     });
@@ -875,6 +895,7 @@ function sweepChecks() {
   const packages = join(root, 'packages');
   if (!isDir(packages)) { skip('package sweep', 'no packages/ folder'); return; }
   const coreStates = new Set(schema.$defs.coreState.enum);
+  const coreEvents = new Set(schema.$defs.coreEvent.enum);
   const roots = packageRoots();
   for (const e of readdirSync(packages, { withFileTypes: true }).sort((a, b) => byCodeUnit(a.name, b.name))) {
     const dir = join(packages, e.name);
@@ -882,7 +903,7 @@ function sweepChecks() {
   }
   for (const dir of roots) {
     const nested = roots.filter((r) => r.startsWith(dir + sep));
-    try { sweepPackage(dir, coreStates, nested); } catch (err) { report(`${show(dir)}: package sweep`, [`threw ${err?.name ?? 'an error'}: ${err?.message ?? String(err)}`]); }
+    try { sweepPackage(dir, coreStates, coreEvents, nested); } catch (err) { report(`${show(dir)}: package sweep`, [`threw ${err?.name ?? 'an error'}: ${err?.message ?? String(err)}`]); }
   }
 }
 

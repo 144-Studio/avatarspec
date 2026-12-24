@@ -45,7 +45,7 @@ export const HOLD = [
 ];
 
 // Folders that get a generated file listing at their own path (when no page sits there).
-export const LISTINGS = ['schema/0.1', 'resolver', 'examples', 'examples/module-demo', 'packages/moods-states', 'packages/lorelei-states', 'packages/open-peeps-states', 'packages/minimal-l0'];
+export const LISTINGS = ['schema/0.1', 'resolver', 'examples', 'examples/module-demo', 'packages/moods-states', 'packages/lorelei-states', 'packages/open-peeps-states', 'packages/minimal-l0', 'packages/toon-adventurer'];
 
 // Raw markdown served for llms.txt, at /<FILE>.md.
 export const RAW_MD = ['SPEC.md', 'STREAM.md', 'SCENE.md', 'ADAPTERS.md', 'CHARTER.md', 'GOVERNANCE.md', 'VERSIONING.md', 'TRADEMARKS.md'];

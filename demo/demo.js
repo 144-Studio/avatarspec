@@ -10,6 +10,7 @@ const ROWS = [
   { title: 'Lorelei', pkg: 'lorelei-states', sizes: [96], note: 'Generator (DiceBear Lorelei). Large-size only: 48 px and up.', ground: true },
   { title: 'Open Peeps', pkg: 'open-peeps-states', sizes: [96], note: 'Generator (DiceBear Open Peeps). Large-size only: 48 px and up.', ground: true },
   { title: 'Disc', pkg: 'minimal-l0', sizes: [48], seeds: ['disc'], note: 'Instance package at L0: one hand-drawn still per state.' },
+  { title: 'Toon Adventurer', pkg: 'toon-adventurer', sizes: [96], seeds: ['wren'], note: 'Instance package at L2 (Kenney Toon Characters, CC0 1.0): its L0 stills and L1 loops here, cut from the same frames as its sprite atlas. Large-size only: 48 px and up.', link: { href: 'sprite/', text: 'Walk it in the L2 sprite demo' } },
 ];
 
 const el = (tag, props = {}, ...children) => {
@@ -30,7 +31,7 @@ function buildGallery() {
   for (const row of ROWS) {
     const section = el('section', { class: row.ground ? 'row ground' : 'row', 'aria-labelledby': `row-${row.pkg}` },
       el('h2', { id: `row-${row.pkg}`, text: row.title }),
-      el('p', { class: 'note', text: row.note }));
+      el('p', { class: 'note', text: row.note }, ...(row.link ? [' ', el('a', { href: row.link.href, text: row.link.text })] : [])));
     for (const size of row.sizes) {
       // At large sizes eleven columns do not fit a laptop screen: core states and moods get a table each.
       const groups = size >= 96

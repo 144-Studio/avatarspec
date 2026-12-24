@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Avatar Spec: L2 sprite demo</title>
+  <link rel="stylesheet" href="../demo.css">
+  <link rel="stylesheet" href="sprite.css">
+  <script type="module" src="sprite.js"></script>
+</head>
+<body>
+  <header class="top">
+    <h1>L2 sprite demo</h1>
+    <p>An embodied 2D package (SPEC.md §6.1, §7.6) drawn from its sprite atlas on one canvas. Walk it left and right: its facing follows its velocity, with hysteresis. Set a state to see the state's body clip. Greet plays the <code>interact.greet.initiator</code> clip once. The badge for <code>needs-you</code>, <code>error</code> and <code>offline</code> is drawn by this page, never by the package.</p>
+    <p class="note">Package: <a href="../../packages/toon-adventurer/">toon-adventurer</a>. Atlas and manifest are checked against the package's integrity hashes before anything is drawn. <a href="../">Back to the gallery</a></p>
+  </header>
+
+  <main>
+    <div class="stage" id="stage-box">
+      <canvas id="stage" role="img" aria-label="Loading the sprite"></canvas>
+      <span class="badge" id="badge" hidden></span>
+    </div>
+    <p class="status" id="status">Loading…</p>
+
+    <div class="controls sprite-controls" role="group" aria-label="Movement">
+      <button type="button" id="walk-w">◀ Walk left</button>
+      <button type="button" id="stop">Stop</button>
+      <button type="button" id="walk-e">Walk right ▶</button>
+      <label class="check"><input type="checkbox" id="wander"> Wander</label>
+      <label class="check"><input type="checkbox" id="run"> Run</label>
+      <button type="button" id="greet">Greet</button>
+    </div>
+    <div class="controls sprite-controls" role="group" aria-label="State" id="states"></div>
+    <div class="controls sprite-controls" role="group" aria-label="Display">
+      <label>Attention
+        <select id="attention">
+          <option>approval</option><option>input</option><option>select</option><option>auth</option><option>alert</option>
+        </select>
+      </label>
+      <label class="check"><input type="checkbox" id="reduced"> Reduced motion</label>
+      <label class="check"><input type="checkbox" id="dark"> Dark</label>
+    </div>
+    <p class="note" id="error" hidden></p>
+  </main>
+
+  <footer class="foot">
+    <p>Sample art: Kenney's Toon Characters 1 (CC0 1.0). Code: Apache-2.0.</p>
+  </footer>
+</body>
+</html>

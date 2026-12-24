@@ -5,8 +5,9 @@
 //      Ajv instance by their $id, so a $ref to https://avatarspec.org/... is answered
 //      from these files. Nothing is fetched, and an unresolved $ref is an error.
 //   2. Every example manifest validates against schema/0.1/avatar.json: the files
-//      examples/**/*.avatar.json, examples/**/avatar.json and packages/*/avatar.json
-//      (the last only when a packages/ folder exists).
+//      examples/**/*.avatar.json, examples/**/avatar.json and the avatar.json of every
+//      folder under packages/, at any depth, that holds one (node_modules and dist skipped;
+//      only when a packages/ folder exists).
 //   3. Every examples/**/*.sse transcript is read line by line. Each data payload is
 //      checked against the schema for its `type`. A type with no schema here is
 //      skipped and named in the line for that file.
@@ -64,14 +65,17 @@ function walk(dir) {
   return found;
 }
 
+// Every avatar.json under packages/, at any depth, without following symbolic links; node_modules and dist are skipped.
 function packageManifests() {
+  const found = [];
+  const visit = (dir) => {
+    const entries = readdirSync(dir, { withFileTypes: true });
+    if (entries.some((entry) => entry.isFile() && entry.name === 'avatar.json')) found.push(join(dir, 'avatar.json'));
+    for (const entry of entries) if (entry.isDirectory() && entry.name !== 'node_modules' && entry.name !== 'dist') visit(join(dir, entry.name));
+  };
   const dir = join(root, 'packages');
-  if (!existsSync(dir)) return [];
-  return readdirSync(dir, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => join(dir, entry.name, 'avatar.json'))
-    .filter((file) => existsSync(file))
-    .sort();
+  if (existsSync(dir)) visit(dir);
+  return found.sort();
 }
 
 function describe(error) {

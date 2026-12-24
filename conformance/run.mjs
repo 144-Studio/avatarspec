@@ -693,6 +693,20 @@ function inspectManifest(path, ctx) {
   });
 }
 
+// Every folder under packages/, at any depth, that holds an avatar.json; node_modules and dist are skipped,
+// symbolic links are not followed. A package inside another is found too and is its own package.
+function packageRoots() {
+  const roots = [];
+  const visit = (dir) => {
+    const entries = readdirSync(dir, { withFileTypes: true }).sort((a, b) => byCodeUnit(a.name, b.name));
+    if (entries.some((e) => e.isFile() && e.name === 'avatar.json')) roots.push(dir);
+    for (const e of entries) if (e.isDirectory() && e.name !== 'node_modules' && e.name !== 'dist') visit(join(dir, e.name));
+  };
+  const packages = join(root, 'packages');
+  if (isDir(packages)) visit(packages);
+  return roots;
+}
+
 function manifestChecks() {
   if (!schema || !motion) return;
   const P = schema.properties;
@@ -708,13 +722,7 @@ function manifestChecks() {
   const manifests = [];
   const examples = join(root, 'examples');
   if (isDir(examples)) for (const p of filesUnder(examples)) if (basename(p) === 'avatar.json' || basename(p).endsWith('.avatar.json')) manifests.push(p);
-  const packages = join(root, 'packages');
-  if (isDir(packages)) {
-    for (const e of readdirSync(packages, { withFileTypes: true }).sort((a, b) => byCodeUnit(a.name, b.name))) {
-      const p = join(packages, e.name, 'avatar.json');
-      if (e.isDirectory() && isFile(p)) manifests.push(p);
-    }
-  }
+  for (const dir of packageRoots()) manifests.push(join(dir, 'avatar.json'));
   if (manifests.length === 0) report('manifests under examples/ or packages/', ['none found']);
   for (const p of manifests) inspectManifest(p, ctx);
 }
@@ -784,10 +792,12 @@ function setBudgetProblems(label, files, coreStates, notes) {
   return problems;
 }
 
-function sweepPackage(dir, coreStates) {
+function sweepPackage(dir, coreStates, nested) {
   const name = show(dir);
   const m = readJson(join(dir, 'avatar.json'));
-  const onDisk = [...filesUnder(dir)].map((f) => relative(dir, f).split(sep).join('/'));
+  // A package inside this one owns its own files.
+  const inner = nested.map((d) => relative(dir, d).split(sep).join('/') + '/');
+  const onDisk = [...filesUnder(dir)].map((f) => relative(dir, f).split(sep).join('/')).filter((p) => !inner.some((d) => p.startsWith(d)));
   const reached = new Set(onDisk.filter((p) => !p.includes('/') && PACKAGE_DOC.test(p)));
   for (const r of fileReferences(m)) if (r.file && safePath(dir, r.path)) reached.add(r.path);
   const setFiles = []; // { mode, rel, bytes } of instance sets, for the budgets
@@ -865,11 +875,14 @@ function sweepChecks() {
   const packages = join(root, 'packages');
   if (!isDir(packages)) { skip('package sweep', 'no packages/ folder'); return; }
   const coreStates = new Set(schema.$defs.coreState.enum);
+  const roots = packageRoots();
   for (const e of readdirSync(packages, { withFileTypes: true }).sort((a, b) => byCodeUnit(a.name, b.name))) {
-    if (!e.isDirectory()) continue;
     const dir = join(packages, e.name);
-    if (!isFile(join(dir, 'avatar.json'))) { report(`${show(dir)}: package sweep`, ['no avatar.json at the package root']); continue; }
-    try { sweepPackage(dir, coreStates); } catch (err) { report(`${show(dir)}: package sweep`, [`threw ${err?.name ?? 'an error'}: ${err?.message ?? String(err)}`]); }
+    if (e.isDirectory() && !roots.some((r) => r === dir || r.startsWith(dir + sep))) report(`${show(dir)}: package sweep`, ['no avatar.json in this folder or any folder under it']);
+  }
+  for (const dir of roots) {
+    const nested = roots.filter((r) => r.startsWith(dir + sep));
+    try { sweepPackage(dir, coreStates, nested); } catch (err) { report(`${show(dir)}: package sweep`, [`threw ${err?.name ?? 'an error'}: ${err?.message ?? String(err)}`]); }
   }
 }
 

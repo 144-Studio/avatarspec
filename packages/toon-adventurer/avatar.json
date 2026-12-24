@@ -88,8 +88,7 @@
   "body": {
     "directions": 2,
     "order": [
-      "e",
-      "w"
+      "e"
     ],
     "mirror": "horizontal",
     "atlas": {

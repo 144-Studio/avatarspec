@@ -233,7 +233,7 @@ const manifest = {
   },
   body: {
     directions: 2,
-    order: ['e', 'w'],
+    order: ['e'], // the facings the atlas has rows for; west is east mirrored and has none
     mirror: 'horizontal',
     atlas: { image: 'body/sheet.png', data: 'body/sheet.json', format: 'texturepacker' },
     clips: CLIPS.clips,

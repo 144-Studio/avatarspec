@@ -39,7 +39,7 @@
     {
       "id": "l2-budget",
       "status": "pass",
-      "detail": "package 1612782 B ≤ 4000000 B"
+      "detail": "package 1612771 B ≤ 4000000 B"
     },
     {
       "id": "nesting",

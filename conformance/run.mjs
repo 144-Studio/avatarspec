@@ -719,6 +719,160 @@ function manifestChecks() {
   for (const p of manifests) inspectManifest(p, ctx);
 }
 
+// ------------------------------------------------------------------------------------------------ 6. package sweep
+
+// Every file on disk under packages/<name>/ is swept, not only the files a manifest names: a file nothing
+// reaches is an orphan, every file an index lists must match its sha256, and the byte budgets of SPEC.md §8.4
+// are measured for L0 and L1. A file is reached when the manifest names it (fileReferences), when a set
+// implies it (an SVG's `-<size>.png` siblings for each `sizes['image/png']` entry; for each entry of a set's
+// `formats`, the sibling with that format's extension, so an `.apng` beside a `.webp` is reached), when a
+// per-avatar index.json lists it, or when it is the manifest or a document at the package root.
+const PACKAGE_DOC = /^(avatar\.json|checks\.json|(README|LICEN[CS]ES?|THIRD-PARTY|VENDOR)(\.[A-Za-z]+)?)$/i;
+const FORMAT_EXT = { 'image/png': '.png', 'image/apng': '.apng', 'image/webp': '.webp', 'image/svg+xml': '.svg', 'image/gif': '.gif', 'image/avif': '.avif', 'application/json': '.json' };
+const BUDGET = { stillSmall: 20_000, stillLarge: 100_000, svg: 128_000, l0Set: 512_000, loop: 512 * 1024, l1Package: 2_000_000, l1Clips: 12 };
+const kb = (n) => `${(n / 1000).toFixed(1)} KB`;
+const sha256Hex = (b) => createHash('sha256').update(b).digest('hex');
+
+// Raster facts without a decoder: width from the PNG IHDR or the WebP VP8X/VP8/VP8L header; animation from
+// an APNG acTL chunk or a WebP ANIM chunk.
+function rasterFacts(b) {
+  if (b.length > 24 && b.readUInt32BE(0) === 0x89504e47) return { width: b.readUInt32BE(16), animated: b.indexOf('acTL', 8, 'latin1') > 0 };
+  if (b.length > 30 && b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP') {
+    const chunk = b.toString('latin1', 12, 16);
+    const animated = b.indexOf('ANIM', 12, 'latin1') > 0;
+    if (chunk === 'VP8X') return { width: 1 + b.readUIntLE(24, 3), animated };
+    if (chunk === 'VP8 ') return { width: b.readUInt16LE(26) & 0x3fff, animated };
+    if (chunk === 'VP8L') return { width: 1 + (b.readUInt16LE(21) & 0x3fff), animated };
+    return { width: null, animated };
+  }
+  return null;
+}
+
+const siblingWith = (p, ext) => p.slice(0, p.length - extname(p).length) + ext;
+
+/** One file's §8.4 budget: SVG ≤ 128 KB; an animated loop ≤ 512 KiB; a still ≤ 20 KB at 64 px or less, else ≤ 100 KB. */
+function fileBudgetProblem(rel, b) {
+  const ext = extname(rel).toLowerCase();
+  if (ext === '.svg') return b.length > BUDGET.svg ? `${rel}: SVG ${kb(b.length)} is over 128 KB` : null;
+  const r = ['.png', '.apng', '.webp'].includes(ext) ? rasterFacts(b) : null;
+  if (!r) return null;
+  if (r.animated) return b.length > BUDGET.loop ? `${rel}: loop ${kb(b.length)} is over 512 KiB` : null;
+  const small = r.width !== null && r.width <= 64;
+  const limit = small ? BUDGET.stillSmall : BUDGET.stillLarge;
+  return b.length > limit ? `${rel}: still ${kb(b.length)} at ${r.width ?? '?'} px is over ${small ? '20' : '100'} KB` : null;
+}
+
+/**
+ * Adds one avatar's set (mode → files) to the budget tallies: the L0 set per format over the core states
+ * (moods and events are extras, reported as a note), the L1 set per format, and the L1 clip count.
+ */
+function setBudgetProblems(label, files, coreStates, notes) {
+  const problems = [];
+  const l0 = new Map(), l0All = new Map(), l1 = new Map(), clips = new Set();
+  for (const { mode, rel, bytes } of files) {
+    const ext = extname(rel).toLowerCase();
+    const r = ['.png', '.apng', '.webp'].includes(ext) ? rasterFacts(bytes) : null;
+    if (r?.animated) { l1.set(ext, (l1.get(ext) ?? 0) + bytes.length); clips.add(mode); continue; }
+    if (ext !== '.svg' && !r) continue;
+    l0All.set(ext, (l0All.get(ext) ?? 0) + bytes.length);
+    if (coreStates.has(mode)) l0.set(ext, (l0.get(ext) ?? 0) + bytes.length);
+  }
+  for (const [ext, n] of l0) if (n > BUDGET.l0Set) problems.push(`${label}: L0 set over the core states (${ext}) is ${kb(n)}, over 512 KB`);
+  for (const [ext, n] of l0All) if (n > BUDGET.l0Set && (l0.get(ext) ?? 0) <= BUDGET.l0Set) notes.push(`${label}: L0 set with moods and events (${ext}) is ${kb(n)}; the 512 KB budget counts the core states`);
+  for (const [ext, n] of l1) if (n > BUDGET.l1Package) problems.push(`${label}: L1 set (${ext}) is ${kb(n)}, over 2 MB`);
+  if (clips.size > BUDGET.l1Clips) problems.push(`${label}: ${clips.size} L1 clips, over 12`);
+  return problems;
+}
+
+function sweepPackage(dir, coreStates) {
+  const name = show(dir);
+  const m = readJson(join(dir, 'avatar.json'));
+  const onDisk = [...filesUnder(dir)].map((f) => relative(dir, f).split(sep).join('/'));
+  const reached = new Set(onDisk.filter((p) => !p.includes('/') && PACKAGE_DOC.test(p)));
+  for (const r of fileReferences(m)) if (r.file && safePath(dir, r.path)) reached.add(r.path);
+  const setFiles = []; // { mode, rel, bytes } of instance sets, for the budgets
+  if (isObj(m.assets)) {
+    for (const level of ['L0', 'L1']) {
+      const set = m.assets[level];
+      if (!isObj(set)) continue;
+      for (const s of [set, set.small].filter(isObj)) {
+        for (const [mode, v] of Object.entries(s.files ?? {})) {
+          for (const p of Array.isArray(v) ? v : [v]) {
+            if (typeof p !== 'string' || !safePath(dir, p)) continue;
+            const implied = [p];
+            if (extname(p).toLowerCase() === '.svg') for (const px of s.sizes?.['image/png'] ?? set.sizes?.['image/png'] ?? []) implied.push(siblingWith(p, `-${px}.png`));
+            for (const f of s.formats ?? set.formats ?? []) if (FORMAT_EXT[f]) implied.push(siblingWith(p, FORMAT_EXT[f]));
+            for (const q of implied) {
+              reached.add(q);
+              if (s === set && isFile(join(dir, q))) setFiles.push({ mode, rel: q, bytes: readFileSync(join(dir, q)) });
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // Generator samples: the per-avatar indexes are the integrity keys that fit the local form of urls.index.
+  const indexProblems = [];
+  const avatarSets = [];
+  const localIndex = typeof m.urls?.index === 'string' ? m.urls.index.replace(/^.*?\/packages\/[^/]+\//, '') : null;
+  if (localIndex && localIndex !== m.urls.index) {
+    const rule = new RegExp(`^${escapeRe(localIndex).replace(/\\\{[a-z]+\\\}/g, '[^/]+')}$`);
+    for (const key of Object.keys(m.integrity ?? {}).filter((k) => rule.test(k) && safePath(dir, k) && isFile(join(dir, k)))) {
+      const folder = dirname(key);
+      const idx = readJson(join(dir, key));
+      const files = [];
+      for (const [f, hex] of Object.entries(idx.files ?? {})) {
+        const rel = folder === '.' ? f : `${folder}/${f}`;
+        if (!safePath(dir, rel)) { indexProblems.push(`${key}: ${JSON.stringify(f)} breaks the relative-path rule`); continue; }
+        reached.add(rel);
+        if (!isFile(join(dir, rel))) { indexProblems.push(`${key} lists ${rel}, which is missing`); continue; }
+        const bytes = readFileSync(join(dir, rel));
+        if (sha256Hex(bytes) !== String(hex).toLowerCase()) indexProblems.push(`${rel}: sha256 does not match ${key}`);
+        files.push({ mode: f.replace(/(-\d+)?\.[A-Za-z]+$/, ''), rel, bytes });
+      }
+      avatarSets.push({ label: folder, files });
+    }
+    // A top-level index lists the per-avatar indexes with their sha256.
+    for (const key of Object.keys(m.integrity ?? {}).filter((k) => basename(k) === 'index.json' && !rule.test(k) && safePath(dir, k) && isFile(join(dir, k)))) {
+      const top = readJson(join(dir, key));
+      for (const a of Array.isArray(top.avatars) ? top.avatars : []) {
+        if (typeof a.index !== 'string' || !safePath(dir, a.index) || !isFile(join(dir, a.index))) { indexProblems.push(`${key}: avatar index ${JSON.stringify(a.index)} is missing`); continue; }
+        if (sha256Hex(readFileSync(join(dir, a.index))) !== String(a.sha256).toLowerCase()) indexProblems.push(`${a.index}: sha256 does not match ${key}`);
+      }
+    }
+  }
+
+  check(`${name}: no orphan files (${onDisk.length} on disk)`, () => onDisk.filter((p) => !reached.has(p)).map((p) => `${p} is reached by nothing in avatar.json, its sets or its indexes`));
+  if (avatarSets.length) check(`${name}: every file an index lists is present and matches its sha256 (${avatarSets.reduce((n, a) => n + a.files.length, 0)})`, () => indexProblems);
+  const notes = [];
+  const sets = [...avatarSets, ...(setFiles.length ? [{ label: 'assets', files: setFiles }] : [])];
+  if (sets.length) {
+    check(`${name}: §8.4 budgets for L0 and L1 (${count(sets.length, 'set')})`, () => {
+      const problems = [];
+      for (const s of sets) {
+        for (const f of s.files) { const p = fileBudgetProblem(f.rel, f.bytes); if (p) problems.push(p); }
+        problems.push(...setBudgetProblems(s.label, s.files, coreStates, notes));
+      }
+      return problems;
+    });
+    if (notes.length) note(name, `${notes[0]}${notes.length > 1 ? ` (and ${notes.length - 1} more set(s) like it)` : ''}`);
+  } else skip(`${name}: §8.4 budgets`, 'no L0 or L1 set and no sample indexes');
+}
+
+function sweepChecks() {
+  if (!schema) return;
+  const packages = join(root, 'packages');
+  if (!isDir(packages)) { skip('package sweep', 'no packages/ folder'); return; }
+  const coreStates = new Set(schema.$defs.coreState.enum);
+  for (const e of readdirSync(packages, { withFileTypes: true }).sort((a, b) => byCodeUnit(a.name, b.name))) {
+    if (!e.isDirectory()) continue;
+    const dir = join(packages, e.name);
+    if (!isFile(join(dir, 'avatar.json'))) { report(`${show(dir)}: package sweep`, ['no avatar.json at the package root']); continue; }
+    try { sweepPackage(dir, coreStates); } catch (err) { report(`${show(dir)}: package sweep`, [`threw ${err?.name ?? 'an error'}: ${err?.message ?? String(err)}`]); }
+  }
+}
+
 // ------------------------------------------------------------------------------------------------ run
 
 console.log('Avatar Spec conformance runner (0.1)');
@@ -734,6 +888,8 @@ console.log('\nResolver vectors (host-resolve/vectors: resolver/vectors.json aga
 vectorChecks();
 console.log('\nManifests (static parts of package-manifest/schema-valid, paths-safe and integrity, and of package-assets/svg-content)');
 manifestChecks();
+console.log('\nPackage sweep (every file under packages/: package-assets/no-orphans, package-assets/index-integrity, and the byte budgets of package-assets/budget-l0 and budget-l1)');
+sweepChecks();
 
 console.log(`\nSummary: ${tally.ok} ok, ${tally.failed} failed, ${tally.skipped} skipped, ${count(tally.notes, 'note')}`);
 process.exitCode = tally.failed ? 1 : 0;

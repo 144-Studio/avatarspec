@@ -1,9 +1,9 @@
 /* Avatar Spec site chrome. Tokens: /brand/tokens.css (brand v1.0). No inline styles anywhere (strict CSP).
    Separation by space, then tint. One accent (--as-signal) for links, focus, the mark's dot, the active marker. */
 
-/* Older names, kept so a demo's own stylesheet reads the brand inside the shell. Both selectors are needed:
-   a demo sets :root[data-theme] itself, and this file loads after it. */
-:root, :root[data-theme="light"], :root[data-theme="dark"] {
+/* Older names, kept so a demo's own stylesheet reads the brand inside the shell. The repeated :root outranks the
+   demo's own theme rules, whether they key on [data-theme] or on the system setting. */
+:root:root:root {
   --page: var(--as-page); --ink: var(--as-ink); --soft: var(--as-ink-soft); --tint: var(--as-surface);
   --tile: var(--as-surface); --line: var(--as-surface-2); --accent: var(--as-signal); --on-accent: var(--as-on-signal);
   --ground: #f4f3ee; --radius: var(--as-radius);
@@ -308,6 +308,10 @@ h2:hover .anchor, h3:hover .anchor, h4:hover .anchor, .anchor:focus-visible { op
   .tabs a { min-height: 44px; padding: 0 8px; white-space: nowrap; }
   .tabs a[aria-current="page"] { scroll-initial-target: nearest; } /* where supported, the row opens on the current tab */
 }
+
+/* An overview page: text at the reading width, tables across the page. */
+.is-hub .prose { max-width: none; }
+.is-hub .prose > :not(.table-wrap) { max-width: var(--as-measure); }
 
 /* Bring the demos' own type and controls onto the brand, without touching their layout logic. */
 .is-demo .demo-body { font-family: var(--as-font-sans); }

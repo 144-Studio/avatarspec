@@ -1,0 +1,3 @@
+# Recordings and reports default to <repo>/.temp/live-recordings; if --out points here, nothing from a run is committed.
+recordings/
+deps/node_modules/

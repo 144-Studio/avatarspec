@@ -1,0 +1,30 @@
+{"type":"start"}
+{"type":"start-step"}
+{"type":"tool-input-start","toolCallId":"toolCallId-made-up-1","toolName":"get_weather"}
+{"type":"tool-input-delta","toolCallId":"toolCallId-made-up-1","inputTextDelta":""}
+{"type":"tool-input-delta","toolCallId":"toolCallId-made-up-1","inputTextDelta":"{\"city\":\"Reykjavik\"}"}
+{"type":"tool-input-available","toolCallId":"toolCallId-made-up-1","toolName":"get_weather","input":{"city":"Reykjavik"}}
+{"type":"tool-approval-request","approvalId":"approvalId-made-up-1","toolCallId":"toolCallId-made-up-1"}
+{"type":"finish-step"}
+{"type":"finish","finishReason":"tool-calls"}
+{"__wait":4000}
+{"type":"tool-approval-response","approvalId":"approvalId-made-up-1","approved":true}
+{"type":"start"}
+{"type":"tool-output-available","toolCallId":"toolCallId-made-up-1","output":{"city":"Reykjavik","tempF":71,"sky":"clear"}}
+{"type":"start-step"}
+{"type":"text-start","id":"id-made-up-1"}
+{"type":"text-delta","id":"id-made-up-1","delta":"The"}
+{"type":"text-delta","id":"id-made-up-1","delta":" weather"}
+{"type":"text-delta","id":"id-made-up-1","delta":" in"}
+{"type":"text-delta","id":"id-made-up-1","delta":" Reykjav"}
+{"type":"text-delta","id":"id-made-up-1","delta":"ik"}
+{"type":"text-delta","id":"id-made-up-1","delta":" is"}
+{"type":"text-delta","id":"id-made-up-1","delta":" clear"}
+{"type":"text-delta","id":"id-made-up-1","delta":" and"}
+{"type":"text-delta","id":"id-made-up-1","delta":" "}
+{"type":"text-delta","id":"id-made-up-1","delta":"71"}
+{"type":"text-delta","id":"id-made-up-1","delta":"°F"}
+{"type":"text-delta","id":"id-made-up-1","delta":"."}
+{"type":"text-end","id":"id-made-up-1"}
+{"type":"finish-step"}
+{"type":"finish","finishReason":"stop"}

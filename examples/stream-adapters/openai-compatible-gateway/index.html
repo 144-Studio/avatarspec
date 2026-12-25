@@ -7,12 +7,12 @@
 <title>Avatar Spec · OpenAI-compatible gateway demo</title>
 <link rel="stylesheet" href="../lib/page.css">
 </head>
-<body data-adapter="openai-chat" data-fixture="fixtures/openai-chat-tool-call.jsonl" data-interval="400">
+<body data-adapter="openai-chat" data-fixture="fixtures/openai-chat-tool-call-openrouter-live.jsonl" data-interval="400">
 <header>
   <h1>OpenAI-compatible Chat Completions stream → Avatar Spec</h1>
   <p>Source column: <code>chat.completion.chunk</code> objects from a plain <code>fetch</code> to <code>/v1/chat/completions</code> with <code>stream: true</code>; the same bytes come from OpenAI, OpenRouter, the Vercel AI Gateway and the Cloudflare AI Gateway. A tool call, then the answer. Avatar column: <code>&lt;as-avatar&gt;</code>. Claims column: the derived claims. The stream has no event names, so every state is inferred from the delta.</p>
   <p class="mode" id="mode">…</p>
-  <p class="muted small">Test data: these fixtures are hand-written from the documented chunk shapes and are not recordings of live traffic.</p>
+  <p class="muted small">Recorded, then scrubbed: the default fixture is a scrubbed recording of a real run through OpenRouter (<code>openai/gpt-4.1-nano</code>, 2026-12-25) made by <code>../live-test/</code>; every id is replaced with a made-up one. The error fixture is hand-written from the documented shapes. OpenAI itself and the Vercel and Cloudflare gateways have not been run.</p>
 </header>
 <main>
   <section class="col">

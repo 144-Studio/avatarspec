@@ -16,17 +16,20 @@
 export function createOpenAIChatAdapter(emit, opts = {}) {
   const endOfTurn = opts.endOfTurn ?? 'idle';
   let started = false;
+  let finished = false; // the last chunk seen was a finish
 
   const api = {
     feed(chunk) {
       if (!chunk || typeof chunk !== 'object') return;
-      if (chunk.error) { emit({ state: 'error', cause: errorCause(chunk.error) }); started = false; return; }
+      if (chunk.error) { emit({ state: 'error', cause: errorCause(chunk.error) }); started = false; finished = false; return; }
       const choice = Array.isArray(chunk.choices) ? chunk.choices[0] : undefined;
       if (!choice) return; // the trailing usage-only chunk (OpenAI with include_usage sends `choices: []`)
       const d = choice.delta ?? {};
-      // OpenRouter's usage chunk repeats the finish chunk's choice instead (finish_reason set, empty delta). After a
-      // finish that is not a new turn, so it is ignored.
-      if (!started && chunk.usage && choice.finish_reason && emptyDelta(d)) return;
+      // OpenRouter's usage chunk repeats the finish chunk's choice instead (finish_reason set, empty delta, `usage`
+      // attached), straight after the finish. Only then is it ignored: the same chunk as the first and only one of a
+      // reply (a content filter that stopped it before any text, say) is a real finish and maps like any other.
+      if (finished && chunk.usage && choice.finish_reason && emptyDelta(d)) { finished = false; return; }
+      finished = false;
       if (!started) { started = true; emit({ state: 'thinking' }); }
       if (Array.isArray(d.tool_calls) && d.tool_calls.length) {
         const name = d.tool_calls.find((t) => t.function?.name)?.function?.name;
@@ -43,19 +46,23 @@ export function createOpenAIChatAdapter(emit, opts = {}) {
         case 'function_call':
           emit({ state: 'working' }); // the application runs the tool and calls again
           started = false;
+          finished = true;
           break;
         case 'stop':
           if (endOfTurn === 'idle') emit({ state: 'idle' });
           started = false;
+          finished = true;
           break;
         case 'length':
         case 'content_filter':
           emit(endOfTurn === 'idle' ? { state: 'error', cause: 'failed' } : { state: 'thinking' });
           started = false;
+          finished = true;
           break;
         case 'error': // OpenRouter
           emit({ state: 'error', cause: 'failed' });
           started = false;
+          finished = true;
           break;
         default:
       }

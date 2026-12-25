@@ -13,7 +13,7 @@ const SCALE = 0.5; // atlas px → CSS px: the 192×256 frames draw at 96×128
 const PX_PER_M = 64; // CSS px per metre on the ground line
 const WALK = 1.2; // m/s
 const RUN = 3.2; // m/s, above the default run threshold of 2.5
-const ACCEL = 5; // m/s²
+const TAU = 0.08; // s: velocity follows its target critically damped, time constant ~80 ms
 const FACING_ON = 0.25; // m/s: facing turns only once velocity passes this the other way (hysteresis)
 const FACING_HOLD = 150; // ms between two turns at least
 const FADE = 150; // ms cross-fade between clips (SPEC.md §8.2 allows up to 200); none under reduced motion
@@ -177,7 +177,7 @@ const sim = {
   x: 2, v: 0, target: 0, facing: 'e', turnedAt: -Infinity,
   mode: 'idle', modeAt: 0, greetAt: null,
   clip: null, clipAt: 0, prev: null, prevAt: 0,
-  wander: false, run: false, attention: 'approval',
+  wander: false, run: false, attention: 'approval', a: 0,
 };
 let pkg = null;
 let colors = {};
@@ -238,10 +238,17 @@ function step(now, dt) {
   if (sim.wander && sim.target === 0) sim.target = sim.facing === 'w' ? -speed() : speed();
   if (sim.x <= lo && sim.target < 0) sim.target = sim.wander ? speed() : 0;
   if (sim.x >= hi && sim.target > 0) sim.target = sim.wander ? -speed() : 0;
-  const dv = sim.target - sim.v;
-  sim.v += Math.sign(dv) * Math.min(Math.abs(dv), ACCEL * dt);
+  // Critically damped approach of velocity to its target: v'' = ω²(target − v) − 2ω v', ω = 1/τ,
+  // integrated in small sub-steps so it stays stable at any frame rate.
+  const w = 1 / TAU;
+  for (let left = dt; left > 0; left -= 1 / 240) {
+    const h = Math.min(left, 1 / 240);
+    sim.a += (w * w * (sim.target - sim.v) - 2 * w * sim.a) * h;
+    sim.v += sim.a * h;
+  }
+  if (Math.abs(sim.target - sim.v) < 1e-3 && Math.abs(sim.a) < 1e-2) { sim.v = sim.target; sim.a = 0; }
   sim.x = Math.min(Math.max(sim.x + sim.v * dt, lo), hi);
-  if ((sim.x === lo && sim.v < 0) || (sim.x === hi && sim.v > 0)) sim.v = 0;
+  if ((sim.x === lo && sim.v < 0) || (sim.x === hi && sim.v > 0)) { sim.v = 0; sim.a = 0; }
 
   // Facing from velocity, with hysteresis (SCENE.md §3): keep the last facing near zero.
   const want = sim.v > FACING_ON ? 'e' : sim.v < -FACING_ON ? 'w' : sim.facing;
@@ -379,7 +386,11 @@ function wire() {
   $('run').addEventListener('change', (e) => { sim.run = e.target.checked; if (sim.target) sim.target = Math.sign(sim.target) * speed(); status(); });
   $('greet').addEventListener('click', () => { if (pkg.clips.has('interact.greet.initiator')) { sim.target = 0; sim.wander = false; $('wander').checked = false; sim.greetAt = performance.now(); status(); } });
   $('attention').addEventListener('change', (e) => { sim.attention = e.target.value; });
-  $('dark').addEventListener('change', (e) => { document.documentElement.dataset.theme = e.target.checked ? 'dark' : 'light'; readColors(); });
+  // The theme belongs to the page around the demo: follow [data-theme] on the document and the system
+  // colour scheme, and redraw with the new tokens when either changes.
+  const retheme = () => { readColors(); draw(performance.now()); };
+  new MutationObserver(retheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', retheme);
   $('reduced').addEventListener('change', () => draw(performance.now()));
   new ResizeObserver(resize).observe(canvas);
   new IntersectionObserver((entries) => { visible = entries.some((e) => e.isIntersecting); schedule(); }).observe(canvas);

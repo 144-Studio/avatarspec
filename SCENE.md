@@ -1,6 +1,6 @@
 # Avatar Spec: scene companion (SCENE)
 
-Version 0.1, draft 3 (2026-12-23). A companion to [Avatar Spec](SPEC.md) with its own version. Status: draft; expected to change more than the core.
+Version 0.1.0 (2026-12-24). A companion to [Avatar Spec](SPEC.md) with its own version. Status: draft; expected to change more than the core.
 
 This document defines the **scene layer**: where an avatar is in a space, which way it faces, how it moves, and how two avatars act together (greeting, handing off work). It is a companion rather than part of the core because it needs an authority (the host that runs the space), a shared clock, and conflict rules, and because most hosts never need it. The core reserves its hooks (SPEC.md §7.6 clip names and facings; STREAM.md §3 event types); this document gives them meaning.
 

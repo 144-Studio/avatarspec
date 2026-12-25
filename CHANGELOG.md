@@ -2,7 +2,7 @@
 
 All notable changes to Avatar Spec are listed here, newest first. Versions before 1.0 are drafts.
 
-## 0.1.0-draft.3 (2026-12-23)
+## 0.1.0 (2026-12-24)
 
 - Two security reviews of the host contract are applied (§7.4, §7.9, §8.3, §11): a module gets only the public profile, runs in an opaque-origin frame that is killed if it navigates, loads from hash-pinned bytes sent over the port, and returns data, never DOM.
 - Declarative generators with option overrides (§7.3): a state is an options object over a style definition, checked by six conformance rules, with a remix format for state-only art and timelines and a baking step for L1 loops.

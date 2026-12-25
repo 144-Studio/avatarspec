@@ -13,7 +13,7 @@ your-site/
   packages/moods-states/      the whole folder
 ```
 
-All three come from the [source repository](https://github.com/144-Studio/avatarspec): `component/`, `resolver/` and `packages/`. Keep the layout. The component imports `../resolver/resolver.mjs`, and it loads packages only from its own origin, so your site serves all three.
+All three come from the [source repository](https://github.com/144-Studio/avatarspec): `component/`, `resolver/` and `packages/`. Clone it with `git clone --recurse-submodules` rather than downloading a ZIP, which can leave `packages/` empty. Or fetch a package from this site, which serves every sample package under [`/packages/`](../../packages/). Keep the layout. The component imports `../resolver/resolver.mjs`, and it loads packages only from its own origin, so your site serves all three.
 
 ## 2. Load the component
 

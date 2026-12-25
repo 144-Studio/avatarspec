@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Avatar Spec · Vercel AI SDK chat demo</title>
+<link rel="stylesheet" href="../lib/page.css">
+</head>
+<body data-adapter="vercel-ui-stream" data-fixture="fixtures/vercel-ui-stream-approval.jsonl" data-interval="400">
+<header>
+  <h1>Vercel AI SDK UI message stream → Avatar Spec</h1>
+  <p>Source column: the parts of a UI message stream (<code>x-vercel-ai-ui-message-stream: v1</code>) from <code>streamText</code> with a tool that needs approval: the turn ends with a <code>tool-approval-request</code>, the client answers with <code>addToolApprovalResponse</code>, the next turn runs the tool and replies. Avatar column: <code>&lt;as-avatar&gt;</code> holding <code>needs-you</code> past the end of the first turn. Claims column: the derived claims.</p>
+  <p class="mode" id="mode">…</p>
+  <p class="muted small">Test data: this fixture is hand-written from the AI SDK's documented stream part shapes and is not a recording of live traffic.</p>
+</header>
+<main>
+  <section class="col">
+    <h2>Source: UI message stream parts</h2>
+    <ol id="source" class="log" reversed></ol>
+  </section>
+  <section class="col hero">
+    <h2>Avatar</h2>
+    <div class="stage">
+      <as-avatar id="hero" src="../../../packages/open-peeps-states/avatar.json" name="Assistant" seed="assistant" agent="scout" size="160" hero></as-avatar>
+      <div class="caption"><span id="state" class="state">…</span> <span id="detail" class="muted"></span></div>
+    </div>
+    <p class="muted small">The label comes from the element's <code>as-state</code> event; the badge is the element's own.</p>
+  </section>
+  <section class="col">
+    <h2>Avatar Spec claims</h2>
+    <ol id="frames" class="log" reversed></ol>
+  </section>
+</main>
+<footer><a href="README.md">README</a> · <a href="../README.md">all stream adapters</a> · <a href="../../../STREAM.md">STREAM.md</a></footer>
+<script type="module" src="../../../component/as-avatar.js"></script>
+<script type="module" src="../lib/page.js"></script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+{"type":"agent_updated_stream_event","agent":{"name":"Triage"}}
+{"type":"raw_model_stream_event","data":{"type":"response_started","providerData":{}}}
+{"type":"raw_model_stream_event","data":{"type":"model","event":{"type":"response.created","sequence_number":0,"response":{"id":"resp_1","status":"in_progress","output":[]}}}}
+{"type":"run_item_stream_event","name":"reasoning_item_created","item":{"type":"reasoning_item","rawItem":{"type":"reasoning","summary":[]}}}
+{"type":"run_item_stream_event","name":"handoff_requested","item":{"type":"handoff_call_item","rawItem":{"type":"function_call","name":"transfer_to_Deployer","arguments":"{}"}}}
+{"type":"run_item_stream_event","name":"handoff_occurred","item":{"type":"handoff_output_item","sourceAgent":{"name":"Triage"},"targetAgent":{"name":"Deployer"}}}
+{"type":"agent_updated_stream_event","agent":{"name":"Deployer"}}
+{"type":"raw_model_stream_event","data":{"type":"model","event":{"type":"response.created","sequence_number":0,"response":{"id":"resp_2","status":"in_progress","output":[]}}}}
+{"type":"run_item_stream_event","name":"tool_called","item":{"type":"tool_call_item","rawItem":{"type":"function_call","name":"deploy_production","arguments":"{\"service\":\"web\"}"}}}
+{"type":"run_item_stream_event","name":"tool_approval_requested","item":{"type":"tool_approval_item","rawItem":{"type":"function_call","name":"deploy_production","arguments":"{\"service\":\"web\"}"}}}
+{"__host":"completed","interruptions":1}
+{"__wait":4000}
+{"__host":"resumed","approved":true}
+{"type":"run_item_stream_event","name":"tool_output","item":{"type":"tool_call_output_item","output":"deployed web@1.4.2"}}
+{"type":"raw_model_stream_event","data":{"type":"model","event":{"type":"response.created","sequence_number":0,"response":{"id":"resp_3","status":"in_progress","output":[]}}}}
+{"type":"raw_model_stream_event","data":{"type":"output_text_delta","delta":"Deployed web 1.4.2."}}
+{"type":"run_item_stream_event","name":"message_output_created","item":{"type":"message_output_item","rawItem":{"type":"message","role":"assistant","content":[{"type":"output_text","text":"Deployed web 1.4.2."}]}}}
+{"__host":"completed","interruptions":0}

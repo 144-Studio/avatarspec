@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Avatar Spec · Claude Agent SDK demo</title>
+<link rel="stylesheet" href="../lib/page.css">
+</head>
+<body data-adapter="claude-agent-sdk" data-fixture="fixtures/claude-agent-sdk-permission.jsonl" data-interval="400">
+<header>
+  <h1>Claude Agent SDK → Avatar Spec</h1>
+  <p>Source column: the <code>SDKMessage</code> stream from <code>query()</code> (with partial messages and session-state events), replayed from a recorded fixture. Avatar column: <code>&lt;as-avatar&gt;</code>. Claims column: the state claims the adapter derived. The permission prompt in the middle of the run is the host's <code>canUseTool</code> callback.</p>
+  <p class="mode" id="mode">…</p>
+  <p class="muted small">Test data: the permission fixture is hand-written from the SDK's documented message shapes, and the recorded burst is a sandbox run with made-up inputs; neither is live traffic.</p>
+</header>
+<main>
+  <section class="col">
+    <h2>Source: SDK messages</h2>
+    <ol id="source" class="log" reversed></ol>
+  </section>
+  <section class="col hero">
+    <h2>Avatar</h2>
+    <div class="stage">
+      <as-avatar id="hero" src="../../../packages/moods-states/avatar.json" name="Scout" seed="scout" agent="scout" size="160" hero></as-avatar>
+      <div class="caption"><span id="state" class="state">…</span> <span id="detail" class="muted"></span></div>
+    </div>
+    <p class="muted small">The label comes from the element's <code>as-state</code> event; the badge is the element's own.</p>
+  </section>
+  <section class="col">
+    <h2>Avatar Spec claims</h2>
+    <ol id="frames" class="log" reversed></ol>
+  </section>
+</main>
+<footer><a href="README.md">README</a> · <a href="../README.md">all stream adapters</a> · <a href="../../../STREAM.md">STREAM.md</a></footer>
+<script type="module" src="../../../component/as-avatar.js"></script>
+<script type="module" src="../lib/page.js"></script>
+</body>
+</html>

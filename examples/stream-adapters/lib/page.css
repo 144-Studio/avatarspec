@@ -1,0 +1,31 @@
+/* The page follows the operating system's scheme, and the site's theme attribute when the site sets one. */
+:root { color-scheme: light dark; font: 14px/1.4 system-ui, sans-serif; }
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+body { margin: 0; padding: 16px 20px; max-width: 1280px; margin-inline: auto; }
+header h1 { margin: 0 0 4px; font-size: 20px; }
+header p { margin: 0 0 6px; opacity: .85; }
+header .mode { margin: 0 0 16px; font-size: 12px; opacity: .65; }
+main { display: grid; grid-template-columns: 1fr 260px 1fr; gap: 20px; align-items: start; }
+@media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; opacity: .7; margin: 0 0 8px; }
+.log { list-style: none; margin: 0; padding: 0; font: 12px/1.5 ui-monospace, Menlo, monospace; max-height: 70vh; overflow: auto; border: 1px solid color-mix(in srgb, currentColor 15%, transparent); border-radius: 8px; }
+.log li { padding: 3px 8px; border-bottom: 1px solid color-mix(in srgb, currentColor 8%, transparent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.log li:first-child { background: color-mix(in srgb, currentColor 6%, transparent); }
+.muted { opacity: .6; }
+.small { font-size: 12px; }
+.err { color: #c0392b; }
+.host { font-style: italic; }
+.hero .stage { display: grid; justify-items: center; gap: 12px; padding: 20px 10px; border: 1px solid color-mix(in srgb, currentColor 15%, transparent); border-radius: 12px; }
+.caption { font-size: 15px; }
+.state { font-weight: 600; padding: 2px 8px; border-radius: 6px; background: color-mix(in srgb, currentColor 10%, transparent); }
+.state[data-state="needs-you"] { background: #f5c04233; }
+.state[data-state="error"] { background: #e74c3c33; }
+.state[data-state="offline"] { background: #7f8c8d33; }
+.state[data-state="working"], .state[data-state="thinking"], .state[data-state="speaking"] { background: #3498db22; }
+.s-needs-you { color: #b7791f; }
+.s-error { color: #c0392b; }
+.s-working, .s-thinking, .s-speaking { color: #2980b9; }
+.s-idle { opacity: .8; }
+code { font: 12px ui-monospace, Menlo, monospace; }
+footer { margin-top: 20px; font-size: 12px; opacity: .7; }

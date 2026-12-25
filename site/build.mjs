@@ -68,12 +68,6 @@ const dirPage = (p) => {
   return null;
 };
 
-// A file or folder in its source repository. GitHub does not serve a submodule's files under the parent repository.
-const sourceHref = (p, isDir) => {
-  const kind = isDir ? 'tree' : 'blob';
-  return p.startsWith('packages/') ? `${SITE.packagesSource}/${kind}/main/${p.slice('packages/'.length)}` : `${SITE.source}/${kind}/main/${p}`;
-};
-
 // Map a link found in a repository file to a site URL. Anything not on the site goes to the source repository.
 function siteHref(href, fromFile) {
   if (/^[a-z][a-z0-9+.-]*:/i.test(href) || href.startsWith('//')) return href;
@@ -91,8 +85,15 @@ function siteHref(href, fromFile) {
   if (!isDir && isServedFile(p)) return `${urlFor(p)}${hash}`;
   const asDir = dirPage(p);
   if (asDir && (isDir || (existsSync(join(ROOT, p)) && statSync(join(ROOT, p)).isDirectory()))) return asDir + hash;
-  const isRepoDir = existsSync(join(ROOT, p)) && statSync(join(ROOT, p)).isDirectory();
-  return sourceHref(p, isRepoDir) + hash;
+  return sourceHref(p) + hash;
+}
+
+// The address of a repository file or folder on GitHub. With SITE.packagesSource set, packages/ is a submodule, and
+// GitHub serves its files only under its own repository.
+function sourceHref(p) {
+  const kind = existsSync(join(ROOT, p)) && statSync(join(ROOT, p)).isDirectory() ? 'tree' : 'blob';
+  if (SITE.packagesSource && p.startsWith('packages/')) return `${SITE.packagesSource}/${kind}/main/${p.slice('packages/'.length)}`;
+  return `${SITE.source}/${kind}/main/${p}`;
 }
 
 // ---------- markdown ----------
@@ -320,7 +321,7 @@ function buildDocPage(cfg) {
   const wantToc = cfg.toc === 'full' || headings.filter((h) => h.depth === 2).length >= 5;
   const toc = wantToc ? tocHtml(headings) : '';
   const listing = cfg.listing ? `<h2 id="files">Files</h2>${listingHtml(cfg.listing)}` : '';
-  const source = `<p class="doc-source">Source: <a href="${sourceHref(cfg.file, false)}" rel="noreferrer"><code>${esc(cfg.file)}</code></a>${RAW_MD.includes(cfg.file) ? ` · <a href="/${cfg.file}">Markdown</a>` : ''}</p>`;
+  const source = `<p class="doc-source">Source: <a href="${sourceHref(cfg.file)}" rel="noreferrer"><code>${esc(cfg.file)}</code></a>${RAW_MD.includes(cfg.file) ? ` · <a href="/${cfg.file}">Markdown</a>` : ''}</p>`;
   const content = docLayout({ section: cfg.section, path: cfg.path, h1, toc, inner: `${body}\n${listing}\n${source}` });
   write(cfg.path, page({ path: cfg.path, title: cfg.title, nav: cfg.nav, body: content }));
 }
@@ -330,7 +331,7 @@ function buildListing(dir) {
   const section = dir.startsWith('schema') ? 'spec' : undefined;
   const nav = dir.startsWith('schema') ? 'spec' : dir.startsWith('packages') ? 'packages' : undefined;
   const inner = `${listingHtml(dir)}
-    <p class="doc-source">Source: <a href="${sourceHref(dir, true)}" rel="noreferrer"><code>${esc(dir)}/</code></a></p>`;
+    <p class="doc-source">Source: <a href="${sourceHref(dir)}" rel="noreferrer"><code>${esc(dir)}/</code></a></p>`;
   const content = docLayout({ section, path: `/${dir}/`, h1: `<code>${esc(dir)}/</code>`, inner });
   write(`/${dir}/`, page({ path: `/${dir}/`, title: `${dir}/`, nav, body: content }));
 }
@@ -513,7 +514,7 @@ function buildMounts() {
     else if (existsSync(join(ROOT, m.from, 'README.md'))) {
       const file = `${m.from}/README.md`;
       const { html, title } = renderMarkdown(read(file), file);
-      const inner = `${mountTabs(m, `/${m.to}/`)}<article class="prose">${title ? `<h1>${new Marked().parseInline(title)}</h1>` : ''}${html}<p class="doc-source">Source: <a href="${SITE.source}/blob/main/${file}" rel="noreferrer"><code>${esc(file)}</code></a></p></article>`;
+      const inner = `${mountTabs(m, `/${m.to}/`)}<article class="prose">${title ? `<h1>${new Marked().parseInline(title)}</h1>` : ''}${html}<p class="doc-source">Source: <a href="${sourceHref(file)}" rel="noreferrer"><code>${esc(file)}</code></a></p></article>`;
       write(`/${m.to}/`, page({ path: `/${m.to}/`, title: m.label, nav: m.nav, body: `<main id="content" class="demo is-hub">${inner}</main>` }));
     }
     for (const [dir] of m.tabs) if (dir && existsSync(join(ROOT, m.from, dir, 'index.html'))) wrapDemo(m, `${m.from}/${dir}`);

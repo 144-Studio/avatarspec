@@ -421,9 +421,9 @@ function buildGettingStarted() {
 // Docs pages written as markdown in site/content/: each is built only when its file exists, and the sidebar,
 // footer and /docs/ cards pick it up on their own. The first # heading is the page title.
 const DOC_CONTENT = [
-  ['docs-authors.md', '/docs/authors/', 'Make a package'],
-  ['docs-producers.md', '/docs/producers/', 'Emit state'],
-  ['docs-npm.md', '/docs/npm/', 'npm packages'],
+  ['authors.md', '/docs/authors/', 'Authors: make a package'],
+  ['producers.md', '/docs/producers/', 'Producers: emit state'],
+  ['npm.md', '/docs/npm/', 'npm packages'],
 ];
 const docContentFile = (name) => join(SITE_DIR, 'content', name);
 function buildDocContent() {

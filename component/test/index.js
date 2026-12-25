@@ -6,6 +6,7 @@ import {
   deriveSeed, sha256Hex, pickCandidate, fnv1a, chooseLevel, pickSize, instanceAsset, sampleAsset,
   badgeFor, hostMovesFor, displayMode, isSafePath, substituteName, labelFor, modeFor, moveKeyFor,
   coreStateOf, rankLoops, claimsFromExpression, sriToHex, sniff, cleanName, STANDARD_HOST_MOVES, HOST_MOVES, MAX_LOOPS,
+  checkSameOrigin, loadPackage,
 } from '../as-avatar.js';
 import { resolve } from '../../resolver/resolver.mjs';
 
@@ -187,4 +188,47 @@ test('integrity and sniffing helpers', async () => {
   assert.equal(sniff(png, 'a.png'), 'image/png');
   assert.equal(sniff(new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"/>'), 'a.svg'), 'image/svg+xml');
   assert.equal(sniff(new TextEncoder().encode('<svg/>'), 'a.png'), null);
+});
+
+// Browser globals the fetch path reads, set for one test and restored after it.
+function withGlobals(values, fn) {
+  const saved = Object.fromEntries(Object.keys(values).map((k) => [k, Object.getOwnPropertyDescriptor(globalThis, k)]));
+  for (const [k, v] of Object.entries(values)) globalThis[k] = v;
+  const restore = () => { for (const [k, d] of Object.entries(saved)) { if (d) Object.defineProperty(globalThis, k, d); else delete globalThis[k]; } };
+  let out;
+  try { out = fn(); } catch (err) { restore(); throw err; }
+  if (out && typeof out.then === 'function') return out.finally(restore);
+  restore();
+  return out;
+}
+
+test('fetching: a same-origin package is fetched with the page\'s own credentials, same-origin mode, no redirects and no referrer', async () => {
+  const calls = [];
+  await withGlobals({
+    fetch: async (url, init) => { calls.push({ url: String(url), init }); return new Response(JSON.stringify(minimal), { status: 200 }); },
+  }, async () => {
+    const pkg = await loadPackage(new URL('https://host.example/packages/minimal-l0/avatar.json'));
+    assert.equal(pkg.manifest.kind, 'instance');
+  });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, 'https://host.example/packages/minimal-l0/avatar.json');
+  assert.deepEqual(calls[0].init, { credentials: 'same-origin', mode: 'same-origin', redirect: 'error', referrerPolicy: 'no-referrer' });
+});
+
+test('fetching: a cross-origin src is refused before anything is fetched', () => {
+  let fetched = 0;
+  withGlobals({
+    fetch: () => { fetched += 1; throw new Error('must not fetch'); },
+    document: { baseURI: 'https://host.example/app/' },
+    location: { origin: 'https://host.example' },
+  }, () => {
+    const refused = [
+      'https://other.example/pkg/avatar.json', '//other.example/pkg/avatar.json', 'http://host.example/pkg/avatar.json',
+      'https://host.example:8443/pkg/avatar.json', 'file:///pkg/avatar.json', 'data:application/json,{}', 'https://',
+    ];
+    for (const bad of refused) assert.throws(() => checkSameOrigin(bad, 'src'), { code: 'src-refused' }, bad);
+    assert.equal(checkSameOrigin('packages/minimal-l0/avatar.json', 'src').href, 'https://host.example/app/packages/minimal-l0/avatar.json');
+    assert.equal(checkSameOrigin('/packages/minimal-l0/avatar.json', 'src').href, 'https://host.example/packages/minimal-l0/avatar.json');
+  });
+  assert.equal(fetched, 0);
 });

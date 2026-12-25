@@ -1,0 +1,73 @@
+// node --test examples/stream-adapters/test/producer.test.mjs
+// The producer's frames validate against schema/0.1 and obey STREAM.md §4–§5: contiguous seq, one state.changed per
+// agent per 250 ms, renewal without re-emit, snapshot first, UUIDv7 ids.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import Ajv2020 from 'ajv/dist/2020.js';
+import addFormats from 'ajv-formats';
+import { AvatarProducer, uuidv7, cleanText } from '../lib/producer.mjs';
+
+const schemaDir = new URL('../../../schema/0.1/', import.meta.url);
+const load = async (f) => JSON.parse(await readFile(new URL(f, schemaDir), 'utf8'));
+
+test('frames validate and follow the ordering, coalescing and renewal rules', async () => {
+  const ajv = new Ajv2020({ strict: false, allErrors: true });
+  addFormats(ajv);
+  const [expression, stateChanged, snapshot] = await Promise.all([load('expression.json'), load('state-changed.json'), load('snapshot.json')]);
+  for (const s of [expression, stateChanged, snapshot]) if (s.$id && !ajv.getSchema(s.$id)) ajv.addSchema(s);
+  const vState = ajv.compile(stateChanged);
+  const vSnap = ajv.compile(snapshot);
+
+  let now = 1_700_000_000_000;
+  const producer = new AvatarProducer({ now: () => now, coalesceMs: 250 });
+  const frames = [];
+  producer.subscribe((f) => frames.push(f));
+  producer.addAgent('scout', { name: 'Scout', package: { id: 'urn:avatarspec:sample:moods-states', level: 'L1' } });
+
+  const before = frames.length;
+  producer.claim('scout', { state: 'idle' });
+  assert.equal(frames.length, before, 'same state again renews, never re-emits');
+
+  producer.claim('scout', { state: 'thinking' });
+  producer.claim('scout', { state: 'working', detail: 'Bash' });
+  assert.equal(frames.filter((f) => f.type === 'org.avatarspec.state.changed').length, 1, 'second change inside the window waits');
+  await new Promise((r) => setTimeout(r, 300));
+  now += 300;
+  const changed = frames.filter((f) => f.type === 'org.avatarspec.state.changed');
+  assert.equal(changed.length, 2);
+  assert.equal(changed[1].data.state, 'working');
+  assert.equal(changed[1].data.detail, 'Bash');
+
+  now += 1000; producer.claim('scout', { state: 'needs-you', attention: 'approval' });
+  now += 1000; producer.claim('scout', { state: 'error', cause: 'refused' });
+  now += 1000; producer.setMood('scout', { mood: 'glad', reason: 'tests pass' });
+  now += 1000; producer.fire('scout', 'greet', 'archivist');
+  now += 1000; producer.heartbeat();
+
+  frames.forEach((f, i) => assert.equal(f.seq, i + 1, 'seq is contiguous from 1'));
+  for (const f of frames.filter((f) => f.type === 'org.avatarspec.state.changed')) assert.ok(vState(f), JSON.stringify(vState.errors));
+  const snap = producer.snapshotFrame();
+  assert.ok(vSnap(snap), JSON.stringify(vSnap.errors));
+  assert.equal(snap.data.agents[0].expression.state, 'error');
+  assert.equal(snap.seq, frames.at(-1).seq, 'the snapshot carries the current seq');
+  producer.close();
+});
+
+test('public profile strips detail and reason', () => {
+  const producer = new AvatarProducer({ publicProfile: true });
+  const frames = [];
+  producer.subscribe((f) => frames.push(f));
+  producer.addAgent('scout');
+  producer.claim('scout', { state: 'working', detail: 'Bash' });
+  producer.setMood('scout', { mood: 'glad', reason: 'private' });
+  assert.equal(frames.find((f) => f.type === 'org.avatarspec.state.changed').data.detail, undefined);
+  assert.equal(frames.find((f) => f.type === 'org.avatarspec.mood.set').data.reason, undefined);
+  producer.close();
+});
+
+test('uuidv7 shape; detail hygiene', () => {
+  assert.match(uuidv7(), /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  assert.equal(cleanText('a\u0000b‮c', 50), 'abc');
+  assert.equal(cleanText('x'.repeat(80), 50).length, 50);
+});

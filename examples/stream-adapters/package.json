@@ -1,0 +1,17 @@
+{
+  "name": "avatarspec-stream-adapters-examples",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Adapters and demos that drive an Avatar Spec avatar from the popular AI SDK streams",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test claude-agent-sdk/test.mjs openai-agents/test.mjs vercel-ai-chat/test.mjs openai-compatible-gateway/test.mjs anthropic-messages/test.mjs test/producer.test.mjs test/serve.test.mjs",
+    "demo:claude-agent-sdk": "node claude-agent-sdk/run.mjs",
+    "demo:openai-agents": "node openai-agents/run.mjs",
+    "demo:vercel-ai-chat": "node vercel-ai-chat/run.mjs",
+    "demo:openai-compatible-gateway": "node openai-compatible-gateway/run.mjs",
+    "demo:anthropic-messages": "node anthropic-messages/run.mjs"
+  }
+}

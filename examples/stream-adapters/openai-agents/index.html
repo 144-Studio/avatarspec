@@ -7,12 +7,12 @@
 <title>Avatar Spec · OpenAI Agents SDK demo</title>
 <link rel="stylesheet" href="../lib/page.css">
 </head>
-<body data-adapter="openai-agents" data-fixture="fixtures/openai-agents-handoff-approval.jsonl" data-interval="450">
+<body data-adapter="openai-agents" data-fixture="fixtures/openai-agents-approval-openrouter-live.jsonl" data-interval="450">
 <header>
   <h1>OpenAI Agents SDK → Avatar Spec</h1>
-  <p>Source column: the run stream from <code>run(agent, input, { stream: true })</code>: a triage agent hands off to a deployer, which asks for approval on a <code>needsApproval</code> tool; the stream pauses with <code>interruptions</code>, the person approves, the run resumes. Avatar column: <code>&lt;as-avatar&gt;</code>. Claims column: the derived claims, including the <code>greet</code> event on the handoff.</p>
+  <p>Source column: the run stream from <code>run(agent, input, { stream: true })</code>: the agent calls a <code>needsApproval</code> tool, the stream pauses with <code>interruptions</code>, the person approves, the run resumes and answers. A hand-written fixture adds a handoff between two agents, which fires the <code>greet</code> event. Avatar column: <code>&lt;as-avatar&gt;</code>. Claims column: the derived claims.</p>
   <p class="mode" id="mode">…</p>
-  <p class="muted small">Test data: this fixture is hand-written from the SDK's documented stream event shapes and is not a recording of live traffic.</p>
+  <p class="muted small">Recorded, then scrubbed: the default fixture is a scrubbed recording of a real <code>run()</code> (<code>@openai/agents</code> 0.25 over Chat Completions through OpenRouter, <code>openai/gpt-4.1-nano</code>, 2026-12-25) made by <code>../live-test/</code>; every id is replaced with a made-up one, and the <code>__host</code> lines stand in for the application&#8217;s approve-and-resume calls. The handoff fixture is hand-written. OpenAI itself has not been run.</p>
 </header>
 <main>
   <section class="col">

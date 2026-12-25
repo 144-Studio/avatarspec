@@ -1,0 +1,17 @@
+{
+  "name": "avatarspec-live-test-deps",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Exact SDK versions for examples/stream-adapters/live-test. Install OUTSIDE the repository: copy this folder (package.json and package-lock.json) to a throwaway directory and run `npm ci --ignore-scripts` there, then pass that directory to run-live.mjs --deps.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "dependencies": {
+    "@ai-sdk/openai-compatible": "3.0.112",
+    "@anthropic-ai/claude-agent-sdk": "0.3.358",
+    "@openai/agents": "0.25.0",
+    "ai": "7.1.20",
+    "openai": "7.25.0",
+    "zod": "4.6.7"
+  }
+}

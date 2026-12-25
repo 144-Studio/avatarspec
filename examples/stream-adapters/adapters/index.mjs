@@ -6,9 +6,11 @@ import { createOpenAIChatAdapter } from './openai-chat.mjs';
 import { createOpenAIResponsesAdapter } from './openai-responses.mjs';
 import { createVercelUiStreamAdapter } from './vercel-ui-stream.mjs';
 import { createOpenAIAgentsAdapter } from './openai-agents.mjs';
+import { createClaudeCodeHooksAdapter } from './claude-code-hooks.mjs';
 
 export const ADAPTERS = {
   'claude-agent-sdk': createClaudeAgentSdkAdapter,
+  'claude-code-hooks': createClaudeCodeHooksAdapter,
   'anthropic-messages': createAnthropicMessagesAdapter,
   'openai-chat': createOpenAIChatAdapter,
   'openai-responses': createOpenAIResponsesAdapter,
@@ -18,5 +20,5 @@ export const ADAPTERS = {
 
 export {
   createClaudeAgentSdkAdapter, createAnthropicMessagesAdapter, createOpenAIChatAdapter,
-  createOpenAIResponsesAdapter, createVercelUiStreamAdapter, createOpenAIAgentsAdapter,
+  createOpenAIResponsesAdapter, createVercelUiStreamAdapter, createOpenAIAgentsAdapter, createClaudeCodeHooksAdapter,
 };

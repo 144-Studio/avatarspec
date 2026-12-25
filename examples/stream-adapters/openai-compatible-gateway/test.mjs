@@ -61,3 +61,29 @@ test('a finish chunk repeated with usage and a non-empty choices array is not a 
   ]).states;
   assert.deepEqual(single, ['thinking', 'speaking', 'idle']);
 });
+
+test('the same chunk as the first and only one of a reply is a real finish', () => {
+  // A filter that stops the reply before any text must still show, and a bare stop must still end the turn.
+  const filteredOnly = runFixture('openai-chat', [
+    { choices: [{ index: 0, delta: {}, finish_reason: 'content_filter' }], usage: { total_tokens: 2 } },
+  ]).states;
+  assert.deepEqual(filteredOnly, ['thinking', 'error/failed']);
+  const stopOnly = runFixture('openai-chat', [
+    { choices: [{ index: 0, delta: {}, finish_reason: 'stop' }], usage: { total_tokens: 2 } },
+  ]).states;
+  assert.deepEqual(stopOnly, ['thinking', 'idle']);
+  // After an ignored repeat, the next reply's filtered first chunk still maps.
+  const repeatThenFiltered = runFixture('openai-chat', [
+    { choices: [{ index: 0, delta: { content: 'hi' }, finish_reason: null }] },
+    { choices: [{ index: 0, delta: {}, finish_reason: 'stop' }] },
+    { choices: [{ index: 0, delta: {}, finish_reason: 'stop' }], usage: { total_tokens: 2 } },
+    { choices: [{ index: 0, delta: {}, finish_reason: 'content_filter' }], usage: { total_tokens: 2 } },
+  ]).states;
+  assert.deepEqual(repeatThenFiltered, ['thinking', 'speaking', 'idle', 'thinking', 'error/failed']);
+});
+
+test('recorded through OpenRouter: the same states as the hand-written fixture', async () => {
+  const { states, claims } = runFixture('openai-chat', await fx('openai-chat-tool-call-openrouter-live.jsonl'));
+  assert.deepEqual(states, ['thinking', 'working', 'thinking', 'speaking', 'idle']);
+  assert.ok(claims.some((c) => c.detail === 'get_weather'));
+});

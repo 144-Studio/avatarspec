@@ -103,6 +103,7 @@ export class AvatarProducer {
   setMood(id, { mood, reason, ttl = 600 }) {
     const rec = this.agents.get(id) ?? (this.addAgent(id), this.agents.get(id));
     const since = this.iso();
+    reason = reason == null ? reason : cleanText(reason, 140); // SPEC.md §3.5: cleaned and cut like detail
     rec.mood = { mood, reason, ttl, since, source: 'agent' };
     if (rec.expression) rec.expression = { ...rec.expression, mood };
     this.emit('mood.set', id, this.publicProfile ? { mood, ttl, since, source: 'agent' } : { mood, reason, ttl, since, source: 'agent' });
@@ -119,6 +120,7 @@ export class AvatarProducer {
 
   fire(id, event, target) {
     if (!this.agents.has(id)) this.addAgent(id);
+    target = target == null ? target : cleanText(target, 64); // an agent id, never free text
     this.emit('event', id, { event, ...(target ? { target } : {}), since: this.iso() });
   }
 

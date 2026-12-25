@@ -5,10 +5,11 @@ Drives `<as-avatar>` from the raw Messages API stream events: `message_start`, `
 ## Fixture mode (no key, no network)
 
 ```sh
-node run.mjs      # replays fixtures/anthropic-messages-refusal.jsonl on 127.0.0.1:8475
+node run.mjs      # replays fixtures/anthropic-messages-tool-use-openrouter-live.jsonl on 127.0.0.1:8475
+node run.mjs --fixture fixtures/anthropic-messages-refusal.jsonl   # hand-written: thinking, web search, a refusal
 ```
 
-The fixture is two messages: thinking, a server-side web search, a text answer; then a second call that ends with `stop_reason: "refusal"`. Open the printed URL. The page also works from any static server that serves the repository root.
+The default fixture is a scrubbed recording made through OpenRouter's Anthropic-compatible route on 2026-12-25 (`anthropic/claude-haiku-5.5`): a `tool_use` block, `stop_reason: tool_use`, then a second call with the text answer. The hand-written fixture is two messages: thinking, a server-side web search, a text answer; then a second call that ends with `stop_reason: "refusal"`. Open the printed URL. The page also works from any static server that serves the repository root.
 
 ## Live mode
 

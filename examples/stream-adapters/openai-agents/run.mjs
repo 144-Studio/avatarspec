@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // OpenAI Agents SDK (JavaScript) → Avatar Spec. Fixture mode by default; live mode with --live.
 //
-//   node run.mjs                                   replay fixtures/openai-agents-handoff-approval.jsonl
+//   node run.mjs                                   replay fixtures/openai-agents-approval-openrouter-live.jsonl (recorded)
+//   node run.mjs --fixture fixtures/openai-agents-handoff-approval.jsonl   hand-written, with a handoff
 //   OPENAI_API_KEY=… OPENAI_MODEL=… node run.mjs --live   run a real streamed agent run with a handoff and an approval
 //
 // Live mode needs `npm install --ignore-scripts @openai/agents zod` in this folder. The tool that needs approval
@@ -28,7 +29,7 @@ const { broadcastSource, close } = await startServer({ producer, port, open: '/e
 if (args.live === 'true') await live(); else await fixture();
 
 async function fixture() {
-  const file = path.resolve(here, args.fixture ?? 'fixtures/openai-agents-handoff-approval.jsonl');
+  const file = path.resolve(here, args.fixture ?? 'fixtures/openai-agents-approval-openrouter-live.jsonl');
   console.log(`fixture mode: ${path.relative(here, file)} (loops; Ctrl-C to stop)`);
   await replayFixture({ text: await readFile(file, 'utf8'), producer, agentId: AGENT, createAdapter: createOpenAIAgentsAdapter, broadcastSource, intervalMs: Number(args.interval ?? 450) });
 }

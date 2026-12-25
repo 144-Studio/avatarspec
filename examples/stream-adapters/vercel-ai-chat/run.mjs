@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Vercel AI SDK UI message stream → Avatar Spec. Fixture mode by default; live mode with --live.
 //
-//   node run.mjs                                   replay fixtures/vercel-ui-stream-approval.jsonl
+//   node run.mjs                                   replay fixtures/vercel-ui-stream-approval-openrouter-live.jsonl (recorded)
+//   node run.mjs --fixture fixtures/vercel-ui-stream-approval.jsonl   hand-written, with a reasoning part and an approval reason
 //   OPENAI_API_KEY=… OPENAI_MODEL=… node run.mjs --live   run streamText with a tool that needs approval
 //   AI_GATEWAY_API_KEY=… node run.mjs --live --gateway     the same through the Vercel AI Gateway provider
 //
@@ -29,7 +30,7 @@ const { broadcastSource, close } = await startServer({ producer, port, open: '/e
 if (args.live === 'true') await live(); else await fixture();
 
 async function fixture() {
-  const file = path.resolve(here, args.fixture ?? 'fixtures/vercel-ui-stream-approval.jsonl');
+  const file = path.resolve(here, args.fixture ?? 'fixtures/vercel-ui-stream-approval-openrouter-live.jsonl');
   console.log(`fixture mode: ${path.relative(here, file)} (loops; Ctrl-C to stop)`);
   await replayFixture({ text: await readFile(file, 'utf8'), producer, agentId: AGENT, createAdapter: createVercelUiStreamAdapter, broadcastSource, intervalMs: Number(args.interval ?? 400) });
 }

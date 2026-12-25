@@ -7,12 +7,12 @@
 <title>Avatar Spec · Vercel AI SDK chat demo</title>
 <link rel="stylesheet" href="../lib/page.css">
 </head>
-<body data-adapter="vercel-ui-stream" data-fixture="fixtures/vercel-ui-stream-approval.jsonl" data-interval="400">
+<body data-adapter="vercel-ui-stream" data-fixture="fixtures/vercel-ui-stream-approval-openrouter-live.jsonl" data-interval="400">
 <header>
   <h1>Vercel AI SDK UI message stream → Avatar Spec</h1>
   <p>Source column: the parts of a UI message stream (<code>x-vercel-ai-ui-message-stream: v1</code>) from <code>streamText</code> with a tool that needs approval: the turn ends with a <code>tool-approval-request</code>, the client answers with <code>addToolApprovalResponse</code>, the next turn runs the tool and replies. Avatar column: <code>&lt;as-avatar&gt;</code> holding <code>needs-you</code> past the end of the first turn. Claims column: the derived claims.</p>
   <p class="mode" id="mode">…</p>
-  <p class="muted small">Test data: this fixture is hand-written from the AI SDK's documented stream part shapes and is not a recording of live traffic.</p>
+  <p class="muted small">Recorded, then scrubbed: the default fixture is a scrubbed recording of a real <code>streamText</code> run (AI SDK 7.1 with <code>@ai-sdk/openai-compatible</code> pointed at OpenRouter, <code>openai/gpt-4.1-nano</code>, 2026-12-25) made by <code>../live-test/</code>; every id is replaced with a made-up one. The hand-written fixture, with a reasoning part and an approval reason, is still here. The <code>@ai-sdk/openai</code> provider and the Vercel AI Gateway have not been run.</p>
 </header>
 <main>
   <section class="col">

@@ -1,0 +1,13 @@
+{"hook_event_name":"SessionStart","session_id":"made-up-session","cwd":"/made-up/project","source":"startup"}
+{"__wait":1200}
+{"hook_event_name":"UserPromptSubmit","session_id":"made-up-session","cwd":"/made-up/project","prompt":"Run the tests and tell me if anything fails."}
+{"hook_event_name":"PreToolUse","session_id":"made-up-session","cwd":"/made-up/project","tool_name":"Read","tool_input":{"file_path":"/made-up/project/package.json"},"tool_use_id":"toolu_1"}
+{"hook_event_name":"PostToolUse","session_id":"made-up-session","cwd":"/made-up/project","tool_name":"Read","tool_input":{"file_path":"/made-up/project/package.json"},"tool_response":"{\"scripts\":{\"test\":\"node --test\"}}","tool_use_id":"toolu_1"}
+{"hook_event_name":"PermissionRequest","session_id":"made-up-session","cwd":"/made-up/project","tool_name":"Bash","tool_input":{"command":"npm test"}}
+{"__wait":4000}
+{"hook_event_name":"PreToolUse","session_id":"made-up-session","cwd":"/made-up/project","tool_name":"Bash","tool_input":{"command":"npm test"},"tool_use_id":"toolu_2"}
+{"__wait":1500}
+{"hook_event_name":"PostToolUse","session_id":"made-up-session","cwd":"/made-up/project","tool_name":"Bash","tool_input":{"command":"npm test"},"tool_response":"42 passing","tool_use_id":"toolu_2"}
+{"hook_event_name":"Stop","session_id":"made-up-session","cwd":"/made-up/project","stop_hook_active":false,"last_assistant_message":"All 42 tests pass."}
+{"__wait":2500}
+{"hook_event_name":"Notification","session_id":"made-up-session","cwd":"/made-up/project","notification_type":"idle_prompt","message":"Claude is waiting for your input"}

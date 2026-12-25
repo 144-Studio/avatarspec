@@ -43,6 +43,7 @@ export const HOLD = [
   'demo/README.md',
   'demo/screenshot.png',
   'demo/index.html', // the site builds its own /demo/ page from it
+  'examples/stream-adapters/live-test/', // a harness for a local run against a real gateway; never served
 ];
 
 // Folders that get a generated file listing at their own path (when no page sits there).

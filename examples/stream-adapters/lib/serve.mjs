@@ -24,6 +24,57 @@ export async function startServer({ producer, port = 8471, root: rootIn = REPO_R
   // DNS rebinding (a name that resolves to 127.0.0.1); the Host header gives that away.
   const allowedHosts = new Set([`127.0.0.1:${port}`, `localhost:${port}`, `[::1]:${port}`]);
 
+  // POST /claims: the claim-ingest binding a hook or any other local process uses to feed the producer. Body: a JSON
+  // array of claims, each `{ agent, state | mood | event, attention?, cause?, detail?, reason?, target?, ttl?, source }`
+  // (the SPEC.md §4 record without seq). Validated against the vocabulary; the producer applies precedence, TTL,
+  // hygiene and coalescing. Answers 202 with nothing to say. Loopback and the Host check apply like every route.
+  const STATES = new Set(['idle', 'listening', 'thinking', 'working', 'speaking', 'needs-you', 'error', 'offline']);
+  const MOODS = new Set(['glad', 'curious', 'sheepish']);
+  const EVENTS = new Set(['celebrate', 'greet']);
+  const ATTENTION = new Set(['input', 'approval', 'auth', 'select', 'alert']);
+  const CAUSE = new Set(['failed', 'refused', 'timed-out', 'cancelled', 'stuck', 'paused', 'unavailable', 'limit', 'disconnected']);
+  const SOURCES = new Set(['runtime', 'agent', 'operator']);
+  const MAX_BODY = 64 * 1024;
+  const text = (res, code, body) => { res.writeHead(code, { 'content-type': 'text/plain; charset=utf-8' }); res.end(body); };
+  function acceptClaims(req, res) {
+    // A page in a browser on this machine could otherwise POST here with a no-cors, text-bodied request (no
+    // preflight, and the browser sets a loopback Host). Browsers always send Origin on a POST and cannot send a JSON
+    // content-type without a preflight this server never approves; a local process sends neither Origin nor a
+    // preflight. So: an Origin header is refused, and the content-type must be JSON exactly.
+    if (req.headers.origin !== undefined) return text(res, 403, 'claims are accepted from local processes, not from pages');
+    if (!/^application\/json(\s*;.*)?$/i.test(req.headers['content-type'] ?? '')) return text(res, 415, 'content-type must be application/json');
+    let body = '';
+    req.setEncoding('utf8');
+    req.on('data', (chunk) => { body += chunk; if (body.length > MAX_BODY) { text(res, 413, 'too large'); req.destroy(); } });
+    req.on('end', () => {
+      if (res.writableEnded) return;
+      let claims;
+      try { claims = JSON.parse(body); } catch { return text(res, 400, 'bad json'); }
+      if (!Array.isArray(claims) || claims.length === 0 || claims.length > 100) return text(res, 400, 'expected a non-empty array of at most 100 claims');
+      for (const c of claims) {
+        if (!c || typeof c !== 'object' || typeof c.agent !== 'string' || !/^[A-Za-z0-9._:-]{1,64}$/.test(c.agent)) return text(res, 400, 'bad agent');
+        if (!SOURCES.has(c.source)) return text(res, 400, 'bad source');
+        if (c.ttl !== undefined && !(typeof c.ttl === 'number' && Number.isFinite(c.ttl) && c.ttl >= 0)) return text(res, 400, 'bad ttl');
+        const kinds = ['state', 'mood', 'event'].filter((k) => c[k] !== undefined);
+        if (kinds.length !== 1) return text(res, 400, 'exactly one of state, mood, event');
+        if (c.state !== undefined && !STATES.has(c.state)) return text(res, 400, 'bad state');
+        if (c.mood !== undefined && (!MOODS.has(c.mood) || typeof c.reason !== 'string' || !c.reason.trim())) return text(res, 400, 'bad mood or missing reason');
+        if (c.event !== undefined && !EVENTS.has(c.event)) return text(res, 400, 'bad event');
+        if (c.attention !== undefined && (c.state !== 'needs-you' || !ATTENTION.has(c.attention))) return text(res, 400, 'bad attention');
+        if (c.cause !== undefined && (!(c.state === 'error' || c.state === 'offline') || !CAUSE.has(c.cause))) return text(res, 400, 'bad cause');
+        if (c.detail !== undefined && typeof c.detail !== 'string') return text(res, 400, 'bad detail');
+        if (c.target !== undefined && typeof c.target !== 'string') return text(res, 400, 'bad target');
+      }
+      for (const c of claims) {
+        if (c.state) producer.claim(c.agent, { state: c.state, attention: c.attention, cause: c.cause, detail: c.detail, ttl: c.ttl, source: c.source });
+        else if (c.mood) producer.setMood(c.agent, { mood: c.mood, reason: c.reason, ttl: c.ttl });
+        else producer.fire(c.agent, c.event, c.target);
+        broadcastSource({ type: 'claim', agent: c.agent, ...(c.state ? { state: c.state } : {}), ...(c.mood ? { mood: c.mood } : {}), ...(c.event ? { event: c.event } : {}), ...(c.attention ? { attention: c.attention } : {}), ...(c.detail ? { detail: String(c.detail).slice(0, 50) } : {}) });
+      }
+      res.writeHead(202); res.end();
+    });
+  }
+
   // Only these top-level folders of the repository are served (what a demo page needs), plus the root-level
   // documents the pages link to. Never .git, .env, .temp, node_modules or any other dotfile.
   const SERVED_DIRS = new Set(['examples', 'component', 'packages', 'resolver', 'registry', 'schema']);
@@ -35,6 +86,7 @@ export async function startServer({ producer, port = 8471, root: rootIn = REPO_R
     try {
       let p;
       try { p = decodeURIComponent(new URL(req.url, `http://127.0.0.1:${port}`).pathname); } catch { res.writeHead(400); return res.end('bad request'); }
+      if (p === '/claims' && req.method === 'POST') return acceptClaims(req, res);
       if (p === '/stream') return producer.sse(req, res);
       if (p === '/stream/snapshot') { res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }); return res.end(JSON.stringify(producer.snapshotFrame())); }
       if (p === '/source') {
@@ -73,8 +125,9 @@ export async function startServer({ producer, port = 8471, root: rootIn = REPO_R
 /** A short display-safe view of a source event for the page (never the full payload). */
 export function summarise(ev) {
   if (!ev || typeof ev !== 'object') return { type: String(ev) };
-  const out = { type: ev.type ?? ev.object ?? ev.name ?? ev.kind ?? '(no type)' };
+  const out = { type: ev.type ?? ev.object ?? ev.hook_event_name ?? ev.name ?? ev.kind ?? '(no type)' };
   if (ev.subtype) out.subtype = ev.subtype;
+  if (ev.notification_type) out.notification_type = ev.notification_type;
   if (ev.name && ev.type) out.name = ev.name;
   if (ev.event?.type) out.event = ev.event.type;
   if (ev.event?.delta?.type) out.delta = ev.event.delta.type;

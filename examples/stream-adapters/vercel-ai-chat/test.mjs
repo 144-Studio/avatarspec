@@ -25,3 +25,9 @@ test('data-*, source-*, file and custom parts produce no claim', () => {
   const { claims } = runFixture('vercel-ui-stream', [{ type: 'data-avatarspec', data: {} }, { type: 'source-url', sourceId: 's', url: 'https://example.com' }, { type: 'file', url: 'x', mediaType: 'text/plain' }, { type: 'custom', kind: 'x.y' }]);
   assert.equal(claims.length, 0);
 });
+
+test('recorded through OpenRouter: approval ends the turn, needs-you stands, the resubmit runs the tool and answers', async () => {
+  const { states, claims } = runFixture('vercel-ui-stream', await fx('vercel-ui-stream-approval-openrouter-live.jsonl'));
+  assert.deepEqual(states, ['thinking', 'working', 'needs-you/approval', 'working', 'thinking', 'speaking', 'idle']);
+  assert.ok(claims.some((c) => c.state === 'working' && c.detail === 'get_weather'));
+});

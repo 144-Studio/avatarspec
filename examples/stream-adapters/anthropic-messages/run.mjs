@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Anthropic Messages API stream → Avatar Spec. Fixture mode by default; live mode with --live.
 //
-//   node run.mjs                                   replay fixtures/anthropic-messages-refusal.jsonl
+//   node run.mjs                                   replay fixtures/anthropic-messages-tool-use-openrouter-live.jsonl (recorded)
+//   node run.mjs --fixture fixtures/anthropic-messages-refusal.jsonl   hand-written: thinking, web search, a refusal
 //   ANTHROPIC_API_KEY=… node run.mjs --live        stream one real message (thinking + web search + text)
 //   ANTHROPIC_BASE_URL=https://ai-gateway.vercel.sh node run.mjs --live   the same through a gateway's Anthropic route
 //
@@ -26,7 +27,7 @@ const { broadcastSource, close } = await startServer({ producer, port, open: '/e
 if (args.live === 'true') await live(); else await fixture();
 
 async function fixture() {
-  const file = path.resolve(here, args.fixture ?? 'fixtures/anthropic-messages-refusal.jsonl');
+  const file = path.resolve(here, args.fixture ?? 'fixtures/anthropic-messages-tool-use-openrouter-live.jsonl');
   console.log(`fixture mode: ${path.relative(here, file)} (loops; Ctrl-C to stop)`);
   await replayFixture({ text: await readFile(file, 'utf8'), producer, agentId: AGENT, createAdapter: createAnthropicMessagesAdapter, broadcastSource, intervalMs: Number(args.interval ?? 400) });
 }

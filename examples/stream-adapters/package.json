@@ -7,7 +7,10 @@
   "type": "module",
   "engines": { "node": ">=22" },
   "scripts": {
-    "test": "node --test claude-agent-sdk/test.mjs openai-agents/test.mjs vercel-ai-chat/test.mjs openai-compatible-gateway/test.mjs anthropic-messages/test.mjs test/producer.test.mjs test/serve.test.mjs",
+    "test": "node --test claude-agent-sdk/test.mjs claude-code-hooks/test.mjs openai-agents/test.mjs openai-responses/test.mjs vercel-ai-chat/test.mjs openai-compatible-gateway/test.mjs anthropic-messages/test.mjs test/producer.test.mjs test/serve.test.mjs live-test/test.mjs",
+    "live": "node live-test/run-live.mjs",
+    "demo:claude-code-hooks": "node claude-code-hooks/run.mjs",
+    "demo:openai-responses": "node openai-responses/run.mjs",
     "demo:claude-agent-sdk": "node claude-agent-sdk/run.mjs",
     "demo:openai-agents": "node openai-agents/run.mjs",
     "demo:vercel-ai-chat": "node vercel-ai-chat/run.mjs",

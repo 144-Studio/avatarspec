@@ -7,7 +7,8 @@ The gateways are transparent proxies of this shape. The adapter handles what the
 ## Fixture mode (no key, no network)
 
 ```sh
-node run.mjs                                                   # a tool call, then the answer
+node run.mjs                                                   # a tool call, then the answer (recorded through OpenRouter, 2026-12-25)
+node run.mjs --fixture fixtures/openai-chat-tool-call.jsonl         # the same shape, hand-written
 node run.mjs --fixture fixtures/openrouter-mid-stream-error.jsonl   # reasoning, text, then a provider error
 ```
 

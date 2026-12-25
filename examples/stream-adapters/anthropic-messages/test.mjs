@@ -37,3 +37,9 @@ test('ping and unknown events produce nothing; an SSE error event → error', ()
   a.feed({ type: 'error', error: { type: 'overloaded_error', message: 'Overloaded' } });
   assert.deepEqual(claims.map((c) => c.state), ['error']);
 });
+
+test('recorded through OpenRouter: tool_use → working; the second call → speaking → idle', async () => {
+  const { states, claims } = runFixture('anthropic-messages', await fx('anthropic-messages-tool-use-openrouter-live.jsonl'));
+  assert.deepEqual(states, ['thinking', 'working', 'thinking', 'speaking', 'idle']);
+  assert.ok(claims.some((c) => c.state === 'working' && c.detail === 'get_weather'));
+});

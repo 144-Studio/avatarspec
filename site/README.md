@@ -9,7 +9,7 @@ cd site/dist
 python3 -m http.server 8137   # then open http://localhost:8137/
 ```
 
-Serve `site/dist` from its root: links are root-relative. `site/dist/` is not committed. The host builds it with `npm ci && npm run build:site` and publishes `site/dist`.
+Serve `site/dist` from its root: links are root-relative. `site/dist/` is not committed. The host builds it with `npm ci && npm run build:site` and publishes `site/dist`, and nothing else: the response headers come only from the `vercel.json` the build writes into it.
 
 ## What the build does
 

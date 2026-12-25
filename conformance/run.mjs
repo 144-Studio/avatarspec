@@ -739,7 +739,7 @@ function manifestChecks() {
 // The closed list of root documents: README, LICENCES, LICENSE, THIRD-PARTY or VENDOR as .md or .txt, and checks.json.
 const PACKAGE_DOC = /^(avatar\.json|checks\.json|(README|LICENCES|LICENSE|THIRD-PARTY|VENDOR)\.(md|txt))$/i;
 const FORMAT_EXT = { 'image/png': '.png', 'image/apng': '.apng', 'image/webp': '.webp', 'image/svg+xml': '.svg', 'image/gif': '.gif', 'image/avif': '.avif', 'application/json': '.json' };
-const BUDGET = { stillSmall: 20_000, stillLarge: 100_000, svg: 128_000, l0Set: 512_000, loop: 512 * 1024, l1Package: 2_000_000, l1Clips: 12 };
+const BUDGET = { stillSmall: 20_000, stillLarge: 100_000, svg: 128_000, l0Set: 512_000, l0All: 2_000_000, loop: 512 * 1024, l1Package: 2_000_000, l1Clips: 12 };
 const kb = (n) => `${(n / 1000).toFixed(1)} KB`;
 const sha256Hex = (b) => createHash('sha256').update(b).digest('hex');
 
@@ -780,7 +780,8 @@ function fileBudgetProblem(f) {
 
 /**
  * One avatar's set (mode → files) against the set budgets of SPEC.md §8.4 as of v0.1.0: the L0 set of the eight
- * core states per format (mood and event stills are extra, a note when they push the total past 512 KB), the L1
+ * core states per format (mood and event stills are extra, a note when they push the total past 512 KB), the whole
+ * L0 set per format at most 2 MB (with mood, event and extension stills, which no count limits), the L1
  * set per format, at most 12 state and mood clips, and at most one clip per event. A clip is one animated file
  * stem, so the .webp and .apng of the same loop are one clip.
  */
@@ -802,7 +803,8 @@ function setBudgetProblems(label, files, coreStates, coreEvents, notes) {
     if (coreStates.has(mode)) l0.set(ext, (l0.get(ext) ?? 0) + bytes.length);
   }
   for (const [ext, n] of l0) if (n > BUDGET.l0Set) problems.push(`${label}: L0 set over the core states (${ext}) is ${kb(n)}, over 512 KB`);
-  for (const [ext, n] of l0All) if (n > BUDGET.l0Set && (l0.get(ext) ?? 0) <= BUDGET.l0Set) notes.push(`${label}: L0 set with moods and events (${ext}) is ${kb(n)}; the 512 KB budget counts the core states`);
+  for (const [ext, n] of l0All) if (n > BUDGET.l0All) problems.push(`${label}: whole L0 set (${ext}) is ${kb(n)}, over 2 MB`);
+  for (const [ext, n] of l0All) if (n > BUDGET.l0Set && n <= BUDGET.l0All && (l0.get(ext) ?? 0) <= BUDGET.l0Set) notes.push(`${label}: L0 set with moods and events (${ext}) is ${kb(n)}; the 512 KB budget counts the core states`);
   for (const [ext, n] of l1) if (n > BUDGET.l1Package) problems.push(`${label}: L1 set (${ext}) is ${kb(n)}, over 2 MB`);
   const stateMoodClips = [...clips].filter(([mode]) => !coreEvents.has(mode)).reduce((n, [, stems]) => n + stems.size, 0);
   if (stateMoodClips > BUDGET.l1Clips) problems.push(`${label}: ${stateMoodClips} state and mood clips, over 12`);

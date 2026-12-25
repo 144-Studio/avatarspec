@@ -61,8 +61,8 @@
       "level": "L0",
       "class": "package",
       "requirement": "SPEC.md §8.4",
-      "procedure": "Measure the byte size of every L0 still, every SVG and the whole L0 set (every file assets.L0 names or implies through sizes).",
-      "pass": "Each still at 64 px or less is at most 20 KB, each still at 512 px at most 100 KB and each SVG at most 128 KB; the whole set is at most 512 KB."
+      "procedure": "Measure the byte size of every L0 still, every SVG and, per format, both the set of the 8 core-state stills and the whole L0 set (every file assets.L0 names or implies through sizes).",
+      "pass": "Each still at 64 px or less is at most 20 KB, each still at 512 px at most 100 KB and each SVG at most 128 KB; the 8 core-state stills together are at most 512 KB per format (mood and event stills are extra, within the per-still caps); the whole L0 set is at most 2 MB per format."
     },
     {
       "id": "package-assets/budget-l1",
@@ -70,8 +70,8 @@
       "level": "L1",
       "class": "package",
       "requirement": "SPEC.md §8.4, §7.4",
-      "procedure": "Measure every L1 loop (bytes, canvas size, frame rate, duration), count the clips in the L1 set, measure the whole package and every animated SVG offered at L1, and read budget.L1 when present.",
-      "pass": "Each animated WebP or APNG loop is at most 512 KiB and each Lottie subset file at most 64 KB; the set has at most 8 clips; the package is at most 2 MB; every canvas is at most 512 px; frame rates are at most 30 fps at 512 px (60 fps only at 128 px or less); every loop is at most 5 s; every animated SVG is at most 128 KB; whatever budget.L1 declares is true of the files."
+      "procedure": "Measure every L1 loop (bytes, canvas size, frame rate, duration), count the state, mood and event clips in the L1 set, measure the whole package and every animated SVG offered at L1, and read budget.L1 when present.",
+      "pass": "Each animated WebP or APNG loop is at most 512 KiB and each Lottie subset file at most 64 KB; the set has at most 12 state and mood clips and at most one clip per event (the two core events and any extension event the package declares); the package is at most 2 MB; every canvas is at most 512 px; frame rates are at most 30 fps at 512 px (60 fps only at 128 px or less); every loop is at most 5 s; every animated SVG is at most 128 KB; whatever budget.L1 declares is true of the files."
     },
     {
       "id": "package-assets/budget-l2",
@@ -99,6 +99,24 @@
       "requirement": "SPEC.md §7.4, §6.1, §7.3",
       "procedure": "Find every animated SVG the package offers at L1: an SVG file in an L1 set, or a declarative generator's live output with an animation switch on. For each state it covers, look for an animated WebP or APNG loop of the same state, in assets.L1 or baked and reached through urls.L1. Measure each animated SVG.",
       "pass": "Every state with an animated SVG also has an animated WebP or APNG loop; every animated SVG is at most 128 KB, moves only by CSS animation in a <style> element and passes package-assets/svg-content."
+    },
+    {
+      "id": "package-assets/no-orphans",
+      "title": "Every file in the package is reached from its manifest",
+      "level": "L0",
+      "class": "package",
+      "requirement": "SPEC.md §7.1, §7.3, §7.4",
+      "procedure": "List every file on disk under the package root. Mark as reached: avatar.json; a document at the root from a closed list (README, LICENCES, LICENSE, THIRD-PARTY or VENDOR as .md or .txt, and checks.json, in any letter case; nothing else at the root is exempt); every file the manifest names (assets, integrity keys, renderer files, body files, license.marks); the -<size>.png sibling of each SVG in a set for every entry of its sizes['image/png']; for each entry of a set's formats, the sibling of each file with that format's extension; every file a per-avatar index.json lists, where the per-avatar indexes are the integrity keys that fit urls.index with its placeholders.",
+      "pass": "Every file on disk is reached; nothing ships that no manifest, set or index accounts for."
+    },
+    {
+      "id": "package-assets/index-integrity",
+      "title": "Every file an index lists is present and matches its sha256",
+      "level": "L0",
+      "class": "generator",
+      "requirement": "SPEC.md §7.3, §7.4",
+      "procedure": "For a generator with urls, read every per-avatar index.json the integrity keys name and the top-level index that lists them. Hash every listed file and every listed per-avatar index.",
+      "pass": "Every listed file exists inside the package root and its sha256 equals the index entry; every per-avatar index's sha256 equals its entry in the top-level index."
     }
   ]
 }

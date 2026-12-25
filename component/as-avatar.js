@@ -288,15 +288,21 @@ export function claimsFromExpression(expr, at = Date.now(), renewedAt = null) {
 }
 
 // ---------------------------------------------------------------------------------------------------------
-// Fetching: same-origin, no credentials, no redirects, verified against the package's hashes where it has them.
+// Fetching: same-origin only, with the page's own credentials and never another origin's, no redirects, verified
+// against the package's hashes where it has them.
 
+// Caches. Every cache in this module (bytesCache, verifiedCache, blobCache, packageCache) is a Map in module scope:
+// per page, in memory, never written to storage, and gone with the document, so a sign-out that reloads or navigates
+// discards it along with the module. A page that signs out in place and stays on the same document keeps what it has
+// already fetched until it navigates, as it keeps any image it has shown. The browser's HTTP cache is separate and
+// follows the server's Cache-Control for these same-origin responses, as it does for the page's other assets.
 const bytesCache = new Map();
 const MIME = { svg: 'image/svg+xml', png: 'image/png', apng: 'image/png', webp: 'image/webp', jpg: 'image/jpeg', jpeg: 'image/jpeg' };
 const MAX_BYTES = 2 * 1024 * 1024;
 
 function fetchBytes(url) {
   if (!bytesCache.has(url)) {
-    const p = fetch(url, { credentials: 'omit', mode: 'same-origin', redirect: 'error', referrerPolicy: 'no-referrer' })
+    const p = fetch(url, { credentials: 'same-origin', mode: 'same-origin', redirect: 'error', referrerPolicy: 'no-referrer' })
       .then(async (res) => {
         if (!res.ok) throw new AvatarError('fetch', `${res.status} for ${url}`);
         const bytes = new Uint8Array(await res.arrayBuffer());
@@ -309,6 +315,7 @@ function fetchBytes(url) {
   return bytesCache.get(url);
 }
 
+// Per page, in memory; see the note above bytesCache.
 const verifiedCache = new Map();
 function fetchVerified(url, expectHex) {
   const key = `${url}#${expectHex || ''}`;
@@ -348,6 +355,7 @@ export function sniff(bytes, path) {
   return null;
 }
 
+// Per page, in memory; see the note above bytesCache.
 const blobCache = new Map();
 function imageBlob(url, path, expectHex) {
   const key = `${url}#${expectHex || ''}`;
@@ -364,7 +372,8 @@ function imageBlob(url, path, expectHex) {
   return blobCache.get(key);
 }
 
-function checkSameOrigin(raw, what) {
+/** The gate every `src` and `stream` URL passes before anything is fetched. Exported for the tests. */
+export function checkSameOrigin(raw, what) {
   let url;
   try { url = new URL(raw, document.baseURI); } catch { throw new AvatarError(`${what}-refused`, `${what} is not a URL`); }
   if (url.origin !== location.origin || !/^https?:$/.test(url.protocol)) throw new AvatarError(`${what}-refused`, `${what} must be same-origin or relative in this version`);
@@ -382,9 +391,10 @@ function collectPaths(manifest) {
   return out;
 }
 
+// Per page, in memory; see the note above bytesCache.
 const packageCache = new Map();
-/** Load and check a package once per URL: manifest shape, safe paths, and for generators the samples index. */
-function loadPackage(url) {
+/** Load and check a package once per URL: manifest shape, safe paths, and for generators the samples index. Exported for the tests. */
+export function loadPackage(url) {
   const key = url.href;
   if (!packageCache.has(key)) {
     const p = (async () => {
@@ -475,6 +485,8 @@ function hubFor(url) {
     es: null, seq: null, vocabulary: {}, agents: new Map(), subs: new Map(),
     open() {
       this.seq = null;
+      // withCredentials: false is the same-origin credentials mode, the same as fetchBytes: the page's own cookies go
+      // with this same-origin request (checkSameOrigin has already refused any other origin) and never further.
       this.es = new EventSource(url, { withCredentials: false });
       const on = (ev) => this.frame(ev.data);
       for (const t of STREAM_TYPES) this.es.addEventListener(t, on);

@@ -2,7 +2,7 @@
 
 **An open specification for agent avatars that show what the agent is doing.** Any agent, any host, any fidelity, with no code written for the pair.
 
-Version 0.1, draft 3 (2026-12-23). Status: **draft for public review**. Steward: 144 Studio, LLC. Home: [avatarspec.org](https://avatarspec.org). Versions before 1.0 may change between drafts; [VERSIONING.md](VERSIONING.md) says how.
+Version 0.1.0 (2026-12-24). Status: **draft series (0.x), published for review**. Steward: 144 Studio, LLC. Home: [avatarspec.org](https://avatarspec.org). Versions before 1.0 may change between drafts; [VERSIONING.md](VERSIONING.md) says how.
 
 ## What is here
 
@@ -48,17 +48,17 @@ npm run check
 npm run build:site
 ```
 
-`check` runs the resolver vectors (`node resolver/test.mjs`), the component tests, the conformance runner (`node conformance/run.mjs`) and the schema validator (`node tools/validate.mjs`). The vectors are normative for resolver behaviour. A host may use its own resolver if it passes them. `build:site` writes `site/dist/` and fails on a broken link, an inline script or style, or an unpublishable string; [site/README.md](site/README.md) has the details.
+`check` runs the resolver vectors (`node resolver/test.mjs`), the component tests, the conformance runner (`node conformance/run.mjs`) and the schema validator (`node tools/validate.mjs`). The vectors are normative for resolver behaviour. A host may use its own resolver if it passes them. `build:site` writes `site/dist/` and fails on a broken link, an inline script or style, or an unpublishable string; [site/README.md](site/README.md) has the details. Deploy only `site/dist`: the response headers are set by the `vercel.json` the build writes there.
 
 ## Status
 
-Draft 3 is the first draft published for review. It carries two security design reviews of the host contract and the stream, applied in full ([CHANGELOG.md](CHANGELOG.md)), the reference resolver with its normative vectors, the conformance suite, four sample packages, the `<as-avatar>` reference component and the site.
+Version 0.1.0 is the first release published for review. It carries two security design reviews of the host contract and the stream, applied in full ([CHANGELOG.md](CHANGELOG.md)), the reference resolver with its normative vectors, the conformance suite, four sample packages, the `<as-avatar>` reference component and the site.
 
 Open before 1.0:
 
 - The budget numbers in SPEC.md §8.4 are first estimates from shipped systems and will move with measurement.
 - Attested state (STREAM.md §8) is planned for 0.2. Until then a stream is advisory: a host must not present it as verification of who an agent is (SPEC.md §11).
-- Levels L2 and L3 (blendshapes, rigged bodies) have no sample packages yet.
+- Sample packages for levels L2 and L3 (blendshapes, rigged bodies) are being added. [`packages/`](packages/) lists the current set.
 - The sample packages cover three DiceBear styles and one minimal instance. More styles, and a second independent host implementation, are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Reference implementations

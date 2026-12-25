@@ -1,6 +1,6 @@
 # Gallery demo
 
-A static page that shows the packages in [`../packages/`](../packages/) through the [`<as-avatar>`](../component/) web component: every core state and mood, for four sample seeds, with controls for state, mood and reduced motion. Dark follows the system, or `data-theme` on the document when the site sets it. It is also the source of the gallery on the Avatar Spec site.
+A static page that shows the packages in [`../packages/`](../packages/) through the [`<as-avatar>`](../component/) web component: every core state and mood, for a few sample seeds, with controls for state, mood and reduced motion. Dark follows the system, or `data-theme` on the document when the site sets it. It is also the source of the gallery on the Avatar Spec site.
 
 There is no build step. The page loads `../component/as-avatar.js` and `../packages/*/avatar.json` by relative URL, so serve the whole repository root, not this folder. `packages/` is a submodule: check it out first with `git submodule update --init`, or the gallery has no avatars.
 

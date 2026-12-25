@@ -13,7 +13,8 @@
     "validate": "node tools/validate.mjs",
     "check": "node resolver/test.mjs && node --test component/test/ site/packages.test.mjs && node conformance/run.mjs && node conformance/streams/run.mjs && node tools/validate.mjs",
     "test:component": "node --test component/test/",
-    "build:site": "node site/build.mjs"
+    "build:site": "node site/build.mjs",
+    "build:component": "node tools/build-component.mjs"
   },
   "devDependencies": {
     "ajv": "8.20.0",

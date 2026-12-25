@@ -1,0 +1,79 @@
+/* Avatar Spec brand tokens, v1.0 (2026-12-24).
+   Type: Atkinson Hyperlegible Mono + Next (SIL OFL 1.1), self-hosted. Colour: off-white and near-black,
+   one accent (signal ultramarine), spent on the mark, links and focus. The avatars bring the colour.
+   Light by default; dark follows the system unless [data-theme] overrides it. */
+
+@font-face {
+  font-family: "Atkinson Hyperlegible Mono";
+  src: url("/brand/fonts/atkinson-hyperlegible-mono-latin-wght-normal.woff2") format("woff2");
+  font-weight: 200 800; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  src: url("/brand/fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2") format("woff2");
+  font-weight: 200 800; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  src: url("/brand/fonts/atkinson-hyperlegible-next-latin-wght-italic.woff2") format("woff2");
+  font-weight: 200 800; font-style: italic; font-display: swap;
+}
+
+:root {
+  /* type */
+  --as-font-mono: "Atkinson Hyperlegible Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --as-font-sans: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* scale: 1.2 minor third from 16px, display steps clamp on phone */
+  --as-text-xs: 12px;   /* mono labels, captions */
+  --as-text-sm: 14px;   /* nav, meta, footer */
+  --as-text-md: 16px;   /* body */
+  --as-text-lg: 19px;   /* lede */
+  --as-text-xl: 23px;   /* h3 */
+  --as-text-2xl: 28px;  /* h2 */
+  --as-text-3xl: clamp(30px, 4vw, 40px);  /* page h1 */
+  --as-text-4xl: clamp(36px, 6vw, 60px);  /* home display */
+  --as-leading-body: 1.6;
+  --as-leading-tight: 1.12;
+  --as-tracking-mono-display: -0.035em;  /* mono headings: tighten, mono runs wide */
+  --as-tracking-label: 0.02em;
+  --as-measure: 68ch;
+
+  /* space: 4px base */
+  --as-space-1: 4px;  --as-space-2: 8px;  --as-space-3: 12px; --as-space-4: 16px;
+  --as-space-5: 24px; --as-space-6: 32px; --as-space-7: 48px; --as-space-8: 64px; --as-space-9: 96px;
+  --as-radius-sm: 6px;   /* chips, code */
+  --as-radius: 10px;     /* buttons, panels */
+  --as-radius-tile: 22%; /* avatar tiles: matches the mark */
+
+  /* motion */
+  --as-dur-instant: 100ms; --as-dur-fast: 150ms; --as-dur-normal: 200ms; --as-dur-slow: 300ms;
+  --as-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --as-ease-in: cubic-bezier(0.55, 0, 1, 0.45);
+
+  /* colour, light */
+  --as-page: #f8f8f5;       /* off-white, faint warm-green neutral */
+  --as-surface: #efefea;    /* tint: panels, code, avatar tiles */
+  --as-surface-2: #e5e5df;  /* hover on surface */
+  --as-ink: #16181a;        /* near-black text */
+  --as-ink-soft: #565a5f;   /* secondary text, 6.5:1 on page */
+  --as-ink-faint: #686c71;  /* captions only: 5.0:1 on page, 4.6:1 on surface */
+  --as-signal: #2b3ff0;     /* the one accent: the mark's dot, links, focus, active marker. 6.4:1 on page */
+  --as-on-signal: #f8f8f5;
+  --as-attention: #c4320a;  /* the component's needs-you badge (--as-accent). Not a brand colour. */
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --as-page: #111312; --as-surface: #1a1d1b; --as-surface-2: #232724;
+    --as-ink: #ecede8; --as-ink-soft: #a3a7a2; --as-ink-faint: #8a8e89;
+    --as-signal: #8f9bff; --as-on-signal: #111312;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --as-page: #111312; --as-surface: #1a1d1b; --as-surface-2: #232724;
+  --as-ink: #ecede8; --as-ink-soft: #a3a7a2; --as-ink-faint: #8a8e89;
+  --as-signal: #8f9bff; --as-on-signal: #111312;
+  color-scheme: dark;
+}

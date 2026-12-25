@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Avatar Spec">
+  <defs>
+    <mask id="as-cut16">
+      <rect width="32" height="32" fill="#fff"/>
+      <circle cx="25" cy="25" r="8.5" fill="#000"/>
+    </mask>
+  </defs>
+  <rect x="1" y="1" width="25" height="25" rx="5.5" fill="currentColor" mask="url(#as-cut16)"/>
+  <circle cx="25" cy="25" r="5.5" fill="#2b3ff0"/>
+</svg>

@@ -1,0 +1,13 @@
+<!doctype html>
+<!-- The PNG icon template. Not served. Render at a square viewport (180 for apple-touch-icon.png, 192 and 512 for
+     the web manifest sizes) and screenshot: the mark sits on the light page colour with even padding, because
+     home-screen icons are masked to a rounded square by the platform. Add ?small for the eyes-free cut (under 20 px). -->
+<meta charset="utf-8">
+<link rel="stylesheet" href="../brand/tokens.css">
+<style>
+html, body { margin: 0; width: 100vw; height: 100vh; overflow: hidden; background: #f8f8f5; color: #16181a; }
+body { display: grid; place-items: center; }
+svg { width: 62vmin; height: 62vmin; transform: translate(3vmin, 3vmin); }
+.dot { fill: #2b3ff0; }
+</style>
+<svg viewBox="0 0 32 32"><defs><mask id="m"><rect width="32" height="32" fill="#fff"/><circle cx="25" cy="25" r="8.5" fill="#000"/><rect id="e1" x="8" y="8.5" width="3.2" height="7" rx="1.6" fill="#000"/><rect id="e2" x="15.5" y="8.5" width="3.2" height="7" rx="1.6" fill="#000"/></mask></defs><rect x="1" y="1" width="25" height="25" rx="5.5" fill="currentColor" mask="url(#m)"/><circle class="dot" cx="25" cy="25" r="5.5"/></svg>

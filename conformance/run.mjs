@@ -34,6 +34,16 @@ const isFile = (p) => {
   }
 };
 const isDir = (p) => statOf(p)?.isDirectory() === true;
+/** A regular file at a safe relative path of a package, with no symbolic link in any folder on the way to it. */
+const isPackageFile = (pkgRoot, rel) => {
+  const parts = rel.split('/');
+  try {
+    for (let i = 1; i < parts.length; i++) if (!lstatSync(join(pkgRoot, ...parts.slice(0, i))).isDirectory()) return false;
+  } catch {
+    return false;
+  }
+  return isFile(join(pkgRoot, rel));
+};
 
 function* filesUnder(dir) {
   for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => byCodeUnit(a.name, b.name))) {
@@ -228,30 +238,51 @@ const SVG_FORBIDDEN = [
   [/<(?:[\w.-]+:)?foreignObject\b/i, 'a <foreignObject> element'],
   [/<(?:[\w.-]+:)?(?:animate|animateTransform|animateMotion|animateColor|set|discard)\b/i, 'a SMIL animation element'],
   [/@import\b/i, 'a CSS @import'],
-  [/<!ENTITY\b[^>]*\b(?:SYSTEM|PUBLIC)\b/i, 'an external entity'],
+  [/<!ENTITY\b[^<>]*\b(?:SYSTEM|PUBLIC)\b/i, 'an external entity'],
   [/<\?xml-stylesheet\b/i, 'an xml-stylesheet processing instruction'],
 ];
-const SVG_TAG = /<([A-Za-z][\w:.-]*)((?:\s+[^\s=\/>]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'>]+))?)*)\s*\/?>/g;
-const SVG_ATTR = /([^\s=\/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g;
-const CSS_URL = /url\(\s*(?:"([^"]*)"|'([^']*)'|([^)]*?))\s*\)/gi;
+// Sticky and without nested repeats, so that the screen reads any text in linear time.
+const SVG_TAG_NAME = /[^\s\/>"'=]+/y;
+const SVG_ATTR = /[\s\/]*([^\s=\/>"']+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/y;
+const SVG_TAG_END = /[\s\/]*>/y;
+const CSS_URL = /url\(\s*(["']?)\s*([^\s"')]*)/gi;
+const CSS_URL_END = /\s*(["']?)\s*\)/y;
+
+/**
+ * The start tags of an SVG text as { name, attrs: [[name, value]] }, or { name, broken: true } for one that does not
+ * parse. Every `<` starts a new tag, in comments and CDATA too: XML allows no `<` inside a tag or an attribute
+ * value, so a tag that is not closed before the next `<` is broken, and no text can hide a tag from the screen.
+ */
+function* svgTags(text) {
+  for (const segment of text.split('<').slice(1)) {
+    if (segment === '' || /^[\s\/!?=\d]/.test(segment)) continue; // an end tag, comment, declaration or plain text
+    const at = (re, from) => { re.lastIndex = from; return re.exec(segment); };
+    const name = at(SVG_TAG_NAME, 0)?.[0] ?? '';
+    const attrs = [];
+    let pos = name.length;
+    for (let a; !at(SVG_TAG_END, pos) && (a = at(SVG_ATTR, pos)); pos = SVG_ATTR.lastIndex) attrs.push([a[1], (a[2] ?? a[3] ?? a[4] ?? '').trim()]);
+    yield { name, attrs, broken: name === '' || !at(SVG_TAG_END, pos) };
+  }
+}
 
 /** What breaks the SVG content rule in one SVG document or fragment; empty when it passes. */
 function svgProblems(text) {
   const problems = [];
   for (const [re, what] of SVG_FORBIDDEN) if (re.test(text)) problems.push(`contains ${what}`);
-  for (const tag of text.matchAll(SVG_TAG)) {
-    for (const attr of tag[2].matchAll(SVG_ATTR)) {
-      const local = attr[1].split(':').pop().toLowerCase();
-      const value = (attr[2] ?? attr[3] ?? attr[4] ?? '').trim();
-      if (/^on./.test(local)) problems.push(`<${tag[1]}> carries the event handler ${attr[1]}`);
+  for (const tag of svgTags(text)) {
+    if (tag.broken) problems.push(`<${tag.name.slice(0, 40)}> is not a well-formed tag, so it cannot be screened`);
+    for (const [attr, value] of tag.attrs) {
+      const local = attr.split(':').pop().toLowerCase();
+      if (/^on./.test(local)) problems.push(`<${tag.name}> carries the event handler ${attr}`);
       if (local === 'href' && !value.startsWith('#') && !/^data:image\//i.test(value)) {
-        problems.push(`<${tag[1]}> ${attr[1]}="${value}" is neither a #fragment nor a data: image`);
+        problems.push(`<${tag.name}> ${attr}="${value}" is neither a #fragment nor a data: image`);
       }
     }
   }
   for (const u of text.matchAll(CSS_URL)) {
-    const value = (u[1] ?? u[2] ?? u[3] ?? '').trim();
-    if (!value.startsWith('#')) problems.push(`url(${value}) is not a same-document fragment`);
+    CSS_URL_END.lastIndex = u.index + u[0].length;
+    const closed = CSS_URL_END.exec(text)?.[1] === u[1]; // the same quote, or none, then the bracket
+    if (!closed || !/^#[^(]*$/.test(u[2])) problems.push(`url(${u[2].slice(0, 200)}) is not a same-document fragment`);
   }
   return problems;
 }
@@ -295,7 +326,24 @@ function selfChecks() {
       ['<!DOCTYPE svg [<!ENTITY e SYSTEM "https://example.com/e">]><svg>&e;</svg>', 'external entity'],
       ['<?xml-stylesheet href="https://example.com/s.css"?><svg/>', 'xml-stylesheet'],
     ];
+    forbidden.push(
+      ['<svg><!-- <x a=" --><rect onload="go()"/></svg>', 'event handler'],
+      ['<svg><a b="<rect onload="go()"/></svg>', 'event handler'],
+      ['<svg xmlns:_s="http://www.w3.org/2000/svg"><_s:rect onload="go()"/></svg>', 'event handler'],
+      ['<svg><rect/onload="go()"/></svg>', 'event handler'],
+      ['<svg><rect a="1"onload="go()"/></svg>', 'event handler'],
+      ['<svg><rect fill="url(https://example.com/p"/></svg>', 'url('],
+      ['<svg><rect fill="url(#a url(https://example.com/p)"/></svg>', 'url('],
+      ['<svg><rect width="8"', 'not a well-formed tag'],
+    );
     const problems = svgProblems(clean).map((p) => `refused the clean SVG: ${p}`);
+    // Texts that make a backtracking screen quadratic; each is 128 KB, and a linear one reads it in milliseconds.
+    for (const part of ['<a ', '<a b', '<a b="', 'url(', 'url( ', 'url(#a ', '<!ENTITY ', '<a' + ' '.repeat(500), ' =', '/']) {
+      const start = performance.now();
+      svgProblems('<svg ' + part.repeat(Math.ceil(128_000 / part.length)));
+      const ms = performance.now() - start;
+      if (ms > 2_000) problems.push(`took ${Math.round(ms)} ms over 128 KB of ${JSON.stringify(part.slice(0, 12))}`);
+    }
     for (const [svg, expected] of forbidden) if (!svgProblems(svg).some((p) => p.includes(expected))) problems.push(`did not refuse (${expected}): ${svg}`);
     return problems;
   });
@@ -348,6 +396,17 @@ function selfChecks() {
     const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><rect width="8" height="8"/></svg>';
     const sri = (b) => 'sha256-' + createHash('sha256').update(b).digest('base64');
     // A clean L0 package of eight SVG core states; edit adds to the manifest and the files.
+    const l1 = (m, files) => { m.assets.L1 = { formats: ['image/webp', 'image/apng'], files }; };
+    // A generator with one sample folder of eight .png core stills, its index and the integrity key that names it.
+    const samples = (m, f, size = 10_000, edit = () => {}) => {
+      delete m.assets;
+      for (const s of coreStates) { delete f[`${s}.svg`]; f[`samples/a/${s}.png`] = png(256, size); }
+      const idx = { files: Object.fromEntries([...coreStates].map((s) => [`${s}.png`, sha256Hex(f[`samples/a/${s}.png`])])) };
+      m.urls = { index: 'https://example.com/packages/probe/samples/{hash}/index.json' };
+      edit(m, f, idx);
+      f['samples/a/index.json'] = JSON.stringify(idx);
+      m.integrity = Object.fromEntries(Object.keys(f).map((p) => [p, sri(Buffer.from(f[p]))]));
+    };
     const sweep = (edit = () => {}, links = []) => {
       const files = {};
       const m = { assets: { L0: { formats: ['image/svg+xml', 'image/png'], files: {} } } };
@@ -373,7 +432,22 @@ function selfChecks() {
       ['an AVIF fails', (m, f) => { m.assets.L0.files.glad = 'glad.avif'; const b = Buffer.alloc(32); b.write('ftypavif', 4, 'latin1'); f['glad.avif'] = b; }],
       ['a set file of no measurable format fails', (m, f) => { m.assets.L0.files.glad = 'glad.bin'; f['glad.bin'] = 'x'; }],
       ['acTL inside a text chunk does not make a still a loop', (m, f) => { m.assets.L0.files.idle = 'idle.png'; f['idle.png'] = png(64, 400_000, [['tEXt', Buffer.from('acTL', 'latin1')]]); }],
-      ['acTL after IDAT does not make a still a loop', (m, f) => { m.assets.L0.files.idle = 'idle.png'; const b = png(64, 400_000); f['idle.png'] = Buffer.concat([b.subarray(0, b.length - 12), chunk('acTL', actl), b.subarray(b.length - 12)]); }],
+      ['acTL after IDAT does not make a still a loop', (m, f) => { const b = png(64, 1_000); f['extra.png'] = Buffer.concat([b.subarray(0, b.length - 12), chunk('acTL', actl), Buffer.alloc(30_000)]); m.integrity = { 'extra.png': sri(f['extra.png']) }; }],
+      ['an animated APNG in an L0 set fails', (m, f) => { m.assets.L0.files.idle = 'idle.png'; f['idle.png'] = png(64, 10_000, [['acTL', actl]]); }],
+      ['an animated WebP in an L0 set fails', (m, f) => { m.assets.L0.files.idle = 'idle.webp'; f['idle.webp'] = webp(64, 10_000, 'animated'); }],
+      ['samples over the core-state cap fail', (m, f) => samples(m, f, 64_001)],
+      ['urls.index that fits no per-avatar index fails', (m, f) => samples(m, f, 10_000, (x) => { x.urls.index += '?v=1'; })],
+      ['urls.index on a path outside packages/ fails', (m, f) => samples(m, f, 10_000, (x) => { x.urls.index = 'https://example.com/{hash}.json'; })],
+      ['an index that lists nothing fails', (m, f) => samples(m, f, 10_000, (x, y, idx) => { idx.files = {}; })],
+      ['an index alone in its folder that lists nothing fails', (m, f) => samples(m, f, 10_000, (x, y, idx) => { for (const s of coreStates) delete y[`samples/a/${s}.png`]; idx.files = {}; })],
+      ['a sample its index leaves out fails', (m, f) => samples(m, f, 10_000, (x, y, idx) => { delete idx.files['idle.png']; })],
+      ['a sample with a stale sha256 fails', (m, f) => samples(m, f, 10_000, (x, y, idx) => { idx.files['idle.png'] = '0'.repeat(64); })],
+      ['urls.L1 naming .png does not make stills loops', (m, f) => samples(m, f, 64_001, (x) => { x.urls.L1 = 'https://example.com/packages/probe/samples/{hash}/{state}.png'; })],
+      ['an SVG over 128 KB fails', (m, f) => { f['idle.svg'] = Buffer.alloc(128_001, ' '); }],
+      ['a loop over 512 KiB fails', (m, f) => { l1(m, { idle: 'l.webp' }); f['l.webp'] = webp(256, 512 * 1024 + 1, 'animated'); }],
+      ['an L1 set over 2 MB fails', (m, f) => { l1(m, {}); for (let i = 0; i < 5; i++) { m.assets.L1.files[`x-${i}`] = `l${i}.webp`; f[`l${i}.webp`] = webp(256, i === 4 ? 400_001 : 400_000, 'animated'); } }],
+      ['a Lottie file over 64 KB fails', (m, f) => { l1(m, { idle: 'l.json' }); f['l.json'] = Buffer.alloc(64_001, ' '); }],
+      ['an atlas over 2 MB fails', (m, f) => { m.body = { atlas: { image: 'atlas.png' } }; f['atlas.png'] = png(2048, 2_000_001); }],
       ['ANIM inside a WebP still does not make it a loop', (m, f) => { m.assets.L0.formats = ['image/png', 'image/webp']; m.assets.L0.files.idle = 'idle.webp'; f['idle.webp'] = webp(64, 400_000, 'still'); }],
       ['a symbolic link fails', () => {}, ['stray.txt']],
       ['a still over 20 KB at 64 px fails', (m, f) => { m.assets.L0.files.idle = 'big.png'; f['big.png'] = png(64, 20_001); delete f['idle.svg']; }],
@@ -387,7 +461,10 @@ function selfChecks() {
       ['a whole L0 set of exactly 2 MB, each file counted once', (m, f) => stills(m, f, 25, () => png(256, 80_000))],
       ['1.14 MB of .png stills named in a set whose formats imply .png', (m, f) => stills(m, f, 12, () => png(256, 95_000))],
       ['a JPEG still of 20 KB at 64 px', (m, f) => { m.assets.L0.formats = ['image/png', 'image/jpeg']; m.assets.L0.files.glad = 'glad.jpg'; f['glad.jpg'] = jpeg(64, 20_000); }],
-      ['an APNG with acTL before IDAT is a loop', (m, f) => { m.assets.L0.files.idle = 'idle.png'; f['idle.png'] = png(64, 400_000, [['acTL', actl]]); }],
+      ['an APNG with acTL before IDAT is a loop', (m, f) => { l1(m, { idle: 'l.apng' }); f['l.apng'] = png(64, 512 * 1024, [['acTL', actl]]); }],
+      ['an animated raster outside every set is a loop', (m, f) => { f['extra.png'] = png(64, 400_000, [['acTL', actl]]); m.integrity = { 'extra.png': sri(f['extra.png']) }; }],
+      ['a generator whose index lists its samples', (m, f) => samples(m, f, 64_000)],
+      ['an SVG, an L1 set, a Lottie file and an atlas at their exact caps', (m, f) => { f['idle.svg'] = Buffer.alloc(128_000, ' '); l1(m, { greet: 'l.json' }); f['l.json'] = Buffer.alloc(64_000, ' '); for (let i = 0; i < 5; i++) { m.assets.L1.files[`x-${i}`] = `l${i}.webp`; f[`l${i}.webp`] = webp(256, 400_000, 'animated'); } m.body = { atlas: { image: 'atlas.png' } }; f['atlas.png'] = png(2048, 2_000_000); }],
       ['an animated WebP (VP8X flag) is a loop', (m, f) => { m.assets.L1 = { formats: ['image/webp'], files: { idle: 'idle.webp' } }; f['idle.webp'] = webp(256, 400_000, 'animated'); }],
       ['12 state and mood clips and one per event', (m, f) => { m.assets.L1 = { formats: ['image/webp'], files: { greet: 'g.webp' } }; f['g.webp'] = webp(256, 1_000, 'animated'); for (let i = 0; i < 12; i++) { m.assets.L1.files[`x-${i}`] = `l${i}.webp`; f[`l${i}.webp`] = webp(256, 1_000, 'animated'); } }],
     ];
@@ -663,7 +740,7 @@ function digestProblems(entries, pkgRoot) {
       continue;
     }
     const file = join(pkgRoot, e.file);
-    if (!isFile(file)) {
+    if (!isPackageFile(pkgRoot, e.file)) {
       problems.push(`${e.where}: ${e.file} is not on disk`);
       continue;
     }
@@ -766,7 +843,7 @@ function inspectManifest(path, ctx) {
 
   // Checks on the package's files, for packages whose files are on disk.
   const fileRefs = [...new Set(refs.filter((r) => r.file && safePath(pkgRoot, r.path)).map((r) => r.path))];
-  const present = fileRefs.filter((p) => isFile(join(pkgRoot, p)));
+  const present = fileRefs.filter((p) => isPackageFile(pkgRoot, p));
   if (!fullPackage && present.length === 0) {
     skip(`${name}: file checks`, 'no package files on disk next to the manifest (a manifest-only example), so integrity digests and the SVG content rule were not run');
     return;
@@ -792,8 +869,13 @@ function inspectManifest(path, ctx) {
   }
   check(`${name}: SVG content rule (${count(svgs.size, 'SVG file')}${definition ? `, and the fragments in ${definition}` : ''})`, () => {
     const problems = [];
-    for (const p of [...svgs].sort(byCodeUnit)) for (const x of svgProblems(readFileSync(join(pkgRoot, p), 'utf8'))) problems.push(`${p}: ${x}`);
-    if (definition) {
+    for (const p of [...svgs].sort(byCodeUnit)) {
+      const { size } = lstatSync(join(pkgRoot, p));
+      if (size > BUDGET.svg) problems.push(`${p}: ${kb(size)} is over the 128 KB an SVG may be, so it was not screened`);
+      else for (const x of svgProblems(readFileSync(join(pkgRoot, p), 'utf8'))) problems.push(`${p}: ${x}`);
+    }
+    if (definition && lstatSync(join(pkgRoot, definition)).size > READ_LIMIT) problems.push(`${definition}: over the ${kb(READ_LIMIT)} the runner reads, so it was not screened`);
+    else if (definition) {
       for (const s of stringsIn(readJson(join(pkgRoot, definition)))) {
         if (/<|url\(|@import/i.test(s)) for (const x of svgProblems(s)) problems.push(`${definition}: ${x}`);
       }
@@ -920,8 +1002,8 @@ const siblingWith = (p, ext) => p.slice(0, p.length - extname(p).length) + ext;
 /**
  * One file's §8.4 budget, by its role and extension: SVG ≤ 128 KB; a loop ≤ 512 KiB; a still ≤ 20 KB at 64 px or
  * less, else ≤ 100 KB; a Lottie file in an L1 set ≤ 64 KB; a sprite atlas (body.atlas.image) ≤ 2 MB. A loop is a
- * file of an L1 set, a sample with the extension of urls.L1 or .apng, or any raster whose header says it is
- * animated (a loop that holds one frame may encode as a single still page, so the header alone cannot decide it).
+ * file of an L1 set, a sample with the extension of urls.L1 (.webp or .apng) or .apng, or a raster outside every
+ * set whose header says it is animated; an animated file with the role of a still is a failure (a loop that holds one frame may encode as a single still page, so the header alone cannot decide it).
  * A file with a raster extension, or any file of a set or an index, that the runner cannot measure is a failure:
  * a header it cannot read, bytes of another format than the extension says, GIF or AVIF, or a set file of a
  * format with no byte budget here. Returns { problem, facts }, facts null when the file is not a measured raster.
@@ -943,6 +1025,7 @@ function fileBudget(f) {
   if (!facts) return { problem: `${rel}: the runner cannot read its ${ext} header, so it cannot be measured`, facts: null };
   if (facts.kind !== want) return { problem: `${rel}: named ${ext} but its bytes are ${facts.kind.toUpperCase()}, so it cannot be measured`, facts: null };
   if (f.role === 'atlas') return { problem: size > BUDGET.atlas ? `${rel}: atlas ${kb(size)} is over 2 MB` : null, facts };
+  if (f.role === 'still' && facts.animated) return { problem: `${rel}: an L0 still is animated; L0 is the static level`, facts };
   if (f.role === 'loop' || facts.animated) return { problem: size > BUDGET.loop ? `${rel}: loop ${kb(size)} is over 512 KiB` : null, facts: { ...facts, loop: true } };
   const small = facts.width <= 64;
   const limit = small ? BUDGET.stillSmall : BUDGET.stillLarge;
@@ -1078,7 +1161,9 @@ function sweepTree(m, tree, pkgRoot, coreStates, coreEvents) {
 
   // Generator samples: the per-avatar indexes are the integrity keys that fit the local form of urls.index.
   const avatarSets = [];
-  const l1Ext = typeof m.urls?.L1 === 'string' ? extOf(m.urls.L1.replace(/[?#].*$/, '')) : null;
+  // Only the loop extensions count, so that urls.L1 cannot turn .png stills into loops.
+  const l1Named = typeof m.urls?.L1 === 'string' ? extOf(m.urls.L1.replace(/[?#].*$/, '')) : null;
+  const l1Ext = l1Named === '.webp' || l1Named === '.apng' ? l1Named : null;
   const localIndex = typeof m.urls?.index === 'string' ? m.urls.index.replace(/^.*?\/packages\/[^/]+\//, '') : null;
   if (localIndex && localIndex !== m.urls.index) {
     const rule = new RegExp(`^${escapeRe(localIndex).replace(/\\\{[a-z]+\\\}/g, '[^/]+')}$`);
@@ -1099,6 +1184,11 @@ function sweepTree(m, tree, pkgRoot, coreStates, coreEvents) {
         const ext = extOf(f);
         files.push({ mode: f.replace(/(-\d+)?\.[A-Za-z]+$/, ''), rel, role: ext === '.apng' || ext === l1Ext ? 'loop' : 'still' });
       }
+      if (files.length === 0) out.index.push(`${key} lists no file the runner can measure`);
+      // A sample its own index leaves out would escape the set budgets.
+      const listed = new Set(files.map((f) => f.rel));
+      const inFolder = folder === '.' ? '' : `${folder}/`;
+      if (inFolder) for (const rel of onDisk) if (rel !== key && rel.startsWith(inFolder) && !listed.has(rel)) out.index.push(`${rel} is in the folder of ${key}, which does not list it`);
       avatarSets.push({ label: folder, files });
     }
     // A top-level index lists the per-avatar indexes with their sha256.
@@ -1110,6 +1200,7 @@ function sweepTree(m, tree, pkgRoot, coreStates, coreEvents) {
       }
     }
   }
+  if (has(m, 'urls') && has(m.urls, 'index') && avatarSets.length === 0) out.index.push('urls.index matches no per-avatar index among the integrity keys, so the samples cannot be measured');
   out.indexSets = avatarSets.length;
   out.orphans = onDisk.filter((p) => !reached.has(p)).map((p) => `${p} is reached by nothing in avatar.json, its sets or its indexes`);
 
@@ -1140,7 +1231,7 @@ function sweepPackage(dir, coreStates, coreEvents, nested) {
   const tree = diskTree(dir, inner);
   const r = sweepTree(m, tree, dir, coreStates, coreEvents);
   check(`${name}: no orphan files (${tree.files.size} on disk)`, () => [...r.links, ...r.orphans]);
-  if (r.indexSets) check(`${name}: every file an index lists is present and matches its sha256 (${r.indexed})`, () => r.index);
+  if (r.indexSets || r.index.length) check(`${name}: every file an index lists is present and matches its sha256 (${r.indexed})`, () => r.index);
   check(`${name}: §8.4 budgets for L0 and L1 (${count(r.sets, 'set')}, ${count(r.others, 'other file')})`, () => r.budget);
   if (r.notes.length) note(name, `${r.notes[0]}${r.notes.length > 1 ? ` (and ${r.notes.length - 1} more set(s) like it)` : ''}`);
 }

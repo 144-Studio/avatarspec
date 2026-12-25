@@ -1,0 +1,106 @@
+{
+  "$schema": "https://avatarspec.org/schema/0.1/avatar.json",
+  "$comment": "Block Buddies generator manifest: the same as the avatar.json in the blockbuddies 1.11.0 package, apart from this comment. The integrity hashes are those of the files in that package; the files themselves are not in this repository. Seed path: the seed is the agent's stored nickname, never the agent id; seed.defaultName says how a host names an agent that has none, once. There is no module renderer block, because no self-contained bridge build exists to hash (SPEC.md §8.3). Block Buddies cannot be written as a DiceBear-style definition (coupled shape rules, palette floors, incircle eye fitting, procedural states), so it stays a renderer module plus urls. Every published buddy can also be built as an instance package with L0 stills and L1 loops, for hosts that run no renderer code; three ship as sample packages (packages/blockbuddies/). Art: Block Buddies by 144 Studio, released under CC0 1.0; the code, including the v1 word lists (src/names.js), is MIT; the names and marks are not licensed (TRADEMARKS.md).",
+  "avatarSpec": "0.1",
+  "kind": "generator",
+  "id": "urn:avatarspec:generator:blockbuddies",
+  "name": "Block Buddies",
+  "description": "Small Bauhaus posters with eyes: a deterministic genome turns a name into a buddy; the renderer draws the core states, three moods and the celebrate event.",
+  "levels": [
+    "L0",
+    "L1"
+  ],
+  "seed": {
+    "input": "name",
+    "normalize": "blockbuddies/name/v1",
+    "derive": "sha256",
+    "prefix": "blockbuddies/name/v1:",
+    "defaultName": {
+      "$comment": "How a host names an agent that has no name yet: nicknameForId(id) = nickname(sha256(id)) from frozen names v1, made once and stored as `nickname`. The stored name is the seed from then on, so the agent id never reaches a URL (SPEC.md §12) and a rename is a deliberate face change. Domain separation is by the frozen derivation label: nickname() never uses the hash directly but draws from stream(hash, \"nickname\"), and the raw sha256(id) is never output, stored or placed in a URL; only the nickname leaves.",
+      "from": "id",
+      "rule": "blockbuddies/nickname/v1",
+      "derive": "sha256",
+      "label": "nickname",
+      "persist": "nickname"
+    }
+  },
+  "urls": {
+    "$comment": "Pre-rendered trees exist only for the 37 published buddies listed in /r/PUBLISHED.json; any other seed renders locally. The template cannot name the idle stills (tile.svg, {variant}-{size}.png carry no mode): a host picks files from index.json by its variant/mode/size fields. L1 loops live in the 1.9.0 tree with their own index (indexL1). The 1.10.0 tree replaces the speaking stills only.",
+    "L0": "https://blockbuddies.io/r/1.8.1/av/{hash}/{variant}-{mode}-{size}.png",
+    "L1": "https://blockbuddies.io/r/1.9.0/av/{hash}/{variant}-{mode}-{size}.webp",
+    "index": "https://blockbuddies.io/r/1.8.1/av/{hash}/index.json",
+    "indexL1": "https://blockbuddies.io/r/1.9.0/av/{hash}/index.json",
+    "list": "https://blockbuddies.io/r/PUBLISHED.json",
+    "trees": {
+      "$comment": "sha256 over the sorted lines '<path below /r/> <sha256>\\n' of that version's entries in PUBLISHED.json (append-only, never changed).",
+      "1.8.1": {
+        "files": 4107,
+        "digest": "sha256-IFvA69oB6UNJ3XxBQO6mAlVj1bW3UJgAkvM1PEJOhNo="
+      },
+      "1.9.0": {
+        "files": 2257,
+        "digest": "sha256-90qQ8Nr1XKQK3U0wKCRTY0TPOqVVBwwWn+D1IuPaw6A="
+      },
+      "1.10.0": {
+        "files": 407,
+        "digest": "sha256-vlMV2CTxNQVF/IsMsGCa+JnRU5Xvyng7/CUqgm74gzs="
+      }
+    },
+    "immutable": true
+  },
+  "integrity": {
+    "src/index.js": "sha384-HWFXbOi7b4Rlvxjg+rrGwLlPniisIVa4BfF4WDMxEbq4DRbbm4+R/+paEEqJddYD",
+    "src/genome.js": "sha384-U/Xd2aE4Fg0HNqEgxxyO/C3AtlTmbwO6pX5ooHlwN7GLUDSV6KEI3Q4o5Rn7hGjd",
+    "src/render.js": "sha384-XhsmvWM2HU/v/N/RXRhrB/Xk/bbzV/FjwA+Gq2LX5KJKF2h/ibWvt6ymFNp3Re9s",
+    "src/mouth.js": "sha384-SWiIxMcpiOSJ5P6OamXnRiyzOba8dNPK8cmtesMd2IsfLZZHQATrqZimZm+ZJkWm",
+    "src/names.js": "sha384-kjmHbHIW1g9//7YE5JwadWvmwnDcHpAfIqLbPbb5SUS4rfMgMit5RnmdS13PhbNe",
+    "src/life.js": "sha384-dY8x7d16LS9HDjwbYVXI2gwZ0y162rkGFG4XpmfG9q3ycNhcD/cSALHpdU4n8auC",
+    "src/toy.js": "sha384-X4dsOXfdA5A9TV9E0TPbtQU/HdcehKnLjb1OhUQQgxu6vnXcudUdpTZpZRAKOhOq",
+    "src/toy-entry.js": "sha384-E5/hpfB/6bMNoZbxQ6DOGzTMqf9TYfXNqRlQZXfVUVgDiUKwmi3HErY+vlaF5azo",
+    "TRADEMARKS.md": "sha384-3PJi26NDKVvjYVmfEygayeJgJpUwG++yBA3wvNP0cJdvC77GSvzA+G9Zpx6Nr6YB"
+  },
+  "label": {
+    "idle": "{name}",
+    "listening": "{name}, listening",
+    "thinking": "{name}, thinking",
+    "working": "{name}, working",
+    "speaking": "{name}, speaking",
+    "needs-you": "{name}, needs you",
+    "error": "{name}, error",
+    "offline": "{name}, offline"
+  },
+  "moods": {},
+  "events": {},
+  "motion": {
+    "reducedMotion": "frame0",
+    "maxFps": 30
+  },
+  "budget": {
+    "L1": {
+      "bytesPerAsset": 307200,
+      "fps": 30
+    }
+  },
+  "upstream": {
+    "name": "Block Buddies",
+    "creator": "144 Studio",
+    "url": "https://blockbuddies.io/",
+    "version": "blockbuddies 1.11.0 (genome v1, names v1)",
+    "published": "https://blockbuddies.io/r/PUBLISHED.json",
+    "license": "CC0-1.0"
+  },
+  "license": {
+    "code": "MIT",
+    "art": "CC0-1.0",
+    "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "marks": "TRADEMARKS.md",
+    "permissions": {
+      "avatarPermission": "everyone",
+      "commercialUsage": "corporation",
+      "modification": "allowModificationRedistribution",
+      "creditNotation": "unnecessary",
+      "allowRedistribution": true,
+      "embodiment": "anyone"
+    }
+  }
+}

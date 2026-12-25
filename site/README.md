@@ -27,6 +27,7 @@ Serve `site/dist` from its root: links are root-relative. `site/dist/` is not co
 | `site/content/getting-started.md` | `/docs/hosts/`, under `/docs/` |
 | `site/brand/` | `/brand/` (the kit: tokens, mark, favicon, fonts) and the `/brand/` page from `BRAND.md` |
 | The four spec documents and four governance documents | raw at `/<NAME>.md`, listed in `/llms.txt` |
+| every page written | `/sitemap.xml`, named in `/robots.txt`, which allows all |
 | `site/config.mjs` `HEADERS` | `/vercel.json` and a `/_headers` twin |
 
 Links between repository files are rewritten to their site pages. A link to a file the site does not serve goes to the source repository. `site/config.mjs` lists what is served, what is held back (`HOLD`) and the headers.
@@ -35,7 +36,8 @@ Links between repository files are rewritten to their site pages. A link to a fi
 
 The build fails if any of these fail (`site/check.mjs`):
 
-- every local `href` and `src` resolves, including `#fragments`;
+- every local `href` and `src` resolves, including `#fragments`; a site path in a markdown file (`/spec/`) is used as written;
+- every link into this repository on GitHub (`blob/main/…`, `tree/main/…`) names a file or folder git has; links to other hosts are not checked;
 - no inline `<script>`, `<style>`, `style=""` or `on…=""` anywhere, so the strict policy holds;
 - no personal names, chat or agent ids, or local paths in any published text file.
 

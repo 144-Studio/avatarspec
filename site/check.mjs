@@ -1,5 +1,6 @@
 // Checks a built site: every local link and fragment resolves, no inline script or style, nothing unpublishable.
 
+import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join, posix, relative } from 'node:path';
 
@@ -42,8 +43,33 @@ export function checkPackages(dir) {
   return found ? null : 'packages/ is empty: check out the submodule (git submodule update --init) and build again';
 }
 
-export function checkSite(dist) {
+// The repository's files as GitHub will show them: what git tracks, plus new files not ignored. Not the disk, which
+// also holds ignored files and, on some systems, forgives a wrong letter case. Without git (a build from an
+// unpacked archive) the disk is all there is.
+function repoTree(root) {
+  let files;
+  try {
+    files = execFileSync('git', ['-C', root, 'ls-files', '-z', '--cached', '--others', '--exclude-standard'], { encoding: 'utf8', maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'ignore'] })
+      .split('\0').filter((p) => p && existsSync(join(root, p)));
+  } catch {
+    files = readdirSync(root, { recursive: true }).map((p) => p.split('\\').join('/'))
+      .filter((p) => !/(^|\/)(node_modules|\.git)(\/|$)/.test(p) && statSync(join(root, p)).isFile());
+  }
+  const dirs = new Set(['']);
+  for (const p of files) for (let d = posix.dirname(p); d !== '.'; d = posix.dirname(d)) dirs.add(d);
+  return { files: new Set(files), dirs };
+}
+
+// `source` is the repository's web address: a link to its blob/main/… or tree/main/… must name a file or folder
+// that exists. Links to any other host are not checked.
+export function checkSite(dist, { root, source }) {
   const problems = [];
+  const tree = repoTree(root);
+  const repoLink = (ref) => {
+    if (!ref.toLowerCase().startsWith(`${source.toLowerCase()}/`)) return null;
+    const m = /^(blob|tree)\/main(?:\/([^?#]*))?(?:[?#]|$)/.exec(ref.slice(source.length + 1));
+    return m && { kind: m[1], path: decodeURIComponent(m[2] ?? '').replace(/\/$/, '') };
+  };
   const files = walk(dist);
   const noPackages = checkPackages(join(dist, 'packages'));
   if (noPackages) problems.push(noPackages);
@@ -71,6 +97,10 @@ export function checkSite(dist) {
     const refs = [...html.matchAll(/<[a-z][a-z0-9-]*\s[^>]*>/gi)].flatMap((tag) => [...tag[0].matchAll(/\s(?:href|src)="([^"]+)"/g)].map((m) => m[1]));
     for (const raw of refs) {
       const ref = raw.replace(/&amp;/g, '&');
+      const inRepo = repoLink(ref);
+      if (inRepo && !(inRepo.kind === 'blob' ? tree.files : tree.dirs).has(inRepo.path)) {
+        problems.push(`${here}: no such ${inRepo.kind === 'blob' ? 'file' : 'folder'} in the repository: ${ref}`);
+      }
       if (/^[a-z][a-z0-9+.-]*:/i.test(ref) || ref.startsWith('//')) continue;
       const [path, frag] = ref.split('#');
       let target;
@@ -86,7 +116,7 @@ export function checkSite(dist) {
     }
   }
   for (const f of files) {
-    if (!/\.(html|md|json|txt|js|mjs|css|svg|sse)$/.test(f)) continue;
+    if (!/\.(html|md|json|txt|js|mjs|css|svg|sse|xml)$/.test(f)) continue;
     const text = readFileSync(f, 'utf8');
     for (const re of WALLS) {
       const m = re.exec(text);

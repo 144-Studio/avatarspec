@@ -22,7 +22,9 @@ const VERSION = (() => {
 
 const read = (p) => readFileSync(join(ROOT, p), 'utf8');
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const built = new Set(); // every page written, for sitemap.xml
 const write = (sitePath, body) => {
+  if (sitePath.endsWith('/')) built.add(sitePath);
   const file = join(DIST, sitePath.endsWith('/') ? `${sitePath}index.html` : sitePath);
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, body);
@@ -76,6 +78,8 @@ const sourceHref = (p, isDir) => {
 function siteHref(href, fromFile) {
   if (/^[a-z][a-z0-9+.-]*:/i.test(href) || href.startsWith('//')) return href;
   if (href.startsWith('#')) return href;
+  // Already a site path. It passes through as written, and the check fails the build if nothing is served there.
+  if (href.startsWith('/')) return href;
   const [raw, frag = ''] = href.split('#');
   const hash = frag ? `#${frag}` : '';
   const isDir = raw.endsWith('/');
@@ -489,7 +493,8 @@ function wrapDemo(m, dir) {
     .map((x) => ({ src: abs(x[2]), module: /type="module"/.test(x[1]) }));
   const bodyAttrs = (bodyMatch[1].match(/\sdata-[a-z0-9-]+="[^"]*"/g) || []).join('');
   let inner = bodyMatch[2].replace(/<script[\s\S]*?<\/script>/g, '');
-  inner = inner.replace(/\s(src|href)="(?!#)([^"]+)"/g, (all, attr, href) => ` ${attr}="${esc(abs(href.replace(/&amp;/g, '&')))}"`);
+  // Only inside tags: a code sample's escaped src="…" is text for the reader and stays as written.
+  inner = inner.replace(/<[a-z][^>]*>/gi, (tag) => tag.replace(/\s(src|href)="(?!#)([^"]+)"/g, (all, attr, href) => ` ${attr}="${esc(abs(href.replace(/&amp;/g, '&')))}"`));
   // The demo's own landmarks become blocks marked x-<tag>, so the site's stylesheet can give a demo its layout
   // back without the demo's element selectors (main, header, footer) reaching the site's own landmarks.
   inner = inner.replace(/<(header|footer|main)\b([^>]*)>/g, (all, tag, attrs) => (/\sclass="/.test(attrs)
@@ -574,6 +579,13 @@ function buildLlms() {
   writeFileSync(join(DIST, 'llms.txt'), lines.join('\n'));
 }
 
+// robots.txt and sitemap.xml: every page this build wrote (the 404 page is not one).
+function buildSitemap() {
+  const urls = [...built].sort().map((p) => `  <url><loc>${esc(SITE.origin + p)}</loc></url>`);
+  writeFileSync(join(DIST, 'sitemap.xml'), ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">', ...urls, '</urlset>', ''].join('\n'));
+  writeFileSync(join(DIST, 'robots.txt'), ['User-agent: *', 'Allow: /', '', `Sitemap: ${SITE.origin}/sitemap.xml`, ''].join('\n'));
+}
+
 function buildHeaders() {
   const headers = Object.entries(HEADERS).map(([key, value]) => ({ key, value }));
   const vercel = {
@@ -648,6 +660,7 @@ buildMounts();
 buildLicense();
 buildNotFound();
 buildLlms();
+buildSitemap();
 buildHeaders();
 
 // A step that writes into a mounted folder by its repository path (dist/demo/…) lands in the mount instead.
@@ -658,7 +671,7 @@ for (const m of MOUNTS) {
   rmSync(stray, { recursive: true, force: true });
 }
 
-const problems = [...checkSite(DIST), ...checkHeld(DIST, HOLD, ROOT)];
+const problems = [...checkSite(DIST, { root: ROOT, source: SITE.source }), ...checkHeld(DIST, HOLD, ROOT)];
 if (problems.length) {
   console.error(`site: ${problems.length} problem(s)`);
   for (const p of problems) console.error(`  ${p}`);

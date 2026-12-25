@@ -73,7 +73,7 @@ img-src 'self' data: blob:; connect-src 'self'
 
 ## Next
 
-- See every package, size and mood in the [gallery](/demo/).
-- Read the [component reference](/component/): attributes, events, the JavaScript API and its limits.
+- See every package, size and mood in the [gallery](/gallery/).
+- Read the [component reference](/docs/component/): attributes, events, the JavaScript API and its limits.
 - Make your own package: [the avatar package](/spec/#7-the-avatar-package), checked against [`avatar.json`](/schema/0.1/avatar.json).
 - Write a host of your own: [the host contract](/spec/#8-the-host-contract).

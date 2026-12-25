@@ -218,6 +218,18 @@ function page({ path, title, description = SITE.description, nav, body, scripts 
 <meta name="description" content="${esc(description)}">
 <link rel="canonical" href="${SITE.origin}${path}">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/brand/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="${SITE.name}">
+<meta property="og:title" content="${esc(fullTitle)}">
+<meta property="og:description" content="${esc(description)}">
+<meta property="og:url" content="${SITE.origin}${path}">
+<meta property="og:image" content="${SITE.origin}/brand/social-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Avatar Spec: avatars that show what an agent is doing. Six sample avatars, each labelled with its state.">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="/brand/fonts/atkinson-hyperlegible-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/brand/fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/brand/tokens.css">
@@ -298,7 +310,9 @@ function docLayout({ section, path, h1, toc = '', inner }) {
 function buildDocPage(cfg) {
   const { html, headings, numbered, title } = renderMarkdown(read(cfg.file), cfg.file);
   const body = cfg.file === 'SPEC.md' ? linkSections(html, numbered) : html;
-  const h1 = title ? new Marked().parseInline(title) : esc(cfg.title);
+  // A page renamed from its file (ADAPTERS.md → Mappings) names the file under its title, so references resolve.
+  const h1 = cfg.subtitle ? `${esc(cfg.title)}<span class="doc-subtitle">${esc(cfg.subtitle)}</span>`
+    : title ? new Marked().parseInline(title) : esc(cfg.title);
   const wantToc = cfg.toc === 'full' || headings.filter((h) => h.depth === 2).length >= 5;
   const toc = wantToc ? tocHtml(headings) : '';
   const listing = cfg.listing ? `<h2 id="files">Files</h2>${listingHtml(cfg.listing)}` : '';
@@ -547,7 +561,7 @@ function buildHeaders() {
     $schema: 'https://openapi.vercel.sh/vercel.json',
     cleanUrls: false,
     trailingSlash: true,
-    redirects: REDIRECTS.map(([source, destination]) => ({ source, destination, permanent: false })),
+    redirects: REDIRECTS.map(([source, destination]) => ({ source, destination, permanent: true })),
     headers: [
       { source: '/(.*)', headers },
       { source: '/schema/(.*)', headers: [{ key: 'Access-Control-Allow-Origin', value: '*' }] },

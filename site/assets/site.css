@@ -225,6 +225,7 @@ as-avatar { --as-bg: var(--as-surface); --as-radius: var(--as-radius-tile); }
   letter-spacing: var(--as-tracking-mono-display); text-wrap: balance; overflow-wrap: anywhere;
 }
 .prose h1 code { font-size: 1em; background: none; padding: 0; }
+.doc-subtitle { display: block; margin-top: var(--as-space-2); font: 500 var(--as-text-sm)/1.4 var(--as-font-mono); letter-spacing: 0; color: var(--as-ink-faint); }
 .prose h2 { margin: var(--as-space-8) 0 var(--as-space-3); font: 600 var(--as-text-xl)/1.25 var(--as-font-mono); letter-spacing: -0.025em; }
 .prose h3 { margin: var(--as-space-6) 0 var(--as-space-2); font: 600 17px/1.35 var(--as-font-mono); letter-spacing: -0.015em; }
 .prose h4 { margin: var(--as-space-5) 0 var(--as-space-2); font: 600 var(--as-text-md)/1.4 var(--as-font-sans); }

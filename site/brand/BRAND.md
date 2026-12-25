@@ -4,7 +4,9 @@ Simple, technical, quiet. The avatars are the colour.
 
 ## Files
 - `tokens.css`: every token as a CSS variable (`--as-*`), light + dark (system, with `[data-theme]` override), `@font-face` for the self-hosted fonts in `/brand/fonts/`.
-- `mark.svg`: tile + eyes + state dot (≥20px). `mark-16.svg`: no eyes (<20px). `favicon.svg`: themed, self-contained.
+- `mark.svg`: tile + eyes + state dot (≥20px). `mark-16.svg`: no eyes (<20px). `favicon.svg`: themed, self-contained. `apple-touch-icon.png` (180), `icon-192.png`, `icon-512.png`: the mark on the page colour.
+- `social-card.png` (1200 × 630): the Open Graph and X card on every page. Templates for the card and the icons are in `site/brand-src/` (not served); edit there and re-render at the stated size.
+- The name, wordmark and mark are not under CC0 or Apache-2.0: see TRADEMARKS.md.
 - Fonts (SIL OFL 1.1, from @fontsource-variable 5.3.1): `atkinson-hyperlegible-mono-latin-wght-normal.woff2` (18 KB), `atkinson-hyperlegible-next-latin-wght-normal.woff2` (34 KB), plus `-italic` for Next. Ship the OFL text with them.
 
 ## Wordmark

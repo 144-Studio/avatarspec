@@ -354,12 +354,13 @@ function buildHome() {
         <p class="state-name">${state}</p>
         <ul class="state-cells">${HERO_ROWS.map((r) => `<li${r.ground ? ' class="ground"' : ''}><as-avatar src="/packages/${r.pkg}/avatar.json" name="${r.seed}" state="${state}" attention="approval" size="64" trusted${r.hero ? ' hero' : ''}></as-avatar></li>`).join('')}</ul>
       </li>`).join('\n      ');
-  // The hero crowd: one avatar per package that exists in this build, each in a different state, with the
+  // The hero crowd: eight avatars, one per core state (and so inside the component's eight-loop budget), each
+  // from a different package that exists in this build, with the
   // state's name as text beside it (colour and motion are never the only cue). These are this repository's own
   // checked packages, so they are `trusted`: the art's own marks carry needs-you, error and offline, with no
   // second badge on top.
-  const crowd = CROWD.filter((c) => existsSync(join(ROOT, 'packages', c.pkg, 'avatar.json'))).slice(0, 12)
-    .map((c, i) => `<li${c.ground ? ' class="ground"' : ''}><as-avatar src="/packages/${c.pkg}/avatar.json" name="${c.seed}" state="${STATES[i % 8]}" attention="approval" size="88" trusted${i === 0 ? ' hero' : ''}></as-avatar><span class="state-name">${STATES[i % 8]}</span></li>`).join('');
+  const crowd = CROWD.filter((c) => existsSync(join(ROOT, 'packages', c.pkg, 'avatar.json'))).slice(0, 8)
+    .map((c, i) => `<li${c.ground ? ' class="ground"' : ''}><as-avatar src="/packages/${c.pkg}/avatar.json" name="${c.seed}" state="${STATES[i % 8]}" attention="approval" size="104" trusted${i === 0 ? ' hero' : ''}></as-avatar><span class="state-name">${STATES[i % 8]}</span></li>`).join('');
   const paths = [
     ['hosts', 'Render avatars', 'Show any agent\'s avatar in your app: one component, any package.', has('/docs/hosts/') ? '/docs/hosts/' : '/spec/#8-the-host-contract', 'get started'],
     ['authors', 'Make an avatar', 'Ship a package: an avatar.json and art, from one still image to a rigged 3D body.', has('/docs/authors/') ? '/docs/authors/' : '/packages/', has('/docs/authors/') ? 'make a package' : 'see the packages'],

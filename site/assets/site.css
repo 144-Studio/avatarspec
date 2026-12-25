@@ -362,6 +362,9 @@ body.is-demo { margin: 0; padding: 0; max-width: none; font: var(--as-text-md)/v
 /* Gallery demos: frames separate by tint, not by a hairline (scene room and events log). */
 .is-gallery .room, .is-gallery .log { border: 0; background: var(--as-surface); }
 .is-gallery .log .entries li[aria-current], .is-gallery .log .entries li.now { background: var(--as-surface-2); }
+.is-gallery nav.styles ul { row-gap: 0; }
+.is-gallery nav.styles a { display: inline-block; padding-block: 4px; }
+@media (pointer: coarse) { .is-gallery nav.styles a { padding-block: 12px; } }
 @media (forced-colors: active) { .is-gallery .room, .is-gallery .log { border: 1px solid CanvasText; } }
 
 /* ---------- reduced motion, forced colours ---------- */

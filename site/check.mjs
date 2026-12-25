@@ -89,15 +89,15 @@ export function checkHeld(dist, hold, root, mounts = []) {
   return problems;
 }
 
-// `source` is the repository's web address: a link to its blob/main/… or tree/main/… must name a file or folder
-// that exists. Links to any other host are not checked.
-export function checkSite(dist, { root, source }) {
+// `repos` pairs each repository's web address with its checkout: a link to its blob/main/… or tree/main/… must name a
+// file or folder that exists there. Links to any other host are not checked.
+export function checkSite(dist, repos) {
   const problems = [];
-  const tree = repoTree(root);
+  const trees = repos.map(({ source, root }) => ({ source, tree: repoTree(root) }));
   const repoLink = (ref) => {
-    if (!ref.toLowerCase().startsWith(`${source.toLowerCase()}/`)) return null;
-    const m = /^(blob|tree)\/main(?:\/([^?#]*))?(?:[?#]|$)/.exec(ref.slice(source.length + 1));
-    return m && { kind: m[1], path: decodeURIComponent(m[2] ?? '').replace(/\/$/, '') };
+    const repo = trees.find(({ source }) => ref.toLowerCase().startsWith(`${source.toLowerCase()}/`));
+    const m = repo && /^(blob|tree)\/main(?:\/([^?#]*))?(?:[?#]|$)/.exec(ref.slice(repo.source.length + 1));
+    return m && { tree: repo.tree, kind: m[1], path: decodeURIComponent(m[2] ?? '').replace(/\/$/, '') };
   };
   const files = walk(dist);
   const noPackages = checkPackages(join(dist, 'packages'));
@@ -127,7 +127,7 @@ export function checkSite(dist, { root, source }) {
     for (const raw of refs) {
       const ref = raw.replace(/&amp;/g, '&');
       const inRepo = repoLink(ref);
-      if (inRepo && !(inRepo.kind === 'blob' ? tree.files : tree.dirs).has(inRepo.path)) {
+      if (inRepo && !(inRepo.kind === 'blob' ? inRepo.tree.files : inRepo.tree.dirs).has(inRepo.path)) {
         problems.push(`${here}: no such ${inRepo.kind === 'blob' ? 'file' : 'folder'} in the repository: ${ref}`);
       }
       if (/^[a-z][a-z0-9+.-]*:/i.test(ref) || ref.startsWith('//')) continue;

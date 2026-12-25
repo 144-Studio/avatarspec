@@ -687,7 +687,7 @@ for (const m of MOUNTS) {
   rmSync(stray, { recursive: true, force: true });
 }
 
-const problems = [...checkSite(DIST, { root: ROOT, source: SITE.source }), ...checkHeld(DIST, HOLD, ROOT, MOUNTS)];
+const problems = [...checkSite(DIST, [{ source: SITE.source, root: ROOT }, { source: SITE.packagesSource, root: join(ROOT, 'packages') }]), ...checkHeld(DIST, HOLD, ROOT, MOUNTS)];
 if (problems.length) {
   console.error(`site: ${problems.length} problem(s)`);
   for (const p of problems) console.error(`  ${p}`);

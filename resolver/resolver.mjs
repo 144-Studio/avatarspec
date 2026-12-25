@@ -1,4 +1,4 @@
-// Avatar Spec reference resolver, version 0.1 (draft 1).
+// Avatar Spec reference resolver, version 0.1.0.
 // Turns raw claims about an agent into one expression (SPEC.md §3–§5).
 // Zero dependencies. Plain ES module. Runs in Node 18+, browsers, Deno, Bun and workers.
 // The behaviour is normative; vectors.json holds the test vectors and test.mjs runs them.

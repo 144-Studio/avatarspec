@@ -4,8 +4,8 @@
 
 Report a vulnerability privately. Do not open a public issue or pull request for it.
 
-- Email **security@avatarspec.org**. This address is a placeholder: the mailbox does not exist yet.
-- Until the mailbox exists, use a private security advisory on this repository. Open the Security tab and choose "Report a vulnerability".
+- Use private vulnerability reporting on this repository. Open the Security tab and choose "Report a vulnerability".
+- Email to **security@avatarspec.org** is planned. The mailbox does not exist yet, so do not send a report there.
 
 Tell us what you found, which file or section it affects, how to reproduce it and what the impact is. A test vector or a short proof of concept helps.
 

@@ -22,6 +22,20 @@ function walk(dir, out = []) {
   return out;
 }
 
+/** Whether a repository path is held back (config HOLD): an exact file, or anything under an entry ending in `/`. */
+export function isHeld(path, hold) {
+  return hold.some((h) => (h.endsWith('/') ? `${path}/`.startsWith(h) : path === h));
+}
+
+/** Nothing held may reach the built site: no file under a held folder, and no held file's own bytes
+ *  (the site may write its own page at a held path, as it does for demo/index.html). */
+export function checkHeld(dist, hold, root) {
+  return walk(dist).map((f) => relative(dist, f).split('\\').join('/'))
+    .filter((p) => isHeld(p, hold))
+    .filter((p) => hold.some((h) => h.endsWith('/') && `${p}/`.startsWith(h)) || (existsSync(join(root, p)) && readFileSync(join(root, p)).equals(readFileSync(join(dist, p)))))
+    .map((p) => `/${p}: held (config HOLD) but in the build`);
+}
+
 export function checkSite(dist) {
   const problems = [];
   const files = walk(dist);

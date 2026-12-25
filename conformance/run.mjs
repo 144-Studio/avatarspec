@@ -962,16 +962,19 @@ function inspectManifest(path, ctx) {
   });
 }
 
+/** Whether path is git's own folder at the root of packages/. No walk enters it: a branch is stored there as a file of its name. */
+const isGitFolder = (packages, path) => path === join(packages, '.git');
+
 // Every folder under packages/, at any depth, that holds an avatar.json; node_modules and dist are skipped,
 // symbolic links are not followed. A package inside another is found too and is its own package.
 function packageRoots() {
   const roots = [];
+  const packages = join(root, 'packages');
   const visit = (dir) => {
     const entries = readdirSync(dir, { withFileTypes: true }).sort((a, b) => byCodeUnit(a.name, b.name));
     if (entries.some((e) => e.isFile() && e.name === 'avatar.json')) roots.push(dir);
-    for (const e of entries) if (e.isDirectory() && e.name !== 'node_modules' && e.name !== 'dist') visit(join(dir, e.name));
+    for (const e of entries) if (e.isDirectory() && e.name !== 'node_modules' && e.name !== 'dist' && !isGitFolder(packages, join(dir, e.name))) visit(join(dir, e.name));
   };
-  const packages = join(root, 'packages');
   if (isDir(packages)) visit(packages);
   return roots;
 }
@@ -1394,8 +1397,8 @@ function sweepPackage(dir, coreStates, coreEvents, nested) {
 }
 
 // Folders at the root of packages/ that hold no package, by exact name: the licence texts, the build tools and the
-// CI files of the repository mounted there, and .git, a folder when that repository is checked out directly. A package
-// inside one is still swept, and a symbolic link inside one still fails.
+// CI files of the repository mounted there, and .git, a folder when that repository is checked out directly. .git is
+// never read; in the others a package is still swept, and a symbolic link still fails.
 const NOT_PACKAGES = new Set(['LICENSES', 'tools', '.git', '.github']);
 
 /** The folders at the root of packages/ that hold no avatar.json at any depth, given the package roots under it. */
@@ -1431,7 +1434,7 @@ function sweepChecks() {
         const p = join(abs, n);
         const st = lstatSync(p);
         if (st.isSymbolicLink()) problems.push(`${show(p)} is a symbolic link`);
-        else if (st.isDirectory()) visit(p);
+        else if (st.isDirectory()) { if (!isGitFolder(packages, p)) visit(p); }
         else if (st.isFile()) allFiles.push(relative(packages, p).split(sep).join('/'));
         else problems.push(`${show(p)} is neither a file nor a folder`);
       }
@@ -1444,7 +1447,9 @@ function sweepChecks() {
   const folders = readdirSync(packages, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort(byCodeUnit);
   for (const n of foldersWithoutPackage(folders, packages, roots)) report(`${show(join(packages, n))}: package sweep`, ['no avatar.json in this folder or any folder under it']);
   const exempt = folders.filter((n) => NOT_PACKAGES.has(n));
-  if (exempt.length) note('packages/', `${exempt.map((n) => `${n}/`).join(', ')}: no package expected here by rule, so files in these folders are checked only for symbolic links and for packages inside them`);
+  const checkedForLinks = exempt.filter((n) => n !== '.git');
+  if (checkedForLinks.length) note('packages/', `${checkedForLinks.map((n) => `${n}/`).join(', ')}: no package expected here by rule, so files in these folders are checked only for symbolic links and for packages inside them`);
+  if (exempt.includes('.git')) note('packages/', '.git/ is git\'s own data and is not read');
   for (const dir of roots) {
     const nested = roots.filter((r) => r.startsWith(dir + sep));
     try { sweepPackage(dir, coreStates, coreEvents, nested); } catch (err) { report(`${show(dir)}: package sweep`, [`threw ${err?.name ?? 'an error'}: ${err?.message ?? String(err)}`]); }

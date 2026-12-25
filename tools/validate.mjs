@@ -6,7 +6,7 @@
 //      from these files. Nothing is fetched, and an unresolved $ref is an error.
 //   2. Every example manifest validates against schema/0.1/avatar.json: the files
 //      examples/**/*.avatar.json, examples/**/avatar.json and the avatar.json of every
-//      folder under packages/, at any depth, that holds one (node_modules and dist skipped;
+//      folder under packages/, at any depth, that holds one (node_modules, dist and packages/.git skipped;
 //      only when a packages/ folder exists).
 //   3. Every examples/**/*.sse transcript is read line by line. Each data payload is
 //      checked against the schema for its `type`. A type with no schema here is
@@ -65,16 +65,20 @@ function walk(dir) {
   return found;
 }
 
-// Every avatar.json under packages/, at any depth, without following symbolic links; node_modules and dist are skipped.
+// Every avatar.json under packages/, at any depth, without following symbolic links; node_modules,
+// dist and git's own folder at the root of packages/ are skipped.
 function packageManifests() {
   const found = [];
+  const packages = join(root, 'packages');
   const visit = (dir) => {
     const entries = readdirSync(dir, { withFileTypes: true });
     if (entries.some((entry) => entry.isFile() && entry.name === 'avatar.json')) found.push(join(dir, 'avatar.json'));
-    for (const entry of entries) if (entry.isDirectory() && entry.name !== 'node_modules' && entry.name !== 'dist') visit(join(dir, entry.name));
+    for (const entry of entries) {
+      const full = join(dir, entry.name);
+      if (entry.isDirectory() && entry.name !== 'node_modules' && entry.name !== 'dist' && full !== join(packages, '.git')) visit(full);
+    }
   };
-  const dir = join(root, 'packages');
-  if (existsSync(dir)) visit(dir);
+  if (existsSync(packages)) visit(packages);
   return found.sort();
 }
 

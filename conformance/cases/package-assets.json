@@ -99,6 +99,24 @@
       "requirement": "SPEC.md §7.4, §6.1, §7.3",
       "procedure": "Find every animated SVG the package offers at L1: an SVG file in an L1 set, or a declarative generator's live output with an animation switch on. For each state it covers, look for an animated WebP or APNG loop of the same state, in assets.L1 or baked and reached through urls.L1. Measure each animated SVG.",
       "pass": "Every state with an animated SVG also has an animated WebP or APNG loop; every animated SVG is at most 128 KB, moves only by CSS animation in a <style> element and passes package-assets/svg-content."
+    },
+    {
+      "id": "package-assets/no-orphans",
+      "title": "Every file in the package is reached from its manifest",
+      "level": "L0",
+      "class": "package",
+      "requirement": "SPEC.md §7.1, §7.3, §7.4",
+      "procedure": "List every file on disk under the package root. Mark as reached: avatar.json; a document at the root from a closed list (README, LICENCES, LICENSE, THIRD-PARTY or VENDOR as .md or .txt, and checks.json, in any letter case; nothing else at the root is exempt); every file the manifest names (assets, integrity keys, renderer files, body files, license.marks); the -<size>.png sibling of each SVG in a set for every entry of its sizes['image/png']; for each entry of a set's formats, the sibling of each file with that format's extension; every file a per-avatar index.json lists, where the per-avatar indexes are the integrity keys that fit urls.index with its placeholders.",
+      "pass": "Every file on disk is reached; nothing ships that no manifest, set or index accounts for."
+    },
+    {
+      "id": "package-assets/index-integrity",
+      "title": "Every file an index lists is present and matches its sha256",
+      "level": "L0",
+      "class": "generator",
+      "requirement": "SPEC.md §7.3, §7.4",
+      "procedure": "For a generator with urls, read every per-avatar index.json the integrity keys name and the top-level index that lists them. Hash every listed file and every listed per-avatar index.",
+      "pass": "Every listed file exists inside the package root and its sha256 equals the index entry; every per-avatar index's sha256 equals its entry in the top-level index."
     }
   ]
 }

@@ -42,6 +42,6 @@ The mark + the word `avatarspec`, set as live text: Atkinson Hyperlegible Mono, 
 7. Motion explains: 100–300ms, ease-out in, ease-in out, no bounce; reduced motion stops it.
 8. Never #fff/#000; AA both themes; follow the system, allow override.
 9. Fonts ship with the site (font-src 'self'); no CDNs.
-10. Neutral: no DorkOS or Block Buddies marks in chrome; credits only where the text needs them.
+10. Neutral: no implementer's marks in the chrome; credits only where the text needs them.
 
 Primary button = ink on page (not signal). Focus = 2px `--as-signal`, 2px offset.

@@ -60,7 +60,7 @@ export const MOUNTS = [
   ] },
 ];
 
-// Old addresses → new ones (nothing is public yet; these keep drafts and notes working).
+// Old addresses → new ones, so links written against earlier drafts keep working.
 export const REDIRECTS = [
   ['/adapters/', '/mappings/'],
   ['/getting-started/', '/docs/hosts/'],

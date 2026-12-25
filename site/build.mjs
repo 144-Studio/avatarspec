@@ -418,6 +418,24 @@ function buildGettingStarted() {
   write('/docs/hosts/', page({ path: '/docs/hosts/', title, nav: 'docs', body: content, scripts: ['/component/as-avatar.js'] }));
 }
 
+// Docs pages written as markdown in site/content/: each is built only when its file exists, and the sidebar,
+// footer and /docs/ cards pick it up on their own. The first # heading is the page title.
+const DOC_CONTENT = [
+  ['docs-authors.md', '/docs/authors/', 'Make a package'],
+  ['docs-producers.md', '/docs/producers/', 'Emit state'],
+  ['docs-npm.md', '/docs/npm/', 'npm packages'],
+];
+const docContentFile = (name) => join(SITE_DIR, 'content', name);
+function buildDocContent() {
+  for (const [name, path, fallback] of DOC_CONTENT) {
+    if (!existsSync(docContentFile(name))) continue;
+    const { html, headings, title } = renderMarkdown(readFileSync(docContentFile(name), 'utf8'), `site/content/${name}`);
+    const toc = headings.filter((h) => h.depth === 2).length >= 3 ? tocHtml(headings, { depth: 2 }) : '';
+    const t = title || fallback;
+    write(path, page({ path, title: t, nav: 'docs', body: docLayout({ section: 'docs', path, h1: esc(t), toc, inner: html }), scripts: ['/component/as-avatar.js'] }));
+  }
+}
+
 // /docs/: the three ways in, pointing at what exists today.
 function buildDocsHub() {
   const cards = [
@@ -612,6 +630,7 @@ rmSync(DIST, { recursive: true, force: true });
 mkdirSync(DIST, { recursive: true });
 copyRepoFiles();
 for (const p of ['/', '/docs/', '/docs/hosts/', '/brand/', '/license/']) PLANNED.add(p);
+for (const [name, path] of DOC_CONTENT) if (existsSync(docContentFile(name))) PLANNED.add(path);
 for (const cfg of PAGES) PLANNED.add(cfg.path);
 for (const dir of LISTINGS) if (existsSync(join(ROOT, dir))) PLANNED.add(`/${dir}/`);
 for (const m of MOUNTS) for (const [dir] of m.tabs) {
@@ -622,6 +641,7 @@ for (const cfg of PAGES) buildDocPage(cfg);
 for (const dir of LISTINGS) buildListing(dir);
 buildHome();
 buildGettingStarted();
+buildDocContent();
 buildDocsHub();
 buildBrand();
 buildMounts();

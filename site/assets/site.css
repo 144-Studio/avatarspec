@@ -344,6 +344,11 @@ body.is-demo { margin: 0; padding: 0; max-width: none; font: var(--as-text-md)/v
 .is-streams .x-footer { margin-top: var(--as-space-6); font: 500 var(--as-text-sm) var(--as-font-mono); opacity: 1; color: var(--as-ink-faint); }
 .is-streams.is-demo .demo-body .muted { opacity: 1; color: var(--as-ink-soft); }
 
+/* Gallery demos: frames separate by tint, not by a hairline (scene room and events log). */
+.is-gallery .room, .is-gallery .log { border: 0; background: var(--as-surface); }
+.is-gallery .log .entries li[aria-current], .is-gallery .log .entries li.now { background: var(--as-surface-2); }
+@media (forced-colors: active) { .is-gallery .room, .is-gallery .log { border: 1px solid CanvasText; } }
+
 /* ---------- reduced motion, forced colours ---------- */
 
 @media (prefers-reduced-motion: reduce) {

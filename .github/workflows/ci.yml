@@ -24,7 +24,7 @@ jobs:
           node-version: 24
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --ignore-scripts
 
       - name: Resolver vectors
         run: node resolver/test.mjs
@@ -34,6 +34,12 @@ jobs:
 
       - name: Conformance cases
         run: node conformance/run.mjs
+
+      - name: Stream conformance vectors
+        run: node conformance/streams/run.mjs
+
+      - name: Stream adapter tests (adapters, producer, server, live-test dry run against the fake gateway)
+        run: node --test examples/stream-adapters/*/test.mjs examples/stream-adapters/test/*.test.mjs
 
       - name: Schemas, examples and transcripts
         run: node tools/validate.mjs

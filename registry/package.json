@@ -1,0 +1,42 @@
+{
+  "name": "@avatarspec/registry",
+  "version": "0.1.0",
+  "description": "Avatar Spec registries as JSON: namespaces, extension values, generator types, motion, normalisations and expression presets.",
+  "license": "Apache-2.0",
+  "homepage": "https://avatarspec.org/registry/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/144-Studio/avatarspec.git",
+    "directory": "registry"
+  },
+  "bugs": {
+    "url": "https://github.com/144-Studio/avatarspec/issues"
+  },
+  "keywords": [
+    "avatarspec",
+    "avatar",
+    "agent",
+    "registry"
+  ],
+  "type": "module",
+  "exports": {
+    "./*.json": "./*.json"
+  },
+  "files": [
+    "expressions.json",
+    "generator-types.json",
+    "motion.json",
+    "namespaces.json",
+    "normalizations.json",
+    "values.json",
+    "REGISTRY.md"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": false
+  }
+}

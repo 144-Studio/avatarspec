@@ -1,0 +1,95 @@
+{
+  "$comment": "Stream-adapter cases (proposed; not yet loaded by conformance/run.mjs). Each case names a vector in conformance/streams/vectors.json by the same id. The class is producer because an adapter is the part of a producer that turns runtime facts into claims (ADAPTERS.md); the requirement cites the vocabulary and the stream rules the sequence depends on.",
+  "cases": [
+    {
+      "id": "stream-adapter/claude-agent-sdk-recorded",
+      "title": "A recorded Claude Agent SDK stream starts and ends idle, shows working and speaking, and never claims error or needs-you",
+      "level": "L0",
+      "class": "producer",
+      "requirement": "SPEC.md §3.1",
+      "procedure": "Feed every line of the recorded fixture to the claude-agent-sdk adapter in order; collect the distinct consecutive states it claims.",
+      "pass": "The first and last states are idle; working and speaking both appear; error and needs-you never appear."
+    },
+    {
+      "id": "stream-adapter/claude-agent-sdk-permission",
+      "title": "A Claude Agent SDK permission prompt is needs-you with attention approval, between the tool call forming and the tool running",
+      "level": "L0",
+      "class": "producer",
+      "requirement": "SPEC.md §3.4",
+      "procedure": "Feed the permission fixture to the claude-agent-sdk adapter; the __host lines call onPermissionRequest and onPermissionResolved as the host's canUseTool callback would.",
+      "pass": "The distinct states are exactly idle, thinking, working, needs-you/approval, working, thinking, speaking, idle; the needs-you claim carries the tool name as detail."
+    },
+    {
+      "id": "stream-adapter/claude-code-hooks-session",
+      "title": "Claude Code hook inputs map to the eight states; PermissionRequest is needs-you with attention approval",
+      "level": "L0",
+      "class": "producer",
+      "requirement": "SPEC.md §3.1",
+      "procedure": "Feed the hook-inputs fixture to the claude-code-hooks adapter one object at a time, as each hook command would receive it on stdin.",
+      "pass": "The distinct states are exactly idle, thinking, working, thinking, needs-you/approval, working, thinking, idle."
+    },
+    {
+      "id": "stream-adapter/anthropic-messages-refusal",
+      "title": "Anthropic Messages events: thinking, a server tool as working, text as speaking, end_turn as idle, and stop_reason refusal as error with cause refused",
+      "level": "L0",
+      "class": "producer",
+      "requirement": "SPEC.md §3.4",
+      "procedure": "Feed the two-message fixture to the anthropic-messages adapter with the default end-of-turn behaviour.",
+      "pass": "The distinct states are exactly thinking, working, thinking, speaking, idle, thinking, speaking, error/refused."
+    },
+    {
+      "id": "stream-adapter/openai-chat-tool-call",
+      "title": "OpenAI Chat Completions chunks: a tool_calls delta is working, content is speaking, finish_reason stop is idle, and a usage-only chunk claims nothing",
+      "level": "L0",
+      "class": "producer",
+      "requirement": "SPEC.md §3.1",
+      "procedure": "Feed the two-request fixture, including the trailing usage-only chunks, to the openai-chat adapter.",
+      "pass": "The distinct states are exactly thinking, working, thinking, speaking, idle; the working claim carries the function name as detail."
+    },
+    {
+      "id": "stream-adapter/openai-chat-openrouter-error",
+      "title": "An OpenRouter mid-stream error chunk on an HTTP 200 stream is error with cause failed",
+      "level": "L0",
+      "class": "producer",
+      "requirement": "SPEC.md §3.4",
+      "procedure": "Feed the fixture whose last chunk carries a top-level error member and finish_reason error to the openai-chat adapter.",
+      "pass": "The distinct states are exactly thinking, speaking, error/failed."
+    },
+    {
+      "id": "stream-adapter/openai-responses-web-search",
+      "title": "OpenAI Responses events: reasoning is thinking, a built-in web search is working, output text is speaking, response.completed is idle",
+      "level": "L0",
+      "class": "producer",
+      "requirement": "SPEC.md §3.1",
+      "procedure": "Feed the web-search fixture to the openai-responses adapter.",
+      "pass": "The distinct states are exactly thinking, working, thinking, speaking, idle."
+    },
+    {
+      "id": "stream-adapter/openai-responses-mcp-approval",
+      "title": "A hosted-MCP approval request is needs-you with attention approval and stands through response.completed until the application answers",
+      "level": "L0",
+      "class": "producer",
+      "requirement": "SPEC.md §3.4",
+      "procedure": "Feed the MCP-approval fixture to the openai-responses adapter; the __host line calls onApprovalResolved as the application would after sending the approval response.",
+      "pass": "The distinct states are exactly thinking, working, thinking, needs-you/approval, thinking, working, thinking, speaking, idle."
+    },
+    {
+      "id": "stream-adapter/openai-agents-handoff-approval",
+      "title": "OpenAI Agents SDK run events: a handoff fires greet toward the next agent, tool_approval_requested is needs-you with attention approval, a resumed run continues to idle",
+      "level": "L0",
+      "class": "producer",
+      "requirement": "SPEC.md §3.5",
+      "procedure": "Feed the handoff-and-approval fixture to the openai-agents adapter; the __host lines call onCompleted with one interruption, then onResumed with approval, then onCompleted with none.",
+      "pass": "The distinct states are exactly thinking, working, thinking, working, needs-you/approval, working, thinking, speaking, idle, and one greet event with the next agent as target is emitted."
+    },
+    {
+      "id": "stream-adapter/vercel-ui-stream-approval",
+      "title": "Vercel AI SDK UI message parts: a tool-approval-request is needs-you with attention approval and stands past the finish part until a tool-approval-response arrives",
+      "level": "L0",
+      "class": "producer",
+      "requirement": "STREAM.md §5",
+      "procedure": "Feed the approval fixture, two turns of parts, to the vercel-ui-stream adapter.",
+      "pass": "The distinct states are exactly thinking, working, needs-you/approval, working, thinking, speaking, idle; no idle claim follows the first turn's finish part."
+    }
+  ]
+}

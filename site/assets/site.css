@@ -147,7 +147,9 @@ as-avatar { --as-bg: var(--as-surface); --as-radius: var(--as-radius-tile); }
   .intro { grid-template-columns: 1fr; }
   .crowd { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 520px; }
 }
-@media (max-width: 480px) { .crowd { gap: var(--as-space-4) var(--as-space-2); } }
+/* The component fixes its own pixel size, so a narrow screen scales the tiles to fit four across. */
+@media (max-width: 560px) { .crowd { gap: var(--as-space-4) var(--as-space-2); } .crowd as-avatar { zoom: 0.78; } }
+@media (max-width: 400px) { .crowd as-avatar { zoom: 0.7; } }
 
 .paths-sec, .hero-gallery, .levels-sec { margin-top: clamp(64px, 9vw, 120px); }
 .paths { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--as-space-4); list-style: none; margin: var(--as-space-5) 0 0; padding: 0; }

@@ -348,6 +348,13 @@ function selfChecks() {
     for (const [svg, expected] of forbidden) if (!svgProblems(svg).some((p) => p.includes(expected))) problems.push(`did not refuse (${expected}): ${svg}`);
     return problems;
   });
+  check('only LICENSES and tools may hold no package at the root of packages/', () => {
+    const at = (...parts) => join(root, 'packages', ...parts);
+    const names = ['LICENSES', 'Tools', 'a', 'b', 'empty', 'licenses', 'tools', 'tools2'];
+    const found = foldersWithoutPackage(names, at(), [at('a'), at('b', 'inner'), at('empty2')]);
+    const expected = ['Tools', 'empty', 'licenses', 'tools2'];
+    return found.join() === expected.join() ? [] : [`expected ${expected.join(', ')}; got ${found.join(', ')}`];
+  });
   check('the package sweep measures every file and fails what it cannot measure (SPEC.md §8.4 as of v0.1.0; tamper cases, in memory)', () => {
     const coreStates = new Set(schema.$defs.coreState.enum);
     const coreEvents = new Set(schema.$defs.coreEvent.enum);
@@ -1374,6 +1381,14 @@ function sweepPackage(dir, coreStates, coreEvents, nested) {
   for (const text of r.uncapped) note(name, text);
 }
 
+// Folders at the root of packages/ that hold no package: the licence texts and the build tools of the repository
+// mounted there. A package inside one is still swept, and a symbolic link inside one still fails.
+const NOT_PACKAGES = new Set(['LICENSES', 'tools']);
+
+/** The folders at the root of packages/ that hold no avatar.json at any depth, given the package roots under it. */
+const foldersWithoutPackage = (names, packages, roots) =>
+  names.filter((n) => !NOT_PACKAGES.has(n) && !roots.some((r) => r === join(packages, n) || r.startsWith(join(packages, n) + sep)));
+
 function sweepChecks() {
   if (!schema) return;
   const packages = join(root, 'packages');
@@ -1397,10 +1412,8 @@ function sweepChecks() {
     return problems;
   });
   const roots = packageRoots();
-  for (const e of readdirSync(packages, { withFileTypes: true }).sort((a, b) => byCodeUnit(a.name, b.name))) {
-    const dir = join(packages, e.name);
-    if (e.isDirectory() && !roots.some((r) => r === dir || r.startsWith(dir + sep))) report(`${show(dir)}: package sweep`, ['no avatar.json in this folder or any folder under it']);
-  }
+  const folders = readdirSync(packages, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort(byCodeUnit);
+  for (const n of foldersWithoutPackage(folders, packages, roots)) report(`${show(join(packages, n))}: package sweep`, ['no avatar.json in this folder or any folder under it']);
   for (const dir of roots) {
     const nested = roots.filter((r) => r.startsWith(dir + sep));
     try { sweepPackage(dir, coreStates, coreEvents, nested); } catch (err) { report(`${show(dir)}: package sweep`, [`threw ${err?.name ?? 'an error'}: ${err?.message ?? String(err)}`]); }

@@ -643,6 +643,7 @@ export class AsAvatar extends Base {
     this._playing = false;
     this._visible = false;
     this._token = 0;
+    this._showToken = 0;    // which _show() call is the latest; _renderEmoji() advances it too
     this._errors = new Set();
   }
 
@@ -891,12 +892,17 @@ export class AsAvatar extends Base {
     return Number.isFinite(m) && m > 0 ? Math.min(m, 5) : 4;
   }
 
-  /** Swap to a new image through the hidden <img>, then cross-fade (≤ 150 ms). The DOM is never rebuilt. */
+  /**
+   * Swap to a new image through the hidden <img>, then cross-fade (≤ 150 ms). The DOM is never rebuilt. Only the
+   * latest call may swap: an older one that finishes or fails later, or that _renderEmoji() has overtaken, changes
+   * nothing. (Two overlapping calls for one URL used to share the hidden <img>, and the second hid the image the
+   * first had just shown.)
+   */
   async _show(asset, isLoop) {
-    this._wanted = asset.url;
+    const token = ++this._showToken;
     let blob;
-    try { blob = await imageBlob(asset.url, asset.path, asset.expect); } catch (err) { this._fail(err); return; }
-    if (this._wanted !== asset.url) return; // a newer state asked for another image meanwhile
+    try { blob = await imageBlob(asset.url, asset.path, asset.expect); } catch (err) { if (token === this._showToken) this._fail(err); return; }
+    if (token !== this._showToken) return; // a newer call or the emoji fallback took over meanwhile
     const back = 1 - this._front;
     const img = this._imgs[back];
     const objectUrl = URL.createObjectURL(blob); // one URL per avatar, so identical loops do not play in step
@@ -904,7 +910,7 @@ export class AsAvatar extends Base {
     if (asset.cap) img.style.setProperty('--_cap', `${asset.cap}px`);
     img.src = objectUrl;
     try { await img.decode(); } catch { /* shown anyway; decode() rejects for some animated formats */ }
-    if (!this.isConnected) { URL.revokeObjectURL(objectUrl); return; }
+    if (!this.isConnected || token !== this._showToken) { URL.revokeObjectURL(objectUrl); return; }
     img.classList.add('front');
     this._imgs[this._front].classList.remove('front');
     const old = this._urls[this._front];
@@ -922,6 +928,7 @@ export class AsAvatar extends Base {
     const key = core === 'needs-you' && (expr.attention === 'input' || expr.attention === 'select') ? `needs-you/${expr.attention}` : (EMOJI[mode] ? mode : core);
     this._emoji.textContent = EMOJI[key] ?? EMOJI.idle;
     this._emoji.hidden = false;
+    this._showToken++; // a _show() still in flight must not land its image over the emoji
     this._imgs.forEach((img) => img.classList.remove('front'));
     this._renderKey = '';
     this._loop = null;

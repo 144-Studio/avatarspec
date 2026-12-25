@@ -13,7 +13,10 @@ import { SHORT, weatherResult } from '../lib/common.mjs';
 import { createClaudeAgentSdkAdapter } from '../../adapters/claude-agent-sdk.mjs';
 
 export const name = 'claude-agent-sdk';
-export const expected = ['idle', 'thinking', 'working', 'needs-you/approval', 'working', 'thinking', 'speaking', 'idle'];
+// The fake tool is pre-allowed (`allowedTools`), so the SDK never calls `canUseTool` and no needs-you appears; the
+// permission leg is covered by the demo's hand-written fixture. The CLI emits `session_state_changed: running` before
+// `system/init`, hence the opening thinking → idle.
+export const expected = ['thinking', 'idle', 'thinking', 'working', 'thinking', 'speaking', 'idle'];
 export const needs = ['@anthropic-ai/claude-agent-sdk', 'zod'];
 
 const ALLOWED_TOOL = 'mcp__fake__get_weather';

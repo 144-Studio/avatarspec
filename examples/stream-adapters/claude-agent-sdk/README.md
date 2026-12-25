@@ -5,11 +5,18 @@ Drives `<as-avatar>` from the messages `query()` yields: `system/init` and `syst
 ## Fixture mode (no key, no network)
 
 ```sh
-node run.mjs                                   # replays fixtures/claude-agent-sdk-permission.jsonl, serves the page
-node run.mjs --fixture fixtures/claude-agent-sdk-helper-burst-0.3.304.jsonl   # a stream recorded from SDK 0.3.304
+node run.mjs                                   # replays fixtures/claude-agent-sdk-weather-openrouter-live.jsonl (a recording), serves the page
+node run.mjs --fixture fixtures/claude-agent-sdk-permission.jsonl             # hand-written: the permission prompt (needs-you)
+node run.mjs --fixture fixtures/claude-agent-sdk-helper-burst-0.3.304.jsonl   # a stream recorded from SDK 0.3.304 in a sandbox
 ```
 
 Open the printed URL. The page also works from any static server that serves the repository root: then the adapter runs in the page itself.
+
+### Which fixtures are recordings
+
+- `claude-agent-sdk-weather-openrouter-live.jsonl`: a recording. On 2026-12-25 `query()` from `@anthropic-ai/claude-agent-sdk` 0.3.358 was run once through OpenRouter's Anthropic route (model `anthropic/claude-haiku-5.5`) by [`live-test/`](../live-test/), in a container, with one in-process fake tool (`mcp__fake__get_weather`) and the prompt "Use the get_weather tool for Reykjavik, then answer in one short sentence." The stream was scrubbed of ids, times, paths, cost and provider fields; [`LICENCES.md`](../LICENCES.md) says what was restored by hand. The tool was pre-allowed (`allowedTools`), so the SDK never called `canUseTool` and the recording holds no permission prompt. It opens with `session_state_changed: running` before `system/init`, as the SDK emitted them, which is why the avatar shows `thinking` then `idle` before the turn.
+- `claude-agent-sdk-permission.jsonl`: hand-written from the SDK 0.3.304 typings. The only fixture that shows `needs-you`, with `__host` lines for the host's `canUseTool` callback. Not a recording.
+- `claude-agent-sdk-helper-burst-0.3.304.jsonl`: a recording of SDK 0.3.304 in a test sandbox with made-up inputs (a longer run with subagent traffic), not live traffic.
 
 ## Live mode
 

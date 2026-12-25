@@ -1,4 +1,4 @@
-// Tests for the pure parts of <as-avatar>. Run from the draft root: node --test component/test/
+// Tests for the pure parts of <as-avatar>, and for its image swap without a browser. Run from the draft root: node --test component/test/
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -6,7 +6,7 @@ import {
   deriveSeed, sha256Hex, pickCandidate, fnv1a, chooseLevel, pickSize, instanceAsset, sampleAsset,
   badgeFor, hostMovesFor, displayMode, isSafePath, substituteName, labelFor, modeFor, moveKeyFor,
   coreStateOf, rankLoops, claimsFromExpression, sriToHex, sniff, cleanName, STANDARD_HOST_MOVES, HOST_MOVES, MAX_LOOPS,
-  checkSameOrigin, loadPackage,
+  checkSameOrigin, loadPackage, AsAvatar,
 } from '../as-avatar.js';
 import { resolve } from '../../resolver/resolver.mjs';
 
@@ -231,4 +231,119 @@ test('fetching: a cross-origin src is refused before anything is fetched', () =>
     assert.equal(checkSameOrigin('/packages/minimal-l0/avatar.json', 'src').href, 'https://host.example/packages/minimal-l0/avatar.json');
   });
   assert.equal(fetched, 0);
+});
+
+// --- The image swap, without a browser -------------------------------------------------------------------------
+// Node has no HTMLElement, so the component's base class is empty there. FakeAvatar adds the few members of it that
+// the constructor and the swap use, FakeNode stands in for the <div>, <img> and <span> children, and document and
+// CSSStyleSheet exist only while the element is constructed.
+
+class FakeNode {
+  constructor(tag) {
+    this.tag = tag;
+    this.children = [];
+    this.classes = new Set();
+    this.style = { setProperty() {} };
+    this.hidden = false;
+    this.textContent = '';
+    this.decode = () => Promise.resolve();
+  }
+  get classList() {
+    const c = this.classes;
+    return { add: (k) => c.add(k), remove: (k) => c.delete(k), toggle: (k, on) => (on ? c.add(k) : c.delete(k)), contains: (k) => c.has(k) };
+  }
+  append(...nodes) { this.children.push(...nodes); }
+  setAttribute() {}
+}
+
+class FakeAvatar extends AsAvatar {
+  get isConnected() { return true; }
+  attachShadow() { this.shadowRoot = new FakeNode('#shadow-root'); return this.shadowRoot; }
+  setAttribute(k, v) { (this.attrs ??= new Map()).set(k, String(v)); }
+  getAttribute(k) { return this.attrs?.get(k) ?? null; }
+  hasAttribute(k) { return !!this.attrs?.has(k); }
+  toggleAttribute() {}
+  closest() { return null; }
+  dispatchEvent(ev) { (this.events ??= []).push(ev); return true; }
+}
+
+const makeAvatar = () => withGlobals({ document: { createElement: (tag) => new FakeNode(tag) }, CSSStyleSheet: class { replaceSync() {} } }, () => new FakeAvatar());
+const nodes = (n) => n.children.flatMap((c) => [c, ...nodes(c)]);
+const imgs = (el) => nodes(el.shadowRoot).filter((n) => n.tag === 'img');
+const front = (el) => imgs(el).filter((img) => img.classList.contains('front'));
+const emoji = (el) => nodes(el.shadowRoot).find((n) => n.className === 'emoji');
+const details = (el, type) => (el.events ?? []).filter((e) => e.type === type).map((e) => e.detail);
+const levels = (el) => details(el, 'as-level').map((d) => d.file);
+const errors = (el) => details(el, 'as-error').map((d) => d.code);
+
+const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+const ok = () => new Response(PNG, { status: 200 });
+const missing = () => new Response('', { status: 404 });
+const asset = (name) => ({ url: `https://host.example/pkg/${name}.png`, path: `${name}.png`, expect: null, file: `${name}.png`, mode: 'idle', fallback: false });
+const defer = () => { const d = {}; d.promise = new Promise((resolve) => { d.resolve = resolve; }); return d; };
+/** A fetch that answers per URL: each route returns the Response, after a gate the test opens if it likes. */
+const routed = (routes) => async (url) => {
+  const route = routes[String(url)];
+  if (!route) throw new Error(`unexpected fetch of ${url}`);
+  return route();
+};
+
+test('image swap: two overlapping requests for one image leave it showing, not a blank tile', async () => {
+  const el = makeAvatar();
+  const still = asset('race-idle');
+  await withGlobals({ fetch: routed({ [still.url]: ok }) }, () => Promise.all([el._show(still, false), el._show(still, false)]));
+  assert.equal(front(el).length, 1);
+  assert.deepEqual(levels(el), [still.file]);
+  assert.deepEqual(errors(el), []);
+});
+
+test('image swap: an outdated request that fails reports no error and leaves the newer image in place', async () => {
+  const el = makeAvatar();
+  const slow = asset('slow-idle');   // asked for first, answers last, and with an error
+  const quick = asset('quick-idle'); // asked for second, answers first
+  const gate = defer();
+  await withGlobals({ fetch: routed({ [slow.url]: () => gate.promise.then(missing), [quick.url]: ok }) }, async () => {
+    const first = el._show(slow, false);
+    await el._show(quick, false);
+    assert.equal(front(el).length, 1);
+    gate.resolve();
+    await first;
+  });
+  assert.equal(front(el).length, 1);
+  assert.deepEqual(levels(el), [quick.file]);
+  assert.deepEqual(errors(el), []);
+});
+
+test('image swap: a request still fetching when the emoji fallback renders puts nothing over the emoji', async () => {
+  const el = makeAvatar();
+  const late = asset('late-idle');
+  const gate = defer();
+  await withGlobals({ fetch: routed({ [late.url]: () => gate.promise.then(ok) }) }, async () => {
+    const pending = el._show(late, false);
+    el._renderEmoji({ state: 'error' }, null);
+    gate.resolve();
+    await pending;
+  });
+  assert.equal(emoji(el).hidden, false);
+  assert.equal(emoji(el).textContent, '⚠️');
+  assert.equal(front(el).length, 0);
+  assert.deepEqual(levels(el), [null]);
+});
+
+test('image swap: a request still decoding when the emoji fallback renders puts nothing over the emoji', async () => {
+  const el = makeAvatar();
+  const late = asset('decoding-idle');
+  const reached = defer(); // opens when the request hands its image to decode()
+  const gate = defer();    // the decode the test holds back
+  for (const img of imgs(el)) img.decode = () => { reached.resolve(); return gate.promise; };
+  await withGlobals({ fetch: routed({ [late.url]: ok }) }, async () => {
+    const pending = el._show(late, false);
+    await reached.promise;
+    el._renderEmoji({ state: 'error' }, null);
+    gate.resolve();
+    await pending;
+  });
+  assert.equal(emoji(el).hidden, false);
+  assert.equal(front(el).length, 0);
+  assert.deepEqual(levels(el), [null]);
 });

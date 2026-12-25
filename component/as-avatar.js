@@ -661,6 +661,11 @@ export class AsAvatar extends Base {
     observer?.unobserve(this);
     this._disconnectStream();
     this._anims.forEach((a) => a.cancel());
+    this._showToken++; // a _show() still in flight must not land after removal; it revokes its own URL instead
+    for (const img of this._imgs) { img.classList.remove('front'); img.removeAttribute('src'); } // not src = '': some browsers would request the page URL
+    for (const url of this._urls) if (url) URL.revokeObjectURL(url);
+    this._urls = [null, null];
+    this._renderKey = ''; // attached again, the element draws its image again
     scheduleBudget();
   }
 

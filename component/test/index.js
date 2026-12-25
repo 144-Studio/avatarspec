@@ -235,8 +235,8 @@ test('fetching: a cross-origin src is refused before anything is fetched', () =>
 
 // --- The image swap, without a browser -------------------------------------------------------------------------
 // Node has no HTMLElement, so the component's base class is empty there. FakeAvatar adds the few members of it that
-// the constructor and the swap use, FakeNode stands in for the <div>, <img> and <span> children, and document and
-// CSSStyleSheet exist only while the element is constructed.
+// the constructor, the swap, removal and a render use, FakeNode stands in for the <div>, <img> and <span> children,
+// and document and CSSStyleSheet exist only while the element is constructed.
 
 class FakeNode {
   constructor(tag) {
@@ -254,10 +254,12 @@ class FakeNode {
   }
   append(...nodes) { this.children.push(...nodes); }
   setAttribute() {}
+  removeAttribute(k) { delete this[k]; }
 }
 
 class FakeAvatar extends AsAvatar {
   get isConnected() { return true; }
+  get style() { return { setProperty() {} }; }
   attachShadow() { this.shadowRoot = new FakeNode('#shadow-root'); return this.shadowRoot; }
   setAttribute(k, v) { (this.attrs ??= new Map()).set(k, String(v)); }
   getAttribute(k) { return this.attrs?.get(k) ?? null; }
@@ -286,6 +288,16 @@ const routed = (routes) => async (url) => {
   const route = routes[String(url)];
   if (!route) throw new Error(`unexpected fetch of ${url}`);
   return route();
+};
+/** URL with its object URL calls recorded: `made` and `revoked` list them in order; the real calls still run. */
+const recordingURL = () => {
+  const made = [];
+  const revoked = [];
+  const Recording = class extends URL {
+    static createObjectURL(blob) { const url = super.createObjectURL(blob); made.push(url); return url; }
+    static revokeObjectURL(url) { revoked.push(url); super.revokeObjectURL(url); }
+  };
+  return { URL: Recording, made, revoked };
 };
 
 test('image swap: two overlapping requests for one image leave it showing, not a blank tile', async () => {
@@ -346,4 +358,74 @@ test('image swap: a request still decoding when the emoji fallback renders puts 
   assert.equal(emoji(el).hidden, false);
   assert.equal(front(el).length, 0);
   assert.deepEqual(levels(el), [null]);
+});
+
+test('removal: disconnectedCallback() revokes both object URLs, clears both images and forgets what was drawn', async () => {
+  const { URL: recording, made, revoked } = recordingURL();
+  const el = makeAvatar();
+  const first = asset('removed-first-idle');
+  const second = asset('removed-second-working');
+  await withGlobals({ fetch: routed({ [first.url]: ok, [second.url]: ok }), URL: recording }, async () => {
+    await el._show(first, false);
+    await el._show(second, false);
+    assert.equal(made.length, 2);
+    assert.equal(front(el).length, 1);
+    el.disconnectedCallback();
+  });
+  assert.deepEqual([...revoked].sort(), [...made].sort());
+  assert.deepEqual(el._urls, [null, null]);
+  assert.equal(front(el).length, 0);
+  assert.ok(imgs(el).every((img) => !img.src));
+  assert.equal(el._renderKey, '');
+});
+
+test('removal: a request still decoding when the element is removed puts nothing in front and frees its URL', async () => {
+  const { URL: recording, made, revoked } = recordingURL();
+  const el = makeAvatar();
+  const late = asset('removed-decoding-idle');
+  const reached = defer(); // opens when the request hands its image to decode()
+  const gate = defer();    // the decode the test holds back
+  for (const img of imgs(el)) img.decode = () => { reached.resolve(); return gate.promise; };
+  await withGlobals({ fetch: routed({ [late.url]: ok }), URL: recording }, async () => {
+    const pending = el._show(late, false);
+    await reached.promise;
+    el.disconnectedCallback();
+    gate.resolve();
+    await pending;
+  });
+  assert.equal(made.length, 1);
+  assert.deepEqual(revoked, made);
+  assert.equal(front(el).length, 0);
+  assert.deepEqual(el._urls, [null, null]);
+  assert.deepEqual(levels(el), []);
+});
+
+test('removal: attached again, a render with the same inputs draws the image again', async () => {
+  const el = makeAvatar();
+  const shows = []; // one promise per _show() call, so the test can wait for each draw
+  const show = el._show;
+  el._show = (...args) => { const p = show.apply(el, args); shows.push(p); return p; };
+  el.setAttribute('src', 'https://host.example/reattach/avatar.json');
+  el.setAttribute('state', 'idle');
+  const svg = readFileSync(new URL('../../packages/minimal-l0/disc-idle.svg', import.meta.url));
+  await withGlobals({
+    fetch: routed({
+      'https://host.example/reattach/avatar.json': () => new Response(JSON.stringify(minimal), { status: 200 }),
+      'https://host.example/reattach/disc-idle.svg': () => new Response(svg, { status: 200 }),
+    }),
+    document: { baseURI: 'https://host.example/app/' },
+    location: { origin: 'https://host.example' },
+  }, async () => {
+    el._applySize();
+    await el._update();
+    await Promise.all(shows);
+    assert.equal(shows.length, 1);
+    assert.equal(front(el).length, 1);
+    el.disconnectedCallback();
+    await el._update();
+    await Promise.all(shows);
+  });
+  assert.equal(shows.length, 2);
+  assert.equal(front(el).length, 1);
+  assert.deepEqual(errors(el), []);
 });

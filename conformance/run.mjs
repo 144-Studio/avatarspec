@@ -348,18 +348,18 @@ function selfChecks() {
     for (const [svg, expected] of forbidden) if (!svgProblems(svg).some((p) => p.includes(expected))) problems.push(`did not refuse (${expected}): ${svg}`);
     return problems;
   });
-  check('only LICENSES and tools may hold no package at the root of packages/', () => {
+  check('only LICENSES, tools, .git and .github may hold no package at the root of packages/', () => {
     const at = (...parts) => join(root, 'packages', ...parts);
-    const names = ['LICENSES', 'Tools', 'a', 'b', 'empty', 'licenses', 'tools', 'tools2'];
+    const names = ['.git', '.gitea', '.github', '.github2', '.hidden', 'LICENSES', 'Tools', 'a', 'b', 'empty', 'licenses', 'tools', 'tools2'];
     const found = foldersWithoutPackage(names, at(), [at('a'), at('b', 'inner'), at('empty2')]);
-    const expected = ['Tools', 'empty', 'licenses', 'tools2'];
+    const expected = ['.gitea', '.github2', '.hidden', 'Tools', 'empty', 'licenses', 'tools2'];
     return found.join() === expected.join() ? [] : [`expected ${expected.join(', ')}; got ${found.join(', ')}`];
   });
   check('a file under packages/ that belongs to no package is found', () => {
     const at = (...parts) => join(root, 'packages', ...parts);
-    const files = ['README.md', '.git', 'tools', 'evil.svg', 'readme.md', 'a/README.md', 'a/x/y.svg', 'b/evil.svg', 'b/inner/ok.svg', 'b/inner2/evil.svg', 'tools/x.mjs', 'LICENSES/t.txt', 'empty/x.svg'];
+    const files = ['README.md', '.git', 'tools', 'evil.svg', 'readme.md', 'a/README.md', 'a/x/y.svg', 'b/evil.svg', 'b/inner/ok.svg', 'b/inner2/evil.svg', 'tools/x.mjs', 'LICENSES/t.txt', '.git/HEAD', '.github/workflows/ci.yml', '.github', 'b/.github/x.yml', 'empty/x.svg'];
     const found = strayFiles(files, at(), [at('a'), at('b', 'inner')]);
-    const expected = ['tools', 'evil.svg', 'readme.md', 'b/evil.svg', 'b/inner2/evil.svg'];
+    const expected = ['tools', 'evil.svg', 'readme.md', 'b/evil.svg', 'b/inner2/evil.svg', '.github', 'b/.github/x.yml'];
     return found.join() === expected.join() ? [] : [`expected ${expected.join(', ')}; got ${found.join(', ')}`];
   });
   check('the package sweep measures every file and fails what it cannot measure (SPEC.md §8.4 as of v0.1.0; tamper cases, in memory)', () => {
@@ -1393,9 +1393,10 @@ function sweepPackage(dir, coreStates, coreEvents, nested) {
   for (const text of r.uncapped) note(name, text);
 }
 
-// Folders at the root of packages/ that hold no package: the licence texts and the build tools of the repository
-// mounted there. A package inside one is still swept, and a symbolic link inside one still fails.
-const NOT_PACKAGES = new Set(['LICENSES', 'tools']);
+// Folders at the root of packages/ that hold no package, by exact name: the licence texts, the build tools and the
+// CI files of the repository mounted there, and .git, a folder when that repository is checked out directly. A package
+// inside one is still swept, and a symbolic link inside one still fails.
+const NOT_PACKAGES = new Set(['LICENSES', 'tools', '.git', '.github']);
 
 /** The folders at the root of packages/ that hold no avatar.json at any depth, given the package roots under it. */
 const foldersWithoutPackage = (names, packages, roots) =>
@@ -1443,7 +1444,7 @@ function sweepChecks() {
   const folders = readdirSync(packages, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort(byCodeUnit);
   for (const n of foldersWithoutPackage(folders, packages, roots)) report(`${show(join(packages, n))}: package sweep`, ['no avatar.json in this folder or any folder under it']);
   const exempt = folders.filter((n) => NOT_PACKAGES.has(n));
-  if (exempt.length) note('packages/', `${exempt.map((n) => `${n}/`).join(' and ')} hold no package by rule, so their files are checked only for symbolic links and for packages inside them`);
+  if (exempt.length) note('packages/', `${exempt.map((n) => `${n}/`).join(', ')}: no package expected here by rule, so files in these folders are checked only for symbolic links and for packages inside them`);
   for (const dir of roots) {
     const nested = roots.filter((r) => r.startsWith(dir + sep));
     try { sweepPackage(dir, coreStates, coreEvents, nested); } catch (err) { report(`${show(dir)}: package sweep`, [`threw ${err?.name ?? 'an error'}: ${err?.message ?? String(err)}`]); }

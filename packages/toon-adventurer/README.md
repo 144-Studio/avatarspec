@@ -42,7 +42,7 @@ Each still is the first frame of its mode's animation. Each loop starts on that 
 
 ## Notes on the manifest
 
-These follow the core lead's answers for 0.1; the specification text catches up in a 0.1.1 editorial patch.
+These points clarify the 0.1 specification; its text catches up in a 0.1.1 editorial patch.
 
 - **`assets.L0.files` names a file that exists**, `l0/<mode>.png`, the native 256 px still. It may be any size; hosts SHOULD prefer the `{file}-{size}.png` files that `sizes` lists.
 - **One loop, two formats.** `assets.L1.files` names the `.webp`; for each entry in `formats` the file is the sibling with that extension, so `l1/<mode>.apng` is the same loop in APNG. An array would mean seeded candidates, not formats.

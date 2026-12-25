@@ -1,6 +1,7 @@
 // Checks a built site: every local link and fragment resolves, no inline script or style, nothing unpublishable.
 
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join, posix, relative } from 'node:path';
 
@@ -21,20 +22,6 @@ function walk(dir, out = []) {
     if (statSync(p).isDirectory()) walk(p, out); else out.push(p);
   }
   return out;
-}
-
-/** Whether a repository path is held back (config HOLD): an exact file, or anything under an entry ending in `/`. */
-export function isHeld(path, hold) {
-  return hold.some((h) => (h.endsWith('/') ? `${path}/`.startsWith(h) : path === h));
-}
-
-/** Nothing held may reach the built site: no file under a held folder, and no held file's own bytes
- *  (the site may write its own page at a held path, as it does for demo/index.html). */
-export function checkHeld(dist, hold, root) {
-  return walk(dist).map((f) => relative(dist, f).split('\\').join('/'))
-    .filter((p) => isHeld(p, hold))
-    .filter((p) => hold.some((h) => h.endsWith('/') && `${p}/`.startsWith(h)) || (existsSync(join(root, p)) && readFileSync(join(root, p)).equals(readFileSync(join(dist, p)))))
-    .map((p) => `/${p}: held (config HOLD) but in the build`);
 }
 
 /** packages/ is a submodule: a checkout without it holds no package, and a site without packages must not ship. */
@@ -58,6 +45,48 @@ function repoTree(root) {
   const dirs = new Set(['']);
   for (const p of files) for (let d = posix.dirname(p); d !== '.'; d = posix.dirname(d)) dirs.add(d);
   return { files: new Set(files), dirs };
+}
+
+/** Whether a repository path is held back (config HOLD): an exact file, or anything under an entry ending in `/`. */
+export function isHeld(path, hold) {
+  return hold.some((h) => (h.endsWith('/') ? `${path}/`.startsWith(h) : path === h));
+}
+
+/** Every file under a HOLD entry, spelled exactly as on disk; empty when the entry matches nothing. */
+function heldFiles(entry, root) {
+  const parts = entry.replace(/\/$/, '').split('/');
+  let dir = root;
+  for (const [i, part] of parts.entries()) {
+    if (!statSync(dir).isDirectory() || !readdirSync(dir).includes(part)) return [];
+    dir = join(dir, part);
+    if (i === parts.length - 1 && statSync(dir).isDirectory() !== entry.endsWith('/')) return [];
+  }
+  return entry.endsWith('/') ? walk(dir) : [dir];
+}
+
+/** Nothing held may reach the built site: every HOLD entry must match something in the repository, no built file
+ *  may sit under a held folder, and no built file may have the content of a held one, wherever it sits
+ *  (the site may write its own page at a held path, as it does for demo/index.html). A mounted folder is held at the
+ *  address `mounts` serves it from as well as at its repository path. */
+export function checkHeld(dist, hold, root, mounts = []) {
+  const problems = [];
+  const sha256 = (f) => createHash('sha256').update(readFileSync(f)).digest('hex');
+  const content = new Map();
+  for (const entry of hold) {
+    const files = heldFiles(entry, root);
+    if (!files.length) problems.push(`HOLD entry ${entry} matches nothing in the repository`);
+    for (const f of files) content.set(sha256(f), relative(root, f).split('\\').join('/'));
+  }
+  const folders = hold.filter((h) => h.endsWith('/'));
+  for (const f of walk(dist)) {
+    const p = relative(dist, f).split('\\').join('/');
+    // The repository paths this file may have come from: its own, and the one behind a mount.
+    const sources = [p, ...mounts.filter((m) => p.startsWith(`${m.to}/`)).map((m) => m.from + p.slice(m.to.length))];
+    if (sources.some((s) => isHeld(s, folders))) { problems.push(`/${p}: held (config HOLD) but in the build`); continue; }
+    const from = content.get(sha256(f));
+    if (from) problems.push(`/${p}: has the content of ${from}, which is held (config HOLD)`);
+  }
+  return problems;
 }
 
 // `source` is the repository's web address: a link to its blob/main/… or tree/main/… must name a file or folder

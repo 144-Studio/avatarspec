@@ -76,7 +76,7 @@ export const COPY = ['schema', 'packages', 'registry', 'examples', 'resolver', '
 export const COPY_FILES = ['component/as-avatar.js'];
 
 // Never published, even inside a copied folder. An entry ending in `/` holds that whole folder.
-// The build fails if anything held reaches the output (site/check.mjs).
+// The build fails if anything held reaches the output or an entry matches nothing (site/check.mjs).
 export const HOLD = [
   'demo/README.md',
   'demo/screenshot.png',

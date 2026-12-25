@@ -1,17 +1,23 @@
 // Builds the Avatar Spec site into site/dist from the repository's own files.
 // Usage: npm run build:site. No runtime framework: static HTML, one stylesheet, and the component's own JS.
 
-import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, readdirSync, statSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, renameSync, rmSync, cpSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { dirname, join, posix, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Marked, Renderer } from 'marked';
-import { SITE, PAGES, SECTIONS, MOUNTS, REDIRECTS, FOOTER, COPY, COPY_FILES, HOLD, LISTINGS, RAW_MD, NAV, CSP, HEADERS } from './config.mjs';
-import { checkSite, checkHeld, isHeld } from './check.mjs';
-import { planLicences, planPackages } from './packages.mjs';
 
 const SITE_DIR = dirname(fileURLToPath(import.meta.url));
 const ROOT = dirname(SITE_DIR);
-const DIST = join(SITE_DIR, 'dist');
+// The site is built in DIST and moved to OUT once every check passes, so site/dist is always a whole, checked
+// build or absent. The last build goes first, before the configuration loads, so a mistake there leaves none either.
+const OUT = join(SITE_DIR, 'dist');
+const DIST = join(SITE_DIR, 'dist.partial');
+for (const d of [OUT, DIST]) rmSync(d, { recursive: true, force: true });
+process.on('exit', (code) => { if (code) for (const d of [OUT, DIST]) rmSync(d, { recursive: true, force: true }); });
+
+const { SITE, PAGES, SECTIONS, MOUNTS, REDIRECTS, FOOTER, COPY, COPY_FILES, HOLD, LISTINGS, RAW_MD, NAV, CSP, HEADERS } = await import('./config.mjs');
+const { checkSite, checkHeld, isHeld } = await import('./check.mjs');
+const { planLicences, planPackages } = await import('./packages.mjs');
 const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
 
 // "0.1.0-draft.3" → "0.1 · draft 3"
@@ -51,6 +57,8 @@ const isServedFile = (p) => {
   if (COPY_FILES.includes(p)) return true;
   return COPY.some((dir) => p.startsWith(`${dir}/`)) && existsSync(join(ROOT, p)) && statSync(join(ROOT, p)).isFile();
 };
+// Whether a mounted folder holds a demo page the site sets. A folder HOLD keeps back has none, so nothing links to it.
+const hasDemo = (dir) => !held.has(dir) && existsSync(join(ROOT, dir, 'index.html'));
 // The site path of a served repository file, after MOUNTS ("demo/x.js" → "/gallery/x.js").
 const mountOf = (p) => MOUNTS.find((m) => p === m.from || p.startsWith(`${m.from}/`));
 const urlFor = (p) => {
@@ -60,7 +68,7 @@ const urlFor = (p) => {
 const dirPage = (p) => {
   const d = p.replace(/\/$/, '');
   const m = mountOf(d);
-  if (m && (d === m.from || existsSync(join(ROOT, d, 'index.html')))) return `${urlFor(d)}/`;
+  if (m && (d === m.from || hasDemo(d))) return `${urlFor(d)}/`;
   const page = PAGES.find((x) => x.file.startsWith(`${d}/`) && x.path === `/${d}/`);
   if (page) return page.path;
   if (LISTINGS.includes(d)) return `/${d}/`;
@@ -468,7 +476,7 @@ function buildBrand() {
 // The gallery page is the repository's demo/index.html, set inside the site's shell.
 // A mounted section's tabs: its overview and each demo folder that exists.
 function mountTabs(m, current) {
-  const tabs = m.tabs.filter(([dir]) => !dir || existsSync(join(ROOT, m.from, dir, 'index.html')));
+  const tabs = m.tabs.filter(([dir]) => !dir || hasDemo(`${m.from}/${dir}`));
   if (tabs.length < 2) return '';
   const links = tabs.map(([dir, label]) => {
     const href = `/${m.to}/${dir ? `${dir}/` : ''}`;
@@ -510,14 +518,14 @@ function wrapDemo(m, dir) {
 function buildMounts() {
   for (const m of MOUNTS) {
     if (!existsSync(join(ROOT, m.from))) continue;
-    if (existsSync(join(ROOT, m.from, 'index.html'))) wrapDemo(m, m.from);
+    if (hasDemo(m.from)) wrapDemo(m, m.from);
     else if (existsSync(join(ROOT, m.from, 'README.md'))) {
       const file = `${m.from}/README.md`;
       const { html, title } = renderMarkdown(read(file), file);
       const inner = `${mountTabs(m, `/${m.to}/`)}<article class="prose">${title ? `<h1>${new Marked().parseInline(title)}</h1>` : ''}${html}<p class="doc-source">Source: <a href="${sourceHref(file)}" rel="noreferrer"><code>${esc(file)}</code></a></p></article>`;
       write(`/${m.to}/`, page({ path: `/${m.to}/`, title: m.label, nav: m.nav, body: `<main id="content" class="demo is-hub">${inner}</main>` }));
     }
-    for (const [dir] of m.tabs) if (dir && existsSync(join(ROOT, m.from, dir, 'index.html'))) wrapDemo(m, `${m.from}/${dir}`);
+    for (const [dir] of m.tabs) if (dir && hasDemo(`${m.from}/${dir}`)) wrapDemo(m, `${m.from}/${dir}`);
   }
 }
 
@@ -639,7 +647,14 @@ function copyRepoFiles() {
 
 // ---------- run ----------
 
-rmSync(DIST, { recursive: true, force: true });
+// A page set from a held file would carry its words in new markup, which the check by content cannot see.
+const pageSources = [...PAGES.map((p) => p.file), ...MOUNTS.filter((m) => !hasDemo(m.from)).map((m) => `${m.from}/README.md`)];
+const heldPages = pageSources.filter((p) => held.has(p) && existsSync(join(ROOT, p)));
+if (heldPages.length) {
+  console.error(`site: held (config HOLD) but set as a page: ${heldPages.join(', ')}`);
+  process.exit(1);
+}
+
 mkdirSync(DIST, { recursive: true });
 copyRepoFiles();
 for (const p of ['/', '/docs/', '/docs/hosts/', '/brand/', '/license/']) PLANNED.add(p);
@@ -647,7 +662,7 @@ for (const cfg of PAGES) PLANNED.add(cfg.path);
 for (const dir of LISTINGS) if (existsSync(join(ROOT, dir))) PLANNED.add(`/${dir}/`);
 for (const m of MOUNTS) for (const [dir] of m.tabs) {
   const d = dir ? `${m.from}/${dir}` : m.from;
-  if (existsSync(join(ROOT, d, 'index.html')) || (!dir && existsSync(join(ROOT, d, 'README.md')))) PLANNED.add(`/${m.to}/${dir ? `${dir}/` : ''}`);
+  if (hasDemo(d) || (!dir && existsSync(join(ROOT, d, 'README.md')))) PLANNED.add(`/${m.to}/${dir ? `${dir}/` : ''}`);
 }
 for (const [name, path, , needs] of DOC_CONTENT) if (existsSync(docContentFile(name)) && (!needs || has(needs))) PLANNED.add(path);
 for (const cfg of PAGES) buildDocPage(cfg);
@@ -672,10 +687,11 @@ for (const m of MOUNTS) {
   rmSync(stray, { recursive: true, force: true });
 }
 
-const problems = [...checkSite(DIST, { root: ROOT, source: SITE.source }), ...checkHeld(DIST, HOLD, ROOT)];
+const problems = [...checkSite(DIST, { root: ROOT, source: SITE.source }), ...checkHeld(DIST, HOLD, ROOT, MOUNTS)];
 if (problems.length) {
   console.error(`site: ${problems.length} problem(s)`);
   for (const p of problems) console.error(`  ${p}`);
   process.exit(1);
 }
-console.log(`site: built ${relative(ROOT, DIST)} (${VERSION})`);
+renameSync(DIST, OUT);
+console.log(`site: built ${relative(ROOT, OUT)} (${VERSION})`);

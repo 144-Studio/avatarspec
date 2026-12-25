@@ -28,7 +28,7 @@ A claim is the expression without its bookkeeping: `{ state, attention?, cause?,
 
 The same state again is not a change: it renews the claim's time to live and nothing is published. An adapter can therefore emit freely; the producer coalesces.
 
-Ready-made adapters for the streams above ship with the demos at [/streams/](/streams/), each with a mapping table, a fixture, and a test that pins the expected sequence of states. The full mapping tables for these and other runtimes are in [the mappings](/mappings/). Open any demo to see the source events on one side and the claims they became on the other. If your runtime is not among them, write the table first (source fact, claim, attention or cause), then the function; it is usually under a hundred lines. The same adapters are packaged for installation alongside the reference resolver and the [`<as-avatar>` element](/docs/component/).
+Ready-made adapters for the streams above ship with the demos at [/streams/](/streams/), each with a mapping table, a fixture, and a test that pins the expected sequence of states. The full mapping tables for these and other runtimes are in [the mappings](/mappings/). Open any demo to see the source events on one side and the claims they became on the other. If your runtime is not among them, write the table first (source fact, claim, attention or cause), then the function; it is usually under a hundred lines. The adapters are in the repository today; an npm package follows.
 
 ## From claims to frames: the producer
 

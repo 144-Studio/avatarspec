@@ -15,7 +15,7 @@ const DIST = join(SITE_DIR, 'dist.partial');
 for (const d of [OUT, DIST]) rmSync(d, { recursive: true, force: true });
 process.on('exit', (code) => { if (code) for (const d of [OUT, DIST]) rmSync(d, { recursive: true, force: true }); });
 
-const { SITE, PAGES, SECTIONS, MOUNTS, REDIRECTS, FOOTER, COPY, COPY_FILES, HOLD, LISTINGS, RAW_MD, NAV, CSP, HEADERS } = await import('./config.mjs');
+const { SITE, PAGES, SECTIONS, MOUNTS, REDIRECTS, FOOTER, COPY, COPY_FILES, HOLD, LISTINGS, folderUrl, RAW_MD, NAV, CSP, HEADERS } = await import('./config.mjs');
 const { checkSite, checkHeld, isHeld } = await import('./check.mjs');
 const { planLicences, planPackages } = await import('./packages.mjs');
 const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
@@ -29,8 +29,8 @@ const VERSION = (() => {
 const read = (p) => readFileSync(join(ROOT, p), 'utf8');
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const built = new Set(); // every page written, for sitemap.xml
-const write = (sitePath, body) => {
-  if (sitePath.endsWith('/')) built.add(sitePath);
+const write = (sitePath, body, url = sitePath) => {
+  if (sitePath.endsWith('/')) built.add(url);
   const file = join(DIST, sitePath.endsWith('/') ? `${sitePath}index.html` : sitePath);
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, body);
@@ -71,7 +71,7 @@ const dirPage = (p) => {
   if (m && (d === m.from || hasDemo(d))) return `${urlFor(d)}/`;
   const page = PAGES.find((x) => x.file.startsWith(`${d}/`) && x.path === `/${d}/`);
   if (page) return page.path;
-  if (LISTINGS.includes(d)) return `/${d}/`;
+  if (LISTINGS.includes(d)) return folderUrl(d);
   if (d === 'packages') return '/packages/';
   return null;
 };
@@ -336,12 +336,13 @@ function buildDocPage(cfg) {
 
 function buildListing(dir) {
   if (PAGES.some((p) => p.path === `/${dir}/`)) return;
+  const path = folderUrl(dir);
   const section = dir.startsWith('schema') ? 'spec' : undefined;
   const nav = dir.startsWith('schema') ? 'spec' : dir.startsWith('packages') ? 'packages' : undefined;
   const inner = `${listingHtml(dir)}
     <p class="doc-source">Source: <a href="${sourceHref(dir)}" rel="noreferrer"><code>${esc(dir)}/</code></a></p>`;
-  const content = docLayout({ section, path: `/${dir}/`, h1: `<code>${esc(dir)}/</code>`, inner });
-  write(`/${dir}/`, page({ path: `/${dir}/`, title: `${dir}/`, nav, body: content }));
+  const content = docLayout({ section, path, h1: `<code>${esc(dir)}/</code>`, inner });
+  write(`/${dir}/`, page({ path, title: `${dir}/`, nav, body: content }), path);
 }
 
 // ---------- home, getting started, gallery ----------
@@ -659,7 +660,7 @@ mkdirSync(DIST, { recursive: true });
 copyRepoFiles();
 for (const p of ['/', '/docs/', '/docs/hosts/', '/brand/', '/license/']) PLANNED.add(p);
 for (const cfg of PAGES) PLANNED.add(cfg.path);
-for (const dir of LISTINGS) if (existsSync(join(ROOT, dir))) PLANNED.add(`/${dir}/`);
+for (const dir of LISTINGS) if (existsSync(join(ROOT, dir))) PLANNED.add(folderUrl(dir));
 for (const m of MOUNTS) for (const [dir] of m.tabs) {
   const d = dir ? `${m.from}/${dir}` : m.from;
   if (hasDemo(d) || (!dir && existsSync(join(ROOT, d, 'README.md')))) PLANNED.add(`/${m.to}/${dir ? `${dir}/` : ''}`);

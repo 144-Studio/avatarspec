@@ -112,6 +112,9 @@ export function checkSite(dist, repos) {
   const resolveTarget = (url) => {
     const clean = decodeURIComponent(url);
     const p = join(dist, clean);
+    // A folder with a dot in its last segment is served without the slash (config folderUrl); the slash form redirects.
+    if (/\.\w+\/$/.test(clean)) return null;
+    if (/\.\w+$/.test(clean) && existsSync(join(p, 'index.html'))) return `${clean}/index.html`;
     if (clean.endsWith('/')) return existsSync(join(p, 'index.html')) ? `${clean}index.html` : null;
     if (existsSync(p) && statSync(p).isFile()) return clean;
     return null;
@@ -119,6 +122,8 @@ export function checkSite(dist, repos) {
   for (const f of htmlFiles) {
     const html = readFileSync(f, 'utf8');
     const here = urlOf(f);
+    const canonical = /<link rel="canonical" href="([^"]+)"/.exec(html);
+    if (canonical && resolveTarget(new URL(canonical[1]).pathname) !== here) problems.push(`${here}: canonical address ${canonical[1]} is not where this page is served`);
     if (/<script(?![^>]*\bsrc=)[^>]*>/i.test(html)) problems.push(`${here}: inline <script>`);
     if (/<style[\s>]/i.test(html)) problems.push(`${here}: <style> element`);
     if (/\sstyle="/i.test(html)) problems.push(`${here}: style attribute`);

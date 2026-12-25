@@ -1,5 +1,7 @@
 // Checks a built site: every local link and fragment resolves, no inline script or style, nothing unpublishable.
 
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join, posix, relative } from 'node:path';
 
@@ -22,23 +24,84 @@ function walk(dir, out = []) {
   return out;
 }
 
+/** packages/ is a submodule: a checkout without it holds no package, and a site without packages must not ship. */
+export function checkPackages(dir) {
+  const found = existsSync(dir) && readdirSync(dir).some((name) => existsSync(join(dir, name, 'avatar.json')));
+  return found ? null : 'packages/ is empty: check out the submodule (git submodule update --init) and build again';
+}
+
+// The repository's files as GitHub will show them: what git tracks, plus new files not ignored. Not the disk, which
+// also holds ignored files and, on some systems, forgives a wrong letter case. Without git (a build from an
+// unpacked archive) the disk is all there is.
+function repoTree(root) {
+  let files;
+  try {
+    files = execFileSync('git', ['-C', root, 'ls-files', '-z', '--cached', '--others', '--exclude-standard'], { encoding: 'utf8', maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'ignore'] })
+      .split('\0').filter((p) => p && existsSync(join(root, p)));
+  } catch {
+    files = readdirSync(root, { recursive: true }).map((p) => p.split('\\').join('/'))
+      .filter((p) => !/(^|\/)(node_modules|\.git)(\/|$)/.test(p) && statSync(join(root, p)).isFile());
+  }
+  const dirs = new Set(['']);
+  for (const p of files) for (let d = posix.dirname(p); d !== '.'; d = posix.dirname(d)) dirs.add(d);
+  return { files: new Set(files), dirs };
+}
+
 /** Whether a repository path is held back (config HOLD): an exact file, or anything under an entry ending in `/`. */
 export function isHeld(path, hold) {
   return hold.some((h) => (h.endsWith('/') ? `${path}/`.startsWith(h) : path === h));
 }
 
-/** Nothing held may reach the built site: no file under a held folder, and no held file's own bytes
- *  (the site may write its own page at a held path, as it does for demo/index.html). */
-export function checkHeld(dist, hold, root) {
-  return walk(dist).map((f) => relative(dist, f).split('\\').join('/'))
-    .filter((p) => isHeld(p, hold))
-    .filter((p) => hold.some((h) => h.endsWith('/') && `${p}/`.startsWith(h)) || (existsSync(join(root, p)) && readFileSync(join(root, p)).equals(readFileSync(join(dist, p)))))
-    .map((p) => `/${p}: held (config HOLD) but in the build`);
+/** Every file under a HOLD entry, spelled exactly as on disk; empty when the entry matches nothing. */
+function heldFiles(entry, root) {
+  const parts = entry.replace(/\/$/, '').split('/');
+  let dir = root;
+  for (const [i, part] of parts.entries()) {
+    if (!statSync(dir).isDirectory() || !readdirSync(dir).includes(part)) return [];
+    dir = join(dir, part);
+    if (i === parts.length - 1 && statSync(dir).isDirectory() !== entry.endsWith('/')) return [];
+  }
+  return entry.endsWith('/') ? walk(dir) : [dir];
 }
 
-export function checkSite(dist) {
+/** Nothing held may reach the built site: every HOLD entry must match something in the repository, no built file
+ *  may sit under a held folder, and no built file may have the content of a held one, wherever it sits
+ *  (the site may write its own page at a held path, as it does for demo/index.html). A mounted folder is held at the
+ *  address `mounts` serves it from as well as at its repository path. */
+export function checkHeld(dist, hold, root, mounts = []) {
   const problems = [];
+  const sha256 = (f) => createHash('sha256').update(readFileSync(f)).digest('hex');
+  const content = new Map();
+  for (const entry of hold) {
+    const files = heldFiles(entry, root);
+    if (!files.length) problems.push(`HOLD entry ${entry} matches nothing in the repository`);
+    for (const f of files) content.set(sha256(f), relative(root, f).split('\\').join('/'));
+  }
+  const folders = hold.filter((h) => h.endsWith('/'));
+  for (const f of walk(dist)) {
+    const p = relative(dist, f).split('\\').join('/');
+    // The repository paths this file may have come from: its own, and the one behind a mount.
+    const sources = [p, ...mounts.filter((m) => p.startsWith(`${m.to}/`)).map((m) => m.from + p.slice(m.to.length))];
+    if (sources.some((s) => isHeld(s, folders))) { problems.push(`/${p}: held (config HOLD) but in the build`); continue; }
+    const from = content.get(sha256(f));
+    if (from) problems.push(`/${p}: has the content of ${from}, which is held (config HOLD)`);
+  }
+  return problems;
+}
+
+// `repos` pairs each repository's web address with its checkout: a link to its blob/main/… or tree/main/… must name a
+// file or folder that exists there. Links to any other host are not checked.
+export function checkSite(dist, repos) {
+  const problems = [];
+  const trees = repos.map(({ source, root }) => ({ source, tree: repoTree(root) }));
+  const repoLink = (ref) => {
+    const repo = trees.find(({ source }) => ref.toLowerCase().startsWith(`${source.toLowerCase()}/`));
+    const m = repo && /^(blob|tree)\/main(?:\/([^?#]*))?(?:[?#]|$)/.exec(ref.slice(repo.source.length + 1));
+    return m && { tree: repo.tree, kind: m[1], path: decodeURIComponent(m[2] ?? '').replace(/\/$/, '') };
+  };
   const files = walk(dist);
+  const noPackages = checkPackages(join(dist, 'packages'));
+  if (noPackages) problems.push(noPackages);
   const ids = new Map();
   const htmlFiles = files.filter((f) => f.endsWith('.html'));
   const urlOf = (f) => `/${relative(dist, f).split('\\').join('/')}`;
@@ -63,6 +126,10 @@ export function checkSite(dist) {
     const refs = [...html.matchAll(/<[a-z][a-z0-9-]*\s[^>]*>/gi)].flatMap((tag) => [...tag[0].matchAll(/\s(?:href|src)="([^"]+)"/g)].map((m) => m[1]));
     for (const raw of refs) {
       const ref = raw.replace(/&amp;/g, '&');
+      const inRepo = repoLink(ref);
+      if (inRepo && !(inRepo.kind === 'blob' ? inRepo.tree.files : inRepo.tree.dirs).has(inRepo.path)) {
+        problems.push(`${here}: no such ${inRepo.kind === 'blob' ? 'file' : 'folder'} in the repository: ${ref}`);
+      }
       if (/^[a-z][a-z0-9+.-]*:/i.test(ref) || ref.startsWith('//')) continue;
       const [path, frag] = ref.split('#');
       let target;
@@ -78,7 +145,7 @@ export function checkSite(dist) {
     }
   }
   for (const f of files) {
-    if (!/\.(html|md|json|txt|js|mjs|css|svg|sse)$/.test(f)) continue;
+    if (!/\.(html|md|json|txt|js|mjs|css|svg|sse|xml)$/.test(f)) continue;
     const text = readFileSync(f, 'utf8');
     for (const re of WALLS) {
       const m = re.exec(text);

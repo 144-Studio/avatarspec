@@ -1,0 +1,38 @@
+<!doctype html>
+<!-- The social card template (1200 × 630). Not served. To re-render site/brand/social-card.png: open this file in a
+     browser with a 1200 × 630 viewport and screenshot the page, or run any headless browser at that size.
+     Edit the title and line below; the avatars are the repository's own sample packages. -->
+<meta charset="utf-8">
+<link rel="stylesheet" href="../brand/tokens.css">
+<style>
+@font-face { font-family: "Atkinson Hyperlegible Mono"; src: url(../brand/fonts/atkinson-hyperlegible-mono-latin-wght-normal.woff2); font-weight: 200 800; }
+@font-face { font-family: "Atkinson Hyperlegible Next"; src: url(../brand/fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2); font-weight: 200 800; }
+html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; background: var(--as-page); color: var(--as-ink); }
+.card { box-sizing: border-box; width: 1200px; height: 630px; padding: 72px 80px; display: grid; grid-template-columns: 1fr 420px; gap: 56px; align-items: center; }
+.wm { display: inline-flex; align-items: center; gap: .38em; font: 650 30px/1 var(--as-font-mono); letter-spacing: -0.04em; }
+.wm svg { width: 1.05em; height: 1.05em; }
+.dot { fill: var(--as-signal); }
+h1 { margin: 48px 0 20px; font: 600 60px/1.06 var(--as-font-mono); letter-spacing: -0.035em; }
+p { margin: 0; font: 400 24px/1.45 var(--as-font-sans); color: var(--as-ink-soft); max-width: 30ch; }
+.url { margin-top: 36px; font: 500 20px var(--as-font-mono); color: var(--as-signal); }
+.crowd { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px 16px; }
+.crowd figure { margin: 0; display: grid; justify-items: center; gap: 8px; }
+.crowd img { width: 120px; height: 120px; border-radius: 22%; background: var(--as-surface); }
+.crowd figcaption { font: 500 15px var(--as-font-mono); color: var(--as-ink-soft); }
+</style>
+<div class="card">
+  <div>
+    <span class="wm"><svg viewBox="0 0 32 32"><defs><mask id="m"><rect width="32" height="32" fill="#fff"/><circle cx="25" cy="25" r="8.5" fill="#000"/><rect x="8" y="8.5" width="3.2" height="7" rx="1.6" fill="#000"/><rect x="15.5" y="8.5" width="3.2" height="7" rx="1.6" fill="#000"/></mask></defs><rect x="1" y="1" width="25" height="25" rx="5.5" fill="currentColor" mask="url(#m)"/><circle class="dot" cx="25" cy="25" r="5.5"/></svg>avatarspec</span>
+    <h1>Avatars that show what an agent is doing.</h1>
+    <p>An open specification. Any agent, any host, any fidelity.</p>
+    <div class="url">avatarspec.org</div>
+  </div>
+  <div class="crowd">
+    <figure><img src="../../packages/moods-states/samples/092c79e8f80e559e404bcf660c48f3522b67aba9ff1484b0367e1a4ddef7431d/idle.svg" alt=""><figcaption>idle</figcaption></figure>
+    <figure><img src="../../packages/lorelei-states/samples/092c79e8f80e559e404bcf660c48f3522b67aba9ff1484b0367e1a4ddef7431d/thinking.svg" alt=""><figcaption>thinking</figcaption></figure>
+    <figure><img src="../../packages/open-peeps-states/samples/092c79e8f80e559e404bcf660c48f3522b67aba9ff1484b0367e1a4ddef7431d/working.svg" alt=""><figcaption>working</figcaption></figure>
+    <figure><img src="../../packages/moods-states/samples/17840323ea59b5e1c1383d90f5e688fe7441b1de61ff8679d37f16591f261569/speaking.svg" alt=""><figcaption>speaking</figcaption></figure>
+    <figure><img src="../../packages/lorelei-states/samples/17840323ea59b5e1c1383d90f5e688fe7441b1de61ff8679d37f16591f261569/needs-you.svg" alt=""><figcaption>needs-you</figcaption></figure>
+    <figure><img src="../../packages/open-peeps-states/samples/17840323ea59b5e1c1383d90f5e688fe7441b1de61ff8679d37f16591f261569/offline.svg" alt=""><figcaption>offline</figcaption></figure>
+  </div>
+</div>

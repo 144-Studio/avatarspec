@@ -4,32 +4,70 @@ export const SITE = {
   name: 'Avatar Spec',
   origin: 'https://avatarspec.org',
   source: 'https://github.com/144-Studio/avatarspec',
+  packagesSource: 'https://github.com/144-Studio/avatarspec-packages', // mounted at packages/ as a submodule
   description: 'An open specification for agent avatars that show what the agent is doing. Any agent, any host, any fidelity, with no code written for the pair.',
 };
 
 // Markdown files rendered as pages: repository path → site path, title for the tab and nav.
 export const PAGES = [
-  { file: 'SPEC.md', path: '/spec/', title: 'Specification', toc: 'full', nav: 'spec' },
-  { file: 'STREAM.md', path: '/stream/', title: 'Stream', toc: 'full', nav: 'stream' },
-  { file: 'SCENE.md', path: '/scene/', title: 'Scene', toc: 'full', nav: 'scene' },
-  { file: 'ADAPTERS.md', path: '/adapters/', title: 'Adapters', toc: 'full', nav: 'adapters' },
-  { file: 'GOVERNANCE.md', path: '/governance/', title: 'Governance', nav: 'governance', section: 'governance' },
-  { file: 'CHARTER.md', path: '/governance/charter/', title: 'Charter', nav: 'governance', section: 'governance' },
-  { file: 'VERSIONING.md', path: '/governance/versioning/', title: 'Versioning', nav: 'governance', section: 'governance' },
-  { file: 'TRADEMARKS.md', path: '/governance/trademarks/', title: 'Trademarks', nav: 'governance', section: 'governance' },
-  { file: 'MAINTAINERS.md', path: '/governance/maintainers/', title: 'Maintainers', nav: 'governance', section: 'governance' },
-  { file: 'CONTRIBUTING.md', path: '/contributing/', title: 'Contributing' },
-  { file: 'SECURITY.md', path: '/security/', title: 'Security' },
-  { file: 'CHANGELOG.md', path: '/changelog/', title: 'Changelog' },
-  { file: 'registry/REGISTRY.md', path: '/registry/', title: 'Registries', listing: 'registry' },
-  { file: 'registry/well-known.md', path: '/registry/well-known/', title: 'Well-known document' },
-  { file: 'packages/README.md', path: '/packages/', title: 'Sample packages' },
-  { file: 'component/README.md', path: '/component/', title: 'The <as-avatar> component' },
-  { file: 'conformance/README.md', path: '/conformance/', title: 'Conformance', listing: 'conformance' },
+  { file: 'SPEC.md', path: '/spec/', title: 'Specification', toc: 'full', nav: 'spec', section: 'spec' },
+  { file: 'STREAM.md', path: '/stream/', title: 'Stream', toc: 'full', nav: 'spec', section: 'spec' },
+  { file: 'SCENE.md', path: '/scene/', title: 'Scene', toc: 'full', nav: 'spec', section: 'spec' },
+  { file: 'ADAPTERS.md', path: '/mappings/', title: 'Mappings', subtitle: 'The ADAPTERS.md annex (informative)', toc: 'full', nav: 'spec', section: 'spec' },
+  { file: 'registry/REGISTRY.md', path: '/registry/', title: 'Registries', listing: 'registry', nav: 'spec', section: 'spec' },
+  { file: 'registry/well-known.md', path: '/registry/well-known/', title: 'Well-known document', nav: 'spec', section: 'spec' },
+  { file: 'conformance/README.md', path: '/conformance/', title: 'Conformance', listing: 'conformance', nav: 'spec', section: 'spec' },
+  { file: 'packages/PACKAGES.md', path: '/packages/', title: 'Packages', nav: 'packages' },
+  { file: 'component/README.md', path: '/docs/component/', title: 'The <as-avatar> component', nav: 'docs', section: 'docs' },
+  { file: 'GOVERNANCE.md', path: '/governance/', title: 'Governance', section: 'project' },
+  { file: 'CHARTER.md', path: '/governance/charter/', title: 'Charter', section: 'project' },
+  { file: 'VERSIONING.md', path: '/governance/versioning/', title: 'Versioning', section: 'project' },
+  { file: 'TRADEMARKS.md', path: '/governance/trademarks/', title: 'Trademarks', section: 'project' },
+  { file: 'MAINTAINERS.md', path: '/governance/maintainers/', title: 'Maintainers', section: 'project' },
+  { file: 'SECURITY.md', path: '/security/', title: 'Security', section: 'project' },
+  { file: 'CHANGELOG.md', path: '/changelog/', title: 'Changelog', section: 'project' },
+  { file: 'CONTRIBUTING.md', path: '/contributing/', title: 'Contributing', section: 'project' },
 ];
 
-// The governance pages, in the order their sub-navigation shows them.
-export const GOVERNANCE = ['/governance/', '/governance/charter/', '/governance/versioning/', '/governance/trademarks/', '/governance/maintainers/'];
+// Section sidebars, in order. A path that is not built is left out, so a sidebar never links nowhere.
+export const SECTIONS = {
+  spec: { label: 'Specification', items: [
+    ['/spec/', 'Spec'], ['/stream/', 'Stream'], ['/scene/', 'Scene'], ['/mappings/', 'Mappings'],
+    ['/schema/0.1/', 'Schemas'], ['/registry/', 'Registries'], ['/conformance/', 'Conformance'],
+  ] },
+  docs: { label: 'Docs', items: [
+    ['/docs/', 'Overview'], ['/docs/hosts/', 'Hosts: render avatars'], ['/docs/authors/', 'Authors: make a package'],
+    ['/docs/producers/', 'Producers: emit state'], ['/docs/component/', 'The <as-avatar> component'], ['/docs/npm/', 'npm packages'],
+  ] },
+  project: { label: 'Project', items: [
+    ['/governance/', 'Governance'], ['/governance/charter/', 'Charter'], ['/governance/versioning/', 'Versioning'],
+    ['/governance/trademarks/', 'Trademarks'], ['/governance/maintainers/', 'Maintainers'], ['/security/', 'Security'],
+    ['/changelog/', 'Changelog'], ['/contributing/', 'Contributing'], ['/brand/', 'Brand'], ['/license/', 'Licence'],
+  ] },
+};
+
+// Repository folders served at another site path. Demos resolve their data relative to the page, so each
+// demo's index.html is set in the site's shell in place, in its own folder. A mount whose folder does not
+// exist yet (a demo branch not merged) is skipped. `tabs` is the section's sub-navigation, in order;
+// a tab whose folder is missing is left out.
+export const MOUNTS = [
+  { from: 'demo', to: 'gallery', nav: 'gallery', label: 'Gallery', tabs: [
+    ['', 'Faces'], ['sprite', 'Sprite · L2'], ['scene', 'Shared space'], ['3d', '3D · L3'],
+  ] },
+  { from: 'examples/stream-adapters', to: 'streams', nav: 'streams', label: 'Streams', tabs: [
+    ['', 'Overview'], ['claude-agent-sdk', 'Claude Agent SDK'], ['claude-code-hooks', 'Claude Code hooks'], ['openai-agents', 'OpenAI Agents SDK'],
+    ['openai-responses', 'OpenAI Responses'], ['vercel-ai-chat', 'Vercel AI SDK'], ['openai-compatible-gateway', 'OpenAI-compatible'], ['anthropic-messages', 'Anthropic Messages'],
+  ] },
+];
+
+// Old addresses → new ones, so links written against earlier drafts keep working.
+export const REDIRECTS = [
+  ['/adapters/', '/mappings/'],
+  ['/getting-started/', '/docs/hosts/'],
+  ['/demo/', '/gallery/'],
+  ['/component/', '/docs/component/'],
+];
+
 
 // Folders copied as they are, at the same path, so `$schema` references and package `urls` resolve.
 export const COPY = ['schema', 'packages', 'registry', 'examples', 'resolver', 'conformance', 'LICENSES', 'demo'];
@@ -38,7 +76,7 @@ export const COPY = ['schema', 'packages', 'registry', 'examples', 'resolver', '
 export const COPY_FILES = ['component/as-avatar.js'];
 
 // Never published, even inside a copied folder. An entry ending in `/` holds that whole folder.
-// The build fails if anything held reaches the output (site/check.mjs).
+// The build fails if anything held reaches the output or an entry matches nothing (site/check.mjs).
 export const HOLD = [
   'demo/README.md',
   'demo/screenshot.png',
@@ -53,13 +91,19 @@ export const LISTINGS = ['schema/0.1', 'resolver', 'examples', 'examples/module-
 export const RAW_MD = ['SPEC.md', 'STREAM.md', 'SCENE.md', 'ADAPTERS.md', 'CHARTER.md', 'GOVERNANCE.md', 'VERSIONING.md', 'TRADEMARKS.md'];
 
 export const NAV = [
-  { key: 'spec', href: '/spec/', label: 'Spec' },
-  { key: 'stream', href: '/stream/', label: 'Stream' },
-  { key: 'scene', href: '/scene/', label: 'Scene' },
-  { key: 'adapters', href: '/adapters/', label: 'Adapters' },
-  { key: 'demo', href: '/demo/', label: 'Gallery' },
-  { key: 'start', href: '/getting-started/', label: 'Get started' },
-  { key: 'governance', href: '/governance/', label: 'Governance' },
+  { key: 'spec', href: '/spec/', label: 'spec' },
+  { key: 'gallery', href: '/gallery/', label: 'gallery' },
+  { key: 'streams', href: '/streams/', label: 'streams' },
+  { key: 'packages', href: '/packages/', label: 'packages' },
+  { key: 'docs', href: '/docs/', label: 'docs' },
+];
+
+// Footer columns. Paths that are not built are left out.
+export const FOOTER = [
+  ['spec', [['/spec/', 'spec'], ['/stream/', 'stream'], ['/scene/', 'scene'], ['/mappings/', 'mappings'], ['/schema/0.1/', 'schemas'], ['/registry/', 'registries'], ['/conformance/', 'conformance']]],
+  ['examples', [['/gallery/', 'gallery'], ['/gallery/sprite/', 'sprite'], ['/gallery/scene/', 'shared space'], ['/gallery/3d/', '3d'], ['/streams/', 'streams'], ['/packages/', 'packages']]],
+  ['developers', [['/docs/', 'docs'], ['/docs/hosts/', 'get started'], ['/docs/component/', 'component'], ['/docs/npm/', 'npm'], ['/llms.txt', 'llms.txt']]],
+  ['project', [['/governance/', 'governance'], ['/governance/versioning/', 'versioning'], ['/governance/trademarks/', 'trademarks'], ['/security/', 'security'], ['/changelog/', 'changelog'], ['/contributing/', 'contributing'], ['/brand/', 'brand'], ['/license/', 'licence']]],
 ];
 
 export const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'";

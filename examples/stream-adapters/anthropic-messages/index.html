@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Avatar Spec · Anthropic Messages demo</title>
+<link rel="stylesheet" href="../lib/page.css">
+</head>
+<body data-adapter="anthropic-messages" data-fixture="fixtures/anthropic-messages-refusal.jsonl" data-interval="400">
+<header>
+  <h1>Anthropic Messages stream → Avatar Spec</h1>
+  <p>Source column: the raw Messages API stream events (<code>message_start</code>, <code>content_block_*</code>, <code>message_delta</code>, <code>message_stop</code>): a thinking block, a server-side web search, a text answer, then a second call that ends with <code>stop_reason: refusal</code>. Avatar column: <code>&lt;as-avatar&gt;</code>. Claims column: the derived claims. The same bytes come through the Vercel and Cloudflare gateways' Anthropic-compatible routes.</p>
+  <p class="mode" id="mode">…</p>
+  <p class="muted small">Test data: this fixture is hand-written from the API's documented stream event shapes and is not a recording of live traffic.</p>
+</header>
+<main>
+  <section class="col">
+    <h2>Source: Messages stream events</h2>
+    <ol id="source" class="log" reversed></ol>
+  </section>
+  <section class="col hero">
+    <h2>Avatar</h2>
+    <div class="stage">
+      <as-avatar id="hero" src="../../../packages/moods-states/avatar.json" name="Archivist" seed="archivist" agent="scout" size="160" hero></as-avatar>
+      <div class="caption"><span id="state" class="state">…</span> <span id="detail" class="muted"></span></div>
+    </div>
+    <p class="muted small">The label comes from the element's <code>as-state</code> event; the badge is the element's own.</p>
+  </section>
+  <section class="col">
+    <h2>Avatar Spec claims</h2>
+    <ol id="frames" class="log" reversed></ol>
+  </section>
+</main>
+<footer><a href="README.md">README</a> · <a href="../README.md">all stream adapters</a> · <a href="../../../STREAM.md">STREAM.md</a></footer>
+<script type="module" src="../../../component/as-avatar.js"></script>
+<script type="module" src="../lib/page.js"></script>
+</body>
+</html>

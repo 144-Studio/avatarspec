@@ -1,0 +1,6 @@
+{"id":"gen-made-up-3","object":"chat.completion.chunk","created":1766600100,"model":"made-up/model","provider":"Example","choices":[{"index":0,"delta":{"role":"assistant","content":""},"finish_reason":null,"native_finish_reason":null}]}
+{"id":"gen-made-up-3","object":"chat.completion.chunk","created":1766600100,"model":"made-up/model","provider":"Example","choices":[{"index":0,"delta":{"reasoning":"Checking the request."},"finish_reason":null,"native_finish_reason":null}]}
+{"id":"gen-made-up-3","object":"chat.completion.chunk","created":1766600100,"model":"made-up/model","provider":"Example","choices":[{"index":0,"delta":{"content":"The gallery"},"finish_reason":null,"native_finish_reason":null}]}
+{"id":"gen-made-up-3","object":"chat.completion.chunk","created":1766600100,"model":"made-up/model","provider":"Example","choices":[{"index":0,"delta":{"content":" opens at"},"finish_reason":null,"native_finish_reason":null}]}
+{"__wait":1200}
+{"id":"gen-made-up-3","object":"chat.completion.chunk","created":1766600100,"model":"made-up/model","provider":"Example","error":{"code":502,"message":"Provider returned error","metadata":{"error_type":"provider_error","provider_name":"Example"}},"choices":[{"index":0,"delta":{"content":""},"finish_reason":"error","native_finish_reason":"error"}]}

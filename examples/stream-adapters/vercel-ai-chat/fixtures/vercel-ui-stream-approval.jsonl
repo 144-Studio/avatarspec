@@ -1,0 +1,23 @@
+{"type":"start","messageId":"msg_made_up_1"}
+{"type":"start-step"}
+{"type":"reasoning-start","id":"r1"}
+{"type":"reasoning-delta","id":"r1","delta":"Deleting the branch needs a yes."}
+{"type":"reasoning-end","id":"r1"}
+{"type":"tool-input-start","toolCallId":"call_1","toolName":"deleteBranch"}
+{"type":"tool-input-delta","toolCallId":"call_1","inputTextDelta":"{\"name\":\"old/experiment\"}"}
+{"type":"tool-input-available","toolCallId":"call_1","toolName":"deleteBranch","input":{"name":"old/experiment"}}
+{"type":"tool-approval-request","approvalId":"appr_1","toolCallId":"call_1","reason":"Deleting a branch"}
+{"type":"finish-step"}
+{"type":"finish","finishReason":"tool-calls"}
+{"__wait":4000}
+{"type":"tool-approval-response","approvalId":"appr_1","approved":true}
+{"type":"start","messageId":"msg_made_up_2"}
+{"type":"start-step"}
+{"type":"tool-output-available","toolCallId":"call_1","output":{"deleted":true}}
+{"type":"finish-step"}
+{"type":"start-step"}
+{"type":"text-start","id":"t1"}
+{"type":"text-delta","id":"t1","delta":"Done: old/experiment is gone."}
+{"type":"text-end","id":"t1"}
+{"type":"finish-step"}
+{"type":"finish","finishReason":"stop"}

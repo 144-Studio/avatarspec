@@ -407,12 +407,15 @@ function selfChecks() {
       f['samples/a/index.json'] = JSON.stringify(idx);
       m.integrity = Object.fromEntries(Object.keys(f).map((p) => [p, sri(Buffer.from(f[p]))]));
     };
+    const signed = (signature, n) => { const b = Buffer.alloc(n); b.write(signature, 0, 'latin1'); return b; };
+    let noted = 0; // the notes on formats with no per-file cap, from the last sweep
     const sweep = (edit = () => {}, links = []) => {
       const files = {};
       const m = { assets: { L0: { formats: ['image/svg+xml', 'image/png'], files: {} } } };
       for (const s of coreStates) { m.assets.L0.files[s] = `${s}.svg`; files[`${s}.svg`] = svg; }
       edit(m, files);
       const r = sweepTree(m, memoryTree(files, links), box, coreStates, coreEvents);
+      noted = r.uncapped.length;
       return [...r.links, ...r.orphans, ...r.index, ...r.budget];
     };
     const stills = (m, f, n, bytes, prefix = 'x') => {
@@ -447,6 +450,12 @@ function selfChecks() {
       ['a loop over 512 KiB fails', (m, f) => { l1(m, { idle: 'l.webp' }); f['l.webp'] = webp(256, 512 * 1024 + 1, 'animated'); }],
       ['an L1 set over 2 MB fails', (m, f) => { l1(m, {}); for (let i = 0; i < 5; i++) { m.assets.L1.files[`x-${i}`] = `l${i}.webp`; f[`l${i}.webp`] = webp(256, i === 4 ? 400_001 : 400_000, 'animated'); } }],
       ['a Lottie file over 64 KB fails', (m, f) => { l1(m, { idle: 'l.json' }); f['l.json'] = Buffer.alloc(64_001, ' '); }],
+      ['Lottie files over 2 MB in an L1 set fail', (m, f) => { l1(m, {}); for (let i = 0; i < 32; i++) { m.assets.L1.files[`x-${i}`] = `l${i}.json`; f[`l${i}.json`] = Buffer.alloc(62_501, ' '); } }],
+      ['Rive files over 2 MB fail, in and out of sets together', (m, f) => { l1(m, { idle: 'l.riv' }); f['l.riv'] = signed('RIVE', 1_000_000); f['extra.riv'] = signed('RIVE', 1_000_001); m.integrity = { 'extra.riv': sri(f['extra.riv']) }; }],
+      ['a dotLottie file over 2 MB fails', (m, f) => { l1(m, { idle: 'l.lottie' }); f['l.lottie'] = signed('PK\x03\x04', 2_000_001); }],
+      ['a misnamed .riv fails', (m, f) => { l1(m, { idle: 'l.riv' }); f['l.riv'] = png(64, 1_000); }],
+      ['a .lottie the runner cannot read fails', (m, f) => { l1(m, { idle: 'l.lottie' }); f['l.lottie'] = ''; }],
+      ['a Rive file in an L0 set fails', (m, f) => { m.assets.L0.files.idle = 'l.riv'; f['l.riv'] = signed('RIVE', 1_000); }],
       ['an atlas over 2 MB fails', (m, f) => { m.body = { atlas: { image: 'atlas.png' } }; f['atlas.png'] = png(2048, 2_000_001); }],
       ['ANIM inside a WebP still does not make it a loop', (m, f) => { m.assets.L0.formats = ['image/png', 'image/webp']; m.assets.L0.files.idle = 'idle.webp'; f['idle.webp'] = webp(64, 400_000, 'still'); }],
       ['a symbolic link fails', () => {}, ['stray.txt']],
@@ -461,6 +470,7 @@ function selfChecks() {
       ['a whole L0 set of exactly 2 MB, each file counted once', (m, f) => stills(m, f, 25, () => png(256, 80_000))],
       ['1.14 MB of .png stills named in a set whose formats imply .png', (m, f) => stills(m, f, 12, () => png(256, 95_000))],
       ['a JPEG still of 20 KB at 64 px', (m, f) => { m.assets.L0.formats = ['image/png', 'image/jpeg']; m.assets.L0.files.glad = 'glad.jpg'; f['glad.jpg'] = jpeg(64, 20_000); }],
+      ['small L0 stills whose data spells acTL or ANIM are stills', (m, f) => { m.assets.L0.formats.push('image/webp'); f['idle.png'] = png(64, 10_000, [['tEXt', Buffer.from('acTL', 'latin1')]]); f['idle.webp'] = webp(64, 10_000, 'still'); }],
       ['an APNG with acTL before IDAT is a loop', (m, f) => { l1(m, { idle: 'l.apng' }); f['l.apng'] = png(64, 512 * 1024, [['acTL', actl]]); }],
       ['an animated raster outside every set is a loop', (m, f) => { f['extra.png'] = png(64, 400_000, [['acTL', actl]]); m.integrity = { 'extra.png': sri(f['extra.png']) }; }],
       ['a generator whose index lists its samples', (m, f) => samples(m, f, 64_000)],
@@ -469,8 +479,17 @@ function selfChecks() {
       ['12 state and mood clips and one per event', (m, f) => { m.assets.L1 = { formats: ['image/webp'], files: { greet: 'g.webp' } }; f['g.webp'] = webp(256, 1_000, 'animated'); for (let i = 0; i < 12; i++) { m.assets.L1.files[`x-${i}`] = `l${i}.webp`; f[`l${i}.webp`] = webp(256, 1_000, 'animated'); } }],
     ];
     const problems = [];
-    for (const [name, edit, links] of fails) if (sweep(edit, links).length === 0) problems.push(`passed, should fail: ${name}`);
+    // An orphan left by an edit is not the failure a case is about, so it does not count as one.
+    for (const [name, edit, links] of fails) if (sweep(edit, links).every((p) => p.includes('is reached by nothing'))) problems.push(`passed, should fail: ${name}`);
     for (const [name, edit] of passes) { const p = sweep(edit); if (p.length) problems.push(`failed, should pass: ${name} (${p[0]})`); }
+    const both = sweep((m, f) => {
+      l1(m, { idle: 'l.webp' });
+      m.assets.L1.formats.push('application/zip+dotlottie', 'application/x-rive');
+      f['l.webp'] = webp(256, 1_000, 'animated');
+      f['l.lottie'] = signed('PK\x03\x04', 2_000_000);
+      f['l.riv'] = signed('RIVE', 2_000_000);
+    });
+    if (both.length || noted !== 2) problems.push(`dotLottie and Rive siblings at exactly 2 MB each should pass with a note per format (${both[0] ?? `${noted} notes`})`);
     return problems;
   });
 }
@@ -929,11 +948,14 @@ function manifestChecks() {
 // document at the package root. A symbolic link anywhere under packages/ is a failure, and is never followed.
 // The closed list of root documents: README, LICENCES, LICENSE, THIRD-PARTY or VENDOR as .md or .txt, and checks.json.
 const PACKAGE_DOC = /^(avatar\.json|checks\.json|(README|LICENCES|LICENSE|THIRD-PARTY|VENDOR)\.(md|txt))$/i;
-const FORMAT_EXT = { 'image/png': '.png', 'image/apng': '.apng', 'image/webp': '.webp', 'image/jpeg': '.jpg', 'image/svg+xml': '.svg', 'image/gif': '.gif', 'image/avif': '.avif', 'application/json': '.json' };
+const FORMAT_EXT = { 'image/png': '.png', 'image/apng': '.apng', 'image/webp': '.webp', 'image/jpeg': '.jpg', 'image/svg+xml': '.svg', 'image/gif': '.gif', 'image/avif': '.avif', 'application/json': '.json', 'application/json+lottie': '.json', 'application/zip+dotlottie': '.lottie', 'application/x-rive': '.riv' };
 const BUDGET = { stillSmall: 20_000, stillLarge: 100_000, svg: 128_000, l0Set: 512_000, l0All: 2_000_000, loop: 512 * 1024, lottie: 64_000, l1Package: 2_000_000, l1Clips: 12, atlas: 2_000_000 };
 // The raster extensions and the format their bytes must be. GIF and AVIF are formats of no L0 or L1 set and the
 // runner has no reader for them, so a file with either extension fails.
 const RASTER_EXT = { '.png': 'png', '.apng': 'png', '.webp': 'webp', '.jpg': 'jpeg', '.jpeg': 'jpeg', '.gif': 'gif', '.avif': 'avif' };
+// The optional L1 formats (SPEC.md §6.1) that 0.1 gives no per-file cap: the signature their bytes must start with.
+// Their files count toward 2 MB per format over the whole package, and a note says that no per-file cap applies.
+const UNCAPPED_L1 = { '.lottie': { name: 'dotLottie', signature: 'PK\x03\x04' }, '.riv': { name: 'Rive', signature: 'RIVE' } };
 const HEAD_BYTES = 256 * 1024; // the bytes read to size a raster; a header that does not fit in them cannot be read
 const READ_LIMIT = 64 * 1024 * 1024; // a file larger than this fails by its size and is never read
 const kb = (n) => `${(n / 1000).toFixed(1)} KB`;
@@ -1005,7 +1027,7 @@ const siblingWith = (p, ext) => p.slice(0, p.length - extname(p).length) + ext;
  * file of an L1 set, a sample with the extension of urls.L1 (.webp or .apng) or .apng, or a raster outside every
  * set whose header says it is animated; an animated file with the role of a still is a failure (a loop that holds one frame may encode as a single still page, so the header alone cannot decide it).
  * A file with a raster extension, or any file of a set or an index, that the runner cannot measure is a failure:
- * a header it cannot read, bytes of another format than the extension says, GIF or AVIF, or a set file of a
+ * a header it cannot read (dotLottie and Rive files, which have no per-file cap, must carry their signature), bytes of another format than the extension says, GIF or AVIF, or a set file of a
  * format with no byte budget here. Returns { problem, facts }, facts null when the file is not a measured raster.
  */
 function fileBudget(f) {
@@ -1014,6 +1036,12 @@ function fileBudget(f) {
   if (size > READ_LIMIT) return { problem: `${rel}: ${kb(size)} is over the ${kb(READ_LIMIT)} the runner reads, so it was not measured`, facts: null };
   if (ext === '.svg') return { problem: size > BUDGET.svg ? `${rel}: SVG ${kb(size)} is over 128 KB` : null, facts: null };
   const inSet = f.role === 'still' || f.role === 'loop';
+  if (Object.hasOwn(UNCAPPED_L1, ext)) {
+    const { name, signature } = UNCAPPED_L1[ext];
+    if (f.role === 'still') return { problem: `${rel}: ${name} is an L1 format, not one of an L0 set`, facts: null };
+    const signed = f.head().toString('latin1', 0, signature.length) === signature;
+    return { problem: signed ? null : `${rel}: named ${ext} but its bytes are not ${name}, so it cannot be measured`, facts: null };
+  }
   if (!Object.hasOwn(RASTER_EXT, ext)) {
     if (f.role === 'loop' && ext === '.json') return { problem: size > BUDGET.lottie ? `${rel}: Lottie ${kb(size)} is over 64 KB` : null, facts: null };
     if (inSet) return { problem: `${rel}: a set file the runner cannot measure (no §8.4 byte budget for ${ext || 'a file with no extension'} here)`, facts: null };
@@ -1060,6 +1088,7 @@ function setBudgetProblems(label, files, measured, coreStates, coreEvents, notes
       }
       continue;
     }
+    if (ext === '.json' && f.role === 'loop') l1.set(ext, (l1.get(ext) ?? 0) + f.size); // Lottie
     if (ext !== '.svg' && !facts) continue;
     l0All.set(ext, (l0All.get(ext) ?? 0) + f.size);
     if ([...modes].some((mode) => coreStates.has(mode))) l0.set(ext, (l0.get(ext) ?? 0) + f.size);
@@ -1124,7 +1153,7 @@ function memoryTree(contents, links = []) {
  * as an atlas). Returns the problems of each check, the notes, and how many sets and other files were measured.
  */
 function sweepTree(m, tree, pkgRoot, coreStates, coreEvents) {
-  const out = { links: [], orphans: [], index: [], budget: [], notes: [], sets: 0, others: 0, indexed: 0, indexSets: 0 };
+  const out = { links: [], orphans: [], index: [], budget: [], notes: [], uncapped: [], sets: 0, others: 0, indexed: 0, indexSets: 0 };
   for (const rel of tree.links) out.links.push(`${rel} is a symbolic link; packages carry files, not links`);
   for (const rel of tree.others) out.links.push(`${rel} is neither a file nor a folder`);
   const onDisk = [...tree.files.keys()];
@@ -1219,6 +1248,13 @@ function sweepTree(m, tree, pkgRoot, coreStates, coreEvents) {
   }
   const sized = (s) => s.files.map((f) => ({ ...f, size: tree.files.get(f.rel).size }));
   for (const s of sets) out.budget.push(...setBudgetProblems(s.label, sized(s), measured, coreStates, coreEvents, out.notes));
+  for (const [ext, { name }] of Object.entries(UNCAPPED_L1)) {
+    const sizes = onDisk.filter((p) => extOf(p) === ext).map((p) => tree.files.get(p).size);
+    if (sizes.length === 0) continue;
+    const total = sizes.reduce((n, size) => n + size, 0);
+    if (total > BUDGET.l1Package) out.budget.push(`package: ${name} files (${ext}) are ${kb(total)}, over 2 MB`);
+    out.uncapped.push(`${count(sizes.length, `${name} file`)} (${ext}), ${kb(total)} in total, the largest ${kb(Math.max(...sizes))}; SPEC.md 0.1 sets no per-file cap for ${name}, only 2 MB per format`);
+  }
   out.sets = sets.length;
   return out;
 }
@@ -1234,6 +1270,7 @@ function sweepPackage(dir, coreStates, coreEvents, nested) {
   if (r.indexSets || r.index.length) check(`${name}: every file an index lists is present and matches its sha256 (${r.indexed})`, () => r.index);
   check(`${name}: §8.4 budgets for L0 and L1 (${count(r.sets, 'set')}, ${count(r.others, 'other file')})`, () => r.budget);
   if (r.notes.length) note(name, `${r.notes[0]}${r.notes.length > 1 ? ` (and ${r.notes.length - 1} more set(s) like it)` : ''}`);
+  for (const text of r.uncapped) note(name, text);
 }
 
 function sweepChecks() {

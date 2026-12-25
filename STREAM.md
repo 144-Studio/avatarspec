@@ -1,6 +1,6 @@
 # Avatar Spec: the state protocol (STREAM)
 
-Version 0.1, draft 3 (2026-12-23). Part of [Avatar Spec](SPEC.md). Status: draft for public review.
+Version 0.1.0 (2026-12-24). Part of [Avatar Spec](SPEC.md). Status: draft series (0.x), published for review.
 
 This document defines how a **producer** of agent state publishes it so that any front end can drive any conforming avatar. It is the one part of Avatar Spec that is a protocol in the strict sense: parties exchange ordered messages, with resumption and liveness rules. Everything else about agent state (the vocabulary, precedence, TTLs, aggregation, the expression record) is defined in [SPEC.md](SPEC.md) §3–§5 and is used here unchanged.
 

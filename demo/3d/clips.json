@@ -1,0 +1,144 @@
+{
+  "$comment": "Animation clips for packages/polybot-l3, whose model ships none. This is the source: tools/vrm/export-clips.mjs writes each clip as a VRM Animation file in the package, and the demo plays this data directly. Rotations are radians, x/y/z Euler, on VRM 1.0 normalized humanoid bones: the body faces +z and its left is +x, so positive x bows the head and swings a hanging arm back. A VRM 0.x body faces -z, so a player negates x and z for one. A clip is a held pose plus motion on top. Every motion is zero at t = 0 and over a whole number of cycles, so frame 0 is the pose and a loop has no seam. Arm bones in a pose replace rest; every other bone adds to it. waves: sin = amp * sin(2 pi cycles t / seconds); hump = amp * (1 - cos(2 pi cycles t / seconds)) / 2. blink lists the times a blink starts. mouth steps through VRM vowel presets, null is closed. lift moves the whole body, as a fraction of its height. light scales the scene lights. Blend between clips over about 200 ms.",
+  "rest": {
+    "leftUpperArm": [0, 0, -0.95], "rightUpperArm": [0, 0, 0.95],
+    "leftLowerArm": [0, 0, -0.12], "rightLowerArm": [0, 0, 0.12]
+  },
+  "clips": {
+    "idle": {
+      "seconds": 4, "loop": true, "pose": {}, "blink": [2.6],
+      "motion": [
+        { "bone": "chest", "axis": "x", "wave": "sin", "amp": 0.02, "cycles": 1 },
+        { "bone": "head", "axis": "x", "wave": "sin", "amp": -0.01, "cycles": 1 }
+      ]
+    },
+    "listening": {
+      "seconds": 4, "loop": true, "blink": [2.6],
+      "pose": { "head": [0.05, 0.12, -0.14], "chest": [0.08, 0, 0] },
+      "motion": [
+        { "bone": "chest", "axis": "x", "wave": "sin", "amp": 0.02, "cycles": 1 },
+        { "bone": "head", "axis": "x", "wave": "sin", "amp": -0.01, "cycles": 1 }
+      ]
+    },
+    "thinking": {
+      "seconds": 4.8, "loop": true, "blink": [3.1],
+      "pose": {
+        "head": [-0.12, 0.1, -0.16],
+        "rightUpperArm": [-1.2, 0, 1], "rightLowerArm": [0, 1.9, 0], "rightHand": [0, 0, -0.3]
+      },
+      "motion": [
+        { "bone": "chest", "axis": "x", "wave": "sin", "amp": 0.02, "cycles": 1 },
+        { "bone": "head", "axis": "z", "wave": "sin", "amp": -0.03, "cycles": 1 }
+      ]
+    },
+    "working": {
+      "seconds": 4, "loop": true, "blink": [2.6],
+      "pose": {
+        "head": [0.22, 0, 0], "chest": [0.08, 0, 0],
+        "leftUpperArm": [-0.6, 0.7, -1.1], "leftLowerArm": [0, -1.5, 0],
+        "rightUpperArm": [-0.6, -0.7, 1.1], "rightLowerArm": [0, 1.5, 0]
+      },
+      "motion": [
+        { "bone": "chest", "axis": "x", "wave": "sin", "amp": 0.02, "cycles": 1 },
+        { "bone": "leftLowerArm", "axis": "y", "wave": "sin", "amp": 0.06, "cycles": 9 },
+        { "bone": "rightLowerArm", "axis": "y", "wave": "sin", "amp": 0.06, "cycles": 8 }
+      ]
+    },
+    "speaking": {
+      "seconds": 3.6, "loop": true, "blink": [2.4],
+      "pose": {
+        "head": [0.02, 0, 0], "leftLowerArm": [0, -0.45, 0],
+        "rightUpperArm": [-0.95, 0, 1.05], "rightLowerArm": [0, 1.35, 0]
+      },
+      "motion": [
+        { "bone": "chest", "axis": "x", "wave": "sin", "amp": 0.02, "cycles": 1 },
+        { "bone": "head", "axis": "x", "wave": "sin", "amp": 0.04, "cycles": 3 },
+        { "bone": "rightLowerArm", "axis": "y", "wave": "hump", "amp": 0.45, "cycles": 3 },
+        { "bone": "rightUpperArm", "axis": "x", "wave": "hump", "amp": -0.12, "cycles": 3 }
+      ],
+      "mouth": {
+        "weight": 0.7,
+        "steps": [null, "aa", "ih", "ou", "ee", "oh", null, "ih", "aa", "oh", "ee", "ou", null, "oh", "aa", "ee", "ih", "ou"]
+      }
+    },
+    "needs-you": {
+      "seconds": 4, "loop": true, "blink": [2.6],
+      "pose": {
+        "spine": [0, 0, -0.22], "chest": [-0.06, 0, -0.22], "head": [-0.2, 0, 0.2],
+        "leftUpperArm": [0, 0, -0.55],
+        "rightShoulder": [0, 0, -0.8], "rightUpperArm": [0, 0, -0.6], "rightLowerArm": [0, 0, -0.1]
+      },
+      "motion": [
+        { "bone": "chest", "axis": "x", "wave": "sin", "amp": 0.02, "cycles": 1 },
+        { "bone": "rightUpperArm", "axis": "x", "wave": "sin", "amp": 0.08, "cycles": 4 }
+      ]
+    },
+    "error": {
+      "seconds": 4, "loop": true, "blink": [2.6],
+      "pose": {
+        "spine": [-0.08, 0, 0], "neck": [0.06, 0, 0], "head": [0.18, 0, 0],
+        "leftUpperArm": [0.9, 0, 1.2], "leftLowerArm": [0, 0, 1.7],
+        "rightUpperArm": [0.9, 0, -1.2], "rightLowerArm": [0, 0, -1.7]
+      },
+      "motion": [
+        { "bone": "chest", "axis": "x", "wave": "sin", "amp": 0.02, "cycles": 1 },
+        { "bone": "head", "axis": "x", "wave": "sin", "amp": -0.01, "cycles": 1 }
+      ]
+    },
+    "offline": {
+      "seconds": 4, "loop": true, "light": 0.6,
+      "pose": {
+        "spine": [0.16, 0, 0], "chest": [0.12, 0, 0], "neck": [0.14, 0, 0], "head": [0.33, 0, 0],
+        "leftShoulder": [0, 0, -0.18], "rightShoulder": [0, 0, 0.18],
+        "leftUpperArm": [-0.25, 0, -1.12], "rightUpperArm": [-0.25, 0, 1.12]
+      },
+      "motion": []
+    },
+    "glad": {
+      "seconds": 4, "loop": true, "blink": [2.6],
+      "pose": { "head": [-0.05, 0, 0], "chest": [-0.03, 0, 0] },
+      "motion": [
+        { "bone": "chest", "axis": "x", "wave": "sin", "amp": 0.02, "cycles": 1 },
+        { "bone": "head", "axis": "x", "wave": "sin", "amp": -0.01, "cycles": 1 }
+      ]
+    },
+    "curious": {
+      "seconds": 4, "loop": true, "blink": [2.6],
+      "pose": { "head": [-0.08, 0, -0.105] },
+      "motion": [
+        { "bone": "chest", "axis": "x", "wave": "sin", "amp": 0.02, "cycles": 1 },
+        { "bone": "head", "axis": "x", "wave": "sin", "amp": -0.01, "cycles": 1 }
+      ]
+    },
+    "sheepish": {
+      "seconds": 4, "loop": true, "blink": [2.6],
+      "pose": { "head": [0.2, 0.1, 0.08], "leftUpperArm": [0, -0.3, -0.9], "rightUpperArm": [0, 0.3, 0.9] },
+      "motion": [
+        { "bone": "chest", "axis": "x", "wave": "sin", "amp": 0.02, "cycles": 1 },
+        { "bone": "head", "axis": "x", "wave": "sin", "amp": -0.01, "cycles": 1 }
+      ]
+    },
+    "greet": {
+      "seconds": 2.4, "loop": false,
+      "pose": { "head": [-0.06, 0, 0.08], "leftUpperArm": [0, 0, 0.75], "leftLowerArm": [0, 0, 0.95] },
+      "motion": [{ "bone": "leftLowerArm", "axis": "z", "wave": "sin", "amp": -0.3, "cycles": 4 }]
+    },
+    "celebrate": {
+      "seconds": 1.6, "loop": false,
+      "pose": { "leftUpperArm": [0, 0, 1.9], "rightUpperArm": [0, 0, -1.9] },
+      "motion": [],
+      "lift": { "wave": "hump", "amp": 0.06, "cycles": 2 }
+    },
+    "walk": {
+      "seconds": 0.9, "loop": true, "speed": 0.8, "pose": {},
+      "motion": [
+        { "bone": "leftUpperLeg", "axis": "x", "wave": "sin", "amp": -0.5, "cycles": 1 },
+        { "bone": "rightUpperLeg", "axis": "x", "wave": "sin", "amp": 0.5, "cycles": 1 },
+        { "bone": "leftUpperArm", "axis": "x", "wave": "sin", "amp": 0.35, "cycles": 1 },
+        { "bone": "rightUpperArm", "axis": "x", "wave": "sin", "amp": -0.35, "cycles": 1 },
+        { "bone": "hips", "axis": "y", "wave": "sin", "amp": -0.08, "cycles": 1 }
+      ],
+      "lift": { "wave": "hump", "amp": 0.012, "cycles": 2 }
+    }
+  }
+}

@@ -1,0 +1,14 @@
+/* The 3D demo, on the gallery's tokens (../demo.css). */
+.controls .group { display: flex; flex-wrap: wrap; gap: 6px; }
+.controls button[aria-pressed="true"] { background: var(--ink); color: var(--page); border-color: var(--ink); }
+
+.stage { margin: 16px 0 0; }
+.stage canvas {
+  display: block;
+  width: 100%;
+  max-width: 720px;
+  aspect-ratio: 4 / 3;
+  border-radius: 16px;
+  background: var(--tile);
+}
+.stage figcaption { margin-top: 8px; display: flex; gap: 12px; flex-wrap: wrap; align-items: baseline; }

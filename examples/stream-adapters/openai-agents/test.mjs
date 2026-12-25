@@ -33,3 +33,9 @@ test('thrown errors map to causes', () => {
   a.onError({ name: 'ToolCallError' });
   assert.deepEqual(causes, ['stuck', 'refused', 'timed-out', 'failed']);
 });
+
+test('recorded through OpenRouter: approval → needs-you; resume → working; answer → speaking → idle', async () => {
+  const { states, claims } = runFixture('openai-agents', await fx('openai-agents-approval-openrouter-live.jsonl'));
+  assert.deepEqual(states, ['thinking', 'working', 'needs-you/approval', 'working', 'thinking', 'speaking', 'idle']);
+  assert.ok(claims.some((c) => c.state === 'needs-you' && c.detail === 'get_weather'));
+});

@@ -2,7 +2,8 @@
 // Plain OpenAI-compatible Chat Completions stream → Avatar Spec. No SDK: `fetch`, SSE lines, JSON chunks.
 // Works unchanged against OpenAI, OpenRouter, the Vercel AI Gateway and the Cloudflare AI Gateway.
 //
-//   node run.mjs                                            replay fixtures/openai-chat-tool-call.jsonl
+//   node run.mjs                                            replay fixtures/openai-chat-tool-call-openrouter-live.jsonl (recorded)
+//   node run.mjs --fixture fixtures/openai-chat-tool-call.jsonl     the same shape, hand-written
 //   node run.mjs --fixture fixtures/openrouter-mid-stream-error.jsonl
 //   OPENAI_COMPAT_BASE_URL=https://api.openai.com/v1 OPENAI_COMPAT_API_KEY=… OPENAI_MODEL=… node run.mjs --live
 //     base URLs: OpenAI https://api.openai.com/v1 · OpenRouter https://openrouter.ai/api/v1 ·
@@ -30,7 +31,7 @@ const { broadcastSource, close } = await startServer({ producer, port, open: '/e
 if (args.live === 'true') await live(); else await fixture();
 
 async function fixture() {
-  const file = path.resolve(here, args.fixture ?? 'fixtures/openai-chat-tool-call.jsonl');
+  const file = path.resolve(here, args.fixture ?? 'fixtures/openai-chat-tool-call-openrouter-live.jsonl');
   console.log(`fixture mode: ${path.relative(here, file)} (loops; Ctrl-C to stop)`);
   await replayFixture({ text: await readFile(file, 'utf8'), producer, agentId: AGENT, createAdapter: createOpenAIChatAdapter, broadcastSource, intervalMs: Number(args.interval ?? 400) });
 }

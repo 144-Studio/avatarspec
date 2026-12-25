@@ -1,0 +1,24 @@
+{"type":"response.created","sequence_number":0,"response":{"id":"resp_made_up_2","object":"response","status":"in_progress","output":[]}}
+{"type":"response.in_progress","sequence_number":1,"response":{"id":"resp_made_up_2","object":"response","status":"in_progress","output":[]}}
+{"type":"response.output_item.added","sequence_number":2,"output_index":0,"item":{"id":"mcpl_1","type":"mcp_list_tools","server_label":"records","tools":[]}}
+{"type":"response.mcp_list_tools.in_progress","sequence_number":3,"output_index":0,"item_id":"mcpl_1"}
+{"type":"response.mcp_list_tools.completed","sequence_number":4,"output_index":0,"item_id":"mcpl_1"}
+{"type":"response.output_item.done","sequence_number":5,"output_index":0,"item":{"id":"mcpl_1","type":"mcp_list_tools","server_label":"records","tools":[{"name":"delete_rows"}]}}
+{"type":"response.output_item.added","sequence_number":6,"output_index":1,"item":{"id":"rs_2","type":"reasoning","summary":[]}}
+{"type":"response.reasoning_summary_text.delta","sequence_number":7,"item_id":"rs_2","output_index":1,"summary_index":0,"delta":"Deleting rows needs a person's yes."}
+{"type":"response.output_item.done","sequence_number":8,"output_index":1,"item":{"id":"rs_2","type":"reasoning","summary":[{"type":"summary_text","text":"Deleting rows needs a person's yes."}]}}
+{"type":"response.output_item.added","sequence_number":9,"output_index":2,"item":{"id":"mcpr_1","type":"mcp_approval_request","server_label":"records","name":"delete_rows","arguments":"{\"table\":\"drafts\",\"older_than_days\":30}"}}
+{"type":"response.output_item.done","sequence_number":10,"output_index":2,"item":{"id":"mcpr_1","type":"mcp_approval_request","server_label":"records","name":"delete_rows","arguments":"{\"table\":\"drafts\",\"older_than_days\":30}"}}
+{"type":"response.completed","sequence_number":11,"response":{"id":"resp_made_up_2","object":"response","status":"completed","output":[{"id":"mcpl_1","type":"mcp_list_tools"},{"id":"rs_2","type":"reasoning"},{"id":"mcpr_1","type":"mcp_approval_request","name":"delete_rows"}],"usage":{"input_tokens":40,"output_tokens":30,"total_tokens":70}}}
+{"__wait":4000}
+{"__host":"approvalResolved"}
+{"type":"response.created","sequence_number":0,"response":{"id":"resp_made_up_3","object":"response","status":"in_progress","output":[]}}
+{"type":"response.output_item.added","sequence_number":1,"output_index":0,"item":{"id":"mcp_1","type":"mcp_call","server_label":"records","name":"delete_rows","arguments":"{\"table\":\"drafts\",\"older_than_days\":30}"}}
+{"type":"response.mcp_call.in_progress","sequence_number":2,"output_index":0,"item_id":"mcp_1"}
+{"type":"response.mcp_call.completed","sequence_number":3,"output_index":0,"item_id":"mcp_1"}
+{"type":"response.output_item.done","sequence_number":4,"output_index":0,"item":{"id":"mcp_1","type":"mcp_call","server_label":"records","name":"delete_rows","output":"{\"deleted\":12}"}}
+{"type":"response.output_item.added","sequence_number":5,"output_index":1,"item":{"id":"msg_2","type":"message","status":"in_progress","role":"assistant","content":[]}}
+{"type":"response.output_text.delta","sequence_number":6,"item_id":"msg_2","output_index":1,"content_index":0,"delta":"Deleted 12 draft rows older than 30 days."}
+{"type":"response.output_text.done","sequence_number":7,"item_id":"msg_2","output_index":1,"content_index":0,"text":"Deleted 12 draft rows older than 30 days."}
+{"type":"response.output_item.done","sequence_number":8,"output_index":1,"item":{"id":"msg_2","type":"message","status":"completed","role":"assistant","content":[{"type":"output_text","text":"Deleted 12 draft rows older than 30 days.","annotations":[]}]}}
+{"type":"response.completed","sequence_number":9,"response":{"id":"resp_made_up_3","object":"response","status":"completed","output":[{"id":"mcp_1","type":"mcp_call"},{"id":"msg_2","type":"message","status":"completed"}],"usage":{"input_tokens":60,"output_tokens":20,"total_tokens":80}}}

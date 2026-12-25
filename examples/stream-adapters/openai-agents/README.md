@@ -5,10 +5,11 @@ Drives `<as-avatar>` from the stream `run(agent, input, { stream: true })` retur
 ## Fixture mode (no key, no network)
 
 ```sh
-node run.mjs      # replays fixtures/openai-agents-handoff-approval.jsonl, serves the page on 127.0.0.1:8472
+node run.mjs      # replays fixtures/openai-agents-approval-openrouter-live.jsonl, serves the page on 127.0.0.1:8472
+node run.mjs --fixture fixtures/openai-agents-handoff-approval.jsonl   # hand-written, with a handoff between two agents
 ```
 
-Open the printed URL. The page also works from any static server that serves the repository root.
+The default fixture is a scrubbed recording of `run(agent, input, { stream: true })` (`@openai/agents` 0.25.0 over Chat Completions through OpenRouter, `openai/gpt-4.1-nano`, 2026-12-25): one `needsApproval` tool, approved and resumed; its `__host` lines stand in for the application's `onCompleted` and `onResumed` calls. Open the printed URL. The page also works from any static server that serves the repository root.
 
 ## Live mode
 

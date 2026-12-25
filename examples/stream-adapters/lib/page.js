@@ -39,9 +39,9 @@ hero.addEventListener('as-error', (e) => add(framesLog, `as-error ${e.detail.cod
 /** A short, display-safe line for a source event (never the full payload). */
 function summarise(ev) {
   if (!ev || typeof ev !== 'object') return String(ev);
-  const out = [ev.type ?? ev.name ?? ev.kind ?? '(no type)'];
+  const out = [ev.type ?? ev.object ?? ev.hook_event_name ?? ev.name ?? ev.kind ?? '(no type)'];
   const push = (k, v) => { if (v !== undefined && v !== null && v !== '') out.push(`${k}=${v}`); };
-  push('subtype', ev.subtype); if (ev.type && ev.name) push('name', ev.name);
+  push('subtype', ev.subtype); if (ev.type && ev.name) push('name', ev.name); push('notification_type', ev.notification_type);
   push('event', ev.event?.type); push('delta', ev.event?.delta?.type); push('block', ev.event?.content_block?.type);
   push('stop_reason', ev.event?.delta?.stop_reason ?? ev.delta?.stop_reason); push('status', ev.status); push('state', ev.state);
   push('finishReason', ev.finishReason); push('toolName', ev.toolName); push('item', ev.item?.type); push('tool_name', ev.tool_name);
@@ -99,7 +99,7 @@ function tryServerMode() {
 // ---- mode 2: static; the adapter runs here and drives the element directly
 async function staticMode() {
   modeEl.textContent = 'static mode: the adapter runs in this page and calls setClaims(); no server';
-  const text = await (await fetch(fixtureUrl, { credentials: 'omit' })).text();
+  const text = await (await fetch(fixtureUrl, { credentials: 'same-origin' })).text();
   const lines = text.split('\n').filter((l) => l.trim()).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
   let seq = 0;
   let current = null; // the standing state claim (resolver shape)

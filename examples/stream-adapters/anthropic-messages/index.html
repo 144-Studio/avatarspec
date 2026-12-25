@@ -7,12 +7,12 @@
 <title>Avatar Spec · Anthropic Messages demo</title>
 <link rel="stylesheet" href="../lib/page.css">
 </head>
-<body data-adapter="anthropic-messages" data-fixture="fixtures/anthropic-messages-refusal.jsonl" data-interval="400">
+<body data-adapter="anthropic-messages" data-fixture="fixtures/anthropic-messages-tool-use-openrouter-live.jsonl" data-interval="400">
 <header>
   <h1>Anthropic Messages stream → Avatar Spec</h1>
-  <p>Source column: the raw Messages API stream events (<code>message_start</code>, <code>content_block_*</code>, <code>message_delta</code>, <code>message_stop</code>): a thinking block, a server-side web search, a text answer, then a second call that ends with <code>stop_reason: refusal</code>. Avatar column: <code>&lt;as-avatar&gt;</code>. Claims column: the derived claims. The same bytes come through the Vercel and Cloudflare gateways' Anthropic-compatible routes.</p>
+  <p>Source column: the raw Messages API stream events (<code>message_start</code>, <code>content_block_*</code>, <code>message_delta</code>, <code>message_stop</code>): a <code>tool_use</code> block, <code>stop_reason: tool_use</code>, then a second call with the text answer. A hand-written fixture adds a thinking block, a server-side web search and a <code>stop_reason: refusal</code>. Avatar column: <code>&lt;as-avatar&gt;</code>. Claims column: the derived claims. The same bytes come through the Vercel and Cloudflare gateways' Anthropic-compatible routes.</p>
   <p class="mode" id="mode">…</p>
-  <p class="muted small">Test data: this fixture is hand-written from the API's documented stream event shapes and is not a recording of live traffic.</p>
+  <p class="muted small">Recorded, then scrubbed: the default fixture is a scrubbed recording of a real run through OpenRouter&#8217;s Anthropic-compatible route (<code>anthropic/claude-haiku-5.5</code>, 2026-12-25) made by <code>../live-test/</code>; every id is replaced with a made-up one. The refusal fixture is hand-written from the documented shapes. Anthropic itself and the Vercel and Cloudflare gateways have not been run.</p>
 </header>
 <main>
   <section class="col">

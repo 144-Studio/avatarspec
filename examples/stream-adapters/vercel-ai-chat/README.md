@@ -7,10 +7,11 @@ The same adapter reads `streamText().stream` (`TextStreamPart`) on the server; t
 ## Fixture mode (no key, no network)
 
 ```sh
-node run.mjs      # replays fixtures/vercel-ui-stream-approval.jsonl, serves the page on 127.0.0.1:8473
+node run.mjs      # replays fixtures/vercel-ui-stream-approval-openrouter-live.jsonl, serves the page on 127.0.0.1:8473
+node run.mjs --fixture fixtures/vercel-ui-stream-approval.jsonl   # hand-written, with a reasoning part and an approval reason
 ```
 
-Open the printed URL. The page also works from any static server that serves the repository root.
+The default fixture is a scrubbed recording of `streamText().toUIMessageStream()` (AI SDK 7.1.20, `@ai-sdk/openai-compatible` pointed at OpenRouter, `openai/gpt-4.1-nano`, 2026-12-25) with a tool under `toolApproval`. Open the printed URL. The page also works from any static server that serves the repository root.
 
 ## Live mode
 

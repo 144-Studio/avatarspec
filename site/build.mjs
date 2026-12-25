@@ -455,7 +455,12 @@ function wrapDemo(m, dir) {
   const bodyAttrs = (bodyMatch[1].match(/\sdata-[a-z0-9-]+="[^"]*"/g) || []).join('');
   let inner = bodyMatch[2].replace(/<script[\s\S]*?<\/script>/g, '');
   inner = inner.replace(/\s(src|href)="(?!#)([^"]+)"/g, (all, attr, href) => ` ${attr}="${esc(abs(href.replace(/&amp;/g, '&')))}"`);
-  inner = inner.replace(/<(\/?)(header|footer|main)\b/g, '<$1div');
+  // The demo's own landmarks become blocks marked x-<tag>, so the site's stylesheet can give a demo its layout
+  // back without the demo's element selectors (main, header, footer) reaching the site's own landmarks.
+  inner = inner.replace(/<(header|footer|main)\b([^>]*)>/g, (all, tag, attrs) => (/\sclass="/.test(attrs)
+    ? `<div${attrs.replace(/\sclass="([^"]*)"/, ` class="x-${tag} $1"`)}>`
+    : `<div class="x-${tag}"${attrs}>`));
+  inner = inner.replace(/<\/(header|footer|main)>/g, '</div>');
   const path = `${urlFor(dir)}/`;
   const body = `<main id="content" class="demo">${mountTabs(m, path)}<div class="demo-body">${inner}</div></main>`;
   write(path, page({ path, title, nav: m.nav, body, styles, scripts, bodyClass: `is-demo is-${m.to}`, bodyAttrs }));

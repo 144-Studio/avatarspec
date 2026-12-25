@@ -315,6 +315,28 @@ h2:hover .anchor, h3:hover .anchor, h4:hover .anchor, .anchor:focus-visible { op
 .is-demo .demo-body input[type="checkbox"], .is-demo .demo-body input[type="range"] { accent-color: var(--as-signal); }
 .is-demo .demo-body .note, .is-demo .demo-body .foot { color: var(--as-ink-faint); font-size: var(--as-text-sm); }
 
+/* A demo's stylesheet was written for a page of its own: undo what its element selectors do to the shell. */
+body.is-demo { margin: 0; padding: 0; max-width: none; font: var(--as-text-md)/var(--as-leading-body) var(--as-font-sans); }
+.is-demo main.demo { display: block; }
+.is-demo .site-foot { margin-top: var(--as-space-9); font-size: var(--as-text-sm); opacity: 1; }
+.is-demo .site-head h1, .is-demo .site-head p { margin: 0; }
+
+/* Streams: source · avatar · claims, on the brand. Separation by tint, not by rules. */
+.is-streams .x-header .mode { font: 500 var(--as-text-xs) var(--as-font-mono); color: var(--as-ink-faint); opacity: 1; margin: var(--as-space-2) 0 var(--as-space-6); }
+.is-streams .x-main { display: grid; grid-template-columns: minmax(0, 1fr) 280px minmax(0, 1fr); gap: var(--as-space-5); align-items: start; }
+@media (max-width: 960px) { .is-streams .x-main { grid-template-columns: minmax(0, 1fr); } .is-streams .hero { order: -1; } }
+.is-streams .x-main h2 { margin: 0 0 var(--as-space-2); font: 600 var(--as-text-xs)/1.3 var(--as-font-mono); letter-spacing: var(--as-tracking-label); text-transform: none; color: var(--as-ink-faint); opacity: 1; }
+.is-streams .log { border: 0; border-radius: var(--as-radius); background: var(--as-surface); font: 12px/1.6 var(--as-font-mono); max-height: 62vh; }
+.is-streams .log li { border: 0; padding: 4px 12px; }
+.is-streams .log li:nth-child(even) { background: color-mix(in oklab, var(--as-surface-2) 50%, var(--as-surface)); }
+.is-streams .log li:first-child { background: var(--as-surface-2); }
+.is-streams .hero .stage { border: 0; background: var(--as-surface); border-radius: var(--as-radius); padding: var(--as-space-6) var(--as-space-3); }
+.is-streams .hero .stage as-avatar { --as-bg: var(--as-page); }
+.is-streams .caption { margin: 0; font: 500 var(--as-text-sm) var(--as-font-mono); color: var(--as-ink); max-width: none; }
+.is-streams .state { font-weight: 600; }
+.is-streams .x-footer { margin-top: var(--as-space-6); font: 500 var(--as-text-sm) var(--as-font-mono); opacity: 1; color: var(--as-ink-faint); }
+.is-streams.is-demo .demo-body .muted { opacity: 1; color: var(--as-ink-soft); }
+
 /* ---------- reduced motion, forced colours ---------- */
 
 @media (prefers-reduced-motion: reduce) {

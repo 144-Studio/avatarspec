@@ -58,6 +58,12 @@ const dirPage = (p) => {
   return null;
 };
 
+// A file or folder in its source repository. GitHub does not serve a submodule's files under the parent repository.
+const sourceHref = (p, isDir) => {
+  const kind = isDir ? 'tree' : 'blob';
+  return p.startsWith('packages/') ? `${SITE.packagesSource}/${kind}/main/${p.slice('packages/'.length)}` : `${SITE.source}/${kind}/main/${p}`;
+};
+
 // Map a link found in a repository file to a site URL. Anything not on the site goes to the source repository.
 function siteHref(href, fromFile) {
   if (/^[a-z][a-z0-9+.-]*:/i.test(href) || href.startsWith('//')) return href;
@@ -74,10 +80,7 @@ function siteHref(href, fromFile) {
   const asDir = dirPage(p);
   if (asDir && (isDir || (existsSync(join(ROOT, p)) && statSync(join(ROOT, p)).isDirectory()))) return asDir + hash;
   const isRepoDir = existsSync(join(ROOT, p)) && statSync(join(ROOT, p)).isDirectory();
-  const kind = isRepoDir ? 'tree' : 'blob';
-  // GitHub does not serve a submodule's files under the parent repository.
-  if (p.startsWith('packages/')) return `${SITE.packagesSource}/${kind}/main/${p.slice('packages/'.length)}${hash}`;
-  return `${SITE.source}/${kind}/main/${p}${hash}`;
+  return sourceHref(p, isRepoDir) + hash;
 }
 
 // ---------- markdown ----------
@@ -255,7 +258,7 @@ function buildDocPage(cfg) {
   const wantToc = cfg.toc === 'full' || headings.filter((h) => h.depth === 2).length >= 5;
   const toc = wantToc ? tocHtml(headings) : '';
   const listing = cfg.listing ? `<h2 id="files">Files</h2>${listingHtml(cfg.listing)}` : '';
-  const source = `<p class="doc-source">Source: <a href="${SITE.source}/blob/main/${cfg.file}" rel="noreferrer"><code>${esc(cfg.file)}</code></a>${RAW_MD.includes(cfg.file) ? ` · <a href="/${cfg.file}">Markdown</a>` : ''}</p>`;
+  const source = `<p class="doc-source">Source: <a href="${sourceHref(cfg.file, false)}" rel="noreferrer"><code>${esc(cfg.file)}</code></a>${RAW_MD.includes(cfg.file) ? ` · <a href="/${cfg.file}">Markdown</a>` : ''}</p>`;
   const layout = toc ? 'doc has-toc' : 'doc';
   const content = `<main id="content" class="${layout}">
   ${toc ? `<nav class="toc" aria-label="Contents"><p class="toc-title">Contents</p>${toc}</nav>` : ''}
@@ -277,7 +280,7 @@ function buildListing(dir) {
   <article class="prose">
     <h1><code>${esc(dir)}/</code></h1>
     ${listingHtml(dir)}
-    <p class="doc-source">Source: <a href="${SITE.source}/tree/main/${dir}" rel="noreferrer"><code>${esc(dir)}/</code></a></p>
+    <p class="doc-source">Source: <a href="${sourceHref(dir, true)}" rel="noreferrer"><code>${esc(dir)}/</code></a></p>
   </article>
 </main>`;
   write(`/${dir}/`, page({ path: `/${dir}/`, title: `${dir}/`, body: content }));

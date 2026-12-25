@@ -427,13 +427,13 @@ function buildGettingStarted() {
 // footer and /docs/ cards pick it up on their own. The first # heading is the page title.
 const DOC_CONTENT = [
   ['authors.md', '/docs/authors/', 'Authors: make a package'],
-  ['producers.md', '/docs/producers/', 'Producers: emit state'],
+  ['producers.md', '/docs/producers/', 'Producers: emit state', '/streams/'], // walks through the demos there: no page without them
   ['npm.md', '/docs/npm/', 'npm packages'],
 ];
 const docContentFile = (name) => join(SITE_DIR, 'content', name);
 function buildDocContent() {
   for (const [name, path, fallback] of DOC_CONTENT) {
-    if (!existsSync(docContentFile(name))) continue;
+    if (!has(path)) continue;
     const { html, headings, title } = renderMarkdown(readFileSync(docContentFile(name), 'utf8'), `site/content/${name}`);
     const toc = headings.filter((h) => h.depth === 2).length >= 3 ? tocHtml(headings, { depth: 2 }) : '';
     const t = title || fallback;
@@ -643,13 +643,13 @@ rmSync(DIST, { recursive: true, force: true });
 mkdirSync(DIST, { recursive: true });
 copyRepoFiles();
 for (const p of ['/', '/docs/', '/docs/hosts/', '/brand/', '/license/']) PLANNED.add(p);
-for (const [name, path] of DOC_CONTENT) if (existsSync(docContentFile(name))) PLANNED.add(path);
 for (const cfg of PAGES) PLANNED.add(cfg.path);
 for (const dir of LISTINGS) if (existsSync(join(ROOT, dir))) PLANNED.add(`/${dir}/`);
 for (const m of MOUNTS) for (const [dir] of m.tabs) {
   const d = dir ? `${m.from}/${dir}` : m.from;
   if (existsSync(join(ROOT, d, 'index.html')) || (!dir && existsSync(join(ROOT, d, 'README.md')))) PLANNED.add(`/${m.to}/${dir ? `${dir}/` : ''}`);
 }
+for (const [name, path, , needs] of DOC_CONTENT) if (existsSync(docContentFile(name)) && (!needs || has(needs))) PLANNED.add(path);
 for (const cfg of PAGES) buildDocPage(cfg);
 for (const dir of LISTINGS) buildListing(dir);
 buildHome();

@@ -55,8 +55,8 @@ export const MOUNTS = [
     ['', 'Faces'], ['sprite', 'Sprite · L2'], ['scene', 'Shared space'], ['3d', '3D · L3'],
   ] },
   { from: 'examples/stream-adapters', to: 'streams', nav: 'streams', label: 'Streams', tabs: [
-    ['', 'Overview'], ['claude-agent-sdk', 'Claude Agent SDK'], ['openai-agents', 'OpenAI Agents SDK'], ['vercel-ai-chat', 'Vercel AI SDK'],
-    ['openai-compatible-gateway', 'OpenAI-compatible'], ['anthropic-messages', 'Anthropic Messages'],
+    ['', 'Overview'], ['claude-agent-sdk', 'Claude Agent SDK'], ['claude-code-hooks', 'Claude Code hooks'], ['openai-agents', 'OpenAI Agents SDK'],
+    ['openai-responses', 'OpenAI Responses'], ['vercel-ai-chat', 'Vercel AI SDK'], ['openai-compatible-gateway', 'OpenAI-compatible'], ['anthropic-messages', 'Anthropic Messages'],
   ] },
 ];
 

@@ -75,7 +75,7 @@ Claims take the shape the reference resolver's `resolve()` takes. The element re
 ## Security
 
 - Images are shown only through `<img>` elements from `blob:` URLs. SVG is never put into the document.
-- `src` and `stream` must be same-origin or relative. Fetches use `credentials: 'omit'`, `mode: 'same-origin'`, `redirect: 'error'` and no referrer.
+- `src` and `stream` must be same-origin or relative. Fetches use `credentials: 'same-origin'`, `mode: 'same-origin'`, `redirect: 'error'` and no referrer: the page's own credentials go with a request to its own origin and never to another. The same-origin `EventSource` for `stream` does the same (`withCredentials: false` is the same-origin credentials mode).
 - Every manifest path is checked against SPEC.md §7.1 and must resolve inside the package root, or the whole manifest is refused.
 - Files are checked against the package's hashes where it has them: `integrity` for instance files and `samples/index.json`, the per-sample `sha256` for each sample folder's `index.json`, and that index's hashes for every sample file. A sample file the index does not list is never fetched. A mismatch is refused with `as-error` code `integrity`.
 - Bytes are sniffed before use. A file whose bytes do not match its extension is refused.

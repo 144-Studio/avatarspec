@@ -1,0 +1,52 @@
+{
+  "package": "toon-adventurer",
+  "source": {
+    "sheet": "character_femaleAdventurer_sheetHD.png",
+    "sha256": "ef33ab71269fb9191e1101915afb4f015fba3165e329c25680f01c059a94d990",
+    "xml": "character_femaleAdventurer_sheetHD.xml",
+    "xmlSha256": "05236d40d45d3832c9c3c471a031d4e3934d96fa6c7abfaf28767ea94667ae41",
+    "zipChecked": true
+  },
+  "checks": [
+    {
+      "id": "atlas",
+      "status": "pass",
+      "detail": "45 frames on a 1728×1280 sheet (240721 B, pixels equal to the source sheet), 12 animations over 23 poses, 14 clips at 8 fps"
+    },
+    {
+      "id": "l0-budget",
+      "status": "pass",
+      "detail": "9 stills at 64, 128, 512 px; largest ≤ 64 px is 2502 B, largest overall 24403 B, set 328792 B"
+    },
+    {
+      "id": "l1-loops",
+      "status": "pass",
+      "detail": "10 loops at 512 px in WebP and APNG, frame 0 = rest = L0 still, ≤ 5 s, ≤ 512 KiB each (idle 1 pose/2 s, listening 1 pose/2 s, thinking 1 pose/2 s, working 5 poses/1.25 s, speaking 2 poses/0.5 s, needs-you 2 poses/1 s, error 1 pose/2 s, offline 1 pose/2 s, glad 1 pose/2 s, greet 6 poses/1.25 s); set webp 404602 B, apng 612875 B"
+    },
+    {
+      "id": "schema",
+      "status": "pass",
+      "detail": "avatar.json validates against schema/0.1/avatar.json"
+    },
+    {
+      "id": "l2-body",
+      "status": "pass",
+      "detail": "body has locomotion.idle, locomotion.walk, locomotion.run, the 8 core states, glad and interact.greet.*; 14 clips ≤ 24; frames 192×256 ≤ 256²; walk 8 steps at 8 fps"
+    },
+    {
+      "id": "atlas-schema",
+      "status": "pass",
+      "detail": "body/sheet.json validates against demo/sprite/atlas.schema.json"
+    },
+    {
+      "id": "l2-budget",
+      "status": "pass",
+      "detail": "package 1612771 B ≤ 4000000 B"
+    },
+    {
+      "id": "nesting",
+      "status": "pass",
+      "detail": "every core state and glad has an L0 still and an L1 loop; L2 adds the body (SPEC.md §6.2)"
+    }
+  ]
+}

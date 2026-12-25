@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://avatarspec.org/demo/sprite/atlas.schema.json",
+  "title": "TexturePacker JSON (array) atlas, as the L2 sprite demo accepts it",
+  "description": "The subset of TexturePacker's JSON (array) format the demo draws: untrimmed, unrotated frames of at most 256×256 on a sheet of at most 2048×2048, plus an animations map (animation name → ordered frame names) that body.clips names. sprite.js applies the same rules by hand before drawing and refuses the atlas on any failure; tools/sprite/build.mjs validates its output against this file.",
+  "type": "object",
+  "required": ["frames", "animations", "meta"],
+  "additionalProperties": false,
+  "$defs": {
+    "name": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$" },
+    "coord": { "type": "integer", "minimum": 0, "maximum": 2047 },
+    "side": { "type": "integer", "minimum": 1, "maximum": 256 }
+  },
+  "properties": {
+    "frames": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1024,
+      "items": {
+        "type": "object",
+        "required": ["filename", "frame", "rotated", "trimmed", "spriteSourceSize", "sourceSize"],
+        "additionalProperties": false,
+        "properties": {
+          "filename": { "$ref": "#/$defs/name" },
+          "frame": {
+            "type": "object",
+            "required": ["x", "y", "w", "h"],
+            "additionalProperties": false,
+            "properties": { "x": { "$ref": "#/$defs/coord" }, "y": { "$ref": "#/$defs/coord" }, "w": { "$ref": "#/$defs/side" }, "h": { "$ref": "#/$defs/side" } }
+          },
+          "rotated": { "const": false },
+          "trimmed": { "const": false },
+          "spriteSourceSize": {
+            "type": "object",
+            "required": ["x", "y", "w", "h"],
+            "additionalProperties": false,
+            "properties": { "x": { "const": 0 }, "y": { "const": 0 }, "w": { "$ref": "#/$defs/side" }, "h": { "$ref": "#/$defs/side" } }
+          },
+          "sourceSize": {
+            "type": "object",
+            "required": ["w", "h"],
+            "additionalProperties": false,
+            "properties": { "w": { "$ref": "#/$defs/side" }, "h": { "$ref": "#/$defs/side" } }
+          }
+        }
+      }
+    },
+    "animations": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 64,
+      "propertyNames": { "$ref": "#/$defs/name" },
+      "additionalProperties": { "type": "array", "minItems": 1, "maxItems": 256, "items": { "$ref": "#/$defs/name" } }
+    },
+    "meta": {
+      "type": "object",
+      "required": ["image", "size", "scale"],
+      "additionalProperties": true,
+      "properties": {
+        "app": { "type": "string", "maxLength": 200 },
+        "version": { "type": "string", "maxLength": 40 },
+        "image": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$" },
+        "format": { "const": "RGBA8888" },
+        "size": {
+          "type": "object",
+          "required": ["w", "h"],
+          "additionalProperties": false,
+          "properties": { "w": { "type": "integer", "minimum": 1, "maximum": 2048 }, "h": { "type": "integer", "minimum": 1, "maximum": 2048 } }
+        },
+        "scale": { "const": "1" }
+      }
+    }
+  }
+}

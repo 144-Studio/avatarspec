@@ -8,6 +8,7 @@ Four Avatar Spec 0.1 packages, built by the converter in [`../tools/convert/`](.
 | [`lorelei-states/`](lorelei-states/) | generator, `dicebear-definition/3` | L0, L1 | 48 px and up (`display.minPx`) | DiceBear's Lorelei style, the same way |
 | [`open-peeps-states/`](open-peeps-states/) | generator, `dicebear-definition/3` | L0, L1 | 48 px and up (`display.minPx`) | DiceBear's Open Peeps style, the same way |
 | [`minimal-l0/`](minimal-l0/) | instance | L0 | every size | The smallest complete package: a hand-drawn disc face |
+| [`toon-adventurer/`](toon-adventurer/) | instance | L0, L1, L2 | 48 px and up (`display.minPx`) | An embodied 2D sprite: Kenney's Toon Characters adventurer with a TexturePacker atlas, walking, the eight core states as body clips, and a greet |
 
 Each package folder holds an `avatar.json` and a `checks.json`, the report of the checks it passed when it was built.
 
@@ -32,6 +33,10 @@ Moods reads at every size. Lorelei and Open Peeps tell only four of the eight st
 ## The minimal L0 package
 
 `minimal-l0/` is the floor of the specification: an `instance` with one still per core state and mood. Each still ships as SVG and as PNG at 64, 128 and 512 px, with a label per state and an `integrity` entry for every file. The faces are drawn by hand in [`../tools/convert/inputs/minimal-l0/make.mjs`](../tools/convert/inputs/minimal-l0/make.mjs). Marks carry `thinking`, `needs-you`, `error` and `offline`, so no state is told by colour alone.
+
+## The L2 sprite package
+
+`toon-adventurer/` is the L2 (embodied 2D) sample: one sprite atlas, a `body` block (SPEC.md §7.6) and, under it, the L0 stills and L1 loops lower hosts need, all cut from the same frames. It is built by [`../tools/sprite/build.mjs`](../tools/sprite/build.mjs), not the converter. Its own [README](toon-adventurer/README.md) maps each clip to its frames, and its `checks.json` lists its checks.
 
 ## What the converter checks
 

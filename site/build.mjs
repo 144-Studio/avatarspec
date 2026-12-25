@@ -5,8 +5,8 @@ import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, readdirSync, st
 import { dirname, join, posix, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Marked, Renderer } from 'marked';
-import { SITE, PAGES, GOVERNANCE, COPY, COPY_FILES, HOLD, LISTINGS, RAW_MD, NAV, CSP, HEADERS } from './config.mjs';
-import { checkHeld, checkSite, isHeld } from './check.mjs';
+import { SITE, PAGES, SECTIONS, MOUNTS, REDIRECTS, FOOTER, COPY, COPY_FILES, HOLD, LISTINGS, RAW_MD, NAV, CSP, HEADERS } from './config.mjs';
+import { checkSite, checkHeld, isHeld } from './check.mjs';
 import { planLicences, planPackages } from './packages.mjs';
 
 const SITE_DIR = dirname(fileURLToPath(import.meta.url));
@@ -49,8 +49,16 @@ const isServedFile = (p) => {
   if (COPY_FILES.includes(p)) return true;
   return COPY.some((dir) => p.startsWith(`${dir}/`)) && existsSync(join(ROOT, p)) && statSync(join(ROOT, p)).isFile();
 };
+// The site path of a served repository file, after MOUNTS ("demo/x.js" → "/gallery/x.js").
+const mountOf = (p) => MOUNTS.find((m) => p === m.from || p.startsWith(`${m.from}/`));
+const urlFor = (p) => {
+  const m = mountOf(p);
+  return m ? `/${m.to}${p.slice(m.from.length)}` : `/${p}`;
+};
 const dirPage = (p) => {
   const d = p.replace(/\/$/, '');
+  const m = mountOf(d);
+  if (m && (d === m.from || existsSync(join(ROOT, d, 'index.html')))) return `${urlFor(d)}/`;
   const page = PAGES.find((x) => x.file.startsWith(`${d}/`) && x.path === `/${d}/`);
   if (page) return page.path;
   if (LISTINGS.includes(d)) return `/${d}/`;
@@ -76,7 +84,7 @@ function siteHref(href, fromFile) {
   p = p.replace(/\/$/, '');
   if (p === 'LICENSE') return `/license/${hash}`;
   if (pageByFile.has(p)) return pageByFile.get(p).path + hash;
-  if (!isDir && isServedFile(p)) return `/${p}${hash}`;
+  if (!isDir && isServedFile(p)) return `${urlFor(p)}${hash}`;
   const asDir = dirPage(p);
   if (asDir && (isDir || (existsSync(join(ROOT, p)) && statSync(join(ROOT, p)).isDirectory()))) return asDir + hash;
   const isRepoDir = existsSync(join(ROOT, p)) && statSync(join(ROOT, p)).isDirectory();
@@ -172,9 +180,32 @@ function tocHtml(headings, { depth = 3 } = {}) {
 
 // ---------- the page shell ----------
 
-function page({ path, title, description = SITE.description, nav, body, scripts = [], styles = [], bodyClass = '' }) {
+// Every page the build will write, known up front so the nav, sidebars and footer never link to a page
+// that is not built (a demo branch that has not merged yet, a docs page nobody has written).
+const PLANNED = new Set();
+const has = (href) => PLANNED.has(href) || /\.(txt|json|md)$/.test(href);
+
+// The mark: an avatar tile with eyes and a cut-out state dot (site/brand/mark.svg). Drawn inline so it
+// takes the ink colour; presentation attributes only, so the strict style-src holds.
+const markSvg = (id, eyes = true) => `<svg class="mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><defs><mask id="${id}"><rect width="32" height="32" fill="#fff"/><circle cx="25" cy="25" r="8.5" fill="#000"/>${eyes ? '<rect x="8" y="8.5" width="3.2" height="7" rx="1.6" fill="#000"/><rect x="15.5" y="8.5" width="3.2" height="7" rx="1.6" fill="#000"/>' : ''}</mask></defs><rect class="mark-tile" x="1" y="1" width="25" height="25" rx="5.5" mask="url(#${id})"/><circle class="mark-dot" cx="25" cy="25" r="5.5"/></svg>`;
+
+const ICON_THEME = '<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 3.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg>';
+
+function sidebar(section, path) {
+  const s = SECTIONS[section];
+  if (!s) return '';
+  const items = s.items.filter(([href]) => has(href));
+  const links = items.map(([href, label]) => `<li><a href="${href}"${href === path ? ' aria-current="page"' : ''}>${esc(label)}</a></li>`).join('');
+  return `<nav class="side" aria-label="${esc(s.label)}"><p class="side-title">${esc(s.label)}${section === 'spec' ? ` <span class="side-version">${esc(VERSION)}</span>` : ''}</p><ul>${links}</ul></nav>`;
+}
+
+function page({ path, title, description = SITE.description, nav, body, scripts = [], styles = [], bodyClass = '', bodyAttrs = '' }) {
   const fullTitle = path === '/' ? `${SITE.name}: avatars that show what an agent is doing` : `${title} · ${SITE.name}`;
-  const navLinks = NAV.map((n) => `<li><a href="${n.href}"${n.key === nav ? ' aria-current="page"' : ''}>${n.label}</a></li>`).join('');
+  const navLinks = NAV.filter((n) => has(n.href)).map((n) => `<li><a href="${n.href}"${n.key === nav ? ' aria-current="page"' : ''}>${n.label}</a></li>`).join('');
+  const foot = FOOTER.map(([label, links]) => {
+    const li = links.filter(([href]) => has(href)).map(([href, text]) => `<li><a href="${href}">${esc(text)}</a></li>`).join('');
+    return li ? `<div class="foot-col"><h2>${esc(label)}</h2><ul>${li}</ul></div>` : '';
+  }).join('');
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -187,31 +218,35 @@ function page({ path, title, description = SITE.description, nav, body, scripts 
 <meta name="description" content="${esc(description)}">
 <link rel="canonical" href="${SITE.origin}${path}">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/brand/fonts/atkinson-hyperlegible-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/brand/fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/brand/tokens.css">
 ${styles.map((s) => `<link rel="stylesheet" href="${s}">`).join('\n')}
 <link rel="stylesheet" href="/assets/site.css">
-${scripts.map((s) => `<script type="module" src="${s}"></script>`).join('\n')}
+<script src="/assets/theme.js"></script>
+${scripts.map((s) => (typeof s === 'string' ? `<script type="module" src="${s}"></script>` : `<script${s.module ? ' type="module"' : ' defer'} src="${s.src}"></script>`)).join('\n')}
 </head>
-<body${bodyClass ? ` class="${bodyClass}"` : ''}>
+<body${bodyClass ? ` class="${bodyClass}"` : ''}${bodyAttrs}>
 <a class="skip" href="#content">Skip to content</a>
 <header class="site-head">
   <div class="site-head-in">
-    <a class="brand" href="/"${path === '/' ? ' aria-current="page"' : ''}><img src="/favicon.svg" alt="" width="20" height="20"><span>Avatar Spec</span></a>
+    <a class="brand" href="/"${path === '/' ? ' aria-current="page"' : ''} aria-label="Avatar Spec, home">${markSvg('mark-head')}<span aria-hidden="true">avatarspec</span></a>
     <span class="version">${esc(VERSION)}</span>
     <nav class="site-nav" aria-label="Site"><ul>${navLinks}</ul></nav>
+    <div class="head-tools">
+      <a class="tool" href="${SITE.source}" rel="noreferrer">github<span class="visually-hidden"> (source repository)</span></a>
+      <button class="tool theme" type="button" hidden aria-label="Theme: system">${ICON_THEME}<span class="theme-label">system</span></button>
+    </div>
   </div>
 </header>
 ${body}
 <footer class="site-foot">
   <div class="site-foot-in">
-    <p>Avatar Spec ${esc(VERSION)}. Text, schemas and code: <a href="/license/">Apache-2.0</a>. Sample art and fixtures: <a href="/LICENSES/CC0-1.0.txt">CC0 1.0</a>. The name is not licensed: see <a href="/governance/trademarks/">Trademarks</a>.</p>
-    <ul class="foot-links">
-      <li><a href="/changelog/">Changelog</a></li>
-      <li><a href="/contributing/">Contributing</a></li>
-      <li><a href="/security/">Security</a></li>
-      <li><a href="/registry/">Registries</a></li>
-      <li><a href="/llms.txt">llms.txt</a></li>
-      <li><a href="${SITE.source}" rel="noreferrer">Source</a></li>
-    </ul>
+    <div class="foot-cols">${foot}</div>
+    <div class="foot-base">
+      <a class="brand brand-sm" href="/" aria-label="Avatar Spec, home">${markSvg('mark-foot')}<span aria-hidden="true">avatarspec</span></a>
+      <p>${esc(VERSION)}. Text, schemas and code: <a href="/license/">Apache-2.0</a>. Sample art and fixtures: <a href="/LICENSES/CC0-1.0.txt">CC0 1.0</a>. The name and mark are not licensed: see <a href="/governance/trademarks/">Trademarks</a>.</p>
+    </div>
   </div>
 </footer>
 </body>
@@ -230,25 +265,34 @@ function listingHtml(dir) {
     const isDir = statSync(join(ROOT, p)).isDirectory();
     if (!isDir && (!isServedFile(p) || name.endsWith('.md'))) continue;
     if (isDir) {
-      const href = dirPage(p) ?? (existsSync(join(ROOT, p, 'index.json')) && isServedFile(`${p}/index.json`) ? `/${p}/index.json` : null);
+      const href = dirPage(p) ?? (existsSync(join(ROOT, p, 'index.json')) && isServedFile(`${p}/index.json`) ? `${urlFor(p)}/index.json` : null);
       if (!href) continue;
       rows.push(`<tr><td><a href="${href}"><code>${esc(name)}/</code></a></td><td class="num">folder</td></tr>`);
     } else {
       const size = statSync(join(ROOT, p)).size;
       const kb = size < 1024 ? `${size} B` : `${(size / 1024).toFixed(1)} KB`;
-      rows.push(`<tr><td><a href="/${p}"><code>${esc(name)}</code></a></td><td class="num">${kb}</td></tr>`);
+      rows.push(`<tr><td><a href="${urlFor(p)}"><code>${esc(name)}</code></a></td><td class="num">${kb}</td></tr>`);
     }
   }
   if (!rows.length) return '';
   return `<div class="table-wrap" role="region" aria-label="Files in ${esc(dir)}" tabindex="0"><table class="files"><thead><tr><th scope="col">File</th><th scope="col" class="num">Size</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
 }
 
-function govNav(path) {
-  const links = GOVERNANCE.map((p) => {
-    const pg = PAGES.find((x) => x.path === p);
-    return `<li><a href="${p}"${p === path ? ' aria-current="page"' : ''}>${esc(pg.title)}</a></li>`;
-  }).join('');
-  return `<nav class="subnav" aria-label="Governance"><ul>${links}</ul></nav>`;
+// The document template: section sidebar (left), prose, contents (right). On a phone the sidebar and the
+// contents fold into two <details> above the prose.
+function docLayout({ section, path, h1, toc = '', inner }) {
+  const side = sidebar(section, path);
+  const sideTitle = section ? SECTIONS[section].label : '';
+  return `<main id="content" class="doc${side ? ' has-side' : ''}${toc ? ' has-toc' : ''}">
+  ${side}
+  <article class="prose">
+    ${side ? `<details class="fold side-fold"><summary>${esc(sideTitle)}</summary>${side.replace(/^<nav class="side"/, '<nav class="side-in"')}</details>` : ''}
+    <h1>${h1}</h1>
+    ${toc ? `<details class="fold toc-fold"><summary>On this page</summary><nav class="toc-in" aria-label="On this page">${toc}</nav></details>` : ''}
+    ${inner}
+  </article>
+  ${toc ? `<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p>${toc}</nav>` : ''}
+</main>`;
 }
 
 function buildDocPage(cfg) {
@@ -259,31 +303,18 @@ function buildDocPage(cfg) {
   const toc = wantToc ? tocHtml(headings) : '';
   const listing = cfg.listing ? `<h2 id="files">Files</h2>${listingHtml(cfg.listing)}` : '';
   const source = `<p class="doc-source">Source: <a href="${sourceHref(cfg.file, false)}" rel="noreferrer"><code>${esc(cfg.file)}</code></a>${RAW_MD.includes(cfg.file) ? ` · <a href="/${cfg.file}">Markdown</a>` : ''}</p>`;
-  const layout = toc ? 'doc has-toc' : 'doc';
-  const content = `<main id="content" class="${layout}">
-  ${toc ? `<nav class="toc" aria-label="Contents"><p class="toc-title">Contents</p>${toc}</nav>` : ''}
-  <article class="prose">
-    ${cfg.section === 'governance' ? govNav(cfg.path) : ''}
-    <h1>${h1}</h1>
-    ${toc ? `<details class="toc-mobile"><summary>Contents</summary>${toc}</details>` : ''}
-    ${body}
-    ${listing}
-    ${source}
-  </article>
-</main>`;
+  const content = docLayout({ section: cfg.section, path: cfg.path, h1, toc, inner: `${body}\n${listing}\n${source}` });
   write(cfg.path, page({ path: cfg.path, title: cfg.title, nav: cfg.nav, body: content }));
 }
 
 function buildListing(dir) {
   if (PAGES.some((p) => p.path === `/${dir}/`)) return;
-  const content = `<main id="content" class="doc">
-  <article class="prose">
-    <h1><code>${esc(dir)}/</code></h1>
-    ${listingHtml(dir)}
-    <p class="doc-source">Source: <a href="${sourceHref(dir, true)}" rel="noreferrer"><code>${esc(dir)}/</code></a></p>
-  </article>
-</main>`;
-  write(`/${dir}/`, page({ path: `/${dir}/`, title: `${dir}/`, body: content }));
+  const section = dir.startsWith('schema') ? 'spec' : undefined;
+  const nav = dir.startsWith('schema') ? 'spec' : dir.startsWith('packages') ? 'packages' : undefined;
+  const inner = `${listingHtml(dir)}
+    <p class="doc-source">Source: <a href="${sourceHref(dir, true)}" rel="noreferrer"><code>${esc(dir)}/</code></a></p>`;
+  const content = docLayout({ section, path: `/${dir}/`, h1: `<code>${esc(dir)}/</code>`, inner });
+  write(`/${dir}/`, page({ path: `/${dir}/`, title: `${dir}/`, nav, body: content }));
 }
 
 // ---------- home, getting started, gallery ----------
@@ -295,37 +326,64 @@ const HERO_ROWS = [
   { pkg: 'open-peeps-states', seed: 'echo', name: 'Echo', label: 'Open Peeps', ground: true },
   { pkg: 'minimal-l0', seed: 'disc', name: 'Disc', label: 'Disc' },
 ];
+// Preferred hero crowd, in order; the build keeps the ones whose package exists.
+const CROWD = [
+  { pkg: 'moods-states', seed: 'scout' }, { pkg: 'pixel-art-states', seed: 'juno' }, { pkg: 'cats-states', seed: 'orbit' },
+  { pkg: 'line-face-states', seed: 'ada', ground: true }, { pkg: 'marbles-states', seed: 'pip' }, { pkg: 'sprouts-states', seed: 'fern' },
+  { pkg: 'notionists-neutral-states', seed: 'quill', ground: true }, { pkg: 'pixelbot-states', seed: 'bolt' }, { pkg: 'dogs-states', seed: 'rex' },
+  { pkg: 'lorelei-neutral-states', seed: 'nova', ground: true }, { pkg: 'critters-states', seed: 'moss' }, { pkg: 'thumbs-states', seed: 'dot' },
+  { pkg: 'lorelei-states', seed: 'nova', ground: true }, { pkg: 'open-peeps-states', seed: 'echo', ground: true }, { pkg: 'minimal-l0', seed: 'disc' },
+];
 
 function buildHome() {
   const cols = STATES.map((state) => `<li class="state-col">
         <p class="state-name">${state}</p>
         <ul class="state-cells">${HERO_ROWS.map((r) => `<li${r.ground ? ' class="ground"' : ''}><as-avatar src="/packages/${r.pkg}/avatar.json" name="${r.seed}" state="${state}" attention="approval" size="64"${r.hero ? ' hero' : ''}></as-avatar></li>`).join('')}</ul>
       </li>`).join('\n      ');
+  // The hero crowd: one avatar per package that exists in this build, each in a different state, with the
+  // state's name as text beside it (colour and motion are never the only cue).
+  const crowd = CROWD.filter((c) => existsSync(join(ROOT, 'packages', c.pkg, 'avatar.json'))).slice(0, 12)
+    .map((c, i) => `<li${c.ground ? ' class="ground"' : ''}><as-avatar src="/packages/${c.pkg}/avatar.json" name="${c.seed}" state="${STATES[i % 8]}" attention="approval" size="88"${i === 0 ? ' hero' : ''}></as-avatar><span class="state-name">${STATES[i % 8]}</span></li>`).join('');
+  const paths = [
+    ['hosts', 'Render avatars', 'Show any agent\'s avatar in your app: one component, any package.', has('/docs/hosts/') ? '/docs/hosts/' : '/spec/#8-the-host-contract', 'get started'],
+    ['authors', 'Make an avatar', 'Ship a package: an avatar.json and art, from one still image to a rigged 3D body.', has('/docs/authors/') ? '/docs/authors/' : '/packages/', has('/docs/authors/') ? 'make a package' : 'see the packages'],
+    ['producers', 'Emit state', 'Let your agent drive its avatar: six-field frames over Server-Sent Events.', has('/streams/') ? '/streams/' : '/stream/', has('/streams/') ? 'see the streams' : 'read the stream spec'],
+  ].map(([k, h, d, href, cta]) => `<li class="path"><p class="path-kicker">${k}</p><h3>${h}</h3><p>${d}</p><a href="${href}">${cta}<span aria-hidden="true"> →</span></a></li>`).join('');
+  const levels = [
+    ['L0', 'Still', 'One image per state.', '/gallery/'],
+    ['L1', 'Animated face', 'Blink, talk, marks; the 25 faces.', '/gallery/'],
+    ['L2', 'Sprite', 'A body that walks and gestures.', '/gallery/sprite/'],
+    ['L3', '3D', 'A rigged model with poses.', '/gallery/3d/'],
+  ].map(([l, h, d, href]) => `<li><span class="level">${l}</span><span class="level-name">${has(href) ? `<a href="${href}">${h}</a>` : h}</span><span class="level-desc">${d}</span></li>`).join('');
   const body = `<main id="content" class="home">
   <section class="intro" aria-labelledby="intro-title">
-    <h1 id="intro-title">Avatars that show what an agent is doing.</h1>
-    <p class="lede">Avatar Spec is an open specification for agent avatars: eight states, one package format and one host contract. Any agent, any host, any fidelity, with no code written for the pair.</p>
-    <ul class="actions">
-      <li><a class="btn primary" href="/spec/">Read the specification</a></li>
-      <li><a class="btn" href="/getting-started/">Get started</a></li>
-      <li><a class="btn" href="/demo/">Open the gallery</a></li>
-    </ul>
+    <div class="intro-text">
+      <h1 id="intro-title">Avatars that show what an agent is doing.</h1>
+      <p class="lede">An open specification for agent avatars: eight states, one package format and one host contract. Any agent, any host, any fidelity, with no code written for the pair.</p>
+      <ul class="actions">
+        <li><a class="btn primary" href="${has('/docs/hosts/') ? '/docs/hosts/' : '/spec/'}">get started</a></li>
+        <li><a class="btn" href="/spec/">read the spec</a></li>
+      </ul>
+    </div>
+    <ul class="crowd" aria-label="Sample avatars, each in a different state">${crowd}</ul>
+  </section>
+  <section class="paths-sec" aria-labelledby="paths-title">
+    <h2 id="paths-title" class="sec-title">Three ways in</h2>
+    <ul class="paths">${paths}</ul>
   </section>
   <section class="hero-gallery" aria-labelledby="gallery-title">
-    <h2 id="gallery-title" class="visually-hidden">The eight core states</h2>
+    <h2 id="gallery-title" class="sec-title">Eight states, every package</h2>
+    <p class="sec-lede">The same vocabulary drives every avatar. A host maps an agent's activity to one of eight states; the package decides how it looks.</p>
+    <div class="states-scroll" role="region" aria-label="The eight core states in four packages" tabindex="0">
     <ul class="states">
       ${cols}
     </ul>
-    <p class="caption">The eight core states in four sample packages, drawn by the reference <code>&lt;as-avatar&gt;</code> element. Rows, top to bottom: Moods, Lorelei and Open Peeps (DiceBear styles, CC0 1.0, with states added) and Disc. <a href="/demo/">All packages, sizes and moods</a></p>
+    </div>
+    <p class="caption">Rows: Moods, Lorelei and Open Peeps (DiceBear styles, CC0 1.0, with states added) and Disc, drawn by the reference <code>&lt;as-avatar&gt;</code> element. <a href="/gallery/">The full gallery</a></p>
   </section>
-  <section class="parts" aria-labelledby="parts-title">
-    <h2 id="parts-title" class="visually-hidden">What the specification covers</h2>
-    <dl>
-      <div><dt><a href="/spec/#3-the-core-vocabulary">Vocabulary</a></dt><dd>Eight states with precedence and time to live, moods, one-shot events, and a rule for adding values without breaking anyone.</dd></div>
-      <div><dt><a href="/spec/#7-the-avatar-package">Packages</a></dt><dd>A folder with an <code>avatar.json</code> manifest: one character or a generator, from a still image (L0) to a rigged 3D body (L3).</dd></div>
-      <div><dt><a href="/spec/#8-the-host-contract">Host contract</a></dt><dd>What any app that shows avatars must do to load any package safely and accessibly.</dd></div>
-      <div><dt><a href="/stream/">Stream</a></dt><dd>How an agent publishes its state over Server-Sent Events, so any front end can follow it.</dd></div>
-    </dl>
+  <section class="levels-sec" aria-labelledby="levels-title">
+    <h2 id="levels-title" class="sec-title">Any fidelity</h2>
+    <ul class="levels">${levels}</ul>
   </section>
 </main>`;
   write('/', page({ path: '/', title: SITE.name, body, scripts: ['/component/as-avatar.js'], bodyClass: 'is-home' }));
@@ -339,34 +397,82 @@ function buildGettingStarted() {
       <figcaption id="live-cap">The snippet above, live, with <code>state</code> set to three values.</figcaption>
     </figure>`;
   const body = html.replace('<p>{{live}}</p>', live);
-  const content = `<main id="content" class="doc has-toc">
-  <nav class="toc" aria-label="Contents"><p class="toc-title">Steps</p>${toc}</nav>
-  <article class="prose">
-    <h1>${esc(title)}</h1>
-    ${body}
-  </article>
-</main>`;
-  write('/getting-started/', page({ path: '/getting-started/', title, nav: 'start', body: content, scripts: ['/component/as-avatar.js'] }));
+  const content = docLayout({ section: 'docs', path: '/docs/hosts/', h1: esc(title), toc, inner: body });
+  write('/docs/hosts/', page({ path: '/docs/hosts/', title, nav: 'docs', body: content, scripts: ['/component/as-avatar.js'] }));
+}
+
+// /docs/: the three ways in, pointing at what exists today.
+function buildDocsHub() {
+  const cards = [
+    ['hosts', 'Render avatars', 'Load the component, point it at a package, set a state.', [['/docs/hosts/', 'Get started'], ['/docs/component/', 'The <as-avatar> component'], ['/spec/#8-the-host-contract', 'The host contract']]],
+    ['authors', 'Make an avatar', 'A package is a folder: an avatar.json manifest and its art.', [['/docs/authors/', 'Make a package'], ['/packages/', 'The sample packages'], ['/examples/', 'Example manifests'], ['/spec/#7-the-avatar-package', 'The package format']]],
+    ['producers', 'Emit state', 'An agent publishes six-field frames; any front end follows them.', [['/docs/producers/', 'Emit state'], ['/streams/', 'SDK streams'], ['/stream/', 'The stream spec']]],
+  ].map(([k, h, d, links]) => `<li class="path"><p class="path-kicker">${k}</p><h2>${h}</h2><p>${d}</p><ul>${links.filter(([href]) => has(href.split('#')[0])).map(([href, t]) => `<li><a href="${href}">${esc(t)}</a></li>`).join('')}</ul></li>`).join('');
+  const npm = has('/docs/npm/') ? '<p>Install from npm: see <a href="/docs/npm/">npm packages</a>.</p>' : '';
+  const inner = `<p class="lede">Avatar Spec has three kinds of implementer. Pick yours.</p><ul class="paths paths-docs">${cards}</ul>${npm}`;
+  write('/docs/', page({ path: '/docs/', title: 'Docs', nav: 'docs', body: docLayout({ section: 'docs', path: '/docs/', h1: 'Docs', inner }) }));
+}
+
+// /brand/: the kit and its rules, from site/brand/.
+function buildBrand() {
+  const { html } = renderMarkdown(readFileSync(join(SITE_DIR, 'brand', 'BRAND.md'), 'utf8'), 'site/brand/BRAND.md');
+  const marks = `<div class="brand-marks">
+    <figure><div class="brand-tile">${markSvg('mark-brand-a')}</div><figcaption><a href="/brand/mark.svg">mark.svg</a> · 20 px and up</figcaption></figure>
+    <figure><div class="brand-tile">${markSvg('mark-brand-b', false)}</div><figcaption><a href="/brand/mark-16.svg">mark-16.svg</a> · under 20 px</figcaption></figure>
+    <figure><div class="brand-tile brand-word"><span class="brand">${markSvg('mark-brand-c')}<span>avatarspec</span></span></div><figcaption>The wordmark, set in Atkinson Hyperlegible Mono</figcaption></figure>
+  </div>`;
+  const inner = `${marks}${html}<p class="doc-source">Files: <a href="/brand/tokens.css"><code>tokens.css</code></a> · <a href="/brand/mark.svg"><code>mark.svg</code></a> · <a href="/brand/mark-16.svg"><code>mark-16.svg</code></a> · <a href="/favicon.svg"><code>favicon.svg</code></a> · fonts under the <a href="/brand/fonts/OFL.txt">SIL Open Font License</a></p>`;
+  write('/brand/', page({ path: '/brand/', title: 'Brand', body: docLayout({ section: 'project', path: '/brand/', h1: 'Brand', inner }) }));
 }
 
 // The gallery page is the repository's demo/index.html, set inside the site's shell.
-function buildDemo() {
-  const src = read('demo/index.html');
-  const bodyMatch = /<body>([\s\S]*)<\/body>/.exec(src);
-  if (!bodyMatch) throw new Error('demo/index.html: no <body>');
-  let inner = bodyMatch[1];
-  const swaps = [
-    [/<header class="top">/, '<div class="top">'],
-    [/<\/header>/, '</div>'],
-    [/<main id="gallery"><\/main>/, '<div id="gallery"></div>'],
-    [/<footer class="foot">([\s\S]*?)<\/footer>/, '<div class="foot">$1</div>'],
-  ];
-  for (const [re, to] of swaps) {
-    if (!re.test(inner)) throw new Error(`demo/index.html changed shape: ${re}`);
-    inner = inner.replace(re, to);
+// A mounted section's tabs: its overview and each demo folder that exists.
+function mountTabs(m, current) {
+  const tabs = m.tabs.filter(([dir]) => !dir || existsSync(join(ROOT, m.from, dir, 'index.html')));
+  if (tabs.length < 2) return '';
+  const links = tabs.map(([dir, label]) => {
+    const href = `/${m.to}/${dir ? `${dir}/` : ''}`;
+    return `<li><a href="${href}"${href === current ? ' aria-current="page"' : ''}>${esc(label)}</a></li>`;
+  }).join('');
+  return `<nav class="tabs" aria-label="${esc(m.label)}"><ul>${links}</ul></nav>`;
+}
+
+// A demo page (the minimal-chrome rule: it carries content, data and its own logic) set in the site's shell,
+// written over its own copied index.html so every path it resolves against the page still works.
+// Its stylesheets and scripts keep their order; relative links become site paths; its own header, main and
+// footer become plain blocks inside the site's landmarks; its <body> data attributes move to the site's body.
+function wrapDemo(m, dir) {
+  const srcFile = `${dir}/index.html`;
+  const src = read(srcFile);
+  const head = (/<head>([\s\S]*?)<\/head>/.exec(src) || [, ''])[1];
+  const bodyMatch = /<body([^>]*)>([\s\S]*)<\/body>/.exec(src);
+  if (!bodyMatch) throw new Error(`${srcFile}: no <body>`);
+  const title = ((/<title>([\s\S]*?)<\/title>/.exec(head) || [, m.label])[1]).trim();
+  const abs = (href) => siteHref(href, srcFile);
+  const styles = [...head.matchAll(/<link[^>]+rel="stylesheet"[^>]*href="([^"]+)"[^>]*>/g)].map((x) => abs(x[1]));
+  const scripts = [...src.matchAll(/<script([^>]*)src="([^"]+)"[^>]*><\/script>/g)]
+    .map((x) => ({ src: abs(x[2]), module: /type="module"/.test(x[1]) }));
+  const bodyAttrs = (bodyMatch[1].match(/\sdata-[a-z0-9-]+="[^"]*"/g) || []).join('');
+  let inner = bodyMatch[2].replace(/<script[\s\S]*?<\/script>/g, '');
+  inner = inner.replace(/\s(src|href)="(?!#)([^"]+)"/g, (all, attr, href) => ` ${attr}="${esc(abs(href.replace(/&amp;/g, '&')))}"`);
+  inner = inner.replace(/<(\/?)(header|footer|main)\b/g, '<$1div');
+  const path = `${urlFor(dir)}/`;
+  const body = `<main id="content" class="demo">${mountTabs(m, path)}<div class="demo-body">${inner}</div></main>`;
+  write(path, page({ path, title, nav: m.nav, body, styles, scripts, bodyClass: `is-demo is-${m.to}`, bodyAttrs }));
+}
+
+function buildMounts() {
+  for (const m of MOUNTS) {
+    if (!existsSync(join(ROOT, m.from))) continue;
+    if (existsSync(join(ROOT, m.from, 'index.html'))) wrapDemo(m, m.from);
+    else if (existsSync(join(ROOT, m.from, 'README.md'))) {
+      const file = `${m.from}/README.md`;
+      const { html, title } = renderMarkdown(read(file), file);
+      const inner = `${mountTabs(m, `/${m.to}/`)}<article class="prose">${title ? `<h1>${new Marked().parseInline(title)}</h1>` : ''}${html}<p class="doc-source">Source: <a href="${SITE.source}/blob/main/${file}" rel="noreferrer"><code>${esc(file)}</code></a></p></article>`;
+      write(`/${m.to}/`, page({ path: `/${m.to}/`, title: m.label, nav: m.nav, body: `<main id="content" class="demo is-hub">${inner}</main>` }));
+    }
+    for (const [dir] of m.tabs) if (dir && existsSync(join(ROOT, m.from, dir, 'index.html'))) wrapDemo(m, `${m.from}/${dir}`);
   }
-  const body = `<main id="content" class="demo">${inner}</main>`;
-  write('/demo/', page({ path: '/demo/', title: 'Gallery', nav: 'demo', body, styles: ['/demo/demo.css'], scripts: ['/component/as-avatar.js', '/demo/demo.js'], bodyClass: 'is-demo' }));
 }
 
 function buildLicense() {
@@ -405,7 +511,7 @@ function buildLlms() {
     `- [SPEC.md](${SITE.origin}/SPEC.md): the core. States, precedence and time to live, the expression record, extensions, fidelity levels, the avatar package and avatar.json, the host contract, conformance and versioning.`,
     `- [STREAM.md](${SITE.origin}/STREAM.md): the state protocol. Frames, event types, ordering and resume, and the Server-Sent Events binding.`,
     `- [SCENE.md](${SITE.origin}/SCENE.md): companion. Bodies, pose and path events, facing and gaze, and the avatar-to-avatar handshake.`,
-    `- [ADAPTERS.md](${SITE.origin}/ADAPTERS.md): informative. How common agent runtimes map onto the vocabulary.`,
+    `- [ADAPTERS.md](${SITE.origin}/ADAPTERS.md): informative mappings (page: ${SITE.origin}/mappings/). How common agent runtimes map onto the vocabulary.`,
     '',
     '## Schemas',
     '',
@@ -414,8 +520,8 @@ function buildLlms() {
     '## Reference code',
     '',
     `- [resolver.mjs](${SITE.origin}/resolver/resolver.mjs): the reference resolver, with normative vectors at ${SITE.origin}/resolver/vectors.json`,
-    `- [as-avatar.js](${SITE.origin}/component/as-avatar.js): the reference web component; documentation at ${SITE.origin}/component/`,
-    `- [Getting started](${SITE.origin}/getting-started/): render an avatar in a page`,
+    `- [as-avatar.js](${SITE.origin}/component/as-avatar.js): the reference web component; documentation at ${SITE.origin}/docs/component/`,
+    `- [Getting started](${SITE.origin}/docs/hosts/): render an avatar in a page`,
     '',
     '## Governance',
     '',
@@ -434,6 +540,7 @@ function buildHeaders() {
     $schema: 'https://openapi.vercel.sh/vercel.json',
     cleanUrls: false,
     trailingSlash: true,
+    redirects: REDIRECTS.map(([source, destination]) => ({ source, destination, permanent: false })),
     headers: [
       { source: '/(.*)', headers },
       { source: '/schema/(.*)', headers: [{ key: 'Access-Control-Allow-Origin', value: '*' }] },
@@ -448,22 +555,33 @@ function buildHeaders() {
 // ---------- copy ----------
 
 function copyRepoFiles() {
+  const filter = (src) => {
+    const rel = relative(ROOT, src).split('\\').join('/');
+    return !held.has(rel) && !rel.split('/').some((seg) => seg.startsWith('.') || seg === 'node_modules');
+  };
   for (const dir of COPY.filter((d) => !inPlannedFolder(d))) {
+    // A mounted folder is copied once, to its mount, never also to its repository path.
+    const mounted = MOUNTS.filter((m) => m.from === dir || m.from.startsWith(`${dir}/`));
     cpSync(join(ROOT, dir), join(DIST, dir), {
       recursive: true,
-      filter: (src) => {
+      filter: (src) => filter(src) && !mounted.some((m) => {
         const rel = relative(ROOT, src).split('\\').join('/');
-        return !held.has(rel) && !rel.split('/').some((seg) => seg.startsWith('.') || seg === 'node_modules');
-      },
+        return rel === m.from || rel.startsWith(`${m.from}/`);
+      }),
     });
   }
+  for (const m of MOUNTS) {
+    if (existsSync(join(ROOT, m.from))) cpSync(join(ROOT, m.from), join(DIST, m.to), { recursive: true, filter });
+  }
+  if (existsSync(join(DIST, 'demo')) && !readdirSync(join(DIST, 'demo')).length) rmSync(join(DIST, 'demo'), { recursive: true });
+  cpSync(join(SITE_DIR, 'brand'), join(DIST, 'brand'), { recursive: true, filter: (src) => !src.endsWith('.md') });
   for (const f of [...COPY_FILES, ...planned]) {
     mkdirSync(dirname(join(DIST, f)), { recursive: true });
     cpSync(join(ROOT, f), join(DIST, f));
   }
   for (const f of RAW_MD) cpSync(join(ROOT, f), join(DIST, f));
   cpSync(join(SITE_DIR, 'assets'), join(DIST, 'assets'), { recursive: true });
-  cpSync(join(SITE_DIR, 'assets', 'favicon.svg'), join(DIST, 'favicon.svg'));
+  cpSync(join(SITE_DIR, 'brand', 'favicon.svg'), join(DIST, 'favicon.svg'));
 }
 
 // ---------- run ----------
@@ -471,11 +589,20 @@ function copyRepoFiles() {
 rmSync(DIST, { recursive: true, force: true });
 mkdirSync(DIST, { recursive: true });
 copyRepoFiles();
+for (const p of ['/', '/docs/', '/docs/hosts/', '/brand/', '/license/']) PLANNED.add(p);
+for (const cfg of PAGES) PLANNED.add(cfg.path);
+for (const dir of LISTINGS) if (existsSync(join(ROOT, dir))) PLANNED.add(`/${dir}/`);
+for (const m of MOUNTS) for (const [dir] of m.tabs) {
+  const d = dir ? `${m.from}/${dir}` : m.from;
+  if (existsSync(join(ROOT, d, 'index.html')) || (!dir && existsSync(join(ROOT, d, 'README.md')))) PLANNED.add(`/${m.to}/${dir ? `${dir}/` : ''}`);
+}
 for (const cfg of PAGES) buildDocPage(cfg);
 for (const dir of LISTINGS) buildListing(dir);
 buildHome();
 buildGettingStarted();
-buildDemo();
+buildDocsHub();
+buildBrand();
+buildMounts();
 buildLicense();
 buildNotFound();
 buildLlms();

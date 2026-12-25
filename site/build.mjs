@@ -6,7 +6,7 @@ import { dirname, join, posix, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Marked, Renderer } from 'marked';
 import { SITE, PAGES, GOVERNANCE, COPY, COPY_FILES, HOLD, LISTINGS, RAW_MD, NAV, CSP, HEADERS } from './config.mjs';
-import { checkSite, checkHeld, isHeld } from './check.mjs';
+import { checkHeld, checkPackages, checkSite, isHeld } from './check.mjs';
 
 const SITE_DIR = dirname(fileURLToPath(import.meta.url));
 const ROOT = dirname(SITE_DIR);
@@ -18,6 +18,12 @@ const VERSION = (() => {
   const m = /^(\d+)\.(\d+)\.\d+(?:-draft\.(\d+))?/.exec(pkg.version);
   return m ? `${m[1]}.${m[2]}${m[3] ? ` · draft ${m[3]}` : ''}` : pkg.version;
 })();
+
+const missingPackages = checkPackages(join(ROOT, 'packages'));
+if (missingPackages) {
+  console.error(`site: ${missingPackages}`);
+  process.exit(1);
+}
 
 const read = (p) => readFileSync(join(ROOT, p), 'utf8');
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -31,8 +37,19 @@ const write = (sitePath, body) => {
 
 const pageByFile = new Map(PAGES.map((p) => [p.file, p]));
 const held = { has: (p) => isHeld(p, HOLD) };
+// packages/ is the packages repository, a submodule. The site serves only its package folders (a folder with an
+// avatar.json in it or in a folder directly under it), these documents and its licence texts: never tools/, .github/,
+// the submodule's .git file or any other dotfile. Links to what is not served go to the source.
+const PACKAGES_SERVED = new Set(['PACKAGES.md', 'README.md', 'LICENCES.md', 'LICENSES']);
+const holdsPackage = (dir) => existsSync(join(dir, 'avatar.json')) || (statSync(dir).isDirectory() && readdirSync(dir).some((name) => existsSync(join(dir, name, 'avatar.json'))));
+const isUnservedInPackages = (p) => {
+  const [root, top, ...rest] = p.split('/');
+  if (root !== 'packages' || top === undefined) return false;
+  if (top === 'tools' || [top, ...rest].some((seg) => seg.startsWith('.'))) return true;
+  return !PACKAGES_SERVED.has(top) && !(existsSync(join(ROOT, 'packages', top)) && holdsPackage(join(ROOT, 'packages', top)));
+};
 const isServedFile = (p) => {
-  if (held.has(p)) return false;
+  if (held.has(p) || isUnservedInPackages(p)) return false;
   if (COPY_FILES.includes(p)) return true;
   return COPY.some((dir) => p.startsWith(`${dir}/`)) && existsSync(join(ROOT, p)) && statSync(join(ROOT, p)).isFile();
 };
@@ -61,7 +78,10 @@ function siteHref(href, fromFile) {
   const asDir = dirPage(p);
   if (asDir && (isDir || (existsSync(join(ROOT, p)) && statSync(join(ROOT, p)).isDirectory()))) return asDir + hash;
   const isRepoDir = existsSync(join(ROOT, p)) && statSync(join(ROOT, p)).isDirectory();
-  return `${SITE.source}/${isRepoDir ? 'tree' : 'blob'}/main/${p}${hash}`;
+  const kind = isRepoDir ? 'tree' : 'blob';
+  // GitHub does not serve a submodule's files under the parent repository.
+  if (p.startsWith('packages/')) return `${SITE.packagesSource}/${kind}/main/${p.slice('packages/'.length)}${hash}`;
+  return `${SITE.source}/${kind}/main/${p}${hash}`;
 }
 
 // ---------- markdown ----------
@@ -434,7 +454,7 @@ function copyRepoFiles() {
       recursive: true,
       filter: (src) => {
         const rel = relative(ROOT, src).split('\\').join('/');
-        return !held.has(rel) && !rel.split('/').some((seg) => seg.startsWith('.') || seg === 'node_modules');
+        return !held.has(rel) && !isUnservedInPackages(rel) && !rel.split('/').some((seg) => seg.startsWith('.') || seg === 'node_modules');
       },
     });
   }

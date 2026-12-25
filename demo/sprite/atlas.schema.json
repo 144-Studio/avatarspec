@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://avatarspec.org/demo/sprite/atlas.schema.json",
   "title": "TexturePacker JSON (array) atlas, as the L2 sprite demo accepts it",
-  "description": "The subset of TexturePacker's JSON (array) format the demo draws: untrimmed, unrotated frames of at most 256×256 on a sheet of at most 2048×2048, plus an animations map (animation name → ordered frame names) that body.clips names. sprite.js applies the same rules by hand before drawing and refuses the atlas on any failure; tools/sprite/build.mjs validates its output against this file.",
+  "description": "The subset of TexturePacker's JSON (array) format the demo draws: untrimmed, unrotated frames of at most 256×256 on a sheet of at most 2048×2048, plus an animations map (animation name → ordered frame names) that body.clips names. sprite.js applies the same rules by hand before drawing and refuses the atlas on any failure; packages/tools/sprite/build.mjs validates its output against this file.",
   "type": "object",
   "required": ["frames", "animations", "meta"],
   "additionalProperties": false,

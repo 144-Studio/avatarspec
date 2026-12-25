@@ -4,6 +4,7 @@ export const SITE = {
   name: 'Avatar Spec',
   origin: 'https://avatarspec.org',
   source: 'https://github.com/144-Studio/avatarspec',
+  packagesSource: 'https://github.com/144-Studio/avatarspec-packages', // mounted at packages/ as a submodule
   description: 'An open specification for agent avatars that show what the agent is doing. Any agent, any host, any fidelity, with no code written for the pair.',
 };
 
@@ -23,7 +24,7 @@ export const PAGES = [
   { file: 'CHANGELOG.md', path: '/changelog/', title: 'Changelog' },
   { file: 'registry/REGISTRY.md', path: '/registry/', title: 'Registries', listing: 'registry' },
   { file: 'registry/well-known.md', path: '/registry/well-known/', title: 'Well-known document' },
-  { file: 'packages/README.md', path: '/packages/', title: 'Sample packages' },
+  { file: 'packages/PACKAGES.md', path: '/packages/', title: 'Sample packages' },
   { file: 'component/README.md', path: '/component/', title: 'The <as-avatar> component' },
   { file: 'conformance/README.md', path: '/conformance/', title: 'Conformance', listing: 'conformance' },
 ];

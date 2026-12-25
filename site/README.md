@@ -9,6 +9,8 @@ cd site/dist
 python3 -m http.server 8137   # then open http://localhost:8137/
 ```
 
+`packages/` is the sample packages repository, mounted as a git submodule pinned by commit. Check it out before building: clone with `git clone --recurse-submodules`, or run `git submodule update --init` in an existing clone. The CI checkout needs `submodules: true`. A build without it fails its check: `site/check.mjs` refuses a site with no package in `packages/`. From it the site serves only the package folders, `PACKAGES.md`, `README.md`, `LICENCES.md` and `LICENSES/`: never its `tools/`, `.github/`, `.git` file or any other dotfile.
+
 Serve `site/dist` from its root: links are root-relative. `site/dist/` is not committed. The host builds it with `npm ci && npm run build:site` and publishes `site/dist`, and nothing else: the response headers come only from the `vercel.json` the build writes into it.
 
 ## What the build does
@@ -18,7 +20,7 @@ Serve `site/dist` from its root: links are root-relative. `site/dist/` is not co
 | `SPEC.md`, `STREAM.md`, `SCENE.md`, `ADAPTERS.md` | `/spec/`, `/stream/`, `/scene/`, `/adapters/`, each with a table of contents. `§3.2` in SPEC.md links to its section. |
 | `GOVERNANCE.md`, `CHARTER.md`, `VERSIONING.md`, `TRADEMARKS.md`, `MAINTAINERS.md` | `/governance/` and its sub-pages |
 | `CONTRIBUTING.md`, `SECURITY.md`, `CHANGELOG.md`, `LICENSE` | `/contributing/`, `/security/`, `/changelog/`, `/license/` |
-| `registry/`, `packages/`, `component/`, `conformance/` READMEs | `/registry/`, `/packages/`, `/component/`, `/conformance/` |
+| `registry/`, `component/`, `conformance/` READMEs, and `packages/PACKAGES.md` | `/registry/`, `/component/`, `/conformance/`, and `/packages/` |
 | `schema/`, `packages/`, `registry/`, `examples/`, `resolver/`, `conformance/`, `LICENSES/` | copied as they are, at the same paths, so `$schema` references and package `urls` resolve |
 | `component/as-avatar.js` | `/component/as-avatar.js` |
 | `demo/index.html`, `demo.js`, `demo.css` | `/demo/`, the gallery, set in the site's header and footer |

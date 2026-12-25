@@ -11,7 +11,7 @@
     "test": "node resolver/test.mjs",
     "conformance": "node conformance/run.mjs",
     "validate": "node tools/validate.mjs",
-    "check": "node resolver/test.mjs && node --test component/test/ && node conformance/run.mjs && node tools/validate.mjs",
+    "check": "node resolver/test.mjs && node --test component/test/ site/packages.test.mjs && node conformance/run.mjs && node tools/validate.mjs",
     "test:component": "node --test component/test/",
     "build:site": "node site/build.mjs"
   },

@@ -6,7 +6,8 @@ import { dirname, join, posix, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Marked, Renderer } from 'marked';
 import { SITE, PAGES, GOVERNANCE, COPY, COPY_FILES, HOLD, LISTINGS, RAW_MD, NAV, CSP, HEADERS } from './config.mjs';
-import { checkSite, checkHeld, isHeld } from './check.mjs';
+import { checkHeld, checkSite, isHeld } from './check.mjs';
+import { planLicences, planPackages } from './packages.mjs';
 
 const SITE_DIR = dirname(fileURLToPath(import.meta.url));
 const ROOT = dirname(SITE_DIR);
@@ -31,8 +32,20 @@ const write = (sitePath, body) => {
 
 const pageByFile = new Map(PAGES.map((p) => [p.file, p]));
 const held = { has: (p) => isHeld(p, HOLD) };
+// What leaves packages/ and the LICENSES/ folders is a closed list, decided before anything is written (site/packages.mjs).
+const packagesPlan = planPackages(ROOT, held.has);
+const licencesPlan = planLicences(ROOT, 'LICENSES', held.has);
+const planned = new Set([...packagesPlan.files, ...licencesPlan.files]);
+const inPlannedFolder = (p) => ['packages', 'LICENSES'].some((dir) => p === dir || p.startsWith(`${dir}/`));
+const planProblems = [...packagesPlan.problems, ...licencesPlan.problems];
+if (planProblems.length) {
+  console.error(`site: ${planProblems.length} problem(s)`);
+  for (const x of planProblems) console.error(`  ${x}`);
+  process.exit(1);
+}
 const isServedFile = (p) => {
   if (held.has(p)) return false;
+  if (inPlannedFolder(p)) return planned.has(p);
   if (COPY_FILES.includes(p)) return true;
   return COPY.some((dir) => p.startsWith(`${dir}/`)) && existsSync(join(ROOT, p)) && statSync(join(ROOT, p)).isFile();
 };
@@ -43,6 +56,12 @@ const dirPage = (p) => {
   if (LISTINGS.includes(d)) return `/${d}/`;
   if (d === 'packages') return '/packages/';
   return null;
+};
+
+// A file or folder in its source repository. GitHub does not serve a submodule's files under the parent repository.
+const sourceHref = (p, isDir) => {
+  const kind = isDir ? 'tree' : 'blob';
+  return p.startsWith('packages/') ? `${SITE.packagesSource}/${kind}/main/${p.slice('packages/'.length)}` : `${SITE.source}/${kind}/main/${p}`;
 };
 
 // Map a link found in a repository file to a site URL. Anything not on the site goes to the source repository.
@@ -61,7 +80,7 @@ function siteHref(href, fromFile) {
   const asDir = dirPage(p);
   if (asDir && (isDir || (existsSync(join(ROOT, p)) && statSync(join(ROOT, p)).isDirectory()))) return asDir + hash;
   const isRepoDir = existsSync(join(ROOT, p)) && statSync(join(ROOT, p)).isDirectory();
-  return `${SITE.source}/${isRepoDir ? 'tree' : 'blob'}/main/${p}${hash}`;
+  return sourceHref(p, isRepoDir) + hash;
 }
 
 // ---------- markdown ----------
@@ -239,7 +258,7 @@ function buildDocPage(cfg) {
   const wantToc = cfg.toc === 'full' || headings.filter((h) => h.depth === 2).length >= 5;
   const toc = wantToc ? tocHtml(headings) : '';
   const listing = cfg.listing ? `<h2 id="files">Files</h2>${listingHtml(cfg.listing)}` : '';
-  const source = `<p class="doc-source">Source: <a href="${SITE.source}/blob/main/${cfg.file}" rel="noreferrer"><code>${esc(cfg.file)}</code></a>${RAW_MD.includes(cfg.file) ? ` · <a href="/${cfg.file}">Markdown</a>` : ''}</p>`;
+  const source = `<p class="doc-source">Source: <a href="${sourceHref(cfg.file, false)}" rel="noreferrer"><code>${esc(cfg.file)}</code></a>${RAW_MD.includes(cfg.file) ? ` · <a href="/${cfg.file}">Markdown</a>` : ''}</p>`;
   const layout = toc ? 'doc has-toc' : 'doc';
   const content = `<main id="content" class="${layout}">
   ${toc ? `<nav class="toc" aria-label="Contents"><p class="toc-title">Contents</p>${toc}</nav>` : ''}
@@ -261,7 +280,7 @@ function buildListing(dir) {
   <article class="prose">
     <h1><code>${esc(dir)}/</code></h1>
     ${listingHtml(dir)}
-    <p class="doc-source">Source: <a href="${SITE.source}/tree/main/${dir}" rel="noreferrer"><code>${esc(dir)}/</code></a></p>
+    <p class="doc-source">Source: <a href="${sourceHref(dir, true)}" rel="noreferrer"><code>${esc(dir)}/</code></a></p>
   </article>
 </main>`;
   write(`/${dir}/`, page({ path: `/${dir}/`, title: `${dir}/`, body: content }));
@@ -429,7 +448,7 @@ function buildHeaders() {
 // ---------- copy ----------
 
 function copyRepoFiles() {
-  for (const dir of COPY) {
+  for (const dir of COPY.filter((d) => !inPlannedFolder(d))) {
     cpSync(join(ROOT, dir), join(DIST, dir), {
       recursive: true,
       filter: (src) => {
@@ -438,7 +457,7 @@ function copyRepoFiles() {
       },
     });
   }
-  for (const f of COPY_FILES) {
+  for (const f of [...COPY_FILES, ...planned]) {
     mkdirSync(dirname(join(DIST, f)), { recursive: true });
     cpSync(join(ROOT, f), join(DIST, f));
   }

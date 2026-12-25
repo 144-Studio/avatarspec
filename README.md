@@ -17,7 +17,7 @@ Version 0.1.0 (2026-12-24). Status: **draft series (0.x), published for review**
 | [`registry/`](registry/) | Namespaces, extension values with stages, generator types, the standard motion set, the default expression map and emoji fallback, the well-known document |
 | [`examples/`](examples/) | Example manifests: a DiceBear style with states (Lorelei, large-size only), a module renderer demo with a real integrity hash (`module-demo/`), a minimal L0 instance manifest, and a Server-Sent Events transcript |
 | [`conformance/`](conformance/) | The conformance suite: 1,000 test seeds, machine-readable cases per class, and `run.mjs`, the runner |
-| [`packages/`](packages/) | The sample packages: Moods (all sizes), Lorelei and Open Peeps (large-size only), and a minimal L0 instance, each with checked samples |
+| [`packages/`](packages/) | The sample packages: the CC0 DiceBear face styles with states, a minimal L0 instance and an L2 sprite, each with checked samples. A submodule: clone with `--recurse-submodules`, or run `git submodule update --init` |
 | [`component/`](component/) | `as-avatar.js`, the reference web component (zero dependencies), its tests and its reference |
 | [`demo/`](demo/) | The gallery: every sample package in the eight core states and three moods, drawn by the component |
 | [`site/`](site/) | The static site at avatarspec.org, generated from this repository by `npm run build:site` |
@@ -64,5 +64,5 @@ Open before 1.0:
 ## Reference implementations
 
 - **Component:** [`component/as-avatar.js`](component/as-avatar.js) renders any L0 or L1 package, resolves claims with the reference resolver, follows a stream, honours reduced motion and draws the badge and label itself (SPEC.md §8, informative). [`demo/`](demo/) shows it.
-- **Packages:** [`packages/`](packages/) holds four sample packages built by [`tools/convert/`](tools/convert/) from three DiceBear CC0 styles plus a minimal L0 instance, each checked by the conformance suite and rebuilt byte for byte.
+- **Packages:** [`packages/`](packages/) is the [sample packages repository](https://github.com/144-Studio/avatarspec-packages), mounted here as a submodule: the CC0 DiceBear face styles with states, a minimal L0 instance and an L2 sprite, with the tools that build them. Each is checked by the conformance suite and rebuilt byte for byte.
 - **Manifests:** [`examples/`](examples/) shows the other shapes a package can take, including a module renderer with a real integrity hash. Manifests for production generators follow in the next release.

@@ -36,9 +36,17 @@ export function checkHeld(dist, hold, root) {
     .map((p) => `/${p}: held (config HOLD) but in the build`);
 }
 
+/** packages/ is a submodule: a checkout without it holds no package, and a site without packages must not ship. */
+export function checkPackages(dir) {
+  const found = existsSync(dir) && readdirSync(dir).some((name) => existsSync(join(dir, name, 'avatar.json')));
+  return found ? null : 'packages/ is empty: check out the submodule (git submodule update --init) and build again';
+}
+
 export function checkSite(dist) {
   const problems = [];
   const files = walk(dist);
+  const noPackages = checkPackages(join(dist, 'packages'));
+  if (noPackages) problems.push(noPackages);
   const ids = new Map();
   const htmlFiles = files.filter((f) => f.endsWith('.html'));
   const urlOf = (f) => `/${relative(dist, f).split('\\').join('/')}`;

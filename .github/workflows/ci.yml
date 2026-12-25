@@ -29,8 +29,8 @@ jobs:
       - name: Resolver vectors
         run: node resolver/test.mjs
 
-      - name: Component tests
-        run: node --test component/test/
+      - name: Component and site tests
+        run: node --test component/test/ site/packages.test.mjs
 
       - name: Conformance cases
         run: node conformance/run.mjs

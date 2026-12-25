@@ -239,7 +239,7 @@ as-avatar { --as-bg: var(--as-surface); --as-radius: var(--as-radius-tile); }
 .prose hr { border: 0; height: 0; margin: var(--as-space-2) 0; }
 .prose blockquote { padding: var(--as-space-3) var(--as-space-4); background: var(--as-surface); border-radius: var(--as-radius); color: var(--as-ink-soft); }
 .prose blockquote > :last-child { margin-bottom: 0; }
-.prose :not(pre) > code { padding: 0.1em 0.35em; border-radius: var(--as-radius-sm); background: var(--as-surface); overflow-wrap: anywhere; }
+.prose :not(pre, h1) > code { padding: 0.1em 0.35em; border-radius: var(--as-radius-sm); background: var(--as-surface); overflow-wrap: anywhere; }
 .prose pre { padding: 14px 16px; border-radius: var(--as-radius); background: var(--as-surface); overflow-x: auto; line-height: 1.6; tab-size: 2; }
 .prose pre code { font-size: 13.5px; }
 .prose pre.license { white-space: pre-wrap; font-size: 13px; }
@@ -309,9 +309,9 @@ h2:hover .anchor, h3:hover .anchor, h4:hover .anchor, .anchor:focus-visible { op
   .tabs a[aria-current="page"] { scroll-initial-target: nearest; } /* where supported, the row opens on the current tab */
 }
 
-/* An overview page: text at the reading width, tables across the page. */
-.is-hub .prose { max-width: none; }
-.is-hub .prose > :not(.table-wrap) { max-width: var(--as-measure); }
+/* An overview page, or a long page outside a section: text at the reading width, tables across the page. */
+.is-hub .prose, .doc.has-toc:not(.has-side) .prose { max-width: none; }
+.is-hub .prose > :not(.table-wrap), .doc.has-toc:not(.has-side) .prose > :not(.table-wrap) { max-width: var(--as-measure); }
 
 /* Bring the demos' own type and controls onto the brand, without touching their layout logic. */
 .is-demo .demo-body { font-family: var(--as-font-sans); }

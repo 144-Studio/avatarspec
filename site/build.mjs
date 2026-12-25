@@ -608,6 +608,14 @@ buildNotFound();
 buildLlms();
 buildHeaders();
 
+// A step that writes into a mounted folder by its repository path (dist/demo/…) lands in the mount instead.
+for (const m of MOUNTS) {
+  const stray = join(DIST, m.from);
+  if (!existsSync(stray)) continue;
+  cpSync(stray, join(DIST, m.to), { recursive: true });
+  rmSync(stray, { recursive: true, force: true });
+}
+
 const problems = [...checkSite(DIST), ...checkHeld(DIST, HOLD, ROOT)];
 if (problems.length) {
   console.error(`site: ${problems.length} problem(s)`);

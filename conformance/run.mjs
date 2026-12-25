@@ -355,6 +355,13 @@ function selfChecks() {
     const expected = ['Tools', 'empty', 'licenses', 'tools2'];
     return found.join() === expected.join() ? [] : [`expected ${expected.join(', ')}; got ${found.join(', ')}`];
   });
+  check('a file under packages/ that belongs to no package is found', () => {
+    const at = (...parts) => join(root, 'packages', ...parts);
+    const files = ['README.md', '.git', 'tools', 'evil.svg', 'readme.md', 'a/README.md', 'a/x/y.svg', 'b/evil.svg', 'b/inner/ok.svg', 'b/inner2/evil.svg', 'tools/x.mjs', 'LICENSES/t.txt', 'empty/x.svg'];
+    const found = strayFiles(files, at(), [at('a'), at('b', 'inner')]);
+    const expected = ['tools', 'evil.svg', 'readme.md', 'b/evil.svg', 'b/inner2/evil.svg'];
+    return found.join() === expected.join() ? [] : [`expected ${expected.join(', ')}; got ${found.join(', ')}`];
+  });
   check('the package sweep measures every file and fails what it cannot measure (SPEC.md §8.4 as of v0.1.0; tamper cases, in memory)', () => {
     const coreStates = new Set(schema.$defs.coreState.enum);
     const coreEvents = new Set(schema.$defs.coreEvent.enum);
@@ -433,7 +440,7 @@ function selfChecks() {
       m.integrity = { 'b.glb': 'sha256-' };
     };
     const signed = (signature, n) => { const b = Buffer.alloc(n); b.write(signature, 0, 'latin1'); return b; };
-    let noted = 0; // the notes on formats with no per-file cap, from the last sweep
+    let noted = 0; // the notes on optional L1 formats, from the last sweep
     const sweep = (edit = () => {}, links = []) => {
       const files = {};
       const m = { assets: { L0: { formats: ['image/svg+xml', 'image/png'], files: {} } } };
@@ -538,7 +545,10 @@ function selfChecks() {
       f['l.lottie'] = signed('PK\x03\x04', 2_000_000);
       f['l.riv'] = signed('RIVE', 2_000_000);
     });
-    if (both.length || noted !== 2) problems.push(`dotLottie and Rive siblings at exactly 2 MB each should pass with a note per format (${both[0] ?? `${noted} notes`})`);
+    const bothNoted = noted;
+    sweep((m, f) => { l1(m, { idle: 'l.json' }); f['l.json'] = '{}'; });
+    if (noted !== 1) problems.push('a Lottie file should get the note that its content is not screened');
+    if (both.length || bothNoted !== 2) problems.push(`dotLottie and Rive siblings at exactly 2 MB each should pass with a note per format (${both[0] ?? `${bothNoted} notes`})`);
     return problems;
   });
 }
@@ -1361,8 +1371,10 @@ function sweepTree(m, tree, pkgRoot, coreStates, coreEvents) {
     if (sizes.length === 0) continue;
     const total = sizes.reduce((n, size) => n + size, 0);
     if (total > BUDGET.l1Package) out.budget.push(`package: ${name} files (${ext}) are ${kb(total)}, over 2 MB`);
-    out.uncapped.push(`${count(sizes.length, `${name} file`)} (${ext}), ${kb(total)} in total, the largest ${kb(Math.max(...sizes))}; SPEC.md 0.1 sets no per-file cap for ${name}, only 2 MB per format`);
+    out.uncapped.push(`${count(sizes.length, `${name} file`)} (${ext}), ${kb(total)} in total, the largest ${kb(Math.max(...sizes))}; SPEC.md 0.1 sets no per-file cap for ${name}, only 2 MB per format. Their content is not screened for expressions or network references`);
   }
+  const lottie = [...role].filter(([p, r]) => r === 'loop' && extOf(p) === '.json').length;
+  if (lottie) out.uncapped.push(`${count(lottie, 'Lottie file')} (.json): their content is not screened for expressions or network references`);
   out.sets = sets.length;
   return out;
 }
@@ -1389,6 +1401,19 @@ const NOT_PACKAGES = new Set(['LICENSES', 'tools']);
 const foldersWithoutPackage = (names, packages, roots) =>
   names.filter((n) => !NOT_PACKAGES.has(n) && !roots.some((r) => r === join(packages, n) || r.startsWith(join(packages, n) + sep)));
 
+// The files that may sit beside the packages at the root of packages/, by exact name; .git is a submodule's pointer file.
+const ROOT_FILES = new Set(['README.md', 'PACKAGES.md', 'LICENCES.md', 'LICENSE', '.gitignore', '.git']);
+
+/** The files (paths under packages/) that belong to no package; a folder with no package in it is reported whole instead. */
+function strayFiles(files, packages, roots) {
+  const holdsPackage = (n) => roots.some((r) => r === join(packages, n) || r.startsWith(join(packages, n) + sep));
+  return files.filter((f) => {
+    const top = f.split('/')[0];
+    if (top === f) return !ROOT_FILES.has(f);
+    return !NOT_PACKAGES.has(top) && holdsPackage(top) && !roots.some((r) => join(packages, f).startsWith(r + sep));
+  });
+}
+
 function sweepChecks() {
   if (!schema) return;
   const packages = join(root, 'packages');
@@ -1397,6 +1422,7 @@ function sweepChecks() {
   const coreEvents = new Set(schema.$defs.coreEvent.enum);
   // No symbolic link anywhere under packages/, node_modules and dist included: git ships links, and a host that
   // serves the folder may follow them out of the package.
+  const allFiles = [];
   check('no symbolic links under packages/', () => {
     const problems = [];
     const visit = (abs) => {
@@ -1405,15 +1431,19 @@ function sweepChecks() {
         const st = lstatSync(p);
         if (st.isSymbolicLink()) problems.push(`${show(p)} is a symbolic link`);
         else if (st.isDirectory()) visit(p);
-        else if (!st.isFile()) problems.push(`${show(p)} is neither a file nor a folder`);
+        else if (st.isFile()) allFiles.push(relative(packages, p).split(sep).join('/'));
+        else problems.push(`${show(p)} is neither a file nor a folder`);
       }
     };
     visit(packages);
     return problems;
   });
   const roots = packageRoots();
+  check('every file under packages/ belongs to a package', () => strayFiles(allFiles, packages, roots).map((f) => `packages/${f} belongs to no package`));
   const folders = readdirSync(packages, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort(byCodeUnit);
   for (const n of foldersWithoutPackage(folders, packages, roots)) report(`${show(join(packages, n))}: package sweep`, ['no avatar.json in this folder or any folder under it']);
+  const exempt = folders.filter((n) => NOT_PACKAGES.has(n));
+  if (exempt.length) note('packages/', `${exempt.map((n) => `${n}/`).join(' and ')} hold no package by rule, so their files are checked only for symbolic links and for packages inside them`);
   for (const dir of roots) {
     const nested = roots.filter((r) => r.startsWith(dir + sep));
     try { sweepPackage(dir, coreStates, coreEvents, nested); } catch (err) { report(`${show(dir)}: package sweep`, [`threw ${err?.name ?? 'an error'}: ${err?.message ?? String(err)}`]); }

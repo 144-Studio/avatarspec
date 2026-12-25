@@ -246,7 +246,7 @@ const SVG_TAG_NAME = /[^\s\/>"'=]+/y;
 const SVG_ATTR = /[\s\/]*([^\s=\/>"']+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/y;
 const SVG_TAG_END = /[\s\/]*>/y;
 const CSS_URL = /url\(\s*(["']?)\s*([^\s"')]*)/gi;
-const CSS_URL_END = /\s*(["']?)\s*\)/y;
+const CSS_URL_END = /\s*(?:(["'])\s*)?\)/y;
 
 /**
  * The start tags of an SVG text as { name, attrs: [[name, value]] }, or { name, broken: true } for one that does not
@@ -281,7 +281,8 @@ function svgProblems(text) {
   }
   for (const u of text.matchAll(CSS_URL)) {
     CSS_URL_END.lastIndex = u.index + u[0].length;
-    const closed = CSS_URL_END.exec(text)?.[1] === u[1]; // the same quote, or none, then the bracket
+    const end = CSS_URL_END.exec(text);
+    const closed = end !== null && (end[1] ?? '') === u[1]; // the same quote, or none, then the bracket
     if (!closed || !/^#[^(]*$/.test(u[2])) problems.push(`url(${u[2].slice(0, 200)}) is not a same-document fragment`);
   }
   return problems;
@@ -338,7 +339,7 @@ function selfChecks() {
     );
     const problems = svgProblems(clean).map((p) => `refused the clean SVG: ${p}`);
     // Texts that make a backtracking screen quadratic; each is 128 KB, and a linear one reads it in milliseconds.
-    for (const part of ['<a ', '<a b', '<a b="', 'url(', 'url( ', 'url(#a ', '<!ENTITY ', '<a' + ' '.repeat(500), ' =', '/']) {
+    for (const part of ['<a ', '<a b', '<a b="', 'url(', 'url( ', 'url(#a ', 'url(#a' + ' '.repeat(128_000), '<!ENTITY ', '<a' + ' '.repeat(500), ' =', '/']) {
       const start = performance.now();
       svgProblems('<svg ' + part.repeat(Math.ceil(128_000 / part.length)));
       const ms = performance.now() - start;
@@ -358,10 +359,10 @@ function selfChecks() {
       return Buffer.concat([head, data, Buffer.alloc(4)]);
     };
     // A PNG of n bytes: IHDR with the width, then the given chunks, then an IDAT that pads it out, then IEND.
-    const png = (width, n, chunks = []) => {
+    const png = (width, n, chunks = [], height = width) => {
       const ihdr = Buffer.alloc(13);
       ihdr.writeUInt32BE(width, 0);
-      ihdr.writeUInt32BE(width, 4);
+      ihdr.writeUInt32BE(height, 4);
       const start = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', ihdr), ...chunks.map(([t, d]) => chunk(t, d))]);
       return Buffer.concat([start, chunk('IDAT', Buffer.alloc(Math.max(0, n - start.length - 24))), chunk('IEND', Buffer.alloc(0))]);
     };
@@ -376,11 +377,13 @@ function selfChecks() {
         b.write('VP8 ', 12, 'latin1');
         b.set([0x9d, 0x01, 0x2a], 23);
         b.writeUInt16LE(width, 26);
+        b.writeUInt16LE(width, 28);
         b.write('ANIM', 40, 'latin1');
       } else {
         b.write('VP8X', 12, 'latin1');
         b[20] = kind === 'animated' ? 0x02 : 0;
         b.writeUIntLE(width - 1, 24, 3);
+        b.writeUIntLE(width - 1, 27, 3);
       }
       return b;
     };
@@ -406,6 +409,21 @@ function selfChecks() {
       edit(m, f, idx);
       f['samples/a/index.json'] = JSON.stringify(idx);
       m.integrity = Object.fromEntries(Object.keys(f).map((p) => [p, sri(Buffer.from(f[p]))]));
+    };
+    // Files only the integrity map names; a still that sizes implies; samples named by size; an L3 body of two models.
+    const listed = (m, f, n, stem, ext, bytes) => { m.integrity = {}; for (let i = 0; i < n; i++) { const p = `${stem}${i}${ext}`; f[p] = bytes(i); m.integrity[p] = sri(f[p]); } };
+    const sized = (m, f, px, actual) => { m.assets.L0.sizes = { 'image/png': [px] }; f[`idle-${px}.png`] = png(actual, 1_000); };
+    const named = (px) => (m, f, idx) => {
+      m.urls.L0 = 'https://example.com/packages/probe/samples/{hash}/{mode}-{size}.png';
+      f[`samples/a/glad-${px}.png`] = png(256, 1_000);
+      idx.files[`glad-${px}.png`] = sha256Hex(f[`samples/a/glad-${px}.png`]);
+    };
+    const model = (m, f, tier, size) => {
+      m.body = { model: { file: 'a.glb' } };
+      m.budget = { L3: { tier } };
+      f['a.glb'] = Buffer.alloc(size);
+      f['b.glb'] = Buffer.alloc(size);
+      m.integrity = { 'b.glb': 'sha256-' };
     };
     const signed = (signature, n) => { const b = Buffer.alloc(n); b.write(signature, 0, 'latin1'); return b; };
     let noted = 0; // the notes on formats with no per-file cap, from the last sweep
@@ -435,17 +453,35 @@ function selfChecks() {
       ['an AVIF fails', (m, f) => { m.assets.L0.files.glad = 'glad.avif'; const b = Buffer.alloc(32); b.write('ftypavif', 4, 'latin1'); f['glad.avif'] = b; }],
       ['a set file of no measurable format fails', (m, f) => { m.assets.L0.files.glad = 'glad.bin'; f['glad.bin'] = 'x'; }],
       ['acTL inside a text chunk does not make a still a loop', (m, f) => { m.assets.L0.files.idle = 'idle.png'; f['idle.png'] = png(64, 400_000, [['tEXt', Buffer.from('acTL', 'latin1')]]); }],
-      ['acTL after IDAT does not make a still a loop', (m, f) => { const b = png(64, 1_000); f['extra.png'] = Buffer.concat([b.subarray(0, b.length - 12), chunk('acTL', actl), Buffer.alloc(30_000)]); m.integrity = { 'extra.png': sri(f['extra.png']) }; }],
       ['an animated APNG in an L0 set fails', (m, f) => { m.assets.L0.files.idle = 'idle.png'; f['idle.png'] = png(64, 10_000, [['acTL', actl]]); }],
       ['an animated WebP in an L0 set fails', (m, f) => { m.assets.L0.files.idle = 'idle.webp'; f['idle.webp'] = webp(64, 10_000, 'animated'); }],
       ['samples over the core-state cap fail', (m, f) => samples(m, f, 64_001)],
       ['urls.index that fits no per-avatar index fails', (m, f) => samples(m, f, 10_000, (x) => { x.urls.index += '?v=1'; })],
       ['urls.index on a path outside packages/ fails', (m, f) => samples(m, f, 10_000, (x) => { x.urls.index = 'https://example.com/{hash}.json'; })],
+      ['urls.index with no samples in the package fails', (m) => { m.urls = { index: 'https://example.com/packages/probe/samples/{hash}/index.json' }; }],
       ['an index that lists nothing fails', (m, f) => samples(m, f, 10_000, (x, y, idx) => { idx.files = {}; })],
       ['an index alone in its folder that lists nothing fails', (m, f) => samples(m, f, 10_000, (x, y, idx) => { for (const s of coreStates) delete y[`samples/a/${s}.png`]; idx.files = {}; })],
       ['a sample its index leaves out fails', (m, f) => samples(m, f, 10_000, (x, y, idx) => { delete idx.files['idle.png']; })],
       ['a sample with a stale sha256 fails', (m, f) => samples(m, f, 10_000, (x, y, idx) => { idx.files['idle.png'] = '0'.repeat(64); })],
       ['urls.L1 naming .png does not make stills loops', (m, f) => samples(m, f, 64_001, (x) => { x.urls.L1 = 'https://example.com/packages/probe/samples/{hash}/{state}.png'; })],
+      ['300 stills only integrity names fail', (m, f) => listed(m, f, 300, 'e', '.png', () => png(256, 99_000))],
+      ['unlisted images over 2 MB together fail', (m, f) => { listed(m, f, 20, 'e', '.png', () => png(256, 100_000)); f['e.svg'] = svg; m.integrity['e.svg'] = sri(Buffer.from(svg)); }],
+      ['an unlisted animated image over the still cap fails', (m, f) => listed(m, f, 1, 'e', '.png', () => png(64, 20_001, [['acTL', actl]]))],
+      ['a file of no member fails', (m, f) => listed(m, f, 1, 'x', '.bin', () => png(64, 1_000))],
+      ['two 60 MB models fail their tier', (m, f) => model(m, f, 'rich', 60_000_000)],
+      ['model files over their tier together fail', (m, f) => model(m, f, 'lite', 2_500_001)],
+      ['a model with no tier fails', (m, f) => model(m, f, undefined, 1_000)],
+      ['a model with no body.model fails', (m, f) => { model(m, f, 'rich', 1_000); delete m.body; }],
+      ['an atlas and its data over 2 MB together fail', (m, f) => { m.body = { atlas: { image: 'a.png', data: 'a.json' } }; f['a.png'] = png(2048, 1_900_000); f['a.json'] = Buffer.alloc(100_001, ' '); }],
+      ['an atlas that is no raster fails', (m, f) => { m.body = { atlas: { image: 'a.bin' } }; f['a.bin'] = 'x'; }],
+      ['a machine over 50 KB fails', (m, f) => { m.body = { machine: 'm.json' }; f['m.json'] = Buffer.alloc(50_001, ' '); }],
+      ['a 90 KB still of 50,000 px fails', (m, f) => { m.assets.L0.files.glad = 'glad.png'; f['glad.png'] = png(50_000, 90_000); }],
+      ['a still 2049 px high fails', (m, f) => { m.assets.L0.files.glad = 'glad.png'; f['glad.png'] = png(64, 10_000, [], 2049); }],
+      ['a loop over 2048 px fails', (m, f) => { l1(m, { idle: 'l.webp' }); f['l.webp'] = webp(2049, 1_000, 'animated'); }],
+      ['an atlas over 2048 px fails', (m, f) => { m.body = { atlas: { image: 'a.png' } }; f['a.png'] = png(2049, 1_000); }],
+      ['a still of another size than its name and sizes say fails', (m, f) => sized(m, f, 64, 63)],
+      ['a still as wide as its name says but not as high fails', (m, f) => { sized(m, f, 64, 64); f['idle-64.png'] = png(64, 1_000, [], 65); }],
+      ['a sample of another size than its name says fails', (m, f) => samples(m, f, 10_000, named(512))],
       ['an SVG over 128 KB fails', (m, f) => { f['idle.svg'] = Buffer.alloc(128_001, ' '); }],
       ['a loop over 512 KiB fails', (m, f) => { l1(m, { idle: 'l.webp' }); f['l.webp'] = webp(256, 512 * 1024 + 1, 'animated'); }],
       ['an L1 set over 2 MB fails', (m, f) => { l1(m, {}); for (let i = 0; i < 5; i++) { m.assets.L1.files[`x-${i}`] = `l${i}.webp`; f[`l${i}.webp`] = webp(256, i === 4 ? 400_001 : 400_000, 'animated'); } }],
@@ -471,8 +507,14 @@ function selfChecks() {
       ['1.14 MB of .png stills named in a set whose formats imply .png', (m, f) => stills(m, f, 12, () => png(256, 95_000))],
       ['a JPEG still of 20 KB at 64 px', (m, f) => { m.assets.L0.formats = ['image/png', 'image/jpeg']; m.assets.L0.files.glad = 'glad.jpg'; f['glad.jpg'] = jpeg(64, 20_000); }],
       ['small L0 stills whose data spells acTL or ANIM are stills', (m, f) => { m.assets.L0.formats.push('image/webp'); f['idle.png'] = png(64, 10_000, [['tEXt', Buffer.from('acTL', 'latin1')]]); f['idle.webp'] = webp(64, 10_000, 'still'); }],
+      ['a small L0 still with acTL after its IDAT is a still', (m, f) => { const b = png(64, 1_000); f['idle.png'] = Buffer.concat([b.subarray(0, b.length - 12), chunk('acTL', actl), b.subarray(b.length - 12)]); }],
       ['an APNG with acTL before IDAT is a loop', (m, f) => { l1(m, { idle: 'l.apng' }); f['l.apng'] = png(64, 512 * 1024, [['acTL', actl]]); }],
-      ['an animated raster outside every set is a loop', (m, f) => { f['extra.png'] = png(64, 400_000, [['acTL', actl]]); m.integrity = { 'extra.png': sri(f['extra.png']) }; }],
+      ['20 unlisted stills of exactly 2 MB', (m, f) => listed(m, f, 20, 'e', '.png', () => png(256, 100_000))],
+      ['a raster of 2048 px', (m, f) => { m.assets.L0.files.glad = 'glad.png'; f['glad.png'] = png(2048, 90_000); }],
+      ['a still with the pixels its name says', (m, f) => sized(m, f, 64, 64)],
+      ['samples with the pixels their names say', (m, f) => samples(m, f, 10_000, named(256))],
+      ['an L3 package at its tier cap', (m, f) => model(m, f, 'lite', 2_500_000)],
+      ['an L2 body with its atlas at 2 MB and its machine at 50 KB', (m, f) => { m.body = { atlas: { image: 'a.png', data: 'a.json' }, machine: 'm.json' }; f['a.png'] = png(2048, 1_900_000); f['a.json'] = Buffer.alloc(100_000, ' '); f['m.json'] = Buffer.alloc(50_000, ' '); }],
       ['a generator whose index lists its samples', (m, f) => samples(m, f, 64_000)],
       ['an SVG, an L1 set, a Lottie file and an atlas at their exact caps', (m, f) => { f['idle.svg'] = Buffer.alloc(128_000, ' '); l1(m, { greet: 'l.json' }); f['l.json'] = Buffer.alloc(64_000, ' '); for (let i = 0; i < 5; i++) { m.assets.L1.files[`x-${i}`] = `l${i}.webp`; f[`l${i}.webp`] = webp(256, 400_000, 'animated'); } m.body = { atlas: { image: 'atlas.png' } }; f['atlas.png'] = png(2048, 2_000_000); }],
       ['an animated WebP (VP8X flag) is a loop', (m, f) => { m.assets.L1 = { formats: ['image/webp'], files: { idle: 'idle.webp' } }; f['idle.webp'] = webp(256, 400_000, 'animated'); }],
@@ -942,14 +984,16 @@ function manifestChecks() {
 // Every file on disk under packages/<name>/ is swept, not only the files a manifest names: a file nothing
 // reaches is an orphan, every file an index lists must match its sha256, and the byte budgets of SPEC.md §8.4
 // are measured for L0 and L1 as SPEC.md §8.4 reads as of v0.1.0, over every file. A file is reached when the
-// manifest names it (fileReferences), when a set implies it (an SVG's `-<size>.png` siblings for each
+// manifest names it (fileReferences), when a set implies it (a file's `-<size>.png` siblings for each
 // `sizes['image/png']` entry; for each entry of a set's `formats`, the sibling with that format's extension, so
 // an `.apng` beside a `.webp` is reached), when a per-avatar index.json lists it, or when it is the manifest or a
 // document at the package root. A symbolic link anywhere under packages/ is a failure, and is never followed.
 // The closed list of root documents: README, LICENCES, LICENSE, THIRD-PARTY or VENDOR as .md or .txt, and checks.json.
 const PACKAGE_DOC = /^(avatar\.json|checks\.json|(README|LICENCES|LICENSE|THIRD-PARTY|VENDOR)\.(md|txt))$/i;
 const FORMAT_EXT = { 'image/png': '.png', 'image/apng': '.apng', 'image/webp': '.webp', 'image/jpeg': '.jpg', 'image/svg+xml': '.svg', 'image/gif': '.gif', 'image/avif': '.avif', 'application/json': '.json', 'application/json+lottie': '.json', 'application/zip+dotlottie': '.lottie', 'application/x-rive': '.riv' };
-const BUDGET = { stillSmall: 20_000, stillLarge: 100_000, svg: 128_000, l0Set: 512_000, l0All: 2_000_000, loop: 512 * 1024, lottie: 64_000, l1Package: 2_000_000, l1Clips: 12, atlas: 2_000_000 };
+const BUDGET = { stillSmall: 20_000, stillLarge: 100_000, svg: 128_000, l0Set: 512_000, l0All: 2_000_000, loop: 512 * 1024, lottie: 64_000, l1Package: 2_000_000, l1Clips: 12, atlas: 2_000_000, machine: 50_000, unlisted: 2_000_000, side: 2048 };
+const L3_DOWNLOAD = { lite: 5_000_000, standard: 10_000_000, rich: 50_000_000 }; // by budget.L3.tier
+const MODEL_EXT = ['.glb', '.gltf', '.vrm', '.vrma']; // a model, its variants and its animation files
 // The raster extensions and the format their bytes must be. GIF and AVIF are formats of no L0 or L1 set and the
 // runner has no reader for them, so a file with either extension fails.
 const RASTER_EXT = { '.png': 'png', '.apng': 'png', '.webp': 'webp', '.jpg': 'jpeg', '.jpeg': 'jpeg', '.gif': 'gif', '.avif': 'avif' };
@@ -962,7 +1006,7 @@ const kb = (n) => `${(n / 1000).toFixed(1)} KB`;
 const sha256Hex = (b) => createHash('sha256').update(b).digest('hex');
 const extOf = (p) => extname(p).toLowerCase();
 
-// Raster facts without a decoder, from the first bytes of a file: its format by signature, its pixel width, and
+// Raster facts without a decoder, from the first bytes of a file: its format by signature, its pixel width and height, and
 // whether it is animated. PNG: IHDR must be the first chunk; the chunks are walked by length and type, and the
 // file is animated only when an acTL chunk comes before the first IDAT (bytes that spell acTL inside another
 // chunk are skipped over). WebP: the width from the VP8X, VP8 or VP8L header; animated only when the VP8X
@@ -970,7 +1014,7 @@ const extOf = (p) => extname(p).toLowerCase();
 // never animated. GIF and AVIF are recognised by signature only. Anything else yields null.
 function pngFacts(b) {
   if (b.length < 33 || b.readUInt32BE(8) !== 13 || b.toString('latin1', 12, 16) !== 'IHDR') return null;
-  const width = b.readUInt32BE(16);
+  const width = b.readUInt32BE(16), height = b.readUInt32BE(20);
   let animated = false;
   for (let at = 8; at + 8 <= b.length;) {
     const type = b.toString('latin1', at + 4, at + 8);
@@ -978,17 +1022,17 @@ function pngFacts(b) {
     if (type === 'acTL') { animated = true; break; }
     at += 12 + b.readUInt32BE(at);
   }
-  return width > 0 ? { kind: 'png', width, animated } : null;
+  return width > 0 && height > 0 ? { kind: 'png', width, height, animated } : null;
 }
 function webpFacts(b) {
   if (b.length < 30) return null;
   const chunk = b.toString('latin1', 12, 16);
-  if (chunk === 'VP8X') return { kind: 'webp', width: 1 + b.readUIntLE(24, 3), animated: (b[20] & 0x02) !== 0 };
+  if (chunk === 'VP8X') return { kind: 'webp', width: 1 + b.readUIntLE(24, 3), height: 1 + b.readUIntLE(27, 3), animated: (b[20] & 0x02) !== 0 };
   if (chunk === 'VP8 ' && b[23] === 0x9d && b[24] === 0x01 && b[25] === 0x2a) {
-    const width = b.readUInt16LE(26) & 0x3fff;
-    return width > 0 ? { kind: 'webp', width, animated: false } : null;
+    const width = b.readUInt16LE(26) & 0x3fff, height = b.readUInt16LE(28) & 0x3fff;
+    return width > 0 && height > 0 ? { kind: 'webp', width, height, animated: false } : null;
   }
-  if (chunk === 'VP8L' && b[20] === 0x2f) return { kind: 'webp', width: 1 + (b.readUInt16LE(21) & 0x3fff), animated: false };
+  if (chunk === 'VP8L' && b[20] === 0x2f) return { kind: 'webp', width: 1 + (b.readUInt16LE(21) & 0x3fff), height: 1 + ((b.readUInt32LE(21) >>> 14) & 0x3fff), animated: false };
   return null;
 }
 const JPEG_SOF = new Set([0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf]);
@@ -1003,8 +1047,8 @@ function jpegFacts(b) {
     if (length < 2) return null;
     if (JPEG_SOF.has(marker)) {
       if (at + 9 > b.length) return null;
-      const width = b.readUInt16BE(at + 7);
-      return width > 0 ? { kind: 'jpeg', width, animated: false } : null;
+      const width = b.readUInt16BE(at + 7), height = b.readUInt16BE(at + 5);
+      return width > 0 && height > 0 ? { kind: 'jpeg', width, height, animated: false } : null;
     }
     at += 2 + length;
   }
@@ -1014,26 +1058,29 @@ function rasterFacts(b) {
   if (b.length >= 8 && b.readUInt32BE(0) === 0x89504e47 && b.readUInt32BE(4) === 0x0d0a1a0a) return pngFacts(b);
   if (b.length >= 12 && b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP') return webpFacts(b);
   if (b.length >= 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return jpegFacts(b);
-  if (b.length >= 6 && /^GIF8[79]a$/.test(b.toString('latin1', 0, 6))) return { kind: 'gif', width: null, animated: false };
-  if (b.length >= 12 && b.toString('latin1', 4, 8) === 'ftyp' && /^avi[fs]$/.test(b.toString('latin1', 8, 12))) return { kind: 'avif', width: null, animated: false };
+  if (b.length >= 6 && /^GIF8[79]a$/.test(b.toString('latin1', 0, 6))) return { kind: 'gif' };
+  if (b.length >= 12 && b.toString('latin1', 4, 8) === 'ftyp' && /^avi[fs]$/.test(b.toString('latin1', 8, 12))) return { kind: 'avif' };
   return null;
 }
 
+const isImage = (p) => extOf(p) === '.svg' || Object.hasOwn(RASTER_EXT, extOf(p));
 const siblingWith = (p, ext) => p.slice(0, p.length - extname(p).length) + ext;
 
 /**
  * One file's §8.4 budget, by its role and extension: SVG ≤ 128 KB; a loop ≤ 512 KiB; a still ≤ 20 KB at 64 px or
- * less, else ≤ 100 KB; a Lottie file in an L1 set ≤ 64 KB; a sprite atlas (body.atlas.image) ≤ 2 MB. A loop is a
- * file of an L1 set, a sample with the extension of urls.L1 (.webp or .apng) or .apng, or a raster outside every
- * set whose header says it is animated; an animated file with the role of a still is a failure (a loop that holds one frame may encode as a single still page, so the header alone cannot decide it).
- * A file with a raster extension, or any file of a set or an index, that the runner cannot measure is a failure:
- * a header it cannot read (dotLottie and Rive files, which have no per-file cap, must carry their signature), bytes of another format than the extension says, GIF or AVIF, or a set file of a
+ * less, else ≤ 100 KB; a Lottie file in an L1 set ≤ 64 KB. A loop is a file of an L1 set or a sample with the
+ * extension of urls.L1 (.webp or .apng) or .apng (a loop that holds one frame may encode as a single still page, so
+ * the header cannot decide it). An animated file with the role of a still is a failure, and an image outside every
+ * set is held to the caps of a still. A file with a raster extension, or any file of a set or an index, that the
+ * runner cannot measure is a failure: a header it cannot read (dotLottie and Rive files, which have no per-file cap,
+ * must carry their signature), bytes of another format than the extension says, GIF or AVIF, or a set file of a
  * format with no byte budget here. Returns { problem, facts }, facts null when the file is not a measured raster.
  */
 function fileBudget(f) {
   const { rel, size } = f;
   const ext = extOf(rel);
   if (size > READ_LIMIT) return { problem: `${rel}: ${kb(size)} is over the ${kb(READ_LIMIT)} the runner reads, so it was not measured`, facts: null };
+  if (f.role === 'atlas' && !Object.hasOwn(RASTER_EXT, ext)) return { problem: `${rel}: body.atlas.image is not a raster the runner can measure`, facts: null };
   if (ext === '.svg') return { problem: size > BUDGET.svg ? `${rel}: SVG ${kb(size)} is over 128 KB` : null, facts: null };
   const inSet = f.role === 'still' || f.role === 'loop';
   if (Object.hasOwn(UNCAPPED_L1, ext)) {
@@ -1052,9 +1099,9 @@ function fileBudget(f) {
   if (want === 'gif' || want === 'avif') return { problem: `${rel}: ${want.toUpperCase()} is not a format of an L0 or L1 set, and the runner cannot measure it`, facts: null };
   if (!facts) return { problem: `${rel}: the runner cannot read its ${ext} header, so it cannot be measured`, facts: null };
   if (facts.kind !== want) return { problem: `${rel}: named ${ext} but its bytes are ${facts.kind.toUpperCase()}, so it cannot be measured`, facts: null };
-  if (f.role === 'atlas') return { problem: size > BUDGET.atlas ? `${rel}: atlas ${kb(size)} is over 2 MB` : null, facts };
+  if (f.role === 'atlas') return { problem: null, facts }; // outsideSetProblems holds it to 2 MB with its data file
   if (f.role === 'still' && facts.animated) return { problem: `${rel}: an L0 still is animated; L0 is the static level`, facts };
-  if (f.role === 'loop' || facts.animated) return { problem: size > BUDGET.loop ? `${rel}: loop ${kb(size)} is over 512 KiB` : null, facts: { ...facts, loop: true } };
+  if (f.role === 'loop') return { problem: size > BUDGET.loop ? `${rel}: loop ${kb(size)} is over 512 KiB` : null, facts: { ...facts, loop: true } };
   const small = facts.width <= 64;
   const limit = small ? BUDGET.stillSmall : BUDGET.stillLarge;
   return { problem: size > limit ? `${rel}: still ${kb(size)} at ${facts.width} px is over ${small ? '20' : '100'} KB` : null, facts };
@@ -1148,9 +1195,48 @@ function memoryTree(contents, links = []) {
 }
 
 /**
+ * The files outside every set (SPEC.md §8.4): each is an image, which counts toward one 2 MB total for the package,
+ * or is reached by a member that accounts for it. The atlas image and its data are together at most 2 MB, the
+ * machine 50 KB, and the model files (body.model.file and every other .glb, .gltf, .vrm or .vrma) together the
+ * download cap of budget.L3.tier. Renderer files, index files and documents have no cap in §8.4. Any other file,
+ * such as one only an integrity key names, belongs to no budget and is a failure.
+ */
+function outsideSetProblems(m, tree, outside, indexFiles) {
+  const problems = [];
+  const body = isObj(m.body) ? m.body : {};
+  const total = (paths) => paths.reduce((n, p) => n + (tree.files.get(p)?.size ?? 0), 0);
+  const members = (o, keys) => (isObj(o) ? keys.map((k) => o[k]).filter((v) => typeof v === 'string') : []);
+
+  const atlasFiles = [...new Set(members(body.atlas, ['image', 'data']))];
+  if (total(atlasFiles) > BUDGET.atlas) problems.push(`body.atlas: image and data are ${kb(total(atlasFiles))}, over 2 MB`);
+  const machine = members(body, ['machine']);
+  if (total(machine) > BUDGET.machine) problems.push(`${machine[0]}: machine ${kb(total(machine))} is over 50 KB`);
+
+  const modelMember = members(body.model, ['file']);
+  const models = [...tree.files.keys()].filter((p) => modelMember.includes(p) || MODEL_EXT.includes(extOf(p)));
+  if (models.length && modelMember.length === 0) problems.push(`${models[0]}: a model file, but the manifest has no body.model, so no budget covers it`);
+  else if (models.length) {
+    const tier = m.budget?.L3?.tier;
+    if (typeof tier !== 'string' || !Object.hasOwn(L3_DOWNLOAD, tier)) problems.push('body.model: budget.L3.tier is not lite, standard or rich, so the model has no download cap to fit');
+    else if (total(models) > L3_DOWNLOAD[tier]) problems.push(`body.model: ${count(models.length, 'model file')}, ${kb(total(models))}, over the ${L3_DOWNLOAD[tier] / 1e6} MB download of the ${tier} tier`);
+  }
+
+  const marks = members(m.license, ['marks']).filter((p) => /\.(md|txt)$/i.test(p));
+  const accounted = new Set([...atlasFiles, ...machine, ...models, ...marks, ...indexFiles, ...members(m.renderer, ['entry', 'definition', 'descriptor'])]);
+  const images = outside.filter((p) => isImage(p) && !atlasFiles.includes(p));
+  if (total(images) > BUDGET.unlisted) problems.push(`package: ${count(images.length, 'image')} outside every set, ${kb(total(images))} in total, over 2 MB`);
+  for (const p of outside) {
+    if (isImage(p) || accounted.has(p) || Object.hasOwn(UNCAPPED_L1, extOf(p)) || (!p.includes('/') && PACKAGE_DOC.test(p))) continue;
+    problems.push(`${p}: outside every set, and no manifest member with a budget reaches it`);
+  }
+  return problems;
+}
+
+/**
  * The sweep of one package's files against its manifest, on disk or in memory. Every regular file is measured once
  * by fileBudget: the files of sets and indexes by their role, every other file by its extension (body.atlas.image
- * as an atlas). Returns the problems of each check, the notes, and how many sets and other files were measured.
+ * as an atlas) and by outsideSetProblems. No raster is over 2048 px on a side, and a still whose name carries one of
+ * its set's sizes, or the {size} of urls.L0, has exactly that many pixels on each side. Returns the problems of each check, the notes, and how many sets and other files were measured.
  */
 function sweepTree(m, tree, pkgRoot, coreStates, coreEvents) {
   const out = { links: [], orphans: [], index: [], budget: [], notes: [], uncapped: [], sets: 0, others: 0, indexed: 0, indexSets: 0 };
@@ -1174,12 +1260,14 @@ function sweepTree(m, tree, pkgRoot, coreStates, coreEvents) {
           for (const p of Array.isArray(v) ? v : [v]) {
             if (typeof p !== 'string' || !safePath(pkgRoot, p)) continue;
             const implied = new Set([p]);
-            if (extOf(p) === '.svg') for (const px of [s.sizes?.['image/png'] ?? set.sizes?.['image/png'] ?? []].flat()) implied.add(siblingWith(p, `-${px}.png`));
+            const sizes = [s.sizes?.['image/png'] ?? set.sizes?.['image/png'] ?? []].flat().filter(Number.isInteger);
+            for (const px of sizes) implied.add(siblingWith(p, `-${px}.png`));
             for (const f of [s.formats ?? set.formats ?? []].flat()) if (typeof f === 'string' && Object.hasOwn(FORMAT_EXT, f)) implied.add(siblingWith(p, FORMAT_EXT[f]));
             for (const q of implied) {
               if (!safePath(pkgRoot, q)) continue;
               reached.add(q);
-              if (present(q)) files.push({ mode, rel: q, role: level === 'L1' ? 'loop' : 'still' });
+              const named = Number(/-(\d+)\.png$/i.exec(q)?.[1]); // NaN when the name carries no size
+              if (present(q)) files.push({ mode, rel: q, role: level === 'L1' ? 'loop' : 'still', px: sizes.includes(named) ? named : null });
             }
           }
         }
@@ -1193,11 +1281,14 @@ function sweepTree(m, tree, pkgRoot, coreStates, coreEvents) {
   // Only the loop extensions count, so that urls.L1 cannot turn .png stills into loops.
   const l1Named = typeof m.urls?.L1 === 'string' ? extOf(m.urls.L1.replace(/[?#].*$/, '')) : null;
   const l1Ext = l1Named === '.webp' || l1Named === '.apng' ? l1Named : null;
+  const sizeNamed = typeof m.urls?.L0 === 'string' && m.urls.L0.includes('-{size}');
+  const indexFiles = new Set(); // the per-avatar and top-level index.json files
   const localIndex = typeof m.urls?.index === 'string' ? m.urls.index.replace(/^.*?\/packages\/[^/]+\//, '') : null;
   if (localIndex && localIndex !== m.urls.index) {
     const rule = new RegExp(`^${escapeRe(localIndex).replace(/\\\{[a-z]+\\\}/g, '[^/]+')}$`);
     const keys = Object.keys(isObj(m.integrity) ? m.integrity : {});
     for (const key of keys.filter((k) => rule.test(k) && safePath(pkgRoot, k) && present(k))) {
+      indexFiles.add(key);
       const folder = dirname(key);
       const idx = JSON.parse(tree.files.get(key).read().toString('utf8'));
       const files = [];
@@ -1211,7 +1302,9 @@ function sweepTree(m, tree, pkgRoot, coreStates, coreEvents) {
         if (entry.size > READ_LIMIT) { out.index.push(`${rel}: ${kb(entry.size)} is over the ${kb(READ_LIMIT)} the runner reads, so it was not hashed`); continue; }
         if (sha256Hex(entry.read()) !== String(hex).toLowerCase()) out.index.push(`${rel}: sha256 does not match ${key}`);
         const ext = extOf(f);
-        files.push({ mode: f.replace(/(-\d+)?\.[A-Za-z]+$/, ''), rel, role: ext === '.apng' || ext === l1Ext ? 'loop' : 'still' });
+        const role = ext === '.apng' || ext === l1Ext ? 'loop' : 'still';
+        const named = sizeNamed && role === 'still' ? /-(\d+)\.[A-Za-z]+$/.exec(f)?.[1] : undefined;
+        files.push({ mode: f.replace(/(-\d+)?\.[A-Za-z]+$/, ''), rel, role, px: named ? Number(named) : null });
       }
       if (files.length === 0) out.index.push(`${key} lists no file the runner can measure`);
       // A sample its own index leaves out would escape the set budgets.
@@ -1223,6 +1316,7 @@ function sweepTree(m, tree, pkgRoot, coreStates, coreEvents) {
     // A top-level index lists the per-avatar indexes with their sha256.
     for (const key of keys.filter((k) => basename(k) === 'index.json' && !rule.test(k) && safePath(pkgRoot, k) && present(k))) {
       const top = JSON.parse(tree.files.get(key).read().toString('utf8'));
+      if (Array.isArray(top?.avatars) && top.avatars.length) indexFiles.add(key);
       for (const a of Array.isArray(top?.avatars) ? top.avatars : []) {
         if (typeof a?.index !== 'string' || !safePath(pkgRoot, a.index) || !present(a.index)) { out.index.push(`${key}: avatar index ${JSON.stringify(a?.index)} is missing`); continue; }
         if (sha256Hex(tree.files.get(a.index).read()) !== String(a.sha256).toLowerCase()) out.index.push(`${a.index}: sha256 does not match ${key}`);
@@ -1244,10 +1338,17 @@ function sweepTree(m, tree, pkgRoot, coreStates, coreEvents) {
     const { problem, facts } = fileBudget({ rel, size: entry.size, head: entry.head, role: role.get(rel) ?? (rel === atlas ? 'atlas' : 'any') });
     if (problem) out.budget.push(problem);
     if (facts) measured.set(rel, facts);
+    if (facts && Math.max(facts.width, facts.height) > BUDGET.side) out.budget.push(`${rel}: ${facts.width} × ${facts.height} px is over 2048 px on a side`);
     if (!role.has(rel)) out.others += 1;
   }
   const sized = (s) => s.files.map((f) => ({ ...f, size: tree.files.get(f.rel).size }));
   for (const s of sets) out.budget.push(...setBudgetProblems(s.label, sized(s), measured, coreStates, coreEvents, out.notes));
+  const wrongSize = new Set();
+  for (const f of sets.flatMap((s) => s.files)) {
+    const facts = measured.get(f.rel);
+    if (f.px && facts && (facts.width !== f.px || facts.height !== f.px)) wrongSize.add(`${f.rel}: ${facts.width} × ${facts.height} px, but its name says ${f.px}`);
+  }
+  out.budget.push(...wrongSize, ...outsideSetProblems(m, tree, onDisk.filter((p) => reached.has(p) && !role.has(p)), indexFiles));
   for (const [ext, { name }] of Object.entries(UNCAPPED_L1)) {
     const sizes = onDisk.filter((p) => extOf(p) === ext).map((p) => tree.files.get(p).size);
     if (sizes.length === 0) continue;

@@ -30,10 +30,19 @@ const cells = (...list) => [F(list.map(([c, r]) => `M${(18.65 + 8.335 * c).toFix
 const jonna = (teeth) => ({
   closed: 'flat', teeth, open: [F('M15 10q7 1.6 14 0 .2 7-7 7.2-7.2-.2-7-7.2')], wide: 'open', round: [O(22, 13.4, 5.2, 6.2)], pucker: [O(22, 12.8, 3.2, 3.8)],
 });
-// Open and closed only: `open` is quiet, middling, loud. These styles have more mouths, but they sit in different places or
-// don't match each other, so running through them looks wrong. They need a new set in the style's own line first.
-const lorelei = { simple: true, closed: 'happy14', open: ['happy06', 'happy06', 'happy05'] };
-const notionists = { simple: true, closed: 'variant21', open: ['variant25', 'variant25', 'variant25'] };
+// Lorelei and Notionists have 27 and 30 mouths, but they sit in different places and don't match each other. These sets
+// keep the ones that do and add the rest around the same centre, in the style's own line.
+const lorelei = {
+  closed: [F('M84 56q17 5 36 7l30 3q10-1 19 2-1 3-6 4-16 3-32 2-22-2-42-9-5-1-9-6 0-4 4-3', 'mouth')], // happy14 without its loose dot
+  teeth: [L('M66 52q62-7 124 0-7 26-62 26-55 0-62-26z', 6, 'mouth'), L('M76 63q52 5 104 0', 4, 'mouth')], open: 'happy06',
+  wide: [L('M54 45q74-7 148 0-13 54-74 54-61 0-74-54z', 6.5, 'mouth')], round: [ring(128, 68, 22, 27, 6.5, 'mouth')], pucker: [ring(128, 64, 11, 13, 6, 'mouth')],
+};
+const paper = (d, width) => el('path', { d, fill: color('paper'), stroke: color('ink'), 'stroke-width': `${width}`, 'stroke-linejoin': 'round' });
+const oval = (x, y, rx, ry, width) => paper(`M${x - rx} ${y}a${rx} ${ry} 0 1 1 ${2 * rx} 0a${rx} ${ry} 0 1 1 ${-2 * rx} 0z`, width);
+const notionists = {
+  closed: 'variant21', teeth: [paper('M100 76q52 8 104 0 14 3 10 18-4 14-16 15-46 6-92 0-12-1-16-15-4-15 10-18z', 11), L('M96 93q56 5 112 0', 7)],
+  open: [paper('M108 74q44 8 88 0 9 4 3 16-15 26-47 26-32 0-47-26-6-12 3-16z', 11)], wide: 'variant25', round: [oval(152, 95, 24, 28, 11)], pucker: [oval(152, 90, 12, 14, 10)],
+};
 /** Initial Face's mouth is its letter, so the letter itself squashes and stretches. */
 const letter = (sx, sy) => ({ scale: [sx, sy], about: [10, 7] });
 

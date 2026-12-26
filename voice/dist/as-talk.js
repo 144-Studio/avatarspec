@@ -40,10 +40,10 @@ function cueAt(cues, t) {
 }
 
 /**
- * Drawn mouths for a set, each held for at least `hold` ms so 2D art does not flicker: 84 is five frames at 60 a second. Lip closures win: a short one is
+ * Drawn mouths for a set, each held for at least `hold` ms so 2D art does not flicker: 88 is five frames at 60 a second, and a little spare. Lip closures win: a short one is
  * lengthened, and other short shapes give way to their neighbours. Returns [{ t, shape, weight }], ending closed.
  */
-function drawnTrack(cues, set, { hold = 84, end = null } = {}) {
+function drawnTrack(cues, set, { hold = 88, end = null } = {}) {
   const map = SETS[set], shut = map.PP, rest = map.sil, runs = [];
   const add = (t, shape, weight, lips) => {
     const last = runs[runs.length - 1];
@@ -808,10 +808,13 @@ class AsTalk extends HTMLElement {
   /** Milliseconds on the performance's clock: what is being heard now, not what was last scheduled. */
   get time() {
     if (!this.playing) return this.offset;
-    // The browser's guess at the speakers' delay jumps about. Follow it slowly and never run backwards, or mouths flicker.
+    // The audio clock moves in steps of several ms, and the browser's guess at the speakers' delay jumps about. Follow
+    // both smoothly on the page's own clock and never run backwards, or mouths come out short.
     const c = this.context, late = (c.outputLatency || c.baseLatency || 0) * 1000;
     this.late = this.late === undefined ? late : this.late + (late - this.late) * 0.01;
-    this.latest = Math.max(this.latest, this.offset, this.offset + (c.currentTime - this.startedAt) * 1000 - this.late);
+    const page = performance.now(), ahead = this.offset + (c.currentTime - this.startedAt) * 1000 - this.late - page;
+    this.ahead = Math.abs(ahead - this.ahead) < 60 ? this.ahead + (ahead - this.ahead) * 0.02 : ahead;
+    this.latest = Math.max(this.latest, this.offset, page + this.ahead);
     return this.latest;
   }
 
@@ -852,6 +855,7 @@ class AsTalk extends HTMLElement {
     });
     this.startedAt = t0;
     this.latest = this.offset;
+    this.ahead = NaN;
     this.playing = true;
     this.#buttons();
   }
@@ -938,6 +942,7 @@ class AsTalk extends HTMLElement {
     this.offset = this.time;
     this.startedAt = c.currentTime;
     this.latest = this.offset;
+    this.ahead = NaN;
     this.playing = true;
     const utterance = `live-${crypto.randomUUID()}`, lateness = () => (c.outputLatency || c.baseLatency || 0) * 1000;
     this.hearing = new LiveCues(c, node, MODEL, (cue) => this.#add({ at: Math.max(this.live.frames.at(-1)?.at ?? 0, this.time), type: 'voice.cues', agent, data: { utterance, cues: [cue] } }), options);

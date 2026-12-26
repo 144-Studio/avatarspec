@@ -71,5 +71,5 @@ talk.addEventListener('click', () => (playing ? stop('interrupted') : start()));
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && playing) stop('interrupted'); });
 small.addEventListener('change', () => wall.classList.toggle('small', small.checked));
 status.textContent = `${faces.length} avatars ready.`;
-window.gallery = { faces, costs, time };
+window.gallery = { faces, costs, time, get sound() { return playing?.node; } };
 requestAnimationFrame(frame);

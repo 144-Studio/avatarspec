@@ -11,9 +11,8 @@ Open the address it prints, then `/demo/voice/`.
 
 ## What each avatar can do
 
-22 avatars draw six mouth shapes. The three Block Buddies draw seven, each at three sizes. Five only open and close. The drawings sit on top of the published art, which is unchanged, and a silent avatar shows its own idle picture.
+26 avatars draw six mouth shapes. The three Block Buddies draw seven, each at three sizes. One only opens and closes. The drawings sit on top of the published art, which is unchanged, and a silent avatar shows its own idle picture.
 
-- **Lorelei and Notionists, two versions each**: open and close only. Their own mouths don't line up well enough to run through six shapes.
 - **Initial Face**: open and close only. Its mouth is a letter, so the letter squashes and stretches.
 - **Open Peeps**: it talks but doesn't blink, because its eyes and mouth are one drawing.
 - **Toon Adventurer**: the mouth is small. Below 48 pixels it is hard to read.

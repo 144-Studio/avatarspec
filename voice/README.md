@@ -22,7 +22,7 @@ One script tag gives a page 2D avatars that talk, with captions, an interrupt bu
 ## Two ways to move a mouth
 
 - **The voice comes with timings.** Use them. Send `voice.cues` with the sound. This is the most accurate way.
-- **The voice is only sound**, such as a call or a stream. `talk.listen('nova', stream)` works out the shapes in the page. The sound plays about 110 ms late so lips and sound stay together. In our test it put 88% of lip closures within 80 ms, on voices it had not heard before. That test used clean, synthetic English speech. It has not been tested on people, other languages or noisy rooms.
+- **The voice is only sound**, such as a call or a stream. `talk.listen('nova', stream)` works out the shapes in the page. The sound plays about 110 ms late so lips and sound stay together. In our test it put 87% of lip closures within 80 ms, on voices it had not heard before. It was not a blind first try: an earlier version failed, and this one was scored again after small fixes. That test used clean, synthetic English speech. It has not been tested on people, other languages or noisy rooms.
 
 ## A face on something else
 

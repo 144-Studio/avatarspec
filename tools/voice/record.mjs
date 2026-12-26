@@ -1,5 +1,5 @@
 // Records the talking-faces page for review: stills, 64 px stills, ten seconds with sound at two sizes, frame times.
-//   node tools/voice/record.mjs --playwright <playwright-core folder> --out <dir>
+//   node tools/voice/record.mjs --playwright <playwright-core folder> --out <dir> [--only wall]
 // The phone-size recording is a desktop browser window at a phone's size, not a real phone.
 
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -52,6 +52,42 @@ async function film(name, options) {
   await context.close();
 }
 
+/** The whole wall talking: one line, over and over. */
+async function filmWall() {
+  const context = await browser.newContext({ viewport: { width: 1180, height: 1260 } }), page = await context.newPage();
+  await page.goto(`${server.url}/demo/voice/`);
+  await page.waitForFunction(() => window.gallery);
+  await page.evaluate(() => scrollTo(0, document.querySelector('section').offsetTop - 12));
+  await page.focus('#talk');
+  await page.keyboard.press('Shift');
+  const data = await page.evaluate(async () => {
+    const wait = (ms) => new Promise((ok) => setTimeout(ok, ms)), parts = [];
+    const view = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 60 }, audio: false, preferCurrentTab: true });
+    document.querySelector('#talk').click();
+    while (!window.gallery.sound) await wait(5);
+    const sound = new MediaStreamAudioDestinationNode(window.gallery.sound.context);
+    window.gallery.sound.connect(sound);
+    let last = window.gallery.sound;
+    const again = setInterval(() => {
+      const now = window.gallery.sound;
+      if (!now) document.querySelector('#talk').click();
+      else if (now !== last) { last = now; now.connect(sound); }
+    }, 5);
+    const film = new MediaRecorder(new MediaStream([...view.getVideoTracks(), ...sound.stream.getAudioTracks()]), { videoBitsPerSecond: 12e6 });
+    film.ondataavailable = (e) => parts.push(e.data);
+    film.start();
+    await wait(10500);
+    clearInterval(again);
+    await new Promise((ok) => { film.onstop = ok; film.stop(); });
+    const bytes = new Uint8Array(await new Blob(parts).arrayBuffer());
+    let s = '';
+    for (let i = 0; i < bytes.length; i += 32768) s += String.fromCharCode(...bytes.subarray(i, i + 32768));
+    return btoa(s);
+  });
+  writeFileSync(join(out, 'wall-talking.webm'), Buffer.from(data, 'base64'));
+  await context.close();
+}
+
 async function still(name, small) {
   const context = await browser.newContext({ viewport: { width: 1100, height: 900 }, deviceScaleFactor: small ? 1 : 2 }), page = await context.newPage();
   await page.goto(`${server.url}/demo/voice/`);
@@ -64,7 +100,8 @@ async function still(name, small) {
   await context.close();
 }
 
-await Promise.all([
+if (args.only === 'wall') await filmWall();
+else await Promise.all([
   still('still', false), still('still-64px', true),
   film('ten-seconds', { viewport: { width: 1100, height: 900 } }),
   film('phone-size-not-a-phone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }),

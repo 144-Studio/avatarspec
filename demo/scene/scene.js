@@ -138,7 +138,8 @@ function readColors() {
 function makeBody(entry, body) {
   const el = document.createElement('div');
   el.className = body.kind === 'sprite' ? 'body sprite' : 'body';
-  const ground = /lorelei|open-peeps/.test(entry.package?.id ?? '');
+  // Art with dark marks and no background of its own: the line-art faces, and Disc, whose offline z is dark.
+  const ground = /lorelei|open-peeps|minimal-l0/.test(entry.package?.id ?? '');
   if (ground) el.classList.add('ground');
   const avatar = document.createElement('as-avatar');
   avatar.setAttribute('src', body.src);
@@ -154,7 +155,7 @@ function makeBody(entry, body) {
   name.textContent = plain(entry.name);
   el.append(name, avatar);
   bodiesLayer.append(el);
-  return { el, avatar, body, applied: null, clip: null, clipStart: 0 };
+  return { el, avatar, name, body, applied: null, clip: null, clipStart: 0 };
 }
 
 /** The expression with its `since` moved onto this page's clock, so TTLs count from where the replay is. */
@@ -423,11 +424,21 @@ function bubble(ctx, x, y, kind, { alpha = 1, muted = false } = {}) {
   ctx.restore();
 }
 
-function chip(ctx, x, y, state) {
+/**
+ * A state chip with its bottom edge at y, centred on x. With `beside`, it goes next to a name tag of that width
+ * instead: on the left, or on the right when the room's edge or one of the `others` (screen positions) is there.
+ */
+function chip(ctx, x, y, state, beside = null, others = []) {
   const text = state;
   ctx.save();
   ctx.font = '500 11px system-ui, sans-serif';
   const w = ctx.measureText(text).width + 12;
+  if (beside !== null) {
+    const off = beside / 2 + 3 + w / 2;
+    const free = (cx) => cx - w / 2 >= 2 && cx + w / 2 <= view.w - 2 && !others.some(([ox, oy]) =>
+      Math.abs(ox - cx) < (view.card + w) / 2 && y > oy - view.card - LABEL - 2 && y - 16 < oy);
+    x += !free(x - off) && free(x + off) ? off : -off;
+  }
   x = Math.min(view.w - w / 2 - 2, Math.max(w / 2 + 2, x));
   ctx.fillStyle = colors.page;
   ctx.strokeStyle = colors.line;
@@ -567,7 +578,11 @@ function render() {
         b.lastFr = fr;
       }
       const label = badgeText(exprs.get(id)?.expression);
-      if (label) chip(octx, w.xy[0] + view.cell * 0.55, top + 18, label);
+      // In a narrow room a chip at the sprite's shoulder would cover its face, so it goes up beside the name tag.
+      if (label && view.w < FULL_ROOM) {
+        const others = [...where.values()].filter((o) => o.id !== id).map((o) => o.xy);
+        chip(octx, w.xy[0], top - 5, label, b.name.offsetWidth, others);
+      } else if (label) chip(octx, w.xy[0] + view.cell * 0.55, top + 18, label);
       b.el.style.transform = `translate(${(w.xy[0] - 36).toFixed(1)}px, ${(top - LABEL - 2).toFixed(1)}px)`;
       b.el.style.zIndex = String(Math.round(w.p[2] * 100));
       b.top = top;

@@ -1,6 +1,6 @@
 {
   "$comment": "Stream-adapter vectors: a recorded or hand-written source stream, the adapter that reads it, and the sequence of distinct resolved states a conforming adapter MUST produce (attention and cause folded in as state/qualifier). Fixtures are the demos' files; lines holding __wait are skipped and __host lines call the adapter's host-side methods, as the demos do. Ids match conformance/streams/cases.json.",
-  "adapters": "examples/stream-adapters/adapters/index.mjs",
+  "adapters": "adapters/index.mjs",
   "vectors": [
     { "id": "stream-adapter/claude-agent-sdk-recorded", "source": "claude-agent-sdk", "adapter": "claude-agent-sdk", "fixture": "examples/stream-adapters/claude-agent-sdk/fixtures/claude-agent-sdk-helper-burst-0.3.304.jsonl", "first": "idle", "last": "idle", "contains": ["working", "speaking"], "never": ["error", "needs-you"] },
     { "id": "stream-adapter/claude-agent-sdk-permission", "source": "claude-agent-sdk", "adapter": "claude-agent-sdk", "fixture": "examples/stream-adapters/claude-agent-sdk/fixtures/claude-agent-sdk-permission.jsonl", "expected": ["idle", "thinking", "working", "needs-you/approval", "working", "thinking", "speaking", "idle"] },

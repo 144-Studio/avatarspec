@@ -1,0 +1,43 @@
+{
+  "name": "@avatarspec/resolver",
+  "version": "0.1.0",
+  "description": "Avatar Spec reference resolver: turns raw claims about an agent into one expression. Zero dependencies.",
+  "license": "Apache-2.0",
+  "homepage": "https://avatarspec.org",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/144-Studio/avatarspec.git",
+    "directory": "resolver"
+  },
+  "bugs": {
+    "url": "https://github.com/144-Studio/avatarspec/issues"
+  },
+  "keywords": [
+    "avatarspec",
+    "avatar",
+    "agent",
+    "resolver"
+  ],
+  "type": "module",
+  "exports": {
+    ".": "./resolver.mjs",
+    "./vectors.json": "./vectors.json",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "resolver.mjs",
+    "vectors.json",
+    "test.mjs"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node test.mjs"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": false
+  }
+}

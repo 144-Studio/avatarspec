@@ -14,9 +14,9 @@ import { readFile } from 'node:fs/promises';
 import { createInterface } from 'node:readline/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { AvatarProducer } from '../lib/producer.mjs';
+import { AvatarProducer } from '../../../adapters/producer.mjs';
 import { startServer, replayFixture, bind, parseArgs, summarise } from '../lib/serve.mjs';
-import { createClaudeAgentSdkAdapter } from '../adapters/claude-agent-sdk.mjs';
+import { createClaudeAgentSdkAdapter } from '../../../adapters/claude-agent-sdk.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const args = parseArgs(process.argv.slice(2));

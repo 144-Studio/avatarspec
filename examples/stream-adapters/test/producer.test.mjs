@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import Ajv2020 from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
-import { AvatarProducer, uuidv7, cleanText } from '../lib/producer.mjs';
+import { AvatarProducer, uuidv7, cleanText } from '../../../adapters/producer.mjs';
 
 const schemaDir = new URL('../../../schema/0.1/', import.meta.url);
 const load = async (f) => JSON.parse(await readFile(new URL(f, schemaDir), 'utf8'));

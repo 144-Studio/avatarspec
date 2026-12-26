@@ -1,7 +1,7 @@
 // Live test: OpenAI Responses API through OpenRouter's /responses route, plain fetch. One fake function tool,
 // two requests at most (the second carries the whole conversation plus the function call output).
 import { sse, requestInit, responseError, SHORT, WEATHER_TOOL, weatherResult } from '../lib/common.mjs';
-import { createOpenAIResponsesAdapter } from '../../adapters/openai-responses.mjs';
+import { createOpenAIResponsesAdapter } from '../../../../adapters/openai-responses.mjs';
 
 export const name = 'openai-responses';
 export const expected = ['thinking', 'working', 'thinking', 'speaking', 'idle'];

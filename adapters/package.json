@@ -1,0 +1,55 @@
+{
+  "name": "@avatarspec/adapters",
+  "version": "0.1.0",
+  "description": "Avatar Spec stream adapters: turn Claude Agent SDK, Claude Code hooks, Anthropic Messages, OpenAI Chat, Responses and Agents, and Vercel AI SDK streams into avatar states, plus a minimal producer. Zero dependencies.",
+  "license": "Apache-2.0",
+  "homepage": "https://avatarspec.org/streams/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/144-Studio/avatarspec.git",
+    "directory": "adapters"
+  },
+  "bugs": {
+    "url": "https://github.com/144-Studio/avatarspec/issues"
+  },
+  "keywords": [
+    "avatarspec",
+    "avatar",
+    "agent",
+    "stream",
+    "adapter",
+    "sse"
+  ],
+  "type": "module",
+  "exports": {
+    ".": "./index.mjs",
+    "./anthropic-messages": "./anthropic-messages.mjs",
+    "./claude-agent-sdk": "./claude-agent-sdk.mjs",
+    "./claude-code-hooks": "./claude-code-hooks.mjs",
+    "./openai-agents": "./openai-agents.mjs",
+    "./openai-chat": "./openai-chat.mjs",
+    "./openai-responses": "./openai-responses.mjs",
+    "./vercel-ui-stream": "./vercel-ui-stream.mjs",
+    "./producer": "./producer.mjs",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.mjs",
+    "anthropic-messages.mjs",
+    "claude-agent-sdk.mjs",
+    "claude-code-hooks.mjs",
+    "openai-agents.mjs",
+    "openai-chat.mjs",
+    "openai-responses.mjs",
+    "vercel-ui-stream.mjs",
+    "producer.mjs"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": false
+  }
+}

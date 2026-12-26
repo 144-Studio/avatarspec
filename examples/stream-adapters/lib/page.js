@@ -6,7 +6,7 @@
 // Either way the three columns show the source events, the avatar and the resolved states. Nothing here uses
 // innerHTML; every string from a fixture or a stream is set as text. Apache-2.0.
 
-import { ADAPTERS } from '../adapters/index.mjs';
+import { ADAPTERS } from '/adapters/index.mjs';
 
 const body = document.body;
 const adapterName = body.dataset.adapter;

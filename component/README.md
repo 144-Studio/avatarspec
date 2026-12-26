@@ -9,6 +9,16 @@ The reference web component for Avatar Spec 0.1 (SPEC.md §8.6). One element ren
 
 It is a plain ES module with no dependencies. It imports the reference resolver from `../resolver/resolver.mjs`, so serve it from the repository layout (or keep that relative path when you copy it). It works under a strict Content Security Policy with no `'unsafe-inline'`: styles are a constructed stylesheet, images are `blob:` URLs, and nothing is evaluated. The gallery in [`../demo/`](../demo/) runs it under `default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'`.
 
+## From npm
+
+Not published yet: this command works once the package is on npm.
+
+```sh
+npm install --save-exact @avatarspec/as-avatar
+```
+
+The package is one file, `dist/as-avatar.js`, with no dependencies and no imports: the reference resolver is inlined into it. Bundlers resolve `@avatarspec/as-avatar` to it. Without a bundler, serve that one file and load it with a plain `<script type="module">`; it needs no import map, so the strict policy above still holds. The file is generated from `as-avatar.js` and `../resolver/resolver.mjs` by `node tools/build-component.mjs`, which records both sources' SHA-256 in its first lines, and a test fails if it is out of date. To use the resolver on its own, install `@avatarspec/resolver`.
+
 ## Attributes
 
 | Attribute | Value | Meaning |

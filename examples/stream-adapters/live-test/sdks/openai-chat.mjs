@@ -1,6 +1,6 @@
 // Live test: OpenAI Chat Completions through OpenRouter, plain fetch. One fake tool, two requests at most.
 import { sse, requestInit, responseError, SHORT, WEATHER_TOOL, weatherResult } from '../lib/common.mjs';
-import { createOpenAIChatAdapter } from '../../adapters/openai-chat.mjs';
+import { createOpenAIChatAdapter } from '../../../../adapters/openai-chat.mjs';
 
 export const name = 'openai-chat';
 export const expected = ['thinking', 'working', 'thinking', 'speaking', 'idle'];

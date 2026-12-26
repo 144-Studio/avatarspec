@@ -1,0 +1,93 @@
+/* Scene demo styles, on top of ../demo.css (the gallery's tokens). No inline styles: positions are set through the CSSOM. */
+
+/* On its own the page follows the system's colour scheme while nothing sets [data-theme]: the dark tokens of
+   ../demo.css. :where() keeps this at :root's own specificity, so inside the site the site's tokens, loaded later, win. */
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme])) {
+    --page: #131316;
+    --ink: #efeee9;
+    --soft: #a3a5ab;
+    --line: #2b2b31;
+    --tint: #1d1d21;
+    --tile: #1d1d21;
+    --accent: #93adf5;
+    color-scheme: dark;
+  }
+}
+
+.top { margin-bottom: 20px; }
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap;
+}
+
+.scene {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
+  gap: 20px;
+  align-items: start;
+}
+
+.room {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 12 / 5.35;
+  min-height: 240px; /* a phone's room is taller for its width, so the back row's tags and bubbles fit */
+  border-radius: 14px;
+  background: var(--page);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.layer { position: absolute; inset: 0; width: 100%; height: 100%; }
+#overlay { pointer-events: none; }
+.bodies { pointer-events: none; isolation: isolate; } /* the cards' z-index stays below the overlay */
+
+.body {
+  position: absolute; left: 0; top: 0;
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  width: 72px;
+  will-change: transform;
+}
+.body as-avatar { --as-bg: var(--tile); --as-radius: 22%; }
+:root[data-theme="dark"] .body.ground as-avatar { --as-bg: var(--ground); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme]) .body.ground as-avatar { --as-bg: var(--ground); } }
+.body .name {
+  font-size: 12px; line-height: 1.2; color: var(--soft);
+  background: var(--page); border-radius: 6px; padding: 0 5px;
+}
+.body.sprite as-avatar { display: none; }
+
+.timeline { margin-top: 12px; position: static; }
+.timeline #play { min-width: 76px; }
+.scrub { position: relative; flex: 1 1 220px; min-width: 180px; display: flex; align-items: center; }
+.scrub input[type="range"] { width: 100%; accent-color: var(--accent); margin: 0; }
+.ticks { position: absolute; left: 8px; right: 8px; bottom: -8px; height: 6px; pointer-events: none; }
+.tick { pointer-events: auto; position: absolute; top: 0; width: 2px; height: 6px; border-radius: 1px; background: var(--soft); transform: translateX(-1px); }
+.tick.start { background: var(--accent); height: 8px; }
+.tick.fail { background: var(--soft); opacity: 0.6; }
+output { font-variant-numeric: tabular-nums; min-width: 92px; color: var(--soft); font-size: 14px; }
+
+.log { background: var(--page); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.log-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.log-head h2 { font-size: 16px; margin: 0; }
+.log-head .check { display: flex; gap: 6px; align-items: center; min-height: 36px; font-size: 13px; color: var(--soft); }
+.entries {
+  list-style: none; margin: 8px 0 0; padding: 0;
+  height: min(62vh, 560px); overflow-y: auto;
+  font-size: 13px; line-height: 1.35;
+}
+.entries li { padding: 4px 6px; border-radius: 6px; color: var(--soft); display: grid; grid-template-columns: 46px 1fr; gap: 6px; }
+.entries li time { font-variant-numeric: tabular-nums; }
+.entries li.ix { color: var(--ink); }
+.entries li.now { background: var(--tint); color: var(--ink); font-weight: 600; }
+.entries:focus-visible, .scrub input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.entries li .type { display: block; font: 11px/1.3 ui-monospace, "SF Mono", Menlo, monospace; color: var(--soft); }
+
+@media (max-width: 900px) {
+  .scene { grid-template-columns: minmax(0, 1fr); }
+  .entries { height: 300px; }
+}
+@media (forced-colors: active) {
+  .room, .log { border: 1px solid CanvasText; }
+  .tick { background: CanvasText; }
+}

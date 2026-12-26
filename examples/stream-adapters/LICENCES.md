@@ -2,7 +2,7 @@
 
 ## Code
 
-Everything under `examples/stream-adapters/` is Apache-2.0, like the repository. No third-party code is vendored. Live mode installs an SDK at the user's choice; nothing is bundled.
+Everything under `examples/stream-adapters/`, and the adapters and producer in `adapters/` at the repository root, is Apache-2.0, like the repository. No third-party code is vendored. Live mode installs an SDK at the user's choice; nothing is bundled.
 
 ## Avatars shown by the demos
 

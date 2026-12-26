@@ -13,11 +13,14 @@
     "validate": "node tools/validate.mjs",
     "check": "node resolver/test.mjs && node --test component/test/ site/packages.test.mjs && node conformance/run.mjs && node conformance/streams/run.mjs && node tools/validate.mjs",
     "test:component": "node --test component/test/",
-    "build:site": "node site/build.mjs"
+    "build:site": "node site/build.mjs",
+    "build:component": "node tools/build-component.mjs"
   },
   "devDependencies": {
+    "@pixiv/three-vrm": "3.7.0",
     "ajv": "8.20.0",
     "ajv-formats": "3.0.1",
-    "marked": "18.4.4"
+    "marked": "18.4.4",
+    "three": "0.188.0"
   }
 }

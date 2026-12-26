@@ -2,8 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadFixture, runFixture } from '../test/helpers.mjs';
-import { createOpenAIChatAdapter } from '../adapters/openai-chat.mjs';
-import { createOpenAIResponsesAdapter } from '../adapters/openai-responses.mjs';
+import { createOpenAIChatAdapter } from '../../../adapters/openai-chat.mjs';
+import { createOpenAIResponsesAdapter } from '../../../adapters/openai-responses.mjs';
 
 const fx = (name) => loadFixture(new URL(`./fixtures/${name}`, import.meta.url));
 

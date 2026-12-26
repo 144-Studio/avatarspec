@@ -1,6 +1,6 @@
 # Gallery demo
 
-A static page that shows the packages in [`../packages/`](../packages/) through the [`<as-avatar>`](../component/) web component: every core state and mood, for four sample seeds, with controls for state, mood and reduced motion. Dark follows the system, or `data-theme` on the document when the site sets it. It is also the source of the gallery on the Avatar Spec site.
+A static page that shows the packages in [`../packages/`](../packages/) through the [`<as-avatar>`](../component/) web component: every core state and mood, for a few sample seeds, with controls for state, mood and reduced motion. Dark follows the system, or `data-theme` on the document when the site sets it. It is also the source of the gallery on the Avatar Spec site.
 
 There is no build step. The page loads `../component/as-avatar.js` and `../packages/*/avatar.json` by relative URL, so serve the whole repository root, not this folder. `packages/` is a submodule: check it out first with `git submodule update --init`, or the gallery has no avatars.
 
@@ -21,4 +21,5 @@ The page sets a strict Content Security Policy (`default-src 'none'; script-src 
 | `index.html` | The page and its policy |
 | `demo.js` | Builds the grid, mounts the avatars of the rows within one screen of the viewport (and removes them again), wires the controls; plays a short scripted session on the hero avatar through `setClaims()` |
 | `demo.css` | Page styles, light and dark |
+| `3d/` | The L3 demo: [`../packages/polybot-l3/`](../packages/polybot-l3/) in three.js, with a 2D package as a card. Run `npm ci --ignore-scripts` and `node tools/3d/copy-vendor.mjs` once first, to copy its pinned libraries into place |
 | `screenshot.png` | A capture of the page, for the site and for review |

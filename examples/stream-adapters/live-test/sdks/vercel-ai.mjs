@@ -2,7 +2,7 @@
 // OpenRouter base URL. One fake tool that needs approval; the test approves it itself. The UI message stream parts
 // are what gets recorded. Needs `ai`, `@ai-sdk/openai-compatible` and `zod` from the --deps folder.
 import { redact, SHORT, WEATHER_TOOL, weatherResult } from '../lib/common.mjs';
-import { createVercelUiStreamAdapter } from '../../adapters/vercel-ui-stream.mjs';
+import { createVercelUiStreamAdapter } from '../../../../adapters/vercel-ui-stream.mjs';
 
 export const name = 'vercel-ai';
 export const expected = ['thinking', 'working', 'needs-you/approval', 'working', 'thinking', 'speaking', 'idle'];

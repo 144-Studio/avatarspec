@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Avatar Spec: an L3 avatar in 3D</title>
+  <link rel="stylesheet" href="../demo.css">
+  <link rel="stylesheet" href="three-demo.css">
+  <script type="module" src="three-demo.js"></script>
+</head>
+<body>
+  <header>
+    <h1>An L3 avatar in 3D</h1>
+    <p>Polybot, a CC0 robot by Polygonal Mind, as an Avatar Spec <strong>L3 (rigged 3D)</strong> package, drawn with three.js and three-vrm. Each state is a pose with a cross-fade; moods show only while the state is idle.</p>
+    <p class="note">The model is a <strong>VRM 0.x</strong> file, not VRM 1.0. No VRM 1.0 model released under CC0 could be verified, and the specification recommends VRM 1.0 for L3 without requiring it (§6.1), so this sample uses a CC0 0.x file. It is not a VRM 1.0 sample.</p>
+    <p class="note">The card beside it is Disc, a flat L0 package. A 3D scene shows a 2D package as a card that faces the camera (§6.4).</p>
+  </header>
+
+  <div class="controls" id="controls" role="group" aria-label="3D demo controls">
+    <div class="group" role="group" aria-label="State" id="states"></div>
+    <div class="group" role="group" aria-label="Mood" id="moods"></div>
+    <div class="group" role="group" aria-label="Events">
+      <button type="button" data-event="greet">greet</button>
+      <button type="button" data-event="celebrate">celebrate</button>
+    </div>
+    <label class="check"><input type="checkbox" id="walk"> Walk in a circle</label>
+    <label class="check"><input type="checkbox" id="card" checked> 2D package beside it</label>
+    <label class="check"><input type="checkbox" id="reduced"> Reduced motion</label>
+  </div>
+
+  <figure class="stage">
+    <canvas id="stage" role="img" aria-label="Polybot"></canvas>
+    <figcaption><span id="label">Polybot</span> <span class="note" id="stats"></span></figcaption>
+  </figure>
+  <p class="note" id="status" role="status"></p>
+</body>
+</html>

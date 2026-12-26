@@ -18,6 +18,7 @@ process.on('exit', (code) => { if (code) for (const d of [OUT, DIST]) rmSync(d, 
 const { SITE, PAGES, SECTIONS, MOUNTS, REDIRECTS, FOOTER, COPY, COPY_FILES, HOLD, LISTINGS, folderUrl, RAW_MD, NAV, CSP, HEADERS } = await import('./config.mjs');
 const { checkSite, checkHeld, isHeld } = await import('./check.mjs');
 const { planLicences, planPackages } = await import('./packages.mjs');
+const { copyVendor } = await import('../tools/3d/copy-vendor.mjs');
 const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
 
 // "0.1.0-draft.3" → "0.1 · draft 3"
@@ -679,6 +680,7 @@ buildNotFound();
 buildLlms();
 buildSitemap();
 buildHeaders();
+copyVendor(DIST, urlFor('demo')); // the 3D demo's pinned libraries, from node_modules, checked in the folder that is served
 
 // A step that writes into a mounted folder by its repository path (dist/demo/…) lands in the mount instead.
 for (const m of MOUNTS) {

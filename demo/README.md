@@ -21,4 +21,5 @@ The page sets a strict Content Security Policy (`default-src 'none'; script-src 
 | `index.html` | The page and its policy |
 | `demo.js` | Builds the grid, mounts the avatars of the rows within one screen of the viewport (and removes them again), wires the controls; plays a short scripted session on the hero avatar through `setClaims()` |
 | `demo.css` | Page styles, light and dark |
+| `3d/` | The L3 demo: [`../packages/polybot-l3/`](../packages/polybot-l3/) in three.js, with a 2D package as a card. Run `npm ci --ignore-scripts` and `node tools/3d/copy-vendor.mjs` once first, to copy its pinned libraries into place |
 | `screenshot.png` | A capture of the page, for the site and for review |

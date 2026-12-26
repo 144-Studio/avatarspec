@@ -11,13 +11,15 @@
     "test": "node resolver/test.mjs",
     "conformance": "node conformance/run.mjs",
     "validate": "node tools/validate.mjs",
-    "check": "node resolver/test.mjs && node --test component/test/ site/addresses.test.mjs site/headings.test.mjs site/links.test.mjs site/packages.test.mjs site/policy.test.mjs site/seo.test.mjs tools/3d/test/ && node conformance/run.mjs && node conformance/streams/run.mjs && node tools/validate.mjs",
+    "check": "node resolver/test.mjs && node --test component/test/ voice/test/voice.test.mjs site/addresses.test.mjs site/headings.test.mjs site/links.test.mjs site/packages.test.mjs site/policy.test.mjs site/seo.test.mjs tools/3d/test/ && node conformance/run.mjs && node conformance/streams/run.mjs && node tools/validate.mjs",
     "test:component": "node --test component/test/",
+    "test:voice": "node --test voice/test/voice.test.mjs",
     "build:site": "node site/build.mjs",
     "join:site": "node site/join.mjs",
     "build:component": "node tools/build-component.mjs",
     "site:addresses": "node site/addresses.mjs update",
-    "check:a11y": "node site/a11y.mjs"
+    "check:a11y": "node site/a11y.mjs",
+    "build:voice": "node tools/voice/build.mjs"
   },
   "devDependencies": {
     "@pixiv/three-vrm": "3.7.0",

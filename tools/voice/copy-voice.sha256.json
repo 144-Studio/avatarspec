@@ -1,0 +1,16 @@
+{
+  "headtts/worker-tts.mjs": "07c4f4b7d453df4db9a7e5571683b9f839ad788415e4dd05b3e4d7e4af9bf2cf",
+  "headtts/utils.mjs": "9f7cfc7df64314bd2f0e62538468fd02fd6d642dbeb224cc7bd5ce05e74e3207",
+  "headtts/language.mjs": "c65e360f94af979df0e2d9582419e5f4bb23231418daa38024e69f95963fdedf",
+  "headtts/language-en-us.mjs": "18b2f18c874ad19ccf8bf27e29c61b4f7ae57ca0e56ebfcf50f7b1b286b4e928",
+  "headtts/dictionaries/en-us.txt": "5edf7f0e8e8c49fdf5fa1d27481980d9a83edf2c9a89de5898a1a88eb215cd2e",
+  "voices/af_heart.bin": "d583ccff3cdca2f7fae535cb998ac07e9fcb90f09737b9a41fa2734ec44a8f0b",
+  "voices/am_puck.bin": "fcf73c989033e9233e0b98713eca600c8c74dcc1614b37009d5450ff4a2274a0",
+  "transformers/transformers.min.js": "8b5a3171f8876bab2b1820a7d65eb87628e3d30bb5ea85b9dd398e76eb34decb",
+  "transformers/ort-wasm-simd-threaded.asyncify.mjs": "0966b6105cd936744498aa60df7a22cbd47af3374dbc64a9ab561c08a71e3611",
+  "transformers/ort-wasm-simd-threaded.asyncify.wasm": "49871f5a4409519797e127440868a6d1923339d9185907f301a5b2a1d90af082",
+  "models/met4citizen/Kokoro-82M-v1.0-ONNX-HeadTTS/config.json": "df34b4f930b23447cd4dc410fabfb42eb3f24e803e6c3f97d618fb359380a36f",
+  "models/met4citizen/Kokoro-82M-v1.0-ONNX-HeadTTS/tokenizer.json": "77a02c8e164413299b4b4c403b14f8e0e1c1b727db4d46a09d6327b861060a34",
+  "models/met4citizen/Kokoro-82M-v1.0-ONNX-HeadTTS/tokenizer_config.json": "be1cb066d6ef6b074b3f15e6a6dd21ac88ff3cdaedf325f0aaed686c70f75d20",
+  "models/met4citizen/Kokoro-82M-v1.0-ONNX-HeadTTS/onnx/model_quantized.onnx": "bb43b05c5a5c52833ed82445be2e138b39745345bb626d385877752b6c56f536"
+}

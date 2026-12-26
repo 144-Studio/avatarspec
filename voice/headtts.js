@@ -1,0 +1,40 @@
+// Turns speech from HeadTTS (Kokoro, in the browser or in Node) into mouth cues and words. Draft. Pure.
+//
+// HeadTTS gives visemes and words with times. Two things are put right here: Kokoro reports a p or b when the lips
+// open, about 60 ms after they shut, so those start earlier; and each open shape gets a weight from how loud it is.
+
+import { isShut, viseme } from './mouth.js';
+
+const LEAD = 60, PLOSIVE = new Set(['p', 'b']);
+
+/** How loud `samples` are between two times, 0 to 1 against the loudest 50 ms: 1 is the peak, 0 is 18 dB below it. */
+function loudness(samples, rate) {
+  const step = Math.round(rate * 0.01), energy = [];
+  for (let i = 0; i < samples.length; i += step) { let s = 0; for (let k = i; k < Math.min(samples.length, i + step); k++) s += samples[k] ** 2; energy.push(s / step); }
+  const mean = (a, b) => { let s = 0, n = 0; for (let i = Math.max(0, Math.floor(a / 10)); i < Math.min(energy.length, Math.max(Math.ceil(b / 10), Math.floor(a / 10) + 1)); i++) { s += energy[i]; n++; } return n ? s / n : 0; };
+  let peak = 1e-9;
+  for (let i = 0; i + 5 <= energy.length; i++) peak = Math.max(peak, mean(i * 10, i * 10 + 50));
+  return (a, b) => Math.max(0, Math.min(1, 1 + (10 * Math.log10(mean(a, b) / peak + 1e-9)) / 18));
+}
+
+/** @returns {{ cues: object[], text: string }} cues for one voice.cues message: shapes, then words */
+export function cuesFrom({ visemes, vtimes, vdurations, phonemes = [], words = [], wtimes = [], wdurations = [] }, samples, rate) {
+  const loud = loudness(samples, rate), out = [];
+  visemes.forEach((name, i) => {
+    const v = viseme(name), end = vtimes[i] + vdurations[i], last = out[out.length - 1];
+    let t = vtimes[i];
+    if (v === 'PP' && last && PLOSIVE.has(phonemes[i])) t = Math.max(last.t + 20, t - LEAD);
+    if (last && last.t + last.d > t) last.d = t - last.t;
+    out.push({ t, d: end - t, viseme: v });
+  });
+  const cues = out.filter((c) => c.d > 0).map((c) => ({ t: Math.round(c.t), d: Math.round(c.d), viseme: c.viseme, weight: c.viseme === 'sil' ? 0 : isShut(c.viseme) ? 1 : +Math.max(0.15, loud(c.t, c.t + c.d)).toFixed(2) }));
+  // HeadTTS gives each word with its trailing space, and punctuation on its own; captions want "word,".
+  const said = [];
+  words.forEach((w, i) => {
+    const word = w.trim();
+    if (!word) return;
+    if (said.length && /^[^\p{L}\p{N}]+$/u.test(word)) said[said.length - 1].word += word;
+    else said.push({ t: Math.round(wtimes[i]), d: Math.round(wdurations[i]), word });
+  });
+  return { cues: [...cues, ...said], text: said.map((w) => w.word).join(' ') };
+}

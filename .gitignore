@@ -10,3 +10,5 @@ site/walls.local.txt
 # Written by tools/3d/copy-vendor.mjs from node_modules; only the notice is committed
 demo/3d/vendor/*
 !demo/3d/vendor/THIRD-PARTY.md
+# Written by tools/voice/copy-voice.mjs: about 120 MB of model and runtime
+demo/voice/vendor/

@@ -1,0 +1,35 @@
+# Talking faces (draft)
+
+One script tag gives a page 2D avatars that talk, with captions, an interrupt button and a session you can save and replay. Nothing here is part of the 0.1 spec yet.
+
+```html
+<script type="module" src="as-talk.js"></script>
+<as-talk src="exchange.ndjson"></as-talk>
+```
+
+`dist/as-talk.js` is the whole thing in one file: no dependencies, no network calls of its own, and it works under `script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'`.
+
+| File | What it does |
+|---|---|
+| `mouth.js` | The shared mouth shapes: 15 visemes, and how each face reduces them to what it can draw |
+| `performance.js` | The performance file: one line per event, the same picture every time for the same moment |
+| `face.js` | Draws one face from a face file |
+| `headtts.js` | Turns HeadTTS timings into mouth cues and caption words |
+| `listener.js`, `features.js`, `listener-model.js` | Works out mouth shapes from sound alone |
+| `live.js` | Runs the listener on a live track and delays the sound to match |
+| `as-talk.js` | The `<as-talk>` element |
+
+## Two ways to move a mouth
+
+- **The voice comes with timings.** Use them. Send `voice.cues` with the sound. This is the most accurate way.
+- **The voice is only sound**, such as a call or a stream. `talk.listen('nova', stream)` works out the shapes in the page. The sound plays about 110 ms late so lips and sound stay together. In our test it put 89% of lip closures within 80 ms, on voices it had not heard before. That test used clean, synthetic English speech. It has not been tested on people, other languages or noisy rooms.
+
+## Check it
+
+```sh
+npm run test:voice
+npm run build:voice
+node tools/voice/check-page.mjs --playwright <playwright-core folder>
+```
+
+`dist/as-talk.js` and `listener-model.js` are built files. Sources and licences are in [`demo/voice/THIRD-PARTY.md`](../demo/voice/THIRD-PARTY.md).

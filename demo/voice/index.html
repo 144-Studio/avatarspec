@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Avatar Spec: talking faces</title>
+  <link rel="stylesheet" href="../demo.css">
+  <link rel="stylesheet" href="voice.css">
+  <script type="module" src="../../voice/dist/as-talk.js"></script>
+  <script type="module" src="gallery.js"></script>
+</head>
+<body>
+  <header>
+    <h1>Talking faces</h1>
+    <p>Two avatars talk. Interrupt them whenever you like. Sound starts when you press Play.</p>
+  </header>
+
+  <main>
+    <as-talk src="exchange/exchange.ndjson"></as-talk>
+
+    <section aria-labelledby="everyone">
+      <h2 id="everyone">Every 2D avatar, one voice</h2>
+      <p>All of these follow the same mouth track. Each draws it in its own style.</p>
+      <div class="bar">
+        <button type="button" id="talk">Talk</button>
+        <label class="check"><input type="checkbox" id="small"> Show at 64 pixels</label>
+        <label class="check"><input type="checkbox" id="reduced"> Reduced motion</label>
+      </div>
+      <p class="line" id="line"></p>
+      <ul class="wall" id="wall"></ul>
+      <p class="note" id="status" role="status"></p>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>Art: the sample packages, CC0 1.0. Voices: Kokoro, Apache-2.0. Code: Apache-2.0. <a href="THIRD-PARTY.md">Sources and licences</a></p>
+  </footer>
+</body>
+</html>

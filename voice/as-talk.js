@@ -1,0 +1,388 @@
+// <as-talk>: talking 2D faces from one script tag. Draft. No dependencies.
+//
+//   <script type="module" src="as-talk.js"></script>
+//   <as-talk src="exchange.ndjson"></as-talk>
+//
+// `src` is a performance file whose header has a cast: { "nova": { "name": "Nova", "face": "faces/moods.json" } }.
+// It plays the file, captions it, can be interrupted, and saves what really happened as a new performance file.
+// Sound never starts by itself. Package art is only ever shown as images, and nothing leaves the page.
+//
+// Methods: load(text, base), play(), pause(), interrupt(), stop(), seek(ms), listen(agent, node), save().
+// Events: `frame` (detail: the frame just added), `change`, `ended`.
+
+import { Performance, FORMAT, CLOSE_MS } from './performance.js';
+import { Face, Tracks } from './face.js';
+import { LiveCues } from './live.js';
+import { MODEL } from './listener-model.js';
+
+const CSS = `
+:host { display: block; color: inherit; font: inherit; }
+[hidden] { display: none !important; }
+.stage { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; }
+figure { margin: 0; width: var(--as-size, clamp(96px, 38%, 260px)); text-align: center; }
+.face { display: block; position: relative; width: 100%; aspect-ratio: 1; border-radius: 18%; overflow: hidden; background: var(--as-bg, #f4f1ea); }
+.face img { position: absolute; inset: 0; width: 100%; height: 100%; }
+figcaption { margin-top: 8px; font-weight: 600; }
+figcaption small { display: block; min-height: 1.5em; font-weight: 400; }
+figcaption span { text-decoration: none; }
+.talking figcaption span { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 4px; }
+.caption:empty { visibility: hidden; }
+.caption { min-height: calc(2.9em + 20px); box-sizing: border-box; margin: 12px auto; padding: 10px 14px; max-width: 46ch; border-radius: 10px; background: #1c1c1e; color: #fff; font-size: 18px; line-height: 1.45; }
+.caption b { color: #ffe08a; }
+.caption .later { color: #b9bac0; }
+.caption mark { background: none; color: #fff; text-decoration: underline; text-underline-offset: 4px; }
+.controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+button { font: inherit; min-width: 44px; min-height: 44px; padding: 8px 16px; border: 1px solid currentColor; border-radius: 10px; background: none; color: inherit; cursor: pointer; }
+button:focus-visible { outline: 3px solid var(--as-accent, #2a50b8); outline-offset: 2px; }
+button[aria-pressed="true"]::before { content: "✓ "; }
+button:disabled { opacity: .55; cursor: default; }
+.note { text-align: center; min-height: 1.5em; margin: 8px 0 0; }
+.transcript { margin: 12px auto 0; max-width: 60ch; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+`;
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const toBytes = (uri) => Uint8Array.from(atob(uri.slice(uri.indexOf(',') + 1)), (c) => c.charCodeAt(0)).buffer;
+
+export class AsTalk extends HTMLElement {
+  static observedAttributes = ['src'];
+
+  constructor() {
+    super();
+    const root = this.attachShadow({ mode: 'open' }), sheet = new CSSStyleSheet();
+    sheet.replaceSync(CSS);
+    root.adoptedStyleSheets = [sheet];
+    this.stage = el('div', { className: 'stage' });
+    this.captions = el('p', { className: 'caption' });
+    this.captions.setAttribute('aria-hidden', 'true'); // the transcript below says the same, once, for screen readers
+    this.buttons = {
+      play: el('button', { type: 'button', textContent: 'Play' }),
+      interrupt: el('button', { type: 'button', textContent: 'Interrupt', disabled: true }),
+      captions: el('button', { type: 'button', textContent: 'Captions' }),
+      replay: el('button', { type: 'button', textContent: 'Replay this session', disabled: true }),
+      save: el('button', { type: 'button', textContent: 'Save session', disabled: true }),
+    };
+    this.buttons.captions.setAttribute('aria-pressed', 'true');
+    this.note = el('p', { className: 'note' });
+    this.log = el('div', { className: 'sr' });
+    this.log.setAttribute('role', 'log');
+    root.append(this.stage, this.captions, el('div', { className: 'controls' }, ...Object.values(this.buttons)), this.note, this.log);
+    this.buttons.play.onclick = () => (this.playing ? this.pause() : this.play());
+    this.buttons.interrupt.onclick = () => this.interrupt();
+    this.buttons.replay.onclick = () => this.replay();
+    this.buttons.save.onclick = () => this.#download();
+    this.buttons.captions.onclick = () => {
+      this.captions.hidden = !this.captions.hidden;
+      this.buttons.captions.setAttribute('aria-pressed', String(!this.captions.hidden));
+    };
+    this.addEventListener('keydown', (e) => { if (e.key === 'Escape') this.stop(); });
+    this.faces = new Map();
+    this.sounds = new Map();
+    this.reducedQuery = matchMedia('(prefers-reduced-motion: reduce)');
+    this.playing = false;
+    this.offset = 0;
+    this.base = '';
+    this.ready = Promise.resolve();
+  }
+
+  /** Reduced motion: the system setting, or the `reduced` attribute. Read on every frame, so a change applies at once. */
+  get reduced() { return this.hasAttribute('reduced') || this.reducedQuery.matches; }
+
+  connectedCallback() { this.#loop(); }
+  disconnectedCallback() { cancelAnimationFrame(this.raf); this.stop(); }
+
+  attributeChangedCallback(_, before, src) {
+    if (!src || src === before) return;
+    this.ready = (async () => {
+      const url = new URL(src, document.baseURI), res = await fetch(url);
+      if (!res.ok) throw new Error(`${src}: HTTP ${res.status}`);
+      await this.load(await res.text(), url.href);
+    })();
+    this.ready.catch((e) => { this.note.textContent = `This conversation could not be loaded. ${e.message}`; });
+  }
+
+  /** Loads a performance file. `base` is what its audio and face paths are relative to. */
+  async load(text, base = this.base) {
+    this.stop();
+    this.base = base;
+    this.script = Performance.parse(text);
+    const cast = this.script.header.cast ?? {};
+    const missing = Object.entries(cast).filter(([id]) => !this.faces.has(id));
+    const data = await Promise.all(missing.map(async ([, c]) => {
+      const res = await fetch(new URL(c.face, this.base || document.baseURI));
+      if (!res.ok) throw new Error(`${c.face}: HTTP ${res.status}`);
+      return res.json();
+    }));
+    missing.forEach(([id, c], i) => this.addFace(id, data[i], c.name)); // in cast order, whichever file came first
+    await Promise.all([...this.faces.values()].map((f) => f.face.ready));
+    this.#begin(this.script);
+    this.dispatchEvent(new Event('change'));
+  }
+
+  addFace(id, data, name = id) {
+    const face = new Face(data, id), state = el('small'), figure = el('figure', {}, face.element, el('figcaption', {}, el('span', { textContent: name })));
+    figure.querySelector('figcaption').append(state);
+    this.stage.append(figure);
+    this.faces.set(id, { face, figure, state, name });
+    return face;
+  }
+
+  /** What is shown is always `live`: the script as far as it has really played, plus what happened to it. */
+  #begin(script) {
+    this.script = script;
+    this.live = new Performance({ ...script.header, durationMs: undefined });
+    this.tracks = new Tracks(this.live);
+    this.next = 0;
+    this.offset = 0;
+    this.finished = false;
+    this.after = null;
+    this.captionKey = null;
+    this.log.replaceChildren();
+    this.said = new Set();
+  }
+
+  #add(frame) {
+    if (!this.live.add(frame)) return;
+    this.dispatchEvent(new CustomEvent('frame', { detail: frame }));
+  }
+
+  /** Milliseconds on the performance's clock: what is being heard now, not what was last scheduled. */
+  get time() {
+    if (!this.playing) return this.offset;
+    const c = this.context, late = (c.outputLatency || c.baseLatency || 0) * 1000;
+    return Math.max(this.offset, this.offset + (c.currentTime - this.startedAt) * 1000 - late);
+  }
+
+  #open() {
+    this.context ??= new AudioContext({ latencyHint: 'interactive' });
+    return this.context.resume();
+  }
+
+  async #sound(u) {
+    if (!u.audio) return null;
+    if (!this.sounds.has(u.audio)) {
+      this.sounds.set(u.audio, (async () => {
+        const bytes = u.audio.startsWith('data:') ? toBytes(u.audio) : await (await fetch(new URL(u.audio, this.base || document.baseURI))).arrayBuffer();
+        return { bytes: bytes.slice(0), buffer: await this.context.decodeAudioData(bytes) };
+      })());
+    }
+    return this.sounds.get(u.audio);
+  }
+
+  /** Starts, or carries on after a pause. Only call it from a tap or a key: browsers keep sound off until then. */
+  async play() {
+    if (this.playing || !this.script) return;
+    if (this.finished) this.#begin(this.script);
+    await this.#open();
+    const list = [...this.script.utterances.values()], buffers = await Promise.all(list.map((u) => this.#sound(u)));
+    const c = this.context, t0 = c.currentTime + 0.06;
+    this.out = new GainNode(c);
+    this.out.connect(c.destination);
+    this.sources = [];
+    list.forEach((u, i) => {
+      const end = u.end?.at ?? Infinity, sound = buffers[i]?.buffer;
+      if (!sound || end <= this.offset) return;
+      const s = new AudioBufferSourceNode(c, { buffer: sound }), into = Math.max(0, this.offset - u.start) / 1000;
+      s.connect(this.out);
+      s.start(t0 + Math.max(0, u.start - this.offset) / 1000, into);
+      if (end < Infinity) s.stop(t0 + (end - this.offset) / 1000);
+      this.sources.push(s);
+    });
+    this.startedAt = t0;
+    this.playing = true;
+    this.#buttons();
+  }
+
+  #silence(fadeMs = 0) {
+    const { out, sources = [], context: c } = this;
+    if (!out) return;
+    out.gain.setValueAtTime(1, c.currentTime);
+    out.gain.linearRampToValueAtTime(0, c.currentTime + fadeMs / 1000);
+    for (const s of sources) { try { s.stop(c.currentTime + fadeMs / 1000 + 0.01); } catch { /* it had already ended */ } }
+    this.out = null;
+  }
+
+  pause() {
+    if (!this.playing) return;
+    this.offset = this.time;
+    this.playing = false;
+    this.#silence(15);
+    this.#buttons();
+  }
+
+  /** The person cuts in. Every mouth shuts within CLOSE_MS and the file keeps how much was heard. */
+  interrupt() {
+    const at = this.time, talking = [...this.faces.keys()].map((id) => [id, this.live.speech(id, at)]).filter(([, s]) => s && !s.ended);
+    if (!talking.length) return null;
+    this.#silence(40);
+    this.hearing?.stop(40);
+    this.hearing = null;
+    this.offset = at;
+    this.playing = false;
+    this.finished = true;
+    let heard = 0;
+    for (const [agent, s] of talking) {
+      heard = Math.round(s.position);
+      this.#add({ at, type: 'voice.input', agent, data: { speaking: true } });
+      this.#add({ at, type: 'voice.end', agent, data: { utterance: s.utterance.id, reason: 'interrupted', heard } });
+    }
+    this.after = performance.now();
+    const names = talking.map(([id]) => this.faces.get(id).name).join(' and ');
+    this.note.textContent = `${names} stopped to listen. You heard ${(heard / 1000).toFixed(1)} seconds.`;
+    this.#buttons();
+    return { agents: talking.map(([id]) => id), heard, within: CLOSE_MS };
+  }
+
+  /** Back to the start, silent. */
+  stop() {
+    this.#silence(15);
+    this.hearing?.stop(15);
+    this.hearing = null;
+    this.playing = false;
+    this.after = null;
+    if (this.script) this.#begin(this.script);
+    this.note.textContent = '';
+    this.#buttons();
+  }
+
+  /** Shows the session that just happened again, from its own file. */
+  async replay() {
+    const text = await this.save();
+    this.recorded = text;
+    await this.load(text);
+    this.note.textContent = 'Playing the saved session.';
+    return this.play();
+  }
+
+  /** Draws any moment while paused. */
+  seek(ms) {
+    const was = this.playing;
+    if (was) this.pause();
+    this.#begin(this.script);
+    this.offset = ms;
+    this.#take(ms);
+    this.draw();
+    if (was) this.play();
+  }
+
+  /** Gives an agent a live voice: a MediaStream, an <audio> element or a Web Audio node. No timings needed. */
+  async listen(agent, voice, { text, ...options } = {}) {
+    await this.#open();
+    const c = this.context;
+    const node = voice instanceof MediaStream ? new MediaStreamAudioSourceNode(c, { mediaStream: voice })
+      : voice instanceof HTMLMediaElement ? new MediaElementAudioSourceNode(c, { mediaElement: voice }) : voice;
+    if (!this.live) { this.#begin(new Performance({ type: 'performance', format: FORMAT })); }
+    this.offset = this.time;
+    this.startedAt = c.currentTime;
+    this.playing = true;
+    const utterance = `live-${crypto.randomUUID()}`, lateness = () => (c.outputLatency || c.baseLatency || 0) * 1000;
+    this.hearing = new LiveCues(c, node, MODEL, (cue) => this.#add({ at: Math.max(this.live.frames.at(-1)?.at ?? 0, this.time), type: 'voice.cues', agent, data: { utterance, cues: [cue] } }), options);
+    this.hearing.start();
+    // The sound is late on purpose, so the utterance starts that much later on the clock the listener hears.
+    const at = this.time;
+    this.#add({ at, type: 'voice.start', agent, data: { utterance, ...(text && { text }) } });
+    this.#add({ at, type: 'voice.clock', agent, data: { utterance, position: 0, playing: false } });
+    this.hearing.began = { at: at + this.hearing.delayMs + lateness(), agent, utterance };
+    this.#buttons();
+    return { utterance, end: () => { const s = this.live.speech(agent, this.time); if (s && !s.ended) this.#add({ at: this.time, type: 'voice.end', agent, data: { utterance, reason: 'completed' } }); this.hearing?.stop(); this.hearing = null; this.playing = false; this.finished = true; this.#buttons(); } };
+  }
+
+  /** The session as a performance file, with its sound inside, so it plays again with no network. */
+  async save({ audio = true } = {}) {
+    const p = Performance.parse(this.live.toString());
+    p.header = { ...p.header, durationMs: Math.ceil(Math.max(this.time, p.frames.at(-1)?.at ?? 0)) };
+    if (audio) {
+      for (const f of p.frames) {
+        if (f.type !== 'voice.start' || !f.data.audio || f.data.audio.startsWith('data:')) continue;
+        const { bytes } = await this.#sound(f.data), b = new Uint8Array(bytes);
+        let s = '';
+        for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768));
+        f.data = { ...f.data, audio: `data:audio/flac;base64,${btoa(s)}` };
+      }
+    }
+    return p.toString();
+  }
+
+  async #download() {
+    const url = URL.createObjectURL(new Blob([await this.save()], { type: 'application/x-ndjson' }));
+    el('a', { href: url, download: 'session.ndjson' }).click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    this.note.textContent = 'Session saved.';
+  }
+
+  /** Moves script frames that are due into the live session. */
+  #take(t) {
+    const f = this.script.frames;
+    while (this.next < f.length && f[this.next].at <= t) this.#add(f[this.next++]);
+  }
+
+  #buttons() {
+    const { play, interrupt, replay, save } = this.buttons;
+    play.textContent = this.playing ? 'Pause' : this.finished ? 'Play again' : this.offset > 0 ? 'Carry on' : 'Play';
+    interrupt.disabled = !this.playing;
+    replay.disabled = save.disabled = this.playing || !(this.finished || this.offset > 0);
+    this.dispatchEvent(new Event('change'));
+  }
+
+  #loop() {
+    this.raf = requestAnimationFrame(() => this.#loop());
+    if (!this.live) return;
+    if (this.playing && !this.hearing) {
+      this.#take(this.time);
+      if (this.time >= this.script.duration + 200) {
+        this.offset = this.script.duration;
+        this.playing = false;
+        this.finished = true;
+        this.after = performance.now(); // a saved session that ends in an interruption still shows the reaction
+        this.#buttons();
+        this.dispatchEvent(new Event('ended'));
+      }
+    } else if (this.hearing) {
+      this.hearing.poll();
+      const b = this.hearing.began;
+      if (b && this.time >= b.at) { this.#add({ at: this.time, type: 'voice.clock', agent: b.agent, data: { utterance: b.utterance, position: this.time - b.at, playing: true } }); this.hearing.began = null; }
+    }
+    this.draw();
+  }
+
+  /** Draws every face and the caption for now. A pure function of the live session and the time. */
+  draw() {
+    const began = performance.now(), { reduced } = this;
+    const t = this.after ? this.time + Math.min(1000, performance.now() - this.after) : this.time; // the reaction plays on after a cut
+    let speaker = null;
+    for (const [id, f] of this.faces) {
+      const s = this.live.at(id, t);
+      f.shown = f.face.draw(s, this.tracks, t, { reduced });
+      f.figure.classList.toggle('talking', s.talking);
+      const word = s.talking ? 'talking' : s.userSpeaking || s.state === 'listening' ? 'listening' : '';
+      if (f.state.textContent !== word) f.state.textContent = word;
+      if (s.utterance && (!speaker || s.utterance.start >= speaker.s.utterance.start)) speaker = { id, f, s };
+      if (s.ended && !this.said.has(s.utterance.id)) {
+        this.said.add(s.utterance.id);
+        const c = this.live.caption(id, t);
+        this.log.append(el('p', { textContent: `${f.name}: ${c.words.map((w) => w.word).join(' ')}${c.cut ? ' (interrupted)' : ''}` }));
+      }
+    }
+    this.#caption(speaker, t);
+    this.costMs = performance.now() - began;
+  }
+
+  #caption(speaker, t) {
+    const c = speaker && this.live.caption(speaker.id, t), key = speaker ? `${speaker.s.utterance.id} ${c.now} ${c.words.length} ${c.cut}` : '';
+    if (key === this.captionKey) return;
+    this.captionKey = key;
+    if (!speaker) { this.captions.replaceChildren(); return; }
+    // Two short lines at most: the sentence is cut into pages of words, and a page stays until its last word is said.
+    const pages = [[]];
+    let length = 0;
+    c.words.forEach((w, i) => {
+      if (length + w.word.length > 74) { pages.push([]); length = 0; }
+      pages.at(-1).push([w, i]);
+      length += w.word.length + 1;
+    });
+    const at = c.now < 0 ? (speaker.s.ended ? pages.length - 1 : 0) : pages.findIndex((p) => p.some(([, i]) => i === c.now));
+    const parts = pages[Math.max(0, at)].flatMap(([w, i]) => [el(i === c.now ? 'mark' : 'span', { textContent: w.word, className: c.now >= 0 && i > c.now ? 'later' : '' }), ' ']);
+    this.captions.replaceChildren(el('b', { textContent: `${speaker.f.name}: ` }), ...parts, c.cut ? '…' : '');
+  }
+}
+
+customElements.define('as-talk', AsTalk);

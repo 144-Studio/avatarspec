@@ -59,10 +59,10 @@ Open before 1.0:
 - The budget numbers in SPEC.md §8.4 are first estimates from shipped systems and will move with measurement.
 - Attested state (STREAM.md §8) is planned for 0.2. Until then a stream is advisory: a host must not present it as verification of who an agent is (SPEC.md §11).
 - Sample packages for levels L2 and L3 (blendshapes, rigged bodies) are being added. [`packages/`](packages/) lists the current set.
-- The sample packages cover the CC0 DiceBear face styles, one minimal instance and one L2 sprite. More packages, and a second independent host implementation, are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
+- The sample packages cover the CC0 DiceBear face styles, one minimal instance, one L2 sprite and three Block Buddies. More packages, and a second independent host implementation, are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Reference implementations
 
 - **Component:** [`component/as-avatar.js`](component/as-avatar.js) renders any L0 or L1 package, resolves claims with the reference resolver, follows a stream, honours reduced motion and draws the badge and label itself (SPEC.md §8, informative). [`demo/`](demo/) shows it.
-- **Packages:** [`packages/`](packages/) is the [sample packages repository](https://github.com/144-Studio/avatarspec-packages), mounted here as a submodule: the CC0 DiceBear face styles with states, a minimal L0 instance and an L2 sprite, with the tools that build them. Each is checked by the conformance suite and rebuilt byte for byte.
-- **Manifests:** [`examples/`](examples/) shows the other shapes a package can take, including a module renderer with a real integrity hash. Manifests for production generators follow in the next release.
+- **Packages:** [`packages/`](packages/) is the [sample packages repository](https://github.com/144-Studio/avatarspec-packages), mounted here as a submodule: the CC0 DiceBear face styles with states, a minimal L0 instance, an L2 sprite and three Block Buddies, with the tools that build them. Each is checked by the conformance suite and rebuilt byte for byte.
+- **Manifests:** [`examples/`](examples/) shows the other shapes a package can take, including a module renderer with a real integrity hash and the manifest of a production generator, Block Buddies, whose renderer is on npm: `npm install --save-exact blockbuddies@1.11.0`.

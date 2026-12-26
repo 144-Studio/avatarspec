@@ -33,7 +33,7 @@ export const PAGES = [
 export const SECTIONS = {
   spec: { label: 'Specification', items: [
     ['/spec/', 'Spec'], ['/stream/', 'Stream'], ['/scene/', 'Scene'], ['/mappings/', 'Mappings'],
-    ['/schema/0.1/', 'Schemas'], ['/registry/', 'Registries'], ['/conformance/', 'Conformance'],
+    ['/schema/0.1', 'Schemas'], ['/registry/', 'Registries'], ['/conformance/', 'Conformance'],
   ] },
   docs: { label: 'Docs', items: [
     ['/docs/', 'Overview'], ['/docs/hosts/', 'Hosts: render avatars'], ['/docs/authors/', 'Authors: make a package'],
@@ -84,6 +84,10 @@ export const HOLD = [
   'examples/stream-adapters/live-test/', // a harness for a local run against a real gateway; never served
 ];
 
+// A folder's address on the site. Vercel reads a last segment with a dot in it as a file name and redirects
+// /schema/0.1/ to /schema/0.1, so a folder named that way is linked without the slash.
+export const folderUrl = (dir) => (/\.\w+$/.test(dir) ? `/${dir}` : `/${dir}/`);
+
 // Folders that get a generated file listing at their own path (when no page sits there).
 export const LISTINGS = ['schema/0.1', 'resolver', 'examples', 'examples/module-demo', 'packages/moods-states', 'packages/lorelei-states', 'packages/open-peeps-states', 'packages/minimal-l0', 'packages/toon-adventurer'];
 
@@ -100,7 +104,7 @@ export const NAV = [
 
 // Footer columns. Paths that are not built are left out.
 export const FOOTER = [
-  ['spec', [['/spec/', 'spec'], ['/stream/', 'stream'], ['/scene/', 'scene'], ['/mappings/', 'mappings'], ['/schema/0.1/', 'schemas'], ['/registry/', 'registries'], ['/conformance/', 'conformance']]],
+  ['spec', [['/spec/', 'spec'], ['/stream/', 'stream'], ['/scene/', 'scene'], ['/mappings/', 'mappings'], ['/schema/0.1', 'schemas'], ['/registry/', 'registries'], ['/conformance/', 'conformance']]],
   ['examples', [['/gallery/', 'gallery'], ['/gallery/sprite/', 'sprite'], ['/gallery/scene/', 'shared space'], ['/gallery/3d/', '3d'], ['/streams/', 'streams'], ['/packages/', 'packages']]],
   ['developers', [['/docs/', 'docs'], ['/docs/hosts/', 'get started'], ['/docs/component/', 'component'], ['/docs/npm/', 'npm'], ['/llms.txt', 'llms.txt']]],
   ['project', [['/governance/', 'governance'], ['/governance/versioning/', 'versioning'], ['/governance/trademarks/', 'trademarks'], ['/security/', 'security'], ['/changelog/', 'changelog'], ['/contributing/', 'contributing'], ['/brand/', 'brand'], ['/license/', 'licence']]],

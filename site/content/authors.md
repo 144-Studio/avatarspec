@@ -4,7 +4,7 @@ An avatar package is a folder: a manifest, `avatar.json`, and the art for each s
 
 ## What a package is
 
-A package is a directory with `avatar.json` at its root and relative paths inside it. The manifest validates against the [schema](/schema/0.1/) and follows [§7 of the specification](/spec/#7-the-avatar-package).
+A package is a directory with `avatar.json` at its root and relative paths inside it. The manifest validates against the [schema](/schema/0.1) and follows [§7 of the specification](/spec/#7-the-avatar-package).
 
 An `instance` carries the assets for one avatar. A `generator` produces an avatar for any identity from a seed, and needs `seed` plus `renderer` or `urls`.
 

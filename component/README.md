@@ -69,7 +69,7 @@ Claims take the shape the reference resolver's `resolve()` takes. The element re
 - **`display.minPx`.** Below it, the element shows the L0 still with the badge and label and no motion (`below: "badge"`), or the emoji fallback (`below: "fallback"`), and fires `as-below-min` either way.
 - **Host moves.** `tilt` held on `thinking`, `tilt-6` held on `curious`, one `bob` on `glad` and `greet`, applied as transforms on the element's own stage with the timings of `registry/motion.json`. `renderer.hostMotion` overrides per state, and an empty list turns a state's move off. Under reduced motion or `motion="off"`, held poses are set at once and one-shot moves are skipped.
 - **Loop budget.** At most 8 loops play per document: `hero` elements first, then document order. Others show their L0 still, which is frame 0 of the loop. Nothing loops off-screen or while the page is hidden. A loop starts after a delay seeded by `seed`, and each element gets its own `blob:` URL, so identical loops do not play in step.
-- **Changes.** A state change swaps the image through a second `<img>` and cross-fades in 150 ms; the element's DOM is never rebuilt.
+- **Changes.** A state change swaps the image through a second `<img>` and cross-fades in 150 ms; the element's DOM is never rebuilt. Only the latest requested image is shown: an older request that finishes later is dropped. Removed from the page, the element frees its `blob:` URLs and drops any request still in flight; attached again, it draws its image again.
 - **Emoji fallback.** If the package cannot be loaded or rendered, the element shows the emoji for the state from `registry/expressions.json`, with the badge and a label.
 
 ## Security
@@ -106,7 +106,7 @@ Claims take the shape the reference resolver's `resolve()` takes. The element re
 node --test component/test/
 ```
 
-Run it from the repository root. The tests cover the pure parts: seed derivation, candidate picks, level and size selection, badge glyphs, host-move mapping, `display.minPx`, the loop budget order, labels, paths, and claims made from an expression.
+Run it from the repository root. The tests cover the pure parts: seed derivation, candidate picks, level and size selection, badge glyphs, host-move mapping, `display.minPx`, the loop budget order, labels, paths, and claims made from an expression. They also drive the image swap against a minimal fake DOM: overlapping requests for one image, an outdated request that fails, the emoji fallback overtaking a request in flight, and removal from the page (both object URLs freed, a request still decoding dropped, and an element attached again drawing again).
 
 ## Licence
 

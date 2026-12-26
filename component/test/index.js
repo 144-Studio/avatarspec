@@ -360,7 +360,7 @@ test('image swap: a request still decoding when the emoji fallback renders puts 
   assert.deepEqual(levels(el), [null]);
 });
 
-test('removal: disconnectedCallback() revokes both object URLs, clears both images and forgets what was drawn', async () => {
+test('removal: disconnectedCallback() revokes both object URLs, takes both images out of front and forgets what was drawn', async () => {
   const { URL: recording, made, revoked } = recordingURL();
   const el = makeAvatar();
   const first = asset('removed-first-idle');
@@ -375,7 +375,7 @@ test('removal: disconnectedCallback() revokes both object URLs, clears both imag
   assert.deepEqual([...revoked].sort(), [...made].sort());
   assert.deepEqual(el._urls, [null, null]);
   assert.equal(front(el).length, 0);
-  assert.ok(imgs(el).every((img) => !img.src));
+  assert.ok(imgs(el).every((img) => img.src)); // src is left alone: taking it off keeps a removed element in memory in Chromium
   assert.equal(el._renderKey, '');
 });
 

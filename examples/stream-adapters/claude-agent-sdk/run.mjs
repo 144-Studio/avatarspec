@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Claude Agent SDK → Avatar Spec. Fixture mode by default; live mode with --live.
 //
-//   node run.mjs                      replay fixtures/claude-agent-sdk-permission.jsonl (no key, no network)
+//   node run.mjs                      replay fixtures/claude-agent-sdk-weather-openrouter-live.jsonl (a recording; no key, no network)
+//   node run.mjs --fixture fixtures/claude-agent-sdk-permission.jsonl   hand-written: the permission prompt (needs-you)
 //   node run.mjs --fixture fixtures/claude-agent-sdk-helper-burst-0.3.304.jsonl
 //   ANTHROPIC_API_KEY=… node run.mjs --live   run a real query() and follow it; permission prompts answered here
 //
@@ -29,7 +30,7 @@ const { broadcastSource, close } = await startServer({ producer, port, open: '/e
 if (args.live === 'true') await live(); else await fixture();
 
 async function fixture() {
-  const file = path.resolve(here, args.fixture ?? 'fixtures/claude-agent-sdk-permission.jsonl');
+  const file = path.resolve(here, args.fixture ?? 'fixtures/claude-agent-sdk-weather-openrouter-live.jsonl');
   console.log(`fixture mode: ${path.relative(here, file)} (loops; Ctrl-C to stop)`);
   await replayFixture({ text: await readFile(file, 'utf8'), producer, agentId: AGENT, createAdapter: createClaudeAgentSdkAdapter, broadcastSource, intervalMs: Number(args.interval ?? 400) });
 }

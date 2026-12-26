@@ -1,6 +1,6 @@
 # Live tests through OpenRouter
 
-One command that runs every stream adapter against a real model through OpenRouter, under a spend guard, and saves scrubbed recordings that can replace the hand-written fixtures. The demos' fixtures began as hand-written files from the SDKs' typings; the recordings this made on 2026-12-25 are now the default fixtures of five demos.
+One command that runs every stream adapter against a real model through OpenRouter, under a spend guard, and saves scrubbed recordings that can replace the hand-written fixtures. The demos' fixtures began as hand-written files from the SDKs' typings; the recordings this made on 2026-12-25 are now the default fixtures of six demos.
 
 ## What it does
 

@@ -1,5 +1,6 @@
-// Runs axe-core on every page of a built site, in light and dark, under the site's own response headers.
+// Runs axe-core on every page of a built site, in light and dark, under the headers its vercel.json gives each address.
 //   npm run build:site && npm run check:a11y
+//   node site/a11y.mjs site/joined    checks another build, such as the preview from site/join.mjs
 // It drives the Chrome already on the machine and downloads nothing. Set CHROME to use another Chromium.
 
 import { existsSync, readFileSync, statSync } from 'node:fs';
@@ -8,20 +9,23 @@ import { createRequire } from 'node:module';
 import { dirname, extname, join, normalize, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
-import { walk } from './paths.mjs';
+import { pageAddress, walk } from './paths.mjs';
+import { sourcePattern } from './policy.mjs';
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.apng': 'image/apng', '.webp': 'image/webp', '.woff2': 'font/woff2' };
 const RULES = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
 
-/** Serve `dist` on this machine only, with `headers` on every response. */
-export async function serve(dist, headers = {}) {
+/** Serve `dist` on this machine only, with the headers of every rule in its vercel.json that matches the address. */
+export async function serve(dist) {
   const root = resolve(dist);
+  const rules = JSON.parse(readFileSync(join(root, 'vercel.json'), 'utf8')).headers.map((r) => ({ pattern: sourcePattern(r.source), headers: r.headers }));
   const server = createServer((req, res) => {
-    const path = normalize(decodeURIComponent(new URL(req.url, 'http://localhost').pathname));
-    let file = join(root, path.endsWith('/') ? `${path}index.html` : path);
+    const { pathname } = new URL(req.url, 'http://localhost');
+    let file = join(root, normalize(decodeURIComponent(pathname)));
+    if (file.startsWith(root) && existsSync(file) && statSync(file).isDirectory()) file = join(file, 'index.html');
     const found = file.startsWith(root) && existsSync(file) && statSync(file).isFile();
     if (!found) file = join(root, '404.html');
-    res.writeHead(found ? 200 : 404, { ...headers, 'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream' });
+    res.writeHead(found ? 200 : 404, { 'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream', ...Object.fromEntries(rules.filter((r) => r.pattern.test(pathname)).flatMap((r) => r.headers.map((h) => [h.key, h.value]))) });
     res.end(readFileSync(file));
   });
   await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
@@ -30,14 +34,14 @@ export async function serve(dist, headers = {}) {
 
 /** Every problem axe-core finds, and how many page runs it took. `known` maps a rule to the pages already known to
  *  break it ('*' for all): those are not reported, and an entry that no longer happens is, so the list only shrinks. */
-export async function checkA11y(dist, { headers, known = {}, parallel = 4, launch = {} } = {}) {
+export async function checkA11y(dist, { known = {}, parallel = 4, launch = {} } = {}) {
   const axe = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
   // A browser that is missing or will not start fails the check. Playwright leaves Chrome's sandbox off unless asked.
   const browser = await chromium.launch({ ...launch, chromiumSandbox: true });
-  const site = await serve(dist, headers);
+  const site = await serve(dist);
   const problems = [];
   const seen = new Set();
-  const pages = walk(dist).filter((f) => f.endsWith('index.html')).map((f) => `/${relative(dist, f).split('\\').join('/').slice(0, -'index.html'.length)}`);
+  const pages = walk(dist).filter((f) => f.endsWith('index.html')).map((f) => pageAddress(`/${relative(dist, f).split('\\').join('/').slice(0, -'index.html'.length)}`));
   const jobs = [...pages, '/no-such-page/'].flatMap((path) => ['light', 'dark'].map((scheme) => ({ path, scheme })));
   const runs = jobs.length;
   try {
@@ -47,6 +51,9 @@ export async function checkA11y(dist, { headers, known = {}, parallel = 4, launc
         // Reduced motion, so a fade half way through is not measured as low contrast.
         const context = await browser.newContext({ colorScheme: scheme, reducedMotion: 'reduce' });
         const page = await context.newPage();
+        // A script or style the policy stops would leave a page half working, which axe-core cannot tell.
+        const blocked = [];
+        page.on('console', (m) => { if (/Content Security Policy/i.test(m.text())) blocked.push(m.text()); });
         // Idle, not just loaded: an avatar has no name until its package arrives.
         await page.goto(site.origin + path, { waitUntil: 'networkidle' });
         await page.evaluate(axe);
@@ -56,6 +63,7 @@ export async function checkA11y(dist, { headers, known = {}, parallel = 4, launc
           if (entry) { seen.add(`${v.id} ${entry}`); continue; }
           problems.push(`${path} (${scheme}): ${v.id}: ${v.help} [${v.nodes.slice(0, 3).map((n) => n.target.flat().join(' ')).join(' | ')}${v.nodes.length > 3 ? ` and ${v.nodes.length - 3} more` : ''}]`);
         }
+        if (blocked.length) problems.push(`${path} (${scheme}): the policy blocked ${blocked.length} thing(s), first: ${blocked[0].slice(0, 200)}`);
         await context.close();
       }
     }));
@@ -70,14 +78,14 @@ export async function checkA11y(dist, { headers, known = {}, parallel = 4, launc
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const { HEADERS, A11Y_KNOWN } = await import('./config.mjs');
-  const dist = join(dirname(fileURLToPath(import.meta.url)), 'dist');
+  const { A11Y_KNOWN } = await import('./config.mjs');
+  const dist = process.argv[2] ? resolve(process.argv[2]) : join(dirname(fileURLToPath(import.meta.url)), 'dist');
   if (!existsSync(dist)) {
-    console.error('a11y: no build at site/dist; run npm run build:site first');
+    console.error(`a11y: no build at ${dist}; run npm run build:site first`);
     process.exit(1);
   }
   const launch = process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: 'chrome' };
-  const { problems, runs } = await checkA11y(dist, { headers: HEADERS, known: A11Y_KNOWN, launch });
+  const { problems, runs } = await checkA11y(dist, { known: A11Y_KNOWN, launch });
   for (const p of problems) console.error(`  ${p}`);
   console.log(problems.length ? `a11y: ${problems.length} new problem(s) in ${runs} runs` : `a11y: no new problems in ${runs} runs`);
   process.exitCode = problems.length ? 1 : 0;

@@ -12,6 +12,8 @@ The JSON Schemas (draft 2020-12) for Avatar Spec 0.1. Each one's `$id` is its UR
 
 ## From npm
 
+Not published yet: this command works once the package is on npm.
+
 ```sh
 npm install --save-exact @avatarspec/schema
 ```

@@ -89,7 +89,7 @@ export const HOLD = [
 export const folderUrl = (dir) => (/\.\w+$/.test(dir) ? `/${dir}` : `/${dir}/`);
 
 // Folders that get a generated file listing at their own path (when no page sits there).
-export const LISTINGS = ['schema/0.1', 'resolver', 'examples', 'examples/module-demo', 'packages/moods-states', 'packages/lorelei-states', 'packages/open-peeps-states', 'packages/minimal-l0', 'packages/toon-adventurer'];
+export const LISTINGS = ['schema/0.1', 'resolver', 'examples', 'examples/module-demo', 'packages/moods-states', 'packages/lorelei-states', 'packages/open-peeps-states', 'packages/bears-states', 'packages/clay-states', 'packages/critters-states', 'packages/cutouts-states', 'packages/dogs-states', 'packages/initial-face-states', 'packages/jonna-states', 'packages/jonna-kids-states', 'packages/line-face-states', 'packages/lorelei-neutral-states', 'packages/notionists-states', 'packages/notionists-neutral-states', 'packages/pixel-art-states', 'packages/pixel-art-neutral-states', 'packages/pixelbot-states', 'packages/shape-face-states', 'packages/sprouts-states', 'packages/thumbs-states', 'packages/voxel-art-states', 'packages/voxel-bot-states', 'packages/cats-states', 'packages/marbles-states', 'packages/minimal-l0', 'packages/toon-adventurer'];
 
 // Raw markdown served for llms.txt, at /<FILE>.md.
 export const RAW_MD = ['SPEC.md', 'STREAM.md', 'SCENE.md', 'ADAPTERS.md', 'CHARTER.md', 'GOVERNANCE.md', 'VERSIONING.md', 'TRADEMARKS.md'];

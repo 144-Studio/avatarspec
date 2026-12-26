@@ -59,7 +59,7 @@ Open before 1.0:
 - The budget numbers in SPEC.md §8.4 are first estimates from shipped systems and will move with measurement.
 - Attested state (STREAM.md §8) is planned for 0.2. Until then a stream is advisory: a host must not present it as verification of who an agent is (SPEC.md §11).
 - Sample packages for levels L2 and L3 (blendshapes, rigged bodies) are being added. [`packages/`](packages/) lists the current set.
-- The sample packages cover three DiceBear styles and one minimal instance. More styles, and a second independent host implementation, are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
+- The sample packages cover the CC0 DiceBear face styles, one minimal instance and one L2 sprite. More packages, and a second independent host implementation, are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Reference implementations
 

@@ -163,6 +163,14 @@ ok('playing on from the middle of a long file does not freeze the page', r.playi
 r = await attempt([], { inside: { name: 'I', face: `data:audio/x;base64,${readFileSync(new URL('demo/voice/faces/moods.json', root)).toString('base64')}` } });
 ok('a face held inside the file is refused', /not allowed/.test(r.error ?? ''), r.error);
 
+r = await page.evaluate(async (url) => {
+  const talk = document.querySelector('as-talk'), open = (z) => talk.load(JSON.stringify({ type: 'performance', format: 'avatarspec-performance/0.1-draft', cast: { z } }) + '\n' + JSON.stringify({ at: 0, type: 'state.changed', agent: 'z', data: { state: 'idle' } }), url);
+  const seen = [];
+  for (const z of [{ name: 'Before', kind: 'person' }, { name: 'After', face: 'moods.json' }, { name: 'Later' }]) { await open(z); const f = talk.faces.get('z'); seen.push([f.name, !!f.face, !!f.person].join(' ')); }
+  return seen;
+}, url);
+ok('a face that comes with a later file is shown, and stays', r.join() === 'Before false true,After true false,After true false', r.join(', '));
+
 /** Plays the real speech with no cues, named by this hash, and says which mouths were seen. */
 const speak = (sha256) => page.evaluate(async ({ sha256, url, cast }) => {
   const talk = document.querySelector('as-talk'), lines = [{ type: 'performance', format: 'avatarspec-performance/0.1-draft', cast }, { at: 0, type: 'voice.start', agent: 'a', data: { utterance: 'u', audio: 'speech.flac', sha256 } }, { at: 5900, type: 'voice.end', agent: 'a', data: { utterance: 'u', reason: 'completed' } }];

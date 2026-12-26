@@ -1,0 +1,13 @@
+{
+  "title": "One voice, five bodies",
+  "consent": "Nobody was recorded. Both voices are computer-generated, the person's too.",
+  "cast": {
+    "juno": { "name": "Juno", "voice": "af_heart" },
+    "person": { "name": "Person", "voice": "am_puck", "kind": "person" }
+  },
+  "lines": [
+    { "agent": "juno", "text": "Hi, I'm Juno. I'm one agent with five bodies: a line of text, a poster, a bear, a handful of pixels, and a toy. Every mouth follows the same voice. So if somebody cuts in while I'm talking, we all stop.", "cutAt": "talking," },
+    { "agent": "person", "text": "Wait. Stop!" },
+    { "agent": "juno", "text": "See? All five of us stopped at once. Play it again, and cut in whenever you like." }
+  ]
+}

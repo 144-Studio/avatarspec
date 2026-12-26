@@ -109,3 +109,12 @@ export function captionPages(words, room = 74) {
   pages.push([from, words.length]);
   return pages.map(([a, b]) => words.slice(a, b).map((w, k) => [w, a + k]));
 }
+
+/** The words of a line that was cut off after `heard` ms, ending where the sound did: "with five bodi—". */
+export function cutShort(words, heard) {
+  const last = words.at(-1);
+  if (!last) return [];
+  const letters = [...last.word.replace(/\p{P}+$/u, '')], part = letters.slice(0, last.d ? Math.round((letters.length * (heard - last.t)) / last.d) : letters.length).join('');
+  const kept = part ? [...words.slice(0, -1), { ...last, word: part }] : words.slice(0, -1); // it had hardly begun
+  return kept.map((w, i) => (i < kept.length - 1 ? w : { ...w, word: `${w.word.replace(/\p{P}+$/u, '')}—` }));
+}

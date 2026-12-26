@@ -776,7 +776,16 @@ function captionPages(words, room = 74) {
   return pages.map(([a, b]) => words.slice(a, b).map((w, k) => [w, a + k]));
 }
 
-return { cuesFromSound, LiveCues, captionPages };
+/** The words of a line that was cut off after `heard` ms, ending where the sound did: "with five bodi—". */
+function cutShort(words, heard) {
+  const last = words.at(-1);
+  if (!last) return [];
+  const letters = [...last.word.replace(/\p{P}+$/u, '')], part = letters.slice(0, last.d ? Math.round((letters.length * (heard - last.t)) / last.d) : letters.length).join('');
+  const kept = part ? [...words.slice(0, -1), { ...last, word: part }] : words.slice(0, -1); // it had hardly begun
+  return kept.map((w, i) => (i < kept.length - 1 ? w : { ...w, word: `${w.word.replace(/\p{P}+$/u, '')}—` }));
+}
+
+return { cuesFromSound, LiveCues, captionPages, cutShort };
 })();
 M['as-talk'] = (() => {
 // <as-talk>: talking 2D faces from one script tag. Draft. No dependencies.
@@ -788,13 +797,15 @@ M['as-talk'] = (() => {
 // It plays the file, captions it, can be interrupted, and saves what really happened as a new performance file.
 // Sound never starts by itself. Package art is only ever shown as images, and nothing leaves the page. A file can only
 // name sound and faces in its own folder or below; allow="https://sounds.example" lets it name those sites too.
+// A cast entry with no face still speaks and is captioned, for a page that draws the bodies itself from `live` and `now`;
+// { "kind": "person" } marks a recorded person, whom nobody can interrupt. caption-length="40" makes captions shorter.
 //
 // Methods: load(text, base), play(), pause(), interrupt(), stop(), seek(ms), listen(agent, node), save(), canvas(agent).
 // Events: `frame` (detail: the frame just added), `change`, `ended`.
 
 const { Performance, FORMAT, CLOSE_MS, LIMITS, soundAddress } = M['performance'];
 const { Face, Tracks, pictureSize } = M['face'];
-const { LiveCues, captionPages, cuesFromSound } = M['live'];
+const { LiveCues, captionPages, cuesFromSound, cutShort } = M['live'];
 const { MODEL } = M['listener-model'];
 
 const CSS = `
@@ -897,14 +908,17 @@ class AsTalk extends HTMLElement {
     this.heard = new Set(); // utterances whose shapes were worked out from their sound
     const cast = this.script.header.cast ?? {};
     if (Object.keys(cast).length > LIMITS.faces) throw new Error('it has too many faces');
-    const missing = Object.entries(cast).filter(([id]) => !this.faces.has(id));
+    for (const [id, c] of Object.entries(cast)) if (!c.face && !this.faces.get(id)?.face) this.faces.set(id, { name: c.name ?? id });
+    this.stage.hidden = [...this.faces.values()].every((f) => !f.face) && !Object.values(cast).some((c) => c.face);
+    const missing = Object.entries(cast).filter(([id, c]) => c.face && !this.faces.get(id)?.face);
     const data = await Promise.all(missing.map(async ([, c]) => {
       return JSON.parse(new TextDecoder().decode(await this.#fetch(c.face, LIMITS.face)));
     }));
     let size = 0;
     for (const d of data) if ((size += pictureSize(d)) > LIMITS.pictures) throw new Error('its faces have too many pictures');
     missing.forEach(([id, c], i) => this.addFace(id, data[i], c.name)); // in cast order, whichever file came first
-    await Promise.all([...this.faces.values()].map((f) => f.face.ready));
+    for (const [id, c] of Object.entries(cast)) this.faces.get(id).person = c.kind === 'person';
+    await Promise.all([...this.faces.values()].map((f) => f.face?.ready));
     this.#begin(this.script);
     this.dispatchEvent(new Event('change'));
   }
@@ -946,7 +960,7 @@ class AsTalk extends HTMLElement {
    * upload it then and not on every frame. It keeps working while this element is hidden, but not once it is removed.
    */
   canvas(agent, { size = 512, move = false } = {}) {
-    if (!this.faces.has(agent)) throw new Error(`no agent "${agent}" here`);
+    if (!this.faces.get(agent)?.face) throw new Error(`no agent "${agent}" here`);
     const canvas = el('canvas', { width: size, height: size });
     this.canvases.set(canvas, { agent, move });
     return canvas;
@@ -983,6 +997,9 @@ class AsTalk extends HTMLElement {
     this.latest = Math.max(this.latest, this.offset, page + this.ahead);
     return this.latest;
   }
+
+  /** The moment to draw: `time`, and for a second after a cut a little more, so the reaction plays on. */
+  get now() { return this.after ? this.time + Math.min(1000, performance.now() - this.after) : this.time; }
 
   #open() {
     this.context ??= new AudioContext({ latencyHint: 'interactive' });
@@ -1103,7 +1120,7 @@ class AsTalk extends HTMLElement {
 
   /** The person cuts in. Every mouth shuts within CLOSE_MS and the file keeps how much was heard. */
   interrupt() {
-    const at = this.time, talking = [...this.faces.keys()].map((id) => [id, this.live.speech(id, at)]).filter(([, s]) => s && !s.ended);
+    const at = this.time, talking = [...this.faces].filter(([, f]) => !f.person).map(([id]) => [id, this.live.speech(id, at)]).filter(([, s]) => s && !s.ended);
     if (!talking.length) return null;
     this.#silence(40);
     this.hearing?.stop(40);
@@ -1251,14 +1268,16 @@ class AsTalk extends HTMLElement {
   /** Draws every face and the caption for now. A pure function of the live session and the time. */
   draw() {
     const began = performance.now(), { reduced } = this;
-    const t = this.after ? this.time + Math.min(1000, performance.now() - this.after) : this.time; // the reaction plays on after a cut
+    const t = this.now;
     let speaker = null;
     for (const [id, f] of this.faces) {
       const s = this.live.at(id, t);
-      f.shown = f.face.draw(s, this.tracks, t, { reduced });
-      f.figure.classList.toggle('talking', s.talking);
-      const word = s.talking ? 'talking' : s.userSpeaking || s.state === 'listening' ? 'listening' : '';
-      if (f.state.textContent !== word) f.state.textContent = word;
+      if (f.face) {
+        f.shown = f.face.draw(s, this.tracks, t, { reduced });
+        f.figure.classList.toggle('talking', s.talking);
+        const word = s.talking ? 'talking' : s.userSpeaking || s.state === 'listening' ? 'listening' : '';
+        if (f.state.textContent !== word) f.state.textContent = word;
+      }
       if (s.utterance && (!speaker || s.utterance.start >= speaker.s.utterance.start)) speaker = { id, f, s };
       if (s.ended && !this.said.has(s.utterance.id)) {
         this.said.add(s.utterance.id);
@@ -1277,10 +1296,12 @@ class AsTalk extends HTMLElement {
     this.captionKey = key;
     if (!speaker) { this.captions.replaceChildren(); return; }
     // Two short lines at most. A page stays until its last word is said.
-    const pages = captionPages(c.words);
+    const { words: all } = speaker.s.utterance, said = c.cut ? cutShort(c.words, speaker.s.ended.heard) : c.words;
+    const pages = captionPages(c.cut && all.length >= said.length ? all : c.words, Number(this.getAttribute('caption-length')) || undefined) // a cut moves no break
+      .map((p) => p.filter(([, i]) => i < said.length).map(([, i]) => [said[i], i])).filter((p, i) => p.length || !i);
     const at = c.now < 0 ? (speaker.s.ended ? pages.length - 1 : 0) : pages.findIndex((p) => p.some(([, i]) => i === c.now));
     const parts = pages[Math.max(0, at)].flatMap(([w, i]) => [el(i === c.now ? 'mark' : 'span', { textContent: w.word, className: c.now >= 0 && i > c.now ? 'later' : '' }), /^\p{L}{1,2}$/u.test(w.word) ? '\u00a0' : ' ']); // "a" stays with its noun
-    this.captions.replaceChildren(el('b', { textContent: `${speaker.f.name}: ` }), ...parts, c.cut ? '…' : '');
+    this.captions.replaceChildren(el('b', { textContent: `${speaker.f.name}: ` }), ...parts);
   }
 }
 

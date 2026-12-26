@@ -6,7 +6,7 @@ import { FORMAT, Performance } from '../performance.js';
 import { blinksAt, drawing } from '../face.js';
 import { cuesFrom } from '../headtts.js';
 import { Listener } from '../listener.js';
-import { captionPages, cuesFromSound } from '../live.js';
+import { captionPages, cuesFromSound, cutShort } from '../live.js';
 import { MODEL } from '../listener-model.js';
 
 const header = { type: 'performance', format: FORMAT, recording: true };
@@ -202,4 +202,12 @@ test('a line as long as the limits allow does not hold up a frame', () => {
   const began = performance.now();
   drawnTrack(long, 'shapes-6');
   assert.ok(performance.now() - began < 500); // it took seconds when it grew with the square of the length
+});
+
+test('a caption that was cut off ends where the sound did', () => {
+  const line = [{ t: 0, d: 200, word: 'with' }, { t: 200, d: 200, word: 'five,' }, { t: 400, d: 600, word: 'bodies:' }];
+  const cut = (words, heard) => cutShort(words, heard).map((w) => w.word).join(' ');
+  assert.deepEqual([410, 700, 1000, 5000].map((t) => cut(line, t)), ['with five—', 'with five, bod—', 'with five, bodies—', 'with five, bodies—']);
+  assert.equal(cut([{ t: 0, word: 'No word times here.' }], 10), 'No word times here—');
+  assert.equal(cut([], 10), '');
 });

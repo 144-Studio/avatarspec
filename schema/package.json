@@ -1,0 +1,37 @@
+{
+  "name": "@avatarspec/schema",
+  "version": "0.1.0",
+  "description": "Avatar Spec JSON Schemas (draft 2020-12): the package manifest, the expression record, two stream frames and the renderer bridge.",
+  "license": "Apache-2.0",
+  "homepage": "https://avatarspec.org/schema/0.1/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/144-Studio/avatarspec.git",
+    "directory": "schema"
+  },
+  "bugs": {
+    "url": "https://github.com/144-Studio/avatarspec/issues"
+  },
+  "keywords": [
+    "avatarspec",
+    "avatar",
+    "agent",
+    "json-schema"
+  ],
+  "type": "module",
+  "exports": {
+    "./0.1/*.json": "./0.1/*.json",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "0.1/*.json"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": false
+  }
+}

@@ -115,8 +115,8 @@ export class Performance {
     if (type === 'voice.cues' && about) need(about.arrived.cues.size + data.cues.length <= LIMITS.cues, 'too many cues');
     this.last = at;
     const who = agent && (this.agents.get(agent) ?? this.agents.set(agent, { states: [], inputs: [], utterances: [] }).get(agent));
-    if (type === 'state.changed') who.states.push({ at, ...data });
-    else if (type === 'voice.input') who.inputs.push({ at, ...data });
+    if (type === 'state.changed') who.states.push({ ...data, at }); // the frame's own time, whatever `data` says
+    else if (type === 'voice.input') who.inputs.push({ ...data, at });
     else if (type === 'voice.start') {
       const arrived = { cues: new Timed(), words: new Timed() };
       const u = { id: data.utterance, agent, start: at, audio: data.audio ?? null, sha256: data.sha256 ?? null, text: data.text ?? null, arrived, get cues() { return arrived.cues.list; }, get words() { return arrived.words.list; }, clock: [{ at, position: 0, playing: true }], end: null };

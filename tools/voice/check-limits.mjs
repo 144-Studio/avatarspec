@@ -22,6 +22,7 @@ const server = createServer((req, res) => {
   else if (req.url === '/short.wav') res.writeHead(200).end(wav(1));
   else if (/^\/long\d+\.wav$/.test(req.url)) res.writeHead(200).end(wav(800)); // 13 MB here, about 146 MB unpacked
   else if (req.url === '/endless.wav' || req.url === '/endless.json') { res.writeHead(200); const chunk = Buffer.alloc(2 ** 20, 32), more = () => { while (!res.destroyed && res.write(chunk)); }; res.on('drain', more); more(); }
+  else if (req.url === '/silent.wav') return; // never answers
   else res.writeHead(404).end();
 });
 await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
@@ -34,7 +35,7 @@ await page.waitForFunction(() => customElements.get('as-talk'));
 await page.evaluate(() => { document.cookie = 'who=me'; });
 
 /** Loads a file naming these sounds and faces, presses play, and says what happened. */
-const attempt = (sounds, cast) => page.evaluate(async ({ sounds, cast, url }) => {
+const attempt = (sounds, cast, on = page) => on.evaluate(async ({ sounds, cast, url }) => {
   const talk = document.querySelector('as-talk'), began = performance.now();
   const lines = [{ type: 'performance', format: 'avatarspec-performance/0.1-draft', cast }];
   sounds.forEach((audio, i) => lines.push({ at: i, type: 'voice.start', agent: 'a', data: { utterance: `u${i}`, audio } }));
@@ -48,10 +49,15 @@ const attempt = (sounds, cast) => page.evaluate(async ({ sounds, cast, url }) =>
 }, { sounds, cast, url });
 const cast = { a: { name: 'A', face: 'moods.json' } };
 
+const other = await browser.newPage(); // this one takes 30 seconds, so it waits beside the rest
+await other.goto(url);
+await other.waitForFunction(() => customElements.get('as-talk'));
+const waited = attempt(['short.wav', 'silent.wav'], cast, other);
+
 let r = await attempt(['short.wav'], cast);
 const sent = asked.filter((a) => /short|moods/.test(a.path));
 ok('an ordinary sound and face load', r.played === 1 && !r.error);
-ok('they are asked for with no cookies and no referrer', sent.length === 2 && sent.every((a) => !a.cookie && !a.referer));
+ok('they are asked for with no cookies and no referrer', sent.length >= 2 && sent.every((a) => !a.cookie && !a.referer));
 r = await attempt(['away.wav'], cast);
 ok('a redirect is not followed', r.played === 0 && !asked.some((a) => a.path === '/landed.wav'));
 r = await attempt(['endless.wav'], cast);
@@ -85,6 +91,23 @@ ok('a sound with no cues still moves the mouth', r.seen.length >= 4 && r.cues ==
 r = await speak('0'.repeat(64));
 ok('a sound that is not the one named is left out, and the page says so', /could not be played/.test(r.note) && r.cues === 0);
 
+// As many frames as the limits allow, each with one cue, the last cue first: the slowest file we know of.
+r = await page.evaluate(async ({ url, cast }) => {
+  const talk = document.querySelector('as-talk'), shapes = ['aa', 'PP', 'oh', 'sil'], n = 99_990, line = (at, type, data) => JSON.stringify({ at, type, agent: 'a', data });
+  const text = [JSON.stringify({ type: 'performance', format: 'avatarspec-performance/0.1-draft', cast, durationMs: n }), line(0, 'voice.start', { utterance: 'u' }), ...Array.from({ length: n }, (_, i) => line(i, 'voice.cues', { utterance: 'u', cues: [{ t: n - i, viseme: shapes[i % 4] }] }))].join('\n');
+  let worst = 0, last = performance.now(), on = true;
+  (async () => { while (on) { await new Promise(requestAnimationFrame); worst = Math.max(worst, performance.now() - last); last = performance.now(); } })();
+  await talk.load(text, url);
+  talk.seek(n / 2);
+  await talk.play();
+  await new Promise((r) => { setTimeout(r, 2000); });
+  const went = talk.time > n / 2 + 1000;
+  talk.stop();
+  on = false;
+  return { worst: Math.round(worst), went, stopped: !talk.playing };
+}, { url, cast });
+ok('the longest, slowest file does not freeze the page', r.went && r.stopped && r.worst < 1000, `longest wait for a frame ${r.worst} ms`);
+
 // A face whose picture carries a script: shown in the page it must do nothing, and its address must not run as the site.
 const shown = await page.evaluate(async () => {
   const data = await (await fetch('/moods.json')).json(), talk = document.querySelector('as-talk');
@@ -94,6 +117,9 @@ const shown = await page.evaluate(async () => {
   return { src: [...face.images.values()].map((i) => i.src.slice(0, 19)), ran: window.ran };
 });
 ok('face pictures belong to no site', shown.src.every((s) => s === 'data:image/svg+xml,') && shown.ran === false);
+
+r = await waited;
+ok('a server that never answers is given up on, and the rest plays', r.played === 1 && /could not be played/.test(r.note) && r.ms > 25_000 && r.ms < 40_000, `${Math.round(r.ms / 1000)} s`);
 
 await browser.close();
 server.closeAllConnections();

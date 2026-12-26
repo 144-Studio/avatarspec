@@ -189,3 +189,17 @@ test('shapes worked out from a whole sound open for a hum, and end shut', async 
   assert.ok(list.every((c, i) => VISEMES.includes(c.viseme) && (!i || c.t >= list[i - 1].t)));
   assert.deepEqual(list.at(-1), { t: 2000, viseme: 'sil', weight: 0 });
 });
+
+test('a frame keeps its own time, whatever its data says', () => {
+  const state = (at, name, more) => ({ at, type: 'state.changed', agent: 'scout', data: { state: name, ...more } });
+  const p = build(state(0, 'thinking'), state(5000, 'speaking', { at: 10 }), { at: 6000, type: 'voice.input', agent: 'scout', data: { speaking: true, at: 10 } });
+  assert.deepEqual([100, 4999, 5000].map((t) => p.at('scout', t).state), ['thinking', 'thinking', 'speaking']);
+  assert.deepEqual([5999, 6000].map((t) => p.at('scout', t).userSpeaking), [false, true]);
+});
+
+test('a line as long as the limits allow does not hold up a frame', () => {
+  const V = ['aa', 'PP', 'oh', 'sil'], long = Array.from({ length: 100_000 }, (_, i) => ({ t: i, viseme: V[i % 4], weight: 1 }));
+  const began = performance.now();
+  drawnTrack(long, 'shapes-6');
+  assert.ok(performance.now() - began < 500); // it took seconds when it grew with the square of the length
+});

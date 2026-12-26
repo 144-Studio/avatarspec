@@ -56,7 +56,7 @@ Each message is one JSON object: `type`, `agent`, `data`, and `at` when it has b
 
 | Type | `data` | Meaning |
 |---|---|---|
-| `voice.start` | `utterance`, `audio?`, `text?`, `sha256?` | The utterance is heard from `at`, at position 0. `audio` says where the sound is, and `sha256` is its hash (PERFORMANCE.md §4); leave it out when the player already has it, as in a call. `text` is what is said. |
+| `voice.start` | `utterance`, `audio?`, `text?`, `sha256?` | The utterance is heard from `at`, at position 0. `audio` says where the sound is (PERFORMANCE.md §4); leave it out when the player already has the sound, as in a call. `sha256` is the sound's hash. `text` is what is said. |
 | `voice.cues` | `utterance`, `cues` | Timed mouth shapes and words (§5). Any number of these, before or while the sound plays. |
 | `voice.clock` | `utterance`, `position`, `playing` | Where the sound is. Sent when it stalls, resumes, jumps or drifts. Not needed while it runs normally. |
 | `voice.end` | `utterance`, `reason`, `heard?` | The utterance is over (§8). `reason` is `completed`, `interrupted` or `error`. A voice source writes only these. A player treats any other string as `error`. `heard` is the position when it stopped. |
@@ -68,6 +68,7 @@ Rules for all five:
 - An utterance id MUST NOT be used twice in one session or file, by any agent.
 - `voice.start` comes before every other message about its utterance.
 - A member whose value is missing is left out. It is never `null`.
+- A player reads a type the same with or without `org.avatarspec.` in front, live as well as in a file.
 - The messages never carry sound. Only a performance file may (PERFORMANCE.md §4).
 
 **Cues known before the sound starts:** send `voice.start`, then at the same `at` a `voice.clock` with `position` 0 and `playing` false. Send the cues. When the sound starts, send `voice.clock` with `position` 0 and `playing` true.
@@ -90,7 +91,7 @@ Shapes and words are two separate lists. A cue with both joins both. A cue with 
 
 - Cues MAY arrive in any order and in several messages. At any moment, the list is the cues received so far, sorted by `t`. Cues with the same `t` stay in the order they were received.
 - **The shape showing at a position** is the last cue in the sorted list whose `t` is not after the position. If that cue has a `d` and the position is `t + d` or later, or if there is no such cue, the shape is `sil`. An earlier cue never comes back when a later one ends, and a cue with `d` 0 is never seen but still ends the one before it.
-- **While an utterance is not playing (§3), its shape is `sil`,** whatever the position. A stalled sound must not leave a mouth hanging open. The face closes as in §8.
+- **While an utterance is not playing (§3), its shape is `sil`,** whatever the position. A stalled sound must not leave a mouth hanging open. The face closes as in §8. Pausing the player is different: it stops the player's own clock, so the picture stays as it was, open or shut.
 - A cue has no effect before the `at` of the message that brought it. One that arrives after its time has passed is not played late: it simply takes its place in the list.
 - A player clamps `weight` to 0 to 1, whatever number it is. The weight of `sil` is always 0, and a cue whose weight is 0 shows as `sil`.
 - A voice source that learns the words only as they are spoken sends each as a word cue whose `t` is the position when it arrived.
@@ -101,7 +102,7 @@ A voice source SHOULD send `sil` cues, or give every cue a `d`, so that the mout
 
 Most voices give no times ([VOICE-ADAPTERS.md](VOICE-ADAPTERS.md)), so working the mouth out from the sound is the usual case, not a fallback. A player tries these in order:
 
-1. Shape cues from the voice source, when it sent any.
+1. Shape cues from the voice source, when it sent any, `sil` included. A live player MAY use the next way until the first one comes.
 2. Shapes worked out from the sound as it plays. A player SHOULD do this. The answer comes late, so it SHOULD delay the sound by the same amount. What it works out are ordinary cues, added to the utterance's list.
 3. Loudness, with `open-close`.
 4. The `speaking` state, shown as a host with no voice layer shows it.
@@ -179,14 +180,14 @@ A face MAY use a set of its own. Whatever the set, `sil` and `PP` MUST both show
 These rules are for faces and players together. A machine cannot check them from messages alone.
 
 - A face shows the shape and weight for the position being heard now. While its agent has no open utterance its mouth is shut, once the 150 ms of §8 have passed.
-- **Drawn (2D) faces** switch between pictures. Each picture SHOULD stay for at least 80 ms, or it flickers. When cues are shorter than that, a player SHOULD lengthen a `PP`, taking the time from what follows, and drop other short shapes.
+- **Drawn (2D) faces** switch between pictures. Each picture SHOULD stay for at least 80 ms, or it flickers. When cues are shorter than that, a player SHOULD lengthen a `PP`, taking the time from what follows, and drop other short shapes. Which of them it drops is its own choice, but a picture SHOULD NOT start more than about 100 ms before its sound. A face MAY use the weight to draw a shape smaller, or to show a smaller one, such as `open` for a quiet `wide`; it never opens a closed mouth or closes an open one (weight 0 is already `sil`, §5).
 - **3D faces** blend. RECOMMENDED: about 60 ms into a shape and 80 ms out of it, faster for `PP`.
 - A still face with no mouth to move shows the `speaking` state, and captions (§10).
 - Under reduced motion a player SHOULD keep the mouth and stop body movement. It MUST keep captions. SPEC.md §8.2 still applies to everything else.
 
 ## 8. Ending and interruption
 
-- An utterance is **open** from its `voice.start` until its `voice.end`. Only a `voice.end`, a new `voice.start` for the same agent (below), or the end of a file (PERFORMANCE.md §2) closes it, besides a lost voice source (below).
+- An utterance is **open** from its `voice.start` until its `voice.end`. Four things close it: a `voice.end`, a new `voice.start` for the same agent, a lost voice source (both below), and the end of a file (PERFORMANCE.md §2).
 - **`completed` means the last sample has been heard,** not that the service has finished sending. Most services say they are done while sound is still waiting to play. A voice source that sends `voice.end` then cuts its agent off.
 - When an utterance closes, the player gives the shape `sil` from that moment, that moment included. The face may ease into it, and MUST have its lips shut within 150 ms. The sound MUST stop within the same 150 ms.
 - **`voice.input` never closes a mouth.** People say "mm-hm" while they listen, and some voices keep talking through it. Whoever decides that the agent should stop sends `voice.end`.
@@ -228,9 +229,9 @@ An unknown viseme, an unknown `reason` or a `weight` outside 0 to 1 is not broke
 
 A host that plays an agent's speech MUST offer captions, and SHOULD show them until the person turns them off.
 
-The caption for an agent at a time is about its latest utterance to have started, open or closed:
+The caption for an agent at a time is about its latest utterance to have started, open or closed. A host MAY take it away once there has been time to read it:
 
-- **The words** are the word cues known so far, in order, including those not said yet. While there are none, the whole `text` counts as one word at `t` 0. If `text` is missing or empty too, the caption is empty.
+- **The words** are the word cues known so far, in order, including those not said yet, with one space between them. While there are none, the whole `text` counts as one word at `t` 0. If `text` is missing or empty too, the caption is empty.
 - **The word being said** is, while the utterance is open, the last word whose `t` is not after the position. There is none before the first word and none after the utterance closes.
 - **When it is cut off** (`interrupted` or `error`), only words whose `t` is less than `heard` stay, and the caption SHOULD show that it was cut off. Text without word times cannot be shortened, so it stays whole when `heard` is more than 0, and goes when it is 0. When there are word cues, `text` is never used, even if none of the words were heard.
 
@@ -241,7 +242,7 @@ Captions MUST name the speaker when more than one agent can talk, MUST NOT cover
 ## 11. Security and privacy
 
 - **Sound never starts by itself.** A player in a page waits for the person to press something. Opening or loading a file makes no sound.
-- **Limits.** A live player MUST limit the cues in one utterance, and ignores a message that goes past the limit. It accepts at least 10,000; 100,000 is RECOMMENDED. It SHOULD forget the cues of old utterances rather than stop after a number of messages. It MAY forget the ids of utterances that closed more than an hour ago, and then no longer notices if one is used again. Limits for files and sounds are in PERFORMANCE.md §5.
+- **Limits.** A live player MUST limit the cues in one utterance, and ignores a message that goes past the limit. It accepts at least 10,000; 100,000 is RECOMMENDED. It SHOULD forget the cues of old utterances rather than stop after a number of messages. It MAY forget the ids of utterances that closed more than an hour ago, and then no longer notices if one is used again. The limits on sounds in PERFORMANCE.md §5 hold for a live `voice.start` too.
 - **A voice layer carries what was said.** Words do so plainly, and mouth shapes partly give it away. Voice messages and performance files are private by default: a producer MUST NOT put them on a public profile stream (STREAM.md §8), and a host MUST NOT record or send a conversation elsewhere without the consent its people would expect.
 - **`voice.input` is about a person.** It says only that they are speaking, never what they said, and SHOULD stay on their device. A person can also be in the cast of a file, with utterances of their own. That needs their agreement (PERFORMANCE.md §6).
 - Agents are keyed by connection and `agent`, as in STREAM.md §8, so one source cannot move another's mouth.
@@ -256,6 +257,7 @@ A **voice source** conforms when everything it writes is valid under the schemas
 ## 13. Open questions
 
 - Whether captions should mark where one speaker talks over another.
+- Captions with word times in languages written without spaces, such as Chinese and Japanese.
 - Blendshape frames, for services that send 52 or 55 face values instead of visemes.
 - A way for a package to declare its mouth set, and where its mouth pictures live (SPEC.md §7).
 - Whether `voice.start` should name the language.

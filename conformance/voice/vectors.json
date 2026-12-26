@@ -672,6 +672,18 @@
       ]
     },
     {
+      "id": "own-time",
+      "title": "A frame takes effect at its own at, whatever its data says",
+      "requirement": "VOICE.md §9; PERFORMANCE.md §3",
+      "file": "files/good/own-time.ndjson",
+      "schema": true,
+      "checks": [
+        { "agent": "nova", "ms": 500, "expect": { "state": "thinking", "speaking": false } },
+        { "agent": "nova", "ms": 1500, "expect": { "state": "speaking", "speaking": false } },
+        { "agent": "nova", "ms": 2500, "expect": { "state": "speaking", "speaking": true } }
+      ]
+    },
+    {
       "id": "open-at-the-end",
       "title": "An utterance left open closes when the performance ends, even if durationMs is too small",
       "requirement": "PERFORMANCE.md §2",
@@ -1143,6 +1155,72 @@
   ],
   "live": [
     {
+      "id": "long-names",
+      "title": "The long form of a type works live too",
+      "requirement": "VOICE.md §4",
+      "messages": [
+        {
+          "message": {
+            "at": 0,
+            "type": "org.avatarspec.voice.start",
+            "agent": "nova",
+            "data": {
+              "utterance": "u1"
+            }
+          },
+          "used": true
+        },
+        {
+          "message": {
+            "at": 0,
+            "type": "org.avatarspec.voice.cues",
+            "agent": "nova",
+            "data": {
+              "utterance": "u1",
+              "cues": [
+                {
+                  "t": 0,
+                  "viseme": "aa"
+                }
+              ]
+            }
+          },
+          "used": true
+        },
+        {
+          "message": {
+            "at": 400,
+            "type": "org.avatarspec.voice.end",
+            "agent": "nova",
+            "data": {
+              "utterance": "u1",
+              "reason": "completed"
+            }
+          },
+          "used": true
+        }
+      ],
+      "checks": [
+        {
+          "agent": "nova",
+          "ms": 200,
+          "expect": {
+            "open": true,
+            "viseme": "aa"
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 400,
+          "expect": {
+            "open": false,
+            "viseme": "sil",
+            "reason": "completed"
+          }
+        }
+      ]
+    },
+    {
       "id": "carries-on",
       "title": "A live player ignores broken and pointless messages and carries on",
       "requirement": "VOICE.md §9",
@@ -1482,6 +1560,14 @@
       "allow": [],
       "result": null,
       "why": "not sound"
+    },
+    {
+      "audio": "HTTPS://Sounds.Example/u1.flac",
+      "file": "https://talk.example/shows/one/show.ndjson",
+      "allow": [
+        "https://sounds.example"
+      ],
+      "result": "https://sounds.example/u1.flac"
     },
     {
       "audio": "https://sounds.example/u1.flac",

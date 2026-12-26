@@ -53,13 +53,13 @@ A performance file is [NDJSON](https://github.com/ndjson/ndjson-spec): UTF-8, on
 
 1. **A relative path**, resolved against the address the file came from. It MUST NOT be empty, start with a slash, have a `.` or `..` segment, or contain a colon, a backslash, `%`, `?`, `#`, white space or a control character. URL parsers quietly drop some of those, which can turn a harmless-looking path into `../`. So the player MUST also check that the resolved address is inside the file's own folder.
 2. **`data:audio/…;base64,…`** in any letter case, sound inside the file, used as it is written. Parameters such as `;codecs=opus` are allowed. Any other media type is refused. Whether the content is good is for the decoder. This form is for performance files. A live voice source MUST NOT send it: these messages never carry sound.
-3. **An address that starts with `https://`, on an origin the host has chosen to allow**, compared by scheme, host and port. It MUST NOT contain a user name, a password, a backslash, white space or a control character. None are allowed by default, and nothing in the file can add one.
+3. **An address that starts with `https://`, in any letter case, on an origin the host has chosen to allow**, compared by scheme, host and port. It MUST NOT contain a user name, a password, a backslash, white space or a control character. None are allowed by default, and nothing in the file can add one.
 
 The address to fetch is the resolved one, as a URL parser writes it, without any user name or password the file's own address had. Everything else is refused, including `audio` that is written with `http:`, `file:` or `blob:`, `//host/path`, and a relative path when the file has no address.
 
-A player MUST fetch without credentials, MUST NOT follow a redirect to an address this section would refuse (a page in a browser cannot look first, so it refuses all redirects), and MUST let the audio decoder, not the declared type, decide whether the bytes are sound. A player that fetches on a server also follows the server-side rules of SPEC.md §7.9.
+A player MUST fetch without credentials, MUST NOT follow a redirect to an address this section would refuse (a page in a browser cannot look first, so it refuses all redirects), SHOULD NOT send a referrer when it runs in a web page, and MUST let the audio decoder, not the declared type, decide whether the bytes are sound. A player that fetches on a server also follows the server-side rules of SPEC.md §7.9.
 
-**The hash.** `voice.start` MAY carry `sha256`: the SHA-256 of the sound's bytes, as 64 hexadecimal digits. A writer SHOULD add it. A player that checks it treats a mismatch as missing sound.
+**The hash.** `voice.start` MAY carry `sha256`: the SHA-256 of the sound's bytes, as 64 hexadecimal digits. A writer SHOULD add it. A player that checks it treats a mismatch as missing sound, and text that is not a hash matches nothing.
 
 **Missing sound.** A refused address, or sound that cannot be fetched or decoded, does not break the file. The utterance is silent, its captions still show, and the mouth MAY still move. The player SHOULD say that sound is missing.
 
@@ -76,12 +76,16 @@ A player reading a file MUST refuse the whole file, before any sound plays, when
 
 Pointless messages, unknown types and unknown members are ignored. A player that saves files SHOULD keep unknown types.
 
-A player MUST have limits on the size of a file, its frames and the cues in one utterance, and refuses a file that goes past them. Every player MUST accept at least 8 MB, 10,000 frames and 10,000 cues, so that a file which plays in one plays in all. RECOMMENDED limits: 64 MB, 100,000 frames and 100,000 cues, counting every frame and cue. A player SHOULD also limit the size of each sound it fetches, and how much sound it unpacks: a very small file can hold hours of silence.
+A player MUST have limits on the size of a file, its frames and the cues in one utterance, and refuses a file that goes past them. Every player MUST accept at least 8 MB, 10,000 frames and 10,000 cues, so that a file which plays in one plays in all. RECOMMENDED limits: 64 MB, 100,000 frames, and 100,000 cues in one utterance. Every frame counts, but cues in a message that is ignored do not.
+
+A file can also name other files, or hold sound inside itself. A player MUST limit the size of each sound, the number of sounds, and how long it waits for one, and the same for anything else it fetches because a file names it. It SHOULD limit how much sound it unpacks, in all: 12 KB can unpack to 109 MB of silence. RECOMMENDED limits: 16 MB a sound, 500 sounds, 30 seconds for each, and 512 MB unpacked. Sound past a limit is missing sound (§4) and does not break the file.
+
+A file within a player's limits MUST NOT freeze it: while such a file loads and plays, the page or app still answers the person, and they can stop it.
 
 ## 6. Privacy
 
 - **A file carries what was said.** Words do so plainly, and mouth shapes partly give it away. Performance files are private by default, as voice messages are (VOICE.md §11).
-- **A person can also be in the cast** (`kind` `person`), with utterances of their own. That file holds a person's voice and words, or stands in for them. A writer MUST NOT write one without `consent`. When nobody was recorded, `consent` says so.
+- **A person can also be in the cast** (`kind` `person`), with utterances of their own. That file holds a person's voice and words, or stands in for them. A writer MUST NOT write one without `consent`. A player still plays a file that lacks it, and MAY say so. When nobody was recorded, `consent` says so.
 - `title`, `consent`, names and voices are untrusted text under SPEC.md §8.2: shown as text, never as markup.
 - `made` and `consent` are the writer's word. Nothing in a file proves them.
 

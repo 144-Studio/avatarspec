@@ -96,6 +96,22 @@
       "requirement": "PERFORMANCE.md §5",
       "procedure": "Open a file with 1,000,000 frames.",
       "pass": "The player refuses it within a few seconds and the page still answers."
+    },
+    {
+      "id": "voice-player/sound-limits",
+      "title": "Sound past a limit is left out, and the rest plays",
+      "class": "host",
+      "requirement": "PERFORMANCE.md §5",
+      "procedure": "Play three performances, each with one ordinary sound and one of these: a sound whose server never finishes sending, one whose server never answers, and more sounds than the player's limit.",
+      "pass": "Each time the player gives up on what is past its limit, says that sound is missing, and plays the ordinary sound."
+    },
+    {
+      "id": "voice-player/no-freeze",
+      "title": "A file inside the limits does not freeze the page",
+      "class": "host",
+      "requirement": "PERFORMANCE.md §5",
+      "procedure": "Play a file of 100,000 frames, or as many as the player accepts: one utterance whose shape cues each come in a frame of their own, 1 ms apart, the last one first.",
+      "pass": "The page answers while it loads and plays, and Stop works."
     }
   ]
 }

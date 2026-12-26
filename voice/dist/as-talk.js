@@ -57,18 +57,27 @@ function drawnTrack(cues, set, { hold = 88, end = null } = {}) {
     if (c.d != null && c.t + c.d < next) add(c.t + c.d, rest, 0, false);
   });
   if (end != null) { while (runs.length && runs[runs.length - 1].t >= end) runs.pop(); add(end, rest, 0, false); }
-  for (let i = 0; i < runs.length - 1;) {
-    const r = runs[i], len = runs[i + 1].t - r.t;
-    if (len >= hold) { i++; continue; }
+  // Runs are joined as a chain, so taking one out costs the same in a long line as in a short one.
+  runs.forEach((r, i) => { r.before = runs[i - 1]; r.after = runs[i + 1]; });
+  let first = runs[0], r = first;
+  const drop = (x) => { if (x.before) x.before.after = x.after; else first = x.after; if (x.after) x.after.before = x.before; };
+  while (r?.after) {
+    const next = r.after;
+    if (next.t - r.t >= hold) { r = next; continue; }
     if (r.lips || r.shape === shut) { // keep a closure: borrow time from what follows
-      runs[i + 1].t = r.t + hold;
-      while (runs[i + 2] && runs[i + 2].t <= runs[i + 1].t) { runs[i + 2].t = runs[i + 1].t; runs.splice(i + 1, 1); }
-      i++;
-    } else if (i > 0) { runs.splice(i, 1); } // too short to read: the shape before it stays
-    else { runs[1].t = r.t; runs.splice(0, 1); }
-    if (i > 0 && runs[i] && runs[i - 1].shape === runs[i].shape) { runs.splice(i, 1); i--; }
+      next.t = r.t + hold;
+      while (r.after.after && r.after.after.t <= r.after.t) { r.after.after.t = r.after.t; drop(r.after); }
+      r = r.after;
+    } else { // too short to read: the shape before it stays, or the next one starts early
+      if (!r.before) next.t = r.t;
+      drop(r);
+      r = next;
+    }
+    if (r.before?.shape === r.shape) { const same = r; r = r.before; drop(same); }
   }
-  return runs.map(({ t, shape, weight }) => ({ t, shape, weight }));
+  const track = [];
+  for (let x = first; x; x = x.after) track.push({ t: x.t, shape: x.shape, weight: x.weight });
+  return track;
 }
 
 return { VISEMES, ALIASES, viseme, SETS, VRM5, isShut, cueAt, drawnTrack };
@@ -191,8 +200,8 @@ class Performance {
     if (type === 'voice.cues' && about) need(about.arrived.cues.size + data.cues.length <= LIMITS.cues, 'too many cues');
     this.last = at;
     const who = agent && (this.agents.get(agent) ?? this.agents.set(agent, { states: [], inputs: [], utterances: [] }).get(agent));
-    if (type === 'state.changed') who.states.push({ at, ...data });
-    else if (type === 'voice.input') who.inputs.push({ at, ...data });
+    if (type === 'state.changed') who.states.push({ ...data, at }); // the frame's own time, whatever `data` says
+    else if (type === 'voice.input') who.inputs.push({ ...data, at });
     else if (type === 'voice.start') {
       const arrived = { cues: new Timed(), words: new Timed() };
       const u = { id: data.utterance, agent, start: at, audio: data.audio ?? null, sha256: data.sha256 ?? null, text: data.text ?? null, arrived, get cues() { return arrived.cues.list; }, get words() { return arrived.words.list; }, clock: [{ at, position: 0, playing: true }], end: null };

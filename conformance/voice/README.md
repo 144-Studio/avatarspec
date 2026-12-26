@@ -31,7 +31,7 @@ Write a module that exports these. In another language, read `vectors.json` and 
 | `address(audio, file, allow)` | The full address to fetch, or `null` if refused. `file` is the performance file's address or `null`; `allow` is a list of origins such as `https://sounds.example` |
 | `reduce(set, viseme)` | The shape for one of the 15 visemes in a set. For `vrm-5`, an object of the weights that are not 0; only `sil`, `PP` and the five vowels are asked for, because the other weights are yours to tune. Only the sets in VOICE.md §6.1 are asked for |
 
-A session has `at(agent, ms)`, which says what is so at that time. It may be asked for any agent and any time, in any order:
+A session has `at(agent, ms)`, which says what is so at that time. It may be asked for any agent and any time, in any order. The vectors are short, so a player that forgets old cues (VOICE.md §11) still passes:
 
 | Member | |
 |---|---|

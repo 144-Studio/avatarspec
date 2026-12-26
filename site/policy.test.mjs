@@ -59,6 +59,15 @@ test('markup that can be read two ways is refused', () => {
   for (const extra of ['<br/>', '<input disabled="" checked/>', '<svg viewBox="0 0 1 1"><path d="M0 0"/></svg>', '<as-avatar src="/x/"></as-avatar>', '<p title="it\'s > <b>">a > b</p>', '<!--/$-->', '<P CLASS="a">b</P>', '<title data-a="b">c</title>']) assert.deepEqual(problems(page(extra)), [], extra);
 });
 
+test('a longer tag name is not a script or a style, so what follows it is still checked', () => {
+  for (const name of ['script-x', 'style-x', 'scripts', 'SCRIPT-X']) {
+    for (const [extra, problem] of [['<meta http-equiv="refresh" content="0">', /http-equiv/], ['<form action="/x"></form>', /a <form> element/], ['<b onclick="x()">c</b>', /attribute onclick/], ['<script>alert(1)</script>', /unknown kind/]]) {
+      assert.match(problems(page(`<${name} src="/a.js">${extra}`)).join(), problem, `${name} ${extra}`);
+    }
+  }
+  assert.deepEqual(inlineParts('<script-x>a</script><style-x>b</style>'), { scripts: [], styles: [], rest: '<script-x>a</script><style-x>b</style>' });
+});
+
 test('a page loads only the script files it may, and has no form', () => {
   for (const extra of ['<script src="/b.js"></script>', '<script src="https://example.com/a.js"></script>', '<script src="//example.com/a.js"></script>', '<script src=""></script>', '<script src></script>', '<script src="/a.js?x"></script>',
     '<script src="/a.js" src="/b.js"></script>', '<script src="/b.js" src="/a.js"></script>', `<svg><script href="/b.js">${FIRST}</script></svg>`]) assert.match(problems(page(extra)).join(), /isn't one these pages load/, extra);

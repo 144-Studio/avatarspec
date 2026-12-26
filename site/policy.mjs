@@ -3,7 +3,7 @@
 import { createHash } from 'node:crypto';
 
 const ATTRIBUTES = `(?:"[^"]*"|'[^']*'|[^'">])*`;
-const RAW = new RegExp(`<(script|style)\\b(${ATTRIBUTES})>([\\s\\S]*?)</\\1\\s*>`, 'gi');
+const RAW = new RegExp(`<(script|style)(?=[\\s/>])(${ATTRIBUTES})>([\\s\\S]*?)</\\1\\s*>`, 'gi');
 const TAG = new RegExp(`<([a-z][^\\s/>]*)(${ATTRIBUTES})>`, 'gi');
 const names = (attributes) => [...attributes.matchAll(/([^\s"'>/=]+)(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'>]+))?/g)].map((m) => m[1].toLowerCase());
 const hash = (text) => `'sha256-${createHash('sha256').update(text).digest('base64')}'`;

@@ -147,11 +147,53 @@ test('scrubber: provider ids are replaced wherever they appear, not only under k
   assert.equal(out.created, 1700000000);
   assert.equal(out.created_at, '2023-11-14T22:13:20.000Z');
   assert.equal(out.itemId, 'itemId-made-up-1');
-  assert.equal(out.nested.callId, 'callId-made-up-1');
-  assert.equal(out.list[0], 'id-made-up-1');
+  assert.equal(out.nested.callId, 'callId-made-up-2');
+  assert.equal(out.list[0], 'id-made-up-3');
   assert.equal(out.list[1], 'plain text stays');
-  assert.equal(out.id, 'id-made-up-2');
+  assert.equal(out.id, 'id-made-up-4');
   assert.ok(!JSON.stringify(out).includes('AbCdEf'));
+});
+
+test('scrubber: run times go, under written_at as well as the other time keys', async () => {
+  const { makeScrubber } = await import('./lib/common.mjs');
+  const out = makeScrubber()({ written_at: '2001-02-03T04:05:06.789Z', nested: [{ written_at: '2001-02-03T04:05:07.000Z', timestamp: 1234567890 }], ttft_ms: 123 });
+  assert.equal(out.written_at, '2023-11-14T22:13:20.000Z');
+  assert.equal(out.nested[0].written_at, '2023-11-14T22:13:20.000Z');
+  assert.equal(out.nested[0].timestamp, 1700000000);
+  assert.equal(out.ttft_ms, 123, 'durations are not times of day and stay');
+  assert.ok(!JSON.stringify(out).includes('2001-'));
+});
+
+test('scrubber: cost fields and the capability list are dropped wherever they appear', async () => {
+  const { makeScrubber } = await import('./lib/common.mjs');
+  const out = makeScrubber()({
+    total_cost_usd: 0.123, capabilities: ['made_up_v1', 'other_v2'],
+    modelUsage: { 'made-up/model': { inputTokens: 10, costUSD: 0.1, costBasis: 'list' } },
+    model_usage_since_last_result: { 'made-up/model': { outputTokens: 2, costUSD: 0.1, costBasis: 'list' } },
+    usage: { input_tokens: 10, output_tokens: 2 },
+  });
+  assert.deepEqual(out, { modelUsage: { 'made-up/model': { inputTokens: 10 } }, model_usage_since_last_result: { 'made-up/model': { outputTokens: 2 } }, usage: { input_tokens: 10, output_tokens: 2 } });
+  assert.ok(!/cost|capabilities/i.test(JSON.stringify(out)));
+});
+
+test('scrubber: only the exact fake tool name passes; ids match across keys; scrubbing twice changes nothing', async () => {
+  const { makeScrubber } = await import('./lib/common.mjs');
+  const scrub = makeScrubber();
+  const out = scrub({
+    tools: ['mcp__fake__get_weather', 'mcp__other__do_thing_abcdef'],
+    content: [{ type: 'tool_use', id: 'toolu_0123456789abcdef', name: 'mcp__fake__get_weather' }, { type: 'tool_use', id: 'toolu_fedcba9876543210', name: 'toolu_0123456789abcdef' }],
+    result: { tool_use_id: 'toolu_0123456789abcdef' },
+  });
+  assert.equal(out.tools[0], 'mcp__fake__get_weather', 'the fake tool name is the one value let through');
+  assert.equal(out.tools[1], 'id-made-up-1', 'another MCP-shaped name is still scrubbed');
+  assert.equal(out.content[0].name, 'mcp__fake__get_weather');
+  assert.equal(out.content[1].name, 'id-made-up-2', 'a real id under name is scrubbed, not skipped');
+  assert.equal(out.content[0].id, 'id-made-up-2');
+  assert.equal(out.result.tool_use_id, 'id-made-up-2', 'the tool result still names its call');
+  assert.equal(out.content[1].id, 'id-made-up-3');
+  assert.deepEqual(makeScrubber()(out), out, 'already scrubbed values stay');
+  assert.equal(makeScrubber()({ id: 'chatcmpl-made-up-1' }).id, 'id-made-up-1', 'a made-up-looking id that is not this scrubber\'s own is still replaced');
+  assert.ok(!JSON.stringify(out).includes('0123456789'));
 });
 
 test('--max-total is required and bounded; --max-run keeps its ceiling as the default', async () => {

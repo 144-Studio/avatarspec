@@ -147,20 +147,28 @@ const ID_KEYS = new Set(['id', 'request_id', 'session_id', 'uuid', 'response_id'
 // Provider ids also turn up as plain values under other keys (OpenRouter `gen-…`, OpenAI `call_…`, `resp_…`,
 // `chatcmpl-…`, Anthropic `msg_…`, `toolu_…`): scrub them wherever they are.
 const ID_VALUE_RE = /^(gen|chatcmpl|resp|msg|call|req|toolu|item|fc|rs|ws|mcp|mcpr|ig|ci|srvtoolu)[-_][A-Za-z0-9_-]{6,}$/;
-const DROP_KEYS = new Set(['system_fingerprint', 'x_groq', 'provider', 'cost', 'is_byok', 'cost_details', 'upstream_id', 'upstream_inference_cost', 'apiKeySource', 'cwd', 'original_cwd', 'transcript_path', 'output_file', 'memory_paths', 'messaging_socket_path', 'claude_code_version', 'slash_commands', 'skills', 'plugins', 'agents', 'mcp_servers', 'env', 'headers', 'request', 'rawRequest']);
+// Cost fields (`total_cost_usd`, `costUSD`, `costBasis`) and the CLI's capability list are dropped wherever they appear.
+const DROP_KEYS = new Set(['system_fingerprint', 'x_groq', 'provider', 'cost', 'total_cost_usd', 'costUSD', 'costBasis', 'is_byok', 'cost_details', 'upstream_id', 'upstream_inference_cost', 'capabilities', 'apiKeySource', 'cwd', 'original_cwd', 'transcript_path', 'output_file', 'memory_paths', 'messaging_socket_path', 'claude_code_version', 'slash_commands', 'skills', 'plugins', 'agents', 'mcp_servers', 'env', 'headers', 'request', 'rawRequest']);
 const PATH_RE = /(\/Users\/[^\s"'\\]+|\/home\/[^\s"'\\]+|\/private\/(?:tmp|var)\/[^\s"'\\]+)/g;
 // Timestamps say when a recording was made: replaced with one fixed made-up value (seconds or ISO string).
-const TIME_KEYS = new Set(['created', 'created_at', 'createdAt', 'timestamp', 'start_time', 'end_time', 'started_at', 'completed_at', 'startTime', 'endTime']);
+const TIME_KEYS = new Set(['created', 'created_at', 'createdAt', 'timestamp', 'written_at', 'start_time', 'end_time', 'started_at', 'completed_at', 'startTime', 'endTime']);
 const FIXED_SECONDS = 1700000000;
 const FIXED_ISO = '2023-11-14T22:13:20.000Z';
+// The one value that looks like a provider id but is not one: the fake tool's MCP name. Only this exact string passes.
+const KEEP_VALUES = new Set(['mcp__fake__get_weather']);
+// A value this scrubber already produced (`<key>-made-up-<n>`, the key one it labels ids with) stays as it is, so
+// scrubbing a recording twice changes nothing. Other `…-made-up-…` strings are somebody else's and are treated as ids.
+const MADE_UP_RE = /^([A-Za-z_]+)-made-up-\d+$/;
+const ownMadeUp = (s) => { const m = MADE_UP_RE.exec(s); return !!m && (m[1] === 'id' || ID_KEYS.has(m[1])); };
 
 export function makeScrubber() {
+  // One made-up id per real value, whatever key it sits under, so a tool result's `tool_use_id` still names its
+  // call's `id`. The label is the first key the value was seen under; one counter across the recording.
   const map = new Map();
-  const counters = {};
+  let counter = 0;
   const fake = (k, v) => {
-    const key = `${k}:${v}`;
-    if (!map.has(key)) { counters[k] = (counters[k] ?? 0) + 1; map.set(key, `${k}-made-up-${counters[k]}`); }
-    return map.get(key);
+    if (!map.has(v)) map.set(v, `${k}-made-up-${++counter}`);
+    return map.get(v);
   };
   const scrub = (value, parentKey) => {
     if (parentKey && TIME_KEYS.has(parentKey) && (typeof value === 'number' || typeof value === 'string')) {
@@ -168,6 +176,7 @@ export function makeScrubber() {
     }
     if (typeof value === 'string') {
       let s = redact(value).replace(PATH_RE, '/made-up-path');
+      if (KEEP_VALUES.has(s) || ownMadeUp(s)) return s;
       if (parentKey && ID_KEYS.has(parentKey) && s) s = fake(parentKey, s);
       else if (ID_VALUE_RE.test(s)) s = fake('id', s);
       return s;

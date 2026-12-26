@@ -14,7 +14,14 @@ test('recorded SDK 0.3.304 stream: starts idle, shows working and speaking, ends
   assert.ok(!states.some((s) => s.startsWith('error')));
 });
 
-test('permission prompt: needs-you/approval between working and the tool run', async () => {
+test('recorded run through OpenRouter: the tool call and the answer; no permission prompt, the tool was pre-allowed', async () => {
+  const { states, claims } = runFixture('claude-agent-sdk', await fx('claude-agent-sdk-weather-openrouter-live.jsonl'));
+  assert.deepEqual(states, ['thinking', 'idle', 'thinking', 'working', 'thinking', 'speaking', 'idle']);
+  assert.ok(claims.some((c) => c.state === 'working' && c.detail === 'mcp__fake__get_weather'), 'the tool name surfaces as detail');
+  assert.ok(!states.some((s) => s.startsWith('needs-you') || s.startsWith('error')));
+});
+
+test('permission prompt (hand-written fixture): needs-you/approval between working and the tool run', async () => {
   const { states, claims } = runFixture('claude-agent-sdk', await fx('claude-agent-sdk-permission.jsonl'));
   assert.deepEqual(states, ['idle', 'thinking', 'working', 'needs-you/approval', 'working', 'thinking', 'speaking', 'idle']);
   assert.ok(claims.some((c) => c.state === 'working' && c.detail === 'Bash'), 'tool name surfaces as detail');

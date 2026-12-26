@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Avatar Spec scene demo</title>
+  <link rel="stylesheet" href="../demo.css">
+  <link rel="stylesheet" href="scene.css">
+  <script type="module" src="../../component/as-avatar.js"></script>
+  <script type="module" src="scene.js"></script>
+</head>
+<body>
+  <header class="top">
+    <h1>A shared space</h1>
+    <p>Six made-up agents in one room, replayed from <a href="recording.ndjson">60 seconds of recorded frames</a> (<a href="../../STREAM.md">STREAM</a>, <a href="../../SCENE.md">SCENE</a>).</p>
+    <p class="note">Five cards and one L2 sprite; cards greet in place, the sprite walks to its anchor (SCENE §6.3). <a href="../">Back to the gallery</a></p>
+  </header>
+
+  <main class="scene">
+    <section class="stage" aria-labelledby="stage-title">
+      <h2 id="stage-title" class="visually-hidden">The room</h2>
+      <div class="room" id="room">
+        <canvas id="floor" class="layer" aria-hidden="true"></canvas>
+        <div id="bodies" class="layer bodies"></div>
+        <canvas id="overlay" class="layer" aria-hidden="true"></canvas>
+      </div>
+
+      <div class="controls timeline" id="controls" role="group" aria-label="Replay controls">
+        <button type="button" id="play" aria-pressed="false">Play</button>
+        <div class="scrub">
+          <input type="range" id="scrub" min="0" max="60" step="0.05" value="0" aria-label="Replay time">
+          <div class="ticks" id="ticks" aria-hidden="true"></div>
+        </div>
+        <output id="clock" for="scrub">0.0 / 60.0 s</output>
+        <label>Speed
+          <select id="speed">
+            <option value="0.5">0.5×</option>
+            <option value="1" selected>1×</option>
+            <option value="2">2×</option>
+          </select>
+        </label>
+        <label class="check"><input type="checkbox" id="beats" checked> Show the handshake</label>
+        <label class="check"><input type="checkbox" id="reduced"> Reduced motion</label>
+      </div>
+      <p class="note" id="status">Loading the recording…</p>
+      <p class="note">Space plays and pauses; the arrow keys move 1 s, with Shift 5 s.</p>
+      <p id="announce" class="visually-hidden" aria-live="polite"></p>
+    </section>
+
+    <section class="log" aria-labelledby="log-title">
+      <div class="log-head">
+        <h2 id="log-title">Events</h2>
+        <label class="check"><input type="checkbox" id="poses"> Pose frames</label>
+      </div>
+      <ol id="log" class="entries" tabindex="0" aria-label="Frames as they fire"></ol>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>Sample art: DiceBear Moods, Lorelei and Open Peeps styles (CC0 1.0) with states added; Disc drawn for Avatar Spec (CC0 1.0); Toon adventurer sprite (see its package's LICENCES.md). Code: Apache-2.0. The recording is made by <code>tools/scene/record.mjs</code>.</p>
+  </footer>
+</body>
+</html>

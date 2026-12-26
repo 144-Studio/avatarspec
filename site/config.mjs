@@ -39,6 +39,16 @@ export const DOC_CONTENT = [
   ['npm.md', '/docs/npm/', 'npm packages'],
 ];
 
+// The cards on /docs/: the three ways in. A link to a page that is not built is left out.
+export const DOCS_HUB = [
+  { kicker: 'hosts', title: 'Render avatars', text: 'Load the component, point it at a package, set a state.',
+    links: [['/docs/hosts/', 'Get started'], ['/docs/component/', 'The <as-avatar> component'], ['/spec/#8-the-host-contract', 'The host contract']] },
+  { kicker: 'authors', title: 'Make an avatar', text: 'A package is a folder: an avatar.json manifest and its art.',
+    links: [['/docs/authors/', 'Make a package'], ['/packages/', 'The sample packages'], ['/examples/', 'Example manifests'], ['/spec/#7-the-avatar-package', 'The package format']] },
+  { kicker: 'producers', title: 'Emit state', text: 'An agent publishes six-field frames; any front end follows them.',
+    links: [['/docs/producers/', 'Emit state'], ['/streams/', 'SDK streams'], ['/stream/', 'The stream spec']] },
+];
+
 // Section sidebars, in order. A path that is not built is left out, so a sidebar never links nowhere.
 export const SECTIONS = {
   spec: { label: 'Specification', items: [

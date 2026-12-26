@@ -1,22 +1,3 @@
-.paths-docs { grid-template-columns: minmax(0, 1fr); margin-bottom: var(--as-space-6); }
-@media (min-width: 720px) { .paths-docs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-.doc.has-side .paths-docs { max-width: none; }
-/* The cards sit inside .prose: keep its list and heading spacing out of them. */
-.prose .paths-docs, .prose .path ul { padding-left: 0; }
-.prose .paths-docs .path, .prose .path li { margin: 0; }
-.prose .path h2 { margin: 0 0 var(--as-space-2); }
-.prose .path ul { margin: auto 0 0; }
-
-/* ---------- brand page ---------- */
-
-.brand-marks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--as-space-4); margin: 0 0 var(--as-space-7); }
-.brand-marks figure { margin: 0; }
-.brand-tile { display: grid; place-items: center; aspect-ratio: 4 / 3; border-radius: var(--as-radius); background: var(--as-surface); font-size: 56px; color: var(--as-ink); }
-.brand-word { font-size: 18px; }
-.brand-word .brand { font-size: 22px; }
-.brand-marks figcaption { margin-top: 8px; font: 500 var(--as-text-xs) var(--as-font-mono); color: var(--as-ink-faint); }
-@media (max-width: 640px) { .brand-marks { grid-template-columns: 1fr; } }
-
 /* ---------- demo pages (gallery, streams): their content inside the shell ---------- */
 
 .demo { padding-top: clamp(16px, 3vw, 32px); }

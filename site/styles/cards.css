@@ -1,0 +1,32 @@
+/* ---------- cards: the ways in, on the home page and /docs/ ---------- */
+
+.paths { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--as-space-4); list-style: none; margin: var(--as-space-5) 0 0; padding: 0; }
+.path { display: flex; flex-direction: column; padding: var(--as-space-6); border-radius: var(--as-radius); background: var(--as-surface); }
+.path-kicker { margin: 0 0 var(--as-space-3); font: 500 var(--as-text-xs) var(--as-font-mono); letter-spacing: var(--as-tracking-label); color: var(--as-ink-faint); }
+.path h2, .path h3 { margin: 0 0 var(--as-space-2); font: 600 var(--as-text-xl)/1.2 var(--as-font-mono); letter-spacing: -0.025em; }
+.path p { margin: 0 0 var(--as-space-5); color: var(--as-ink-soft); }
+.path > a { margin-top: auto; font: 600 var(--as-text-sm) var(--as-font-mono); text-decoration: none; }
+.path > a:hover { text-decoration: underline; }
+.path ul { list-style: none; margin: auto 0 0; padding: 0; }
+.path li a { display: inline-block; padding: 4px 0; font: 500 var(--as-text-sm) var(--as-font-mono); }
+@media (max-width: 860px) { .paths { grid-template-columns: 1fr; } }
+
+.paths-docs { grid-template-columns: minmax(0, 1fr); margin-bottom: var(--as-space-6); }
+@media (min-width: 720px) { .paths-docs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.doc.has-side .paths-docs { max-width: none; }
+/* The cards sit inside .prose: keep its list and heading spacing out of them. */
+.prose .paths-docs, .prose .path ul { padding-left: 0; }
+.prose .paths-docs .path, .prose .path li { margin: 0; }
+.prose .path h2 { margin: 0 0 var(--as-space-2); }
+.prose .path ul { margin: auto 0 0; }
+
+/* ---------- brand page ---------- */
+
+.brand-marks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--as-space-4); margin: 0 0 var(--as-space-7); }
+.brand-marks figure { margin: 0; }
+.brand-tile { display: grid; place-items: center; aspect-ratio: 4 / 3; border-radius: var(--as-radius); background: var(--as-surface); font-size: 56px; color: var(--as-ink); }
+.brand-word { font-size: 18px; }
+.brand-word .brand { font-size: 22px; }
+.brand-marks figcaption { margin-top: 8px; font: 500 var(--as-text-xs) var(--as-font-mono); color: var(--as-ink-faint); }
+@media (max-width: 640px) { .brand-marks { grid-template-columns: 1fr; } }
+

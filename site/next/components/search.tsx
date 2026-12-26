@@ -16,7 +16,10 @@ export default function Search(props: SharedProps) {
         <SearchDialogHeader>
           <SearchDialogIcon />
           <SearchDialogInput />
-          <SearchDialogClose />
+          <SearchDialogClose>
+            <span className="pointer-coarse:hidden">ESC</span>
+            <span className="not-pointer-coarse:hidden">close</span>
+          </SearchDialogClose>
         </SearchDialogHeader>
         <SearchDialogList Item={(item) => <SearchResult {...item} />} />
       </SearchDialogContent>

@@ -15,7 +15,7 @@ const DIST = join(SITE_DIR, 'dist.partial');
 for (const d of [OUT, DIST]) rmSync(d, { recursive: true, force: true });
 process.on('exit', (code) => { if (code) for (const d of [OUT, DIST]) rmSync(d, { recursive: true, force: true }); });
 
-const { SITE, PAGES, SECTIONS, MOUNTS, REDIRECTS, COPY, COPY_FILES, HOLD, LISTINGS, folderUrl, RAW_MD, DOC_CONTENT, CSP, HEADERS, ADDRESS_FILES } = await import('./config.mjs');
+const { SITE, PAGES, SECTIONS, MOUNTS, REDIRECTS, COPY, COPY_FILES, HOLD, LISTINGS, folderUrl, RAW_MD, DOC_CONTENT, DOCS_HUB, CSP, HEADERS, ADDRESS_FILES } = await import('./config.mjs');
 const { checkSite, checkHeld } = await import('./check.mjs');
 const { checkAddresses, collect, count, merge } = await import('./addresses.mjs');
 const { checkSeo } = await import('./seo.mjs');
@@ -321,11 +321,7 @@ function buildDocContent() {
 
 // /docs/: the three ways in, pointing at what exists today.
 function buildDocsHub() {
-  const cards = [
-    ['hosts', 'Render avatars', 'Load the component, point it at a package, set a state.', [['/docs/hosts/', 'Get started'], ['/docs/component/', 'The <as-avatar> component'], ['/spec/#8-the-host-contract', 'The host contract']]],
-    ['authors', 'Make an avatar', 'A package is a folder: an avatar.json manifest and its art.', [['/docs/authors/', 'Make a package'], ['/packages/', 'The sample packages'], ['/examples/', 'Example manifests'], ['/spec/#7-the-avatar-package', 'The package format']]],
-    ['producers', 'Emit state', 'An agent publishes six-field frames; any front end follows them.', [['/docs/producers/', 'Emit state'], ['/streams/', 'SDK streams'], ['/stream/', 'The stream spec']]],
-  ].map(([k, h, d, links]) => `<li class="path"><p class="path-kicker">${k}</p><h2>${h}</h2><p>${d}</p><ul>${links.filter(([href]) => has(href.split('#')[0])).map(([href, t]) => `<li><a href="${href}">${esc(t)}</a></li>`).join('')}</ul></li>`).join('');
+  const cards = DOCS_HUB.map(({ kicker: k, title: h, text: d, links }) => `<li class="path"><p class="path-kicker">${k}</p><h2>${h}</h2><p>${d}</p><ul>${links.filter(([href]) => has(href.split('#')[0])).map(([href, t]) => `<li><a href="${href}">${esc(t)}</a></li>`).join('')}</ul></li>`).join('');
   const npm = has('/docs/npm/') ? '<p>Install from npm: see <a href="/docs/npm/">npm packages</a>.</p>' : '';
   const inner = `<p class="lede">Avatar Spec has three kinds of implementer. Pick yours.</p><ul class="paths paths-docs">${cards}</ul>${npm}`;
   write('/docs/', page({ path: '/docs/', title: 'Docs', nav: 'docs', body: docLayout({ section: 'docs', path: '/docs/', h1: 'Docs', inner }) }));
@@ -485,7 +481,7 @@ function buildHeaders() {
 
 // ---------- copy ----------
 
-const STYLES = ['base.css', 'shell.css', 'pages.css', 'prose.css', 'more.css'];
+const STYLES = ['base.css', 'shell.css', 'pages.css', 'cards.css', 'prose.css', 'more.css'];
 function copyRepoFiles() {
   const filter = (src) => {
     const rel = relative(ROOT, src).split('\\').join('/');

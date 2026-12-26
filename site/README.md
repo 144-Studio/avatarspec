@@ -56,9 +56,9 @@ node site/addresses.mjs compare <build> <build>         # list every file that d
 
 `npm run check:a11y` runs axe-core on every page of `site/dist`, in light and dark, in the Chrome already on the machine. Set `CHROME` to the path of another Chromium to use that instead. Any problem fails it. `A11Y_KNOWN` in `site/config.mjs` can list known ones, and is empty. An automated check finds only some problems, so it does not replace trying the page with a keyboard and a screen reader.
 
-## The Markdown pages in Next.js
+## The documents in Next.js
 
-`site/next/` builds the pages that come from Markdown with Next.js and Fumadocs, as static files. It will replace `site/build.mjs` for those pages only; every other page stays as it is. Nothing it builds is published yet.
+`site/next/` builds every page the sidebar links to with Next.js and Fumadocs, as static files: the pages that come from Markdown, and `/docs/`, `/schema/0.1`, `/brand/` and `/license/`. It will replace `site/build.mjs` for those pages only; every other page stays as it is. Nothing it builds is published yet.
 
 ```sh
 npm run build:site              # today's pages, to compare with
@@ -70,9 +70,10 @@ npm run compare                 # fails if a page says anything different from t
 ```
 
 - The documents stay plain Markdown, never MDX. Nothing in one can run: raw HTML is shown as text, and a raw `<script>` fails the build.
+- A document may link to the web, to an email address or within the site. Any other kind of address fails the build, in both builders, and so does a page file that is a symbolic link.
 - Page addresses, headings and links come from the same files as the rest of the site: `config.mjs`, `headings.mjs` and `links.mjs`.
-- The header and footer are the same markup on every page, from `shell.mjs`. The stylesheet is kept in parts in `styles/`: the build joins them into `/assets/site.css`, and these pages use `shell.css` and `prose.css`. `site/next/app/global.css` only puts the brand's tokens onto Fumadocs' own parts.
-- Search is on these pages only. Its code and index load when a reader opens it.
+- The header and footer are the same markup on every page, from `shell.mjs`. The stylesheet is kept in parts in `styles/`: the build joins them into `/assets/site.css`, and these pages use `shell.css`, `cards.css` and `prose.css`. `site/next/app/global.css` only puts the brand's tokens onto Fumadocs' own parts.
+- Search is on these pages only. Its code and index load when a reader opens it. It holds plain text and shows plain text, and the build fails if a record would show as anything else.
 - Versions are exact. No dependency needs an install script, and a new version waits about a week unless it fixes a security problem.
 - Two builds of one commit give the same files.
 

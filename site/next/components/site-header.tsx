@@ -1,5 +1,6 @@
 'use client';
-import { Header } from 'fumadocs-ui/layouts/docs/slots/header';
+import { SidebarTrigger } from 'fumadocs-ui/layouts/docs/slots/sidebar';
+import { SearchTrigger } from 'fumadocs-ui/layouts/shared/slots/search-trigger';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
@@ -26,5 +27,13 @@ export function SiteHeader({ html, navOf }: Props) {
 /** Fumadocs puts a site title in its sidebar and phone bar. The header above already has one. */
 export const NoTitle = () => null;
 
-/** Fumadocs' phone bar, without calling itself the page's header: that is the one above. */
-export const PhoneBar = () => <Header role="none" />;
+/** The phone's bar, in place of Fumadocs' own: search, and a menu button that says what it is. */
+export const PhoneBar = () => (
+  <div id="nd-subnav" className="[grid-area:header] sticky top-(--fd-docs-row-1) z-30 flex items-center justify-between h-(--fd-header-height) md:hidden max-md:layout:[--fd-header-height:--spacing(14)]">
+    <SearchTrigger hideIfDisabled />
+    <SidebarTrigger aria-label={undefined} className="flex items-center gap-2 rounded-lg px-2">
+      <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3 5.5h14M3 10h14M3 14.5h14" stroke="currentColor" strokeWidth="1.5" /></svg>
+      Menu
+    </SidebarTrigger>
+  </div>
+);

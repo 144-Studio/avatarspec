@@ -1,12 +1,15 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { DocsBody, DocsPage } from 'fumadocs-ui/layouts/docs/page';
+import { FileTable, Source } from '@/components/own-pages';
 import { loadPage, paths } from '@/lib/pages';
 import { SITE } from '../../../config.mjs';
-import { sizeLabel } from '../../../links.mjs';
 
 type Props = { params: Promise<{ slug: string[] }> };
-const pathOf = async (params: Props['params']) => `/${(await params).slug.join('/')}/`;
+const pathOf = async (params: Props['params']) => {
+  const path = `/${(await params).slug.join('/')}`;
+  return paths.includes(path) ? path : `${path}/`;
+};
 
 export const dynamicParams = false;
 export const generateStaticParams = () => paths.map((p) => ({ slug: p.split('/').filter(Boolean) }));
@@ -35,7 +38,7 @@ export default async function Page({ params }: Props) {
   if (!page) notFound();
   const files = page.files && { id: 'files', title: 'Files' };
   return (
-    <DocsPage footer={{ enabled: false }} toc={[...page.toc, ...(files ? [{ title: files.title, url: `#${files.id}`, depth: 2 }] : [])]}>
+    <DocsPage breadcrumb={{ enabled: false }} footer={{ enabled: false }} toc={[...page.toc, ...(files ? [{ title: files.title, url: `#${files.id}`, depth: 2 }] : [])]}>
       <DocsBody id="content">
         <h1>
           {page.subtitle ? <>{page.title}<span className="doc-subtitle">{page.subtitle}</span></> : (page.heading ?? page.title)}
@@ -44,18 +47,10 @@ export default async function Page({ params }: Props) {
         {files && page.files ? (
           <>
             <h2 id={files.id}>{files.title}</h2>
-            <table className="files">
-              <thead><tr><th scope="col">File</th><th scope="col" className="num">Size</th></tr></thead>
-              <tbody>{page.files.map((f) => <tr key={f.name}><td><a href={f.href}><code>{f.name}</code></a></td><td className="num">{sizeLabel(f)}</td></tr>)}</tbody>
-            </table>
+            <FileTable files={page.files} />
           </>
         ) : null}
-        {page.source ? (
-          <p className="doc-source">
-            Source: <a href={page.source.href} rel="noreferrer"><code>{page.source.file}</code></a>
-            {page.source.raw ? <> · <a href={page.source.raw}>Markdown</a></> : null}
-          </p>
-        ) : null}
+        {page.source ? <Source {...page.source} /> : null}
       </DocsBody>
     </DocsPage>
   );

@@ -4,6 +4,8 @@ The registries of Avatar Spec (SPEC.md §13) as JSON: `namespaces.json`, `values
 
 ## From npm
 
+Not published yet: this command works once the package is on npm.
+
 ```sh
 npm install --save-exact @avatarspec/registry
 ```

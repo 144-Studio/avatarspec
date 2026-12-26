@@ -2,7 +2,7 @@
 
 Avatar Spec's [STREAM.md](../../STREAM.md) is a *presence* stream: eight states per agent, numbered, resumable, with TTLs. The streams the model vendors and agent frameworks emit are *content* streams for one request: tokens, tool-call arguments, run items. They are not the same thing and never will be, so none of them drives `<as-avatar>` out of the box.
 
-Each of them carries enough to derive the states, though. This folder holds the adapters that do it, one per stream shape, with a demo for each:
+Each of them carries enough to derive the states, though. The adapters that do it, one per stream shape, live in [`adapters/`](../../adapters/) at the repository root and are packaged as `@avatarspec/adapters`. This folder holds a demo for each:
 
 | Demo | Source stream | What it shows | Live mode needs |
 |---|---|---|---|
@@ -26,8 +26,8 @@ Every demo runs in **fixture mode** with no key, no network and no install: the 
 ## Layout
 
 ```
-adapters/     one pure reducer per stream: feed(event) → emit(claim); host-side facts through named methods
-lib/producer.mjs   claims → coalesced, numbered Avatar Spec frames; SSE and snapshot handlers (STREAM.md §4–§6)
+../../adapters/             one pure reducer per stream: feed(event) → emit(claim); host-side facts through named methods
+../../adapters/producer.mjs claims → coalesced, numbered Avatar Spec frames; SSE and snapshot handlers (STREAM.md §4–§6)
 lib/serve.mjs      the demos' local server and fixture replay
 lib/page.js        the demo page: static mode or server mode, three columns
 test/              shared helpers and the producer's schema test

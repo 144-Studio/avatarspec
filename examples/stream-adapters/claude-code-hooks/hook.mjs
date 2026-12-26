@@ -6,7 +6,7 @@
 // Environment: AVATARSPEC_CLAIMS_URL (default http://127.0.0.1:8478/claims), AVATARSPEC_AGENT (default "scout").
 // Apache-2.0.
 
-import { createClaudeCodeHooksAdapter } from '../adapters/claude-code-hooks.mjs';
+import { createClaudeCodeHooksAdapter } from '../../../adapters/claude-code-hooks.mjs';
 
 const url = process.env.AVATARSPEC_CLAIMS_URL ?? 'http://127.0.0.1:8478/claims';
 const agent = process.env.AVATARSPEC_AGENT ?? 'scout';

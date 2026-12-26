@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadFixture, runFixture } from '../test/helpers.mjs';
-import { createOpenAIAgentsAdapter } from '../adapters/openai-agents.mjs';
+import { createOpenAIAgentsAdapter } from '../../../adapters/openai-agents.mjs';
 
 const fx = (name) => loadFixture(new URL(`./fixtures/${name}`, import.meta.url));
 

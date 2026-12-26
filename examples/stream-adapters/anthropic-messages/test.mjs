@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadFixture, runFixture } from '../test/helpers.mjs';
-import { createAnthropicMessagesAdapter } from '../adapters/anthropic-messages.mjs';
+import { createAnthropicMessagesAdapter } from '../../../adapters/anthropic-messages.mjs';
 
 const fx = (name) => loadFixture(new URL(`./fixtures/${name}`, import.meta.url));
 

@@ -1,6 +1,6 @@
 // Test helper: run a fixture through an adapter and return the claims and the sequence of distinct states.
 import { readFile } from 'node:fs/promises';
-import { ADAPTERS } from '../adapters/index.mjs';
+import { ADAPTERS } from '../../../adapters/index.mjs';
 import { hostCall } from '../lib/serve.mjs';
 
 export async function loadFixture(url) {

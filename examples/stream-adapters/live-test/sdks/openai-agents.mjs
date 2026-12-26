@@ -3,7 +3,7 @@
 // test approves it itself and resumes. The run stream events are what gets recorded. Needs `@openai/agents`,
 // `openai` and `zod` from the --deps folder.
 import { SHORT, WEATHER_TOOL, weatherResult } from '../lib/common.mjs';
-import { createOpenAIAgentsAdapter } from '../../adapters/openai-agents.mjs';
+import { createOpenAIAgentsAdapter } from '../../../../adapters/openai-agents.mjs';
 
 export const name = 'openai-agents';
 export const expected = ['thinking', 'working', 'needs-you/approval', 'working', 'thinking', 'speaking', 'idle'];

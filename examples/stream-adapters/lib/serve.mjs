@@ -77,7 +77,7 @@ export async function startServer({ producer, port = 8471, root: rootIn = REPO_R
 
   // Only these top-level folders of the repository are served (what a demo page needs), plus the root-level
   // documents the pages link to. Never .git, .env, .temp, node_modules or any other dotfile.
-  const SERVED_DIRS = new Set(['examples', 'component', 'packages', 'resolver', 'registry', 'schema']);
+  const SERVED_DIRS = new Set(['examples', 'component', 'packages', 'resolver', 'registry', 'schema', 'adapters']);
   const ROOT_DOCS = /^[A-Z][A-Z-]*\.md$/;
 
   const server = http.createServer(async (req, res) => {

@@ -30,7 +30,7 @@ jobs:
         run: node resolver/test.mjs
 
       - name: Component and site tests
-        run: node --test component/test/ site/addresses.test.mjs site/headings.test.mjs site/packages.test.mjs site/seo.test.mjs
+        run: node --test component/test/ site/addresses.test.mjs site/headings.test.mjs site/links.test.mjs site/packages.test.mjs site/seo.test.mjs
 
       - name: Conformance cases
         run: node conformance/run.mjs
@@ -49,3 +49,41 @@ jobs:
 
       - name: Accessibility, in the runner's own Chrome
         run: npm run check:a11y
+
+  # The Markdown pages in Next.js. Built and compared with today's pages, not published.
+  site-next:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          submodules: true
+
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+
+      - name: Install the site's dependencies, without running their scripts
+        working-directory: site/next
+        run: npm ci --ignore-scripts
+
+      - name: Check the packages' signatures
+        working-directory: site/next
+        run: npm audit signatures
+
+      - name: Markdown rules
+        working-directory: site/next
+        run: npm test
+
+      - name: Build
+        working-directory: site/next
+        run: npm run build
+
+      - name: Compare with today's pages
+        run: |
+          npm ci --ignore-scripts
+          npm run build:site
+          npm run compare --prefix site/next

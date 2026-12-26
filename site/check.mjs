@@ -96,6 +96,7 @@ export function checkSite(dist, repos) {
     return m && { tree: repo.tree, kind: m[1], path: decodeURIComponent(m[2] ?? '').replace(/\/$/, '') };
   };
   const files = walk(dist);
+  for (const e of readdirSync(dist, { recursive: true, withFileTypes: true })) if (e.isSymbolicLink()) problems.push(`${join(e.parentPath, e.name)}: a symbolic link, which the site does not publish`);
   const noPackages = checkPackages(join(dist, 'packages'));
   if (noPackages) problems.push(noPackages);
   const ids = new Map();

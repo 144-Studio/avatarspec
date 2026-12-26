@@ -56,6 +56,24 @@ node site/addresses.mjs compare <build> <build>         # list every file that d
 
 `npm run check:a11y` runs axe-core on every page of `site/dist`, in light and dark, in the Chrome already on the machine. Set `CHROME` to the path of another Chromium to use that instead. Any problem fails it. `A11Y_KNOWN` in `site/config.mjs` can list known ones, and is empty. An automated check finds only some problems, so it does not replace trying the page with a keyboard and a screen reader.
 
+## The Markdown pages in Next.js
+
+`site/next/` builds the pages that come from Markdown with Next.js and Fumadocs, as static files. It will replace `site/build.mjs` for those pages only; every other page stays as it is. Nothing it builds is published yet.
+
+```sh
+npm run build:site              # today's pages, to compare with
+cd site/next
+npm ci --ignore-scripts         # its own package.json and lockfile
+npm test                        # the Markdown rules
+npm run build                   # writes site/next/out/
+npm run compare                 # fails if a page says anything different from today's
+```
+
+- The documents stay plain Markdown, never MDX. Nothing in one can run: raw HTML is shown as text, and a raw `<script>` fails the build.
+- Page addresses, headings and links come from the same files as the rest of the site: `config.mjs`, `headings.mjs` and `links.mjs`.
+- Versions are exact. No dependency needs an install script, and a new version waits about a week unless it fixes a security problem.
+- Two builds of one commit give the same files.
+
 ## Headers
 
 `vercel.json` sets these on every response: `Content-Security-Policy` (`default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`), `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` and `Permissions-Policy: camera=(), microphone=(), geolocation=()`. `/schema/*` also sends `Access-Control-Allow-Origin: *`, so validators running in a browser can fetch the schemas. Every page carries the same policy as a `<meta>` fallback, without `frame-ancestors`, which a `<meta>` cannot set.

@@ -1,0 +1,8 @@
+@import 'tailwindcss';
+@import 'fumadocs-ui/css/neutral.css';
+@import 'fumadocs-ui/css/preset.css';
+
+/* Fumadocs pads the lines a highlighter makes. This site's code is not highlighted, so pad the block. */
+figure pre > code:not(:has(.line)) {
+  padding-inline: 1rem;
+}

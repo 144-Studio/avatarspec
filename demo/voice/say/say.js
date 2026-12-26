@@ -39,7 +39,7 @@ export async function perform(text) {
   const bytes = new Uint8Array(audio);
   let s = '';
   for (let i = 0; i < bytes.length; i += 32768) s += String.fromCharCode(...bytes.subarray(i, i + 32768));
-  const p = new Performance({ type: 'performance', format: FORMAT, cast: { nova: { name: 'Nova', face: '../faces/moods.json' } }, durationMs: length + 200 });
+  const p = new Performance({ type: 'performance', format: FORMAT, cast: { nova: { name: 'Nova', face: 'faces/moods.json' } }, durationMs: length + 200 });
   p.add({ at: 100, type: 'voice.start', agent: 'nova', data: { utterance: `said-${id}`, audio: `data:audio/wav;base64,${btoa(s)}`, text: words } });
   p.add({ at: 100, type: 'voice.cues', agent: 'nova', data: { utterance: `said-${id}`, cues } });
   p.add({ at: 100 + length, type: 'voice.end', agent: 'nova', data: { utterance: `said-${id}`, reason: 'completed' } });
@@ -54,7 +54,7 @@ $('form').addEventListener('submit', async (e) => {
   status.textContent = worker ? 'Making the voice…' : 'Loading the voice, about 120 MB. This happens once per visit.';
   try {
     const file = await perform(text);
-    await talk.load(file, document.baseURI);
+    await talk.load(file, at('../'));
     status.textContent = '';
     await talk.play();
   } catch (error) { status.textContent = error.message; }

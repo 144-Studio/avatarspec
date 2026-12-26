@@ -2,12 +2,12 @@
   "cast": {
     "nova": {
       "name": "Nova",
-      "face": "../faces/moods.json",
+      "face": "faces/moods.json",
       "voice": "af_heart"
     },
     "pip": {
       "name": "Pip",
-      "face": "../faces/cats.json",
+      "face": "faces/cats.json",
       "voice": "am_puck"
     }
   },

@@ -19,4 +19,4 @@ Open the address it prints, then `/demo/voice/`.
 
 ## Rebuild the files
 
-`tools/voice/build-faces.mjs` writes `faces/` (run `npm ci --ignore-scripts` in `packages/tools/convert` first), and `tools/voice/make-exchange.mjs` writes `exchange/`. Sources and licences: [`THIRD-PARTY.md`](THIRD-PARTY.md).
+`tools/voice/build-faces.mjs` writes `faces/` (run `npm ci --ignore-scripts` in `packages/tools/convert` first), and `tools/voice/make-exchange.mjs` writes `exchange.ndjson` and `exchange/`. Sources and licences: [`THIRD-PARTY.md`](THIRD-PARTY.md).

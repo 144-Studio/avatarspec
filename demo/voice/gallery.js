@@ -7,7 +7,7 @@ const talk = $('talk'), wall = $('wall'), line = $('line'), status = $('status')
 const system = matchMedia('(prefers-reduced-motion: reduce)');
 const json = async (path) => { const r = await fetch(path); if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`); return r; };
 
-const file = Performance.parse(await (await json('exchange/exchange.ndjson')).text());
+const file = Performance.parse(await (await json('exchange.ndjson')).text());
 const source = [...file.utterances.values()].find((u) => u.id === 'u2');
 const names = await (await json('faces/index.json')).json();
 const faces = await Promise.all(names.map(async (n) => new Face(await (await json(`faces/${n}.json`)).json(), n)));
@@ -28,7 +28,7 @@ const time = () => (playing ? Math.max(0, (context.currentTime - playing.from - 
 async function start() {
   context ??= new AudioContext({ latencyHint: 'interactive' });
   await context.resume();
-  start.buffer ??= await context.decodeAudioData(await (await json(`exchange/${source.audio}`)).arrayBuffer());
+  start.buffer ??= await context.decodeAudioData(await (await json(source.audio)).arrayBuffer());
   fresh();
   const node = new AudioBufferSourceNode(context, { buffer: start.buffer }), from = context.currentTime + 0.05;
   node.connect(context.destination);

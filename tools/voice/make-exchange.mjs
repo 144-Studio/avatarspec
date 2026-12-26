@@ -1,4 +1,4 @@
-// Builds the scripted exchange in demo/voice/exchange/ from speech made by synthesize.mjs.
+// Builds the scripted exchange in demo/voice/ from speech made by synthesize.mjs.
 //   node tools/voice/make-exchange.mjs <audio dir>      (needs macOS afconvert, for FLAC)
 // exchange.json holds the cast and the lines; line n of a voice is <audio dir>/<voice>/<nnn>.wav.
 
@@ -21,7 +21,7 @@ lines.forEach(({ agent }, i) => {
   execFileSync('/usr/bin/afconvert', ['-f', 'flac', '-d', 'flac', `${from}.wav`, join(dir, file)]);
   p.add({ at, type: 'state.changed', agent, data: { state: 'speaking' } });
   for (const id of others(agent)) p.add({ at, type: 'state.changed', agent: id, data: { state: 'listening' } });
-  p.add({ at, type: 'voice.start', agent, data: { utterance, audio: file, text } });
+  p.add({ at, type: 'voice.start', agent, data: { utterance, audio: `exchange/${file}`, text } });
   p.add({ at, type: 'voice.cues', agent, data: { utterance, cues } });
   at += Math.round((audio.samples.length / audio.rate) * 1000);
   p.add({ at, type: 'voice.end', agent, data: { utterance, reason: 'completed' } });
@@ -29,5 +29,5 @@ lines.forEach(({ agent }, i) => {
   at += 250;
 });
 p.header.durationMs = at;
-writeFileSync(join(dir, 'exchange.ndjson'), p.toString());
+writeFileSync(join(dir, '../exchange.ndjson'), p.toString());
 console.log(`${lines.length} lines, ${(at / 1000).toFixed(1)} s`);

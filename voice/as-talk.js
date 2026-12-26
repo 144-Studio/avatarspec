@@ -5,12 +5,13 @@
 //
 // `src` is a performance file whose header has a cast: { "nova": { "name": "Nova", "face": "faces/moods.json" } }.
 // It plays the file, captions it, can be interrupted, and saves what really happened as a new performance file.
-// Sound never starts by itself. Package art is only ever shown as images, and nothing leaves the page.
+// Sound never starts by itself. Package art is only ever shown as images, and nothing leaves the page. A file can only
+// name sound and faces in its own folder or below; allow="https://sounds.example" lets it name those sites too.
 //
 // Methods: load(text, base), play(), pause(), interrupt(), stop(), seek(ms), listen(agent, node), save(), canvas(agent).
 // Events: `frame` (detail: the frame just added), `change`, `ended`.
 
-import { Performance, FORMAT, CLOSE_MS } from './performance.js';
+import { Performance, FORMAT, CLOSE_MS, soundAddress } from './performance.js';
 import { Face, Tracks } from './face.js';
 import { LiveCues } from './live.js';
 import { MODEL } from './listener-model.js';
@@ -109,14 +110,22 @@ export class AsTalk extends HTMLElement {
     const cast = this.script.header.cast ?? {};
     const missing = Object.entries(cast).filter(([id]) => !this.faces.has(id));
     const data = await Promise.all(missing.map(async ([, c]) => {
-      const res = await fetch(new URL(c.face, this.base || document.baseURI));
-      if (!res.ok) throw new Error(`${c.face}: HTTP ${res.status}`);
+      const res = await this.#fetch(c.face);
       return res.json();
     }));
     missing.forEach(([id, c], i) => this.addFace(id, data[i], c.name)); // in cast order, whichever file came first
     await Promise.all([...this.faces.values()].map((f) => f.face.ready));
     this.#begin(this.script);
     this.dispatchEvent(new Event('change'));
+  }
+
+  /** Fetches something a file names: only from where it may, with no cookies, and never sent on to somewhere else. */
+  async #fetch(ref) {
+    const url = soundAddress(ref, this.base || document.baseURI, (this.getAttribute('allow') ?? '').split(/\s+/));
+    if (!url) throw new Error('it names an address that is not allowed');
+    const res = await fetch(url, { credentials: 'omit', redirect: 'error' });
+    if (!res.ok) throw new Error(`${ref}: HTTP ${res.status}`);
+    return res;
   }
 
   addFace(id, data, name = id) {
@@ -179,7 +188,7 @@ export class AsTalk extends HTMLElement {
     if (!u.audio) return null;
     if (!this.sounds.has(u.audio)) {
       this.sounds.set(u.audio, (async () => {
-        const bytes = u.audio.startsWith('data:') ? toBytes(u.audio) : await (await fetch(new URL(u.audio, this.base || document.baseURI))).arrayBuffer();
+        const bytes = /^data:/i.test(u.audio) && soundAddress(u.audio) ? toBytes(u.audio) : await (await this.#fetch(u.audio)).arrayBuffer();
         return { bytes: bytes.slice(0), buffer: await this.context.decodeAudioData(bytes) };
       })());
     }
@@ -191,7 +200,7 @@ export class AsTalk extends HTMLElement {
     if (this.playing || !this.script) return;
     if (this.finished) this.#begin(this.script);
     await this.#open();
-    const list = [...this.script.utterances.values()], buffers = await Promise.all(list.map((u) => this.#sound(u)));
+    const list = [...this.script.utterances.values()], buffers = await Promise.all(list.map((u) => this.#sound(u).catch(() => { this.note.textContent = 'Some of the sound could not be played.'; return null; }))); // the mouths and captions still run
     const c = this.context, t0 = c.currentTime + 0.06;
     this.out = new GainNode(c);
     this.out.connect(c.destination);
@@ -351,6 +360,10 @@ export class AsTalk extends HTMLElement {
     if (this.playing && !this.hearing) {
       this.#take(this.time);
       if (this.time >= this.script.duration + 200) {
+        for (const id of this.faces.keys()) { // a file may stop without ending its last utterance
+          const s = this.live.speech(id, this.time);
+          if (s && !s.ended) this.#add({ at: this.script.duration, type: 'voice.end', agent: id, data: { utterance: s.utterance.id, reason: 'completed' } });
+        }
         this.offset = this.script.duration;
         this.playing = false;
         this.finished = true;

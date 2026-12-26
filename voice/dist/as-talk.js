@@ -73,7 +73,7 @@ function drawnTrack(cues, set, { hold = 88, end = null } = {}) {
 return { VISEMES, ALIASES, viseme, SETS, VRM5, isShut, cueAt, drawnTrack };
 })();
 M['performance'] = (() => {
-// The performance file and what it means. Draft. Pure: no DOM, no clock, no dependencies.
+// The performance file and what it means (VOICE.md). Draft. Pure: no DOM, no clock, no dependencies.
 //
 // NDJSON: a header line, then frames { at, type, agent, data } in time order. `at` is milliseconds on the performance's
 // own clock. Performance.at(ms) is a pure function of the file and a time, so live, replay, seeking and tests all agree.
@@ -85,29 +85,53 @@ const VOICE_TYPES = ['voice.start', 'voice.cues', 'voice.clock', 'voice.end', 'v
 const END_REASONS = ['completed', 'interrupted', 'error'];
 /** After an interruption every mouth is shut within this long. Faces may take this long to ease shut, never longer. */
 const CLOSE_MS = 150;
+/** Past these a file is refused, so a hostile one can't hang the page (VOICE.md §13). */
+const LIMITS = { characters: 64 * 2 ** 20, frames: 100_000, cues: 100_000 };
 
 const isNum = (n) => Number.isFinite(n) && n >= 0;
+const isId = (s) => typeof s === 'string' && s.length > 0 && s.length <= 200;
+const maybe = (x, ok) => x === undefined || ok(x);
+const isText = (s) => typeof s === 'string';
 const need = (ok, message) => { if (!ok) throw new Error(`performance: ${message}`); };
 
 function checkFrame(f) {
   need(f && typeof f === 'object' && isNum(f.at) && typeof f.type === 'string', 'a frame needs `at` and `type`');
-  if (!f.type.startsWith('voice.')) return;
-  if (!VOICE_TYPES.includes(f.type)) return; // unknown types are ignored, not refused
+  if (!VOICE_TYPES.includes(f.type) && f.type !== 'state.changed') return; // unknown types are ignored, not refused
   const d = f.data;
-  need(typeof f.agent === 'string' && d && typeof d === 'object', `${f.type} needs an agent and data`);
-  if (f.type !== 'voice.input') need(typeof d.utterance === 'string', `${f.type} needs an utterance`);
+  need(isId(f.agent) && d && typeof d === 'object', `${f.type} needs an agent and data`);
+  if (f.type === 'state.changed') { need(isText(d.state), 'state.changed needs a state'); return; }
+  if (f.type !== 'voice.input') need(isId(d.utterance), `${f.type} needs an utterance`);
+  if (f.type === 'voice.start') need(maybe(d.audio, isText) && maybe(d.text, isText), 'audio and text are strings');
   if (f.type === 'voice.cues') {
     need(Array.isArray(d.cues), 'voice.cues needs cues');
-    for (const c of d.cues) need(isNum(c.t) && (c.d == null || isNum(c.d)), 'a cue needs t (and d) in milliseconds');
+    for (const c of d.cues) {
+      need(c && isNum(c.t) && maybe(c.d, isNum), 'a cue needs t (and d) in milliseconds');
+      need(maybe(c.viseme, isText) && maybe(c.word, isText) && maybe(c.weight, Number.isFinite), 'a cue has the wrong kind of viseme, word or weight');
+    }
   }
   if (f.type === 'voice.clock') need(isNum(d.position) && typeof d.playing === 'boolean', 'voice.clock needs position and playing');
-  if (f.type === 'voice.end') need(END_REASONS.includes(d.reason) && (d.heard == null || isNum(d.heard)), 'voice.end needs a reason');
+  if (f.type === 'voice.end') need(END_REASONS.includes(d.reason) && maybe(d.heard, isNum), 'voice.end needs a reason');
   if (f.type === 'voice.input') need(typeof d.speaking === 'boolean', 'voice.input needs speaking');
+}
+
+/**
+ * Where an utterance's sound may be fetched from, or null when it must not be (VOICE.md §12). `file` is the address of
+ * the performance file, `allow` the other origins the page has chosen to trust.
+ */
+function soundAddress(audio, file, allow = []) {
+  if (typeof audio !== 'string') return null;
+  if (/^data:/i.test(audio)) return /^data:audio\/[a-z0-9.+-]{1,60}(?:;[a-z0-9=.+-]{1,60}){0,3};base64,/i.test(audio) ? audio : null;
+  try {
+    if (/^(?!\/)(?!(?:.*\/)?\.\.?(?:\/|$))[^\s:\\%]+$/.test(audio)) return new URL(audio, file).href; // the same rule as SPEC.md §7.1
+    const url = new URL(audio);
+    return url.protocol === 'https:' && !url.username && !url.password && allow.includes(url.origin) ? url.href : null;
+  } catch { return null; }
 }
 
 class Performance {
   constructor(header) {
     need(header?.type === 'performance' && header.format === FORMAT, 'not a performance file');
+    need(maybe(header.durationMs, isNum), 'durationMs is a number of milliseconds');
     this.header = header;
     this.frames = [];
     this.utterances = new Map();
@@ -116,17 +140,23 @@ class Performance {
   }
 
   static parse(text) {
+    need(text.length <= LIMITS.characters, 'the file is too big');
     const lines = text.split('\n').filter((l) => l.trim());
     need(lines.length > 0, 'the file is empty');
     const p = new Performance(JSON.parse(lines[0]));
     for (const l of lines.slice(1)) p.add(JSON.parse(l));
+    for (const u of p.utterances.values()) u.end ??= { at: p.duration, reason: 'completed', heard: p.#position(u, p.duration) }; // the file stops, so its voices do
     return p;
   }
 
   toString() { return [this.header, ...this.frames].map((x) => JSON.stringify(x)).join('\n') + '\n'; }
 
-  /** Adds one frame. Frames are in time order. Cues for an ended utterance are dropped. */
+  /**
+   * Adds one frame. Frames are in time order. Throws on a broken frame: a file is then refused, a live player skips the
+   * frame. Returns false for a frame that is fine but has nothing to act on, such as cues for an ended utterance.
+   */
   add(frame) {
+    need(this.frames.length < LIMITS.frames, 'too many frames');
     checkFrame(frame);
     need(!this.frames.length || frame.at >= this.frames[this.frames.length - 1].at, 'frames must be in time order');
     const { at, type, agent, data } = frame;
@@ -136,17 +166,20 @@ class Performance {
     else if (type === 'voice.start') {
       need(!this.utterances.has(data.utterance), `utterance ${data.utterance} was already used`);
       const u = { id: data.utterance, agent, start: at, audio: data.audio ?? null, text: data.text ?? null, cues: [], words: [], clock: [{ at, position: 0, playing: true }], end: null };
+      const before = who.utterances.at(-1);
+      if (before && !before.end) before.end = { at, reason: 'interrupted', heard: this.#position(before, at) }; // one voice each
       this.utterances.set(u.id, u);
       who.utterances.push(u);
     } else if (VOICE_TYPES.includes(type)) {
       const u = this.utterances.get(data.utterance);
-      if (!u || u.end) return false;
+      if (!u || u.end || u.agent !== agent) return false;
       if (type === 'voice.clock') u.clock.push({ at, position: data.position, playing: data.playing });
       else if (type === 'voice.end') u.end = { at, reason: data.reason, heard: data.heard ?? this.#position(u, at) };
       else {
+        need(u.cues.length + data.cues.length <= LIMITS.cues, 'too many cues');
         for (const c of data.cues) {
-          if (c.viseme != null) u.cues.push({ ...c, viseme: viseme(c.viseme) });
-          if (c.word != null) u.words.push(c);
+          if (c.viseme !== undefined) u.cues.push({ ...c, viseme: viseme(c.viseme), weight: Math.min(1, Math.max(0, c.weight ?? 1)) });
+          if (c.word !== undefined) u.words.push(c);
         }
         u.cues.sort((a, b) => a.t - b.t);
         u.words.sort((a, b) => a.t - b.t);
@@ -157,7 +190,7 @@ class Performance {
     return true;
   }
 
-  get duration() { return this.header.durationMs ?? this.frames[this.frames.length - 1]?.at ?? 0; }
+  get duration() { return Math.max(this.header.durationMs ?? 0, this.frames[this.frames.length - 1]?.at ?? 0); }
 
   #position(u, at) {
     let anchor = u.clock[0];
@@ -186,7 +219,7 @@ class Performance {
     return {
       state: last(who?.states)?.state ?? 'idle',
       viseme: cue?.viseme ?? 'sil',
-      weight: cue && cue.viseme !== 'sil' ? cue.weight ?? 1 : 0,
+      weight: cue && cue.viseme !== 'sil' ? cue.weight : 0,
       talking: !!s && !s.ended,
       utterance: s?.utterance ?? null,
       position: s?.position ?? 0,
@@ -199,8 +232,8 @@ class Performance {
   caption(agent, at) {
     const s = this.speech(agent, at);
     if (!s) return { words: [], now: -1, cut: false };
-    const cut = s.ended?.reason === 'interrupted', { words, text } = s.utterance;
-    if (!words.length) return { words: text ? [{ t: 0, word: text }] : [], now: s.ended ? -1 : 0, cut };
+    const cut = !!s.ended && s.ended.reason !== 'completed', { text } = s.utterance;
+    const words = s.utterance.words.length || !text ? s.utterance.words : [{ t: 0, word: text }]; // no word times: all of it at once
     const said = cut ? words.filter((w) => w.t < s.ended.heard) : words;
     let now = -1;
     if (!s.ended) said.forEach((w, i) => { if (w.t <= s.position) now = i; });
@@ -208,7 +241,7 @@ class Performance {
   }
 }
 
-return { FORMAT, VOICE_TYPES, END_REASONS, CLOSE_MS, Performance };
+return { FORMAT, VOICE_TYPES, END_REASONS, CLOSE_MS, LIMITS, soundAddress, Performance };
 })();
 M['features'] = (() => {
 // Speech features for the mouth listener: 26 mel bands every 10 ms, levelled against the recent peak.
@@ -653,12 +686,13 @@ M['as-talk'] = (() => {
 //
 // `src` is a performance file whose header has a cast: { "nova": { "name": "Nova", "face": "faces/moods.json" } }.
 // It plays the file, captions it, can be interrupted, and saves what really happened as a new performance file.
-// Sound never starts by itself. Package art is only ever shown as images, and nothing leaves the page.
+// Sound never starts by itself. Package art is only ever shown as images, and nothing leaves the page. A file can only
+// name sound and faces in its own folder or below; allow="https://sounds.example" lets it name those sites too.
 //
 // Methods: load(text, base), play(), pause(), interrupt(), stop(), seek(ms), listen(agent, node), save(), canvas(agent).
 // Events: `frame` (detail: the frame just added), `change`, `ended`.
 
-const { Performance, FORMAT, CLOSE_MS } = M['performance'];
+const { Performance, FORMAT, CLOSE_MS, soundAddress } = M['performance'];
 const { Face, Tracks } = M['face'];
 const { LiveCues } = M['live'];
 const { MODEL } = M['listener-model'];
@@ -757,14 +791,22 @@ class AsTalk extends HTMLElement {
     const cast = this.script.header.cast ?? {};
     const missing = Object.entries(cast).filter(([id]) => !this.faces.has(id));
     const data = await Promise.all(missing.map(async ([, c]) => {
-      const res = await fetch(new URL(c.face, this.base || document.baseURI));
-      if (!res.ok) throw new Error(`${c.face}: HTTP ${res.status}`);
+      const res = await this.#fetch(c.face);
       return res.json();
     }));
     missing.forEach(([id, c], i) => this.addFace(id, data[i], c.name)); // in cast order, whichever file came first
     await Promise.all([...this.faces.values()].map((f) => f.face.ready));
     this.#begin(this.script);
     this.dispatchEvent(new Event('change'));
+  }
+
+  /** Fetches something a file names: only from where it may, with no cookies, and never sent on to somewhere else. */
+  async #fetch(ref) {
+    const url = soundAddress(ref, this.base || document.baseURI, (this.getAttribute('allow') ?? '').split(/\s+/));
+    if (!url) throw new Error('it names an address that is not allowed');
+    const res = await fetch(url, { credentials: 'omit', redirect: 'error' });
+    if (!res.ok) throw new Error(`${ref}: HTTP ${res.status}`);
+    return res;
   }
 
   addFace(id, data, name = id) {
@@ -827,7 +869,7 @@ class AsTalk extends HTMLElement {
     if (!u.audio) return null;
     if (!this.sounds.has(u.audio)) {
       this.sounds.set(u.audio, (async () => {
-        const bytes = u.audio.startsWith('data:') ? toBytes(u.audio) : await (await fetch(new URL(u.audio, this.base || document.baseURI))).arrayBuffer();
+        const bytes = /^data:/i.test(u.audio) && soundAddress(u.audio) ? toBytes(u.audio) : await (await this.#fetch(u.audio)).arrayBuffer();
         return { bytes: bytes.slice(0), buffer: await this.context.decodeAudioData(bytes) };
       })());
     }
@@ -839,7 +881,7 @@ class AsTalk extends HTMLElement {
     if (this.playing || !this.script) return;
     if (this.finished) this.#begin(this.script);
     await this.#open();
-    const list = [...this.script.utterances.values()], buffers = await Promise.all(list.map((u) => this.#sound(u)));
+    const list = [...this.script.utterances.values()], buffers = await Promise.all(list.map((u) => this.#sound(u).catch(() => { this.note.textContent = 'Some of the sound could not be played.'; return null; }))); // the mouths and captions still run
     const c = this.context, t0 = c.currentTime + 0.06;
     this.out = new GainNode(c);
     this.out.connect(c.destination);
@@ -999,6 +1041,10 @@ class AsTalk extends HTMLElement {
     if (this.playing && !this.hearing) {
       this.#take(this.time);
       if (this.time >= this.script.duration + 200) {
+        for (const id of this.faces.keys()) { // a file may stop without ending its last utterance
+          const s = this.live.speech(id, this.time);
+          if (s && !s.ended) this.#add({ at: this.script.duration, type: 'voice.end', agent: id, data: { utterance: s.utterance.id, reason: 'completed' } });
+        }
         this.offset = this.script.duration;
         this.playing = false;
         this.finished = true;

@@ -87,7 +87,9 @@ export function checkHeld(dist, hold, root, mounts = []) {
 
 // `repos` pairs each repository's web address with its checkout: a link to its blob/main/… or tree/main/… must name a
 // file or folder that exists there. Links to any other host are not checked.
-export function checkSite(dist, repos) {
+// `ownPolicy` holds the pages with a policy header of their own (site/join.mjs). They may have inline scripts and
+// styles, which site/policy.mjs checks against that header. Everything else here still applies to them.
+export function checkSite(dist, repos, { ownPolicy = new Set() } = {}) {
   const problems = [];
   const trees = repos.map(({ source, root }) => ({ source, tree: repoTree(root) }));
   const repoLink = (ref) => {
@@ -121,9 +123,11 @@ export function checkSite(dist, repos) {
     const here = urlOf(f);
     const canonical = /<link rel="canonical" href="([^"]+)"/.exec(html);
     if (canonical && resolveTarget(new URL(canonical[1]).pathname) !== here) problems.push(`${here}: canonical address ${canonical[1]} is not where this page is served`);
-    if (/<script(?![^>]*\bsrc=)[^>]*>/i.test(html)) problems.push(`${here}: inline <script>`);
-    if (/<style[\s>]/i.test(html)) problems.push(`${here}: <style> element`);
-    if (/\sstyle="/i.test(html)) problems.push(`${here}: style attribute`);
+    if (!ownPolicy.has(here)) {
+      if (/<script(?![^>]*\bsrc=)[^>]*>/i.test(html)) problems.push(`${here}: inline <script>`);
+      if (/<style[\s>]/i.test(html)) problems.push(`${here}: <style> element`);
+      if (/\sstyle="/i.test(html)) problems.push(`${here}: style attribute`);
+    }
     if (/\son[a-z]+="/i.test(html)) problems.push(`${here}: inline event handler`);
     const refs = [...html.matchAll(/<[a-z][a-z0-9-]*\s[^>]*>/gi)].flatMap((tag) => [...tag[0].matchAll(/\s(?:href|src)="([^"]+)"/g)].map((m) => m[1]));
     for (const raw of refs) {

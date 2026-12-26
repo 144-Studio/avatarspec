@@ -1,5 +1,7 @@
 // What the site publishes and where. The build reads everything else from the repository itself.
 
+import { pageAddress } from './paths.mjs';
+
 export const SITE = {
   name: 'Avatar Spec',
   origin: 'https://avatarspec.org',
@@ -84,9 +86,8 @@ export const HOLD = [
   'examples/stream-adapters/live-test/', // a harness for a local run against a real gateway; never served
 ];
 
-// A folder's address on the site. Vercel reads a last segment with a dot in it as a file name and redirects
-// /schema/0.1/ to /schema/0.1, so a folder named that way is linked without the slash.
-export const folderUrl = (dir) => (/\.\w+$/.test(dir) ? `/${dir}` : `/${dir}/`);
+// A folder's address on the site: /schema/0.1 has no slash, every other folder has one (see pageAddress).
+export const folderUrl = (dir) => pageAddress(`/${dir}/`);
 
 // Folders that get a generated file listing at their own path (when no page sits there).
 export const LISTINGS = ['schema/0.1', 'resolver', 'examples', 'examples/module-demo', 'packages/moods-states', 'packages/lorelei-states', 'packages/open-peeps-states', 'packages/bears-states', 'packages/clay-states', 'packages/critters-states', 'packages/cutouts-states', 'packages/dogs-states', 'packages/initial-face-states', 'packages/jonna-states', 'packages/jonna-kids-states', 'packages/line-face-states', 'packages/lorelei-neutral-states', 'packages/notionists-states', 'packages/notionists-neutral-states', 'packages/pixel-art-states', 'packages/pixel-art-neutral-states', 'packages/pixelbot-states', 'packages/shape-face-states', 'packages/sprouts-states', 'packages/thumbs-states', 'packages/voxel-art-states', 'packages/voxel-bot-states', 'packages/cats-states', 'packages/marbles-states', 'packages/minimal-l0', 'packages/toon-adventurer', 'packages/blockbuddies', 'packages/blockbuddies/heavy-kakapo', 'packages/blockbuddies/gritty-sphinx', 'packages/blockbuddies/trench-trawler', 'packages/polybot-l3'];
@@ -116,4 +117,22 @@ export const HEADERS = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+};
+
+// The files whose addresses are kept for good (site/addresses.json), besides every page. Left out: the host's own
+// settings, the files only a page here loads, and package art, which each listed avatar.json names itself.
+export const ADDRESS_FILES = (p) => !/^\/(assets|gallery|streams)\/|^\/(vercel\.json|_headers|404\.html)$/.test(p)
+  && (!p.startsWith('/packages/') || p.endsWith('/avatar.json'));
+
+// Accessibility problems the site already has, by axe-core rule and page ('*' is every page). `npm run check:a11y`
+// reports anything else, and any entry here that no longer happens. Fix one and delete it; do not add to the list.
+export const A11Y_KNOWN = {
+  // The logo reads "avatarspec" and is announced as "Avatar Spec, home".
+  'label-content-name-mismatch': ['*'],
+  // A code block wider than the page scrolls, but not from the keyboard.
+  'scrollable-region-focusable': ['/conformance/', '/docs/authors/', '/docs/component/', '/docs/producers/', '/mappings/', '/packages/', '/registry/well-known/', '/scene/', '/spec/', '/stream/', '/streams/'],
+  // Every table is announced as "Table".
+  'landmark-unique': ['/conformance/', '/docs/component/', '/governance/maintainers/', '/mappings/', '/packages/', '/spec/', '/stream/'],
+  // The demos' own stylesheet fades the footer headings.
+  'color-contrast': ['/streams/anthropic-messages/', '/streams/claude-agent-sdk/', '/streams/claude-code-hooks/', '/streams/openai-agents/', '/streams/openai-compatible-gateway/', '/streams/openai-responses/', '/streams/vercel-ai-chat/'],
 };

@@ -5,7 +5,7 @@
 import { createStage } from './vrm-stage.js';
 
 const PACKAGE = '../../packages/polybot-l3/';
-const MODEL = `${PACKAGE}polybot.vrm`;
+const MODEL = 'polybot.vrm';
 // The 2D package shown beside it as a card: Disc, the smallest L0 package. It declares no card.height, so 1.6.
 const CARD = { height: 1.6, src: (state, mood) => `../../packages/minimal-l0/disc-${state === 'idle' && mood ? mood : state}-512.png` };
 const NAME = 'Polybot';
@@ -60,7 +60,7 @@ async function main() {
     const [manifest, clips] = await Promise.all([json(`${PACKAGE}avatar.json`), json('clips.json')]);
     labels = manifest.label;
     stage = await createStage(canvas, {
-      modelUrl: MODEL, body: manifest.body, clips,
+      modelUrl: PACKAGE + MODEL, integrity: manifest.integrity?.[MODEL], body: manifest.body, clips,
       card: { ...CARD, ground: token('--ground', '#f4f1ea') }, // light in both themes, so the card's dark marks stay visible
       ground: ground(), reducedMotion: osReduced.matches, dark: isDark(),
     });

@@ -10,6 +10,7 @@ import * as THREE from './vendor/three.module.js';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { VRMLoaderPlugin, VRMUtils } from './vendor/three-vrm.module.min.js';
 import { clipFor, motionAt, poseOf } from './clips.js';
+import { fetchModel } from './fetch-model.js';
 
 const BONES = ['hips', 'spine', 'chest', 'neck', 'head', 'leftShoulder', 'rightShoulder', 'leftUpperArm', 'leftLowerArm', 'leftHand', 'rightUpperArm',
   'rightLowerArm', 'rightHand', 'leftUpperLeg', 'leftLowerLeg', 'rightUpperLeg', 'rightLowerLeg'];
@@ -62,6 +63,8 @@ function roundedSquare(size, r) {
  * @param {HTMLCanvasElement} canvas
  * @param {object} opts
  * @param {string} opts.modelUrl
+ * @param {string} [opts.integrity] the model's sha256 from the manifest. Required, except in manual mode: the tool that
+ *   draws the fallbacks also writes that hash, so it has to load a model the manifest does not match yet.
  * @param {object} opts.body the package's body block: clips and expressions
  * @param {object} opts.clips the clip source, clips.json
  * @param {string | null} opts.ground background colour, or null for a transparent one
@@ -73,6 +76,7 @@ function roundedSquare(size, r) {
  * @param {{ size: number, y: number }} [opts.framing] view size and centre, as fractions of the model's height
  */
 export async function createStage(canvas, opts) {
+  if (!opts.integrity && !opts.manual) throw new Error('the manifest has no hash for the model');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: opts.ground === null, preserveDrawingBuffer: !!opts.manual });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.setPixelRatio(opts.manual ? 1 : Math.min(window.devicePixelRatio || 1, 2));
@@ -110,11 +114,8 @@ export async function createStage(canvas, opts) {
     parser.textureLoader = tl;
     return new VRMLoaderPlugin(parser);
   });
-  // Fetch the model from this site only, with its own sign-in cookies so the page also works behind a login wall:
-  // no other origin, no redirects, no referrer. Then parse the bytes; the manager above stops any further fetch.
-  const res = await fetch(opts.modelUrl, { credentials: 'same-origin', mode: 'same-origin', redirect: 'error', referrerPolicy: 'no-referrer' });
-  if (!res.ok) throw new Error(`model fetch failed (${res.status})`);
-  const gltf = await loader.parseAsync(await res.arrayBuffer(), '');
+  // Fetch the whole model first, then parse the bytes; the manager above stops any further fetch.
+  const gltf = await loader.parseAsync(await fetchModel(opts.modelUrl, { integrity: opts.integrity ?? null }), '');
   const vrm = gltf.userData.vrm;
   if (!vrm) throw new Error('not a VRM file');
   VRMUtils.removeUnnecessaryVertices(gltf.scene);

@@ -14,7 +14,7 @@ export const CLOSE_MS = 150;
  * Past the first three a file is refused, so a hostile one can't hang the page (PERFORMANCE.md §5). The rest are for what a
  * file names: bytes in one sound or face, how many of each, bytes of sound once unpacked, and milliseconds to wait.
  */
-export const LIMITS = { characters: 64 * 2 ** 20, frames: 100_000, cues: 100_000, sound: 16 * 2 ** 20, face: 4 * 2 ** 20, sounds: 500, faces: 64, unpacked: 512 * 2 ** 20, wait: 30_000 };
+export const LIMITS = { characters: 64 * 2 ** 20, frames: 100_000, cues: 100_000, sound: 16 * 2 ** 20, face: 4 * 2 ** 20, sounds: 500, faces: 64, drawings: 100, pictures: 32 * 2 ** 20, unpacked: 512 * 2 ** 20, wait: 30_000 };
 
 /** Cues in time order, sorted when they are read and not on every message: a long file arrives in many small ones. */
 class Timed {

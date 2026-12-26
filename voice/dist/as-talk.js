@@ -99,7 +99,7 @@ const CLOSE_MS = 150;
  * Past the first three a file is refused, so a hostile one can't hang the page (PERFORMANCE.md §5). The rest are for what a
  * file names: bytes in one sound or face, how many of each, bytes of sound once unpacked, and milliseconds to wait.
  */
-const LIMITS = { characters: 64 * 2 ** 20, frames: 100_000, cues: 100_000, sound: 16 * 2 ** 20, face: 4 * 2 ** 20, sounds: 500, faces: 64, unpacked: 512 * 2 ** 20, wait: 30_000 };
+const LIMITS = { characters: 64 * 2 ** 20, frames: 100_000, cues: 100_000, sound: 16 * 2 ** 20, face: 4 * 2 ** 20, sounds: 500, faces: 64, drawings: 100, pictures: 32 * 2 ** 20, unpacked: 512 * 2 ** 20, wait: 30_000 };
 
 /** Cues in time order, sorted when they are read and not on every message: a long file arrives in many small ones. */
 class Timed {
@@ -511,7 +511,7 @@ M['face'] = (() => {
 // shapes are decoded before the first word; a change of mouth is one image shown and one hidden.
 
 const { drawnTrack, viseme, SETS } = M['mouth'];
-const { CLOSE_MS } = M['performance'];
+const { CLOSE_MS, LIMITS } = M['performance'];
 
 /** Blinks at uneven 2 to 6 second gaps, the same every time for one agent. */
 function blinksAt(seed, t, ms = 130) {
@@ -549,10 +549,24 @@ class Tracks {
   }
 }
 
+/**
+ * How many characters of picture a face file turns into, worked out before any is made: each mouth is drawn on a copy of
+ * the whole face, and again for a blink. Throws if it is not a face file or has too many drawings.
+ */
+function pictureSize(data) {
+  const text = (...list) => list.every((x) => typeof x === 'string');
+  if (data?.format !== 'avatarspec-face/0.1-draft' || !SETS[data.set] || !data.mouths) throw new Error('not a face file');
+  const { pre, post, rest, listening = rest, lid } = data, parts = Object.values(data.mouths).flat();
+  if (!text(pre, post, rest, listening ?? rest, lid ?? '', ...parts)) throw new Error('not a face file');
+  if (parts.length * (lid ? 2 : 1) + 2 > LIMITS.drawings) throw new Error('a face has too many drawings');
+  const blinking = (s) => s.length + (s.split('data-lid').length - 1) * lid.length, around = pre.length + post.length, aroundBlink = lid ? blinking(pre) + blinking(post) : 0;
+  return parts.reduce((n, p) => n + around + p.length + (lid ? aroundBlink + blinking(p) : 0), rest.length + (listening ?? rest).length);
+}
+
 class Face {
   /** @param {object} data a face file @param {string} [seed] sets the blink times */
   constructor(data, seed = data.agent) {
-    if (data?.format !== 'avatarspec-face/0.1-draft' || !SETS[data.set]) throw new Error('not a face file');
+    if (pictureSize(data) > LIMITS.pictures) throw new Error('a face has too many pictures');
     this.data = data;
     this.seed = seed;
     this.element = document.createElement('span');
@@ -579,7 +593,7 @@ class Face {
   #add(id, svg, lid) {
     if (!/^<svg[^>]*\swidth=/.test(svg)) svg = svg.replace(/^<svg /, '<svg width="512" height="512" '); // Firefox draws no canvas image without a size
     // data:, not blob:. A blob: picture opened in its own tab runs its scripts as this site; a data: one belongs to no site.
-    const url = `data:image/svg+xml,${encodeURIComponent(lid ? svg.replaceAll('data-lid', `style="${lid}"`) : svg.replaceAll(' data-lid', ''))}`;
+    const url = `data:image/svg+xml,${encodeURIComponent(lid ? svg.replaceAll('data-lid', () => `style="${lid}"`) : svg.replaceAll(' data-lid', ''))}`;
     const img = document.createElement('img');
     img.alt = '';
     img.draggable = false;
@@ -644,7 +658,7 @@ class Face {
 /** The viseme a face is told to draw, for callers without a performance. */
 const shapeOf = (face, name) => SETS[face.set][viseme(name)];
 
-return { blinksAt, drawing, Tracks, Face, shapeOf };
+return { blinksAt, drawing, Tracks, pictureSize, Face, shapeOf };
 })();
 M['live'] = (() => {
 // Mouth cues from a live audio track (a MediaStream, an <audio> element or any Web Audio node). Draft.
@@ -775,7 +789,7 @@ M['as-talk'] = (() => {
 // Events: `frame` (detail: the frame just added), `change`, `ended`.
 
 const { Performance, FORMAT, CLOSE_MS, LIMITS, soundAddress } = M['performance'];
-const { Face, Tracks } = M['face'];
+const { Face, Tracks, pictureSize } = M['face'];
 const { LiveCues, captionPages, cuesFromSound } = M['live'];
 const { MODEL } = M['listener-model'];
 
@@ -805,6 +819,7 @@ button:disabled { opacity: .55; cursor: default; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 `;
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const unpackedSize = (buffer) => buffer.length * buffer.numberOfChannels * 4;
 const toBytes = (uri) => Uint8Array.from(atob(uri.slice(uri.indexOf(',') + 1)), (c) => c.charCodeAt(0)).buffer;
 
 class AsTalk extends HTMLElement {
@@ -881,6 +896,7 @@ class AsTalk extends HTMLElement {
     const data = await Promise.all(missing.map(async ([, c]) => {
       return JSON.parse(new TextDecoder().decode(await this.#fetch(c.face, LIMITS.face)));
     }));
+    if (data.reduce((n, d) => n + pictureSize(d), 0) > LIMITS.pictures) throw new Error('its faces have too many pictures');
     missing.forEach(([id, c], i) => this.addFace(id, data[i], c.name)); // in cast order, whichever file came first
     await Promise.all([...this.faces.values()].map((f) => f.face.ready));
     this.#begin(this.script);
@@ -986,7 +1002,7 @@ class AsTalk extends HTMLElement {
           if (this.sounds !== sounds) throw new Error('another file was loaded');
           if (this.unpacked > LIMITS.unpacked) throw new Error('it has too much sound');
           const buffer = await this.context.decodeAudioData(bytes.slice(0));
-          this.unpacked += buffer.length * buffer.numberOfChannels * 4;
+          this.unpacked += unpackedSize(buffer);
           if (this.unpacked > LIMITS.unpacked) throw new Error('it has too much sound');
           return { bytes, buffer };
         });
@@ -1002,7 +1018,16 @@ class AsTalk extends HTMLElement {
     if (this.playing || !this.script) return;
     if (this.finished) this.#begin(this.script);
     await this.#open();
-    const list = [...this.script.utterances.values()], buffers = await Promise.all(list.map((u) => this.#sound(u).catch(() => { this.note.textContent = 'Some of the sound could not be played.'; return null; }))); // the mouths and captions still run
+    // One sound can be used many times, and each use costs as much as another sound: count uses, not names.
+    const lines = [...this.script.utterances.values()].filter((u) => u.audio), list = lines.slice(0, LIMITS.sounds);
+    let used = 0, missing = lines.length > list.length;
+    const buffers = (await Promise.all(list.map((u) => this.#sound(u).catch(() => null)))).map((s) => {
+      used += s ? unpackedSize(s.buffer) : 0;
+      if (s && used <= LIMITS.unpacked) return s;
+      missing = true;
+      return null;
+    });
+    if (missing) this.note.textContent = 'Some of the sound could not be played.'; // the mouths and captions still run
     await this.#hear(list, buffers);
     if (this.playing) return; // pressed twice while it was loading
     const c = this.context, t0 = c.currentTime + 0.06;
@@ -1032,7 +1057,8 @@ class AsTalk extends HTMLElement {
       const sound = buffers[i]?.buffer;
       if (!sound || u.cues.length || this.heard.has(u.id)) continue;
       this.heard.add(u.id);
-      const cues = await cuesFromSound(sound.getChannelData(0), sound.sampleRate, MODEL), { frames } = script;
+      buffers[i].cues ??= await cuesFromSound(sound.getChannelData(0), sound.sampleRate, MODEL); // once, however often it is used
+      const { cues } = buffers[i], { frames } = script;
       if (this.script !== script) return;
       const at = frames.findIndex((f) => f.type === 'voice.start' && f.data.utterance === u.id);
       frames.splice(at + 1, 0, { at: u.start, type: 'voice.cues', agent: u.agent, data: { utterance: u.id, cues } });
@@ -1140,15 +1166,18 @@ class AsTalk extends HTMLElement {
     return { utterance, end: () => { const s = this.live.speech(agent, this.time); if (s && !s.ended) this.#add({ at: this.time, type: 'voice.end', agent, data: { utterance, reason: 'completed' } }); this.hearing?.stop(); this.hearing = null; this.playing = false; this.finished = true; this.#buttons(); } };
   }
 
-  /** The session as a performance file, with its sound inside, so it plays again with no network. */
+  /** The session as a performance file, with its sound inside, so it plays again with no network: as much of it as a file may hold. */
   async save({ audio = true } = {}) {
     const p = Performance.parse(this.live.toString());
     p.header = { ...p.header, durationMs: Math.ceil(Math.max(this.time, p.frames.at(-1)?.at ?? 0)) };
     if (audio) {
+      let room = LIMITS.characters - p.toString().length;
       for (const f of p.frames) {
         if (f.type !== 'voice.start' || !f.data.audio || f.data.audio.startsWith('data:')) continue;
         const sound = await this.#sound(f.data).catch(() => null);
-        if (!sound) continue; // missing now, and named in the file for whoever has it
+        const size = sound ? Math.ceil(sound.bytes.byteLength / 3) * 4 + 30 : 0;
+        if (!sound || size > room) continue; // missing now, or no room for it: named in the file for whoever has it
+        room -= size;
         const b = new Uint8Array(sound.bytes);
         let s = '';
         for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768));

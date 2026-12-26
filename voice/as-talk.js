@@ -12,7 +12,7 @@
 // Events: `frame` (detail: the frame just added), `change`, `ended`.
 
 import { Performance, FORMAT, CLOSE_MS, LIMITS, soundAddress } from './performance.js';
-import { Face, Tracks } from './face.js';
+import { Face, Tracks, pictureSize } from './face.js';
 import { LiveCues, captionPages, cuesFromSound } from './live.js';
 import { MODEL } from './listener-model.js';
 
@@ -42,6 +42,7 @@ button:disabled { opacity: .55; cursor: default; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 `;
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const unpackedSize = (buffer) => buffer.length * buffer.numberOfChannels * 4;
 const toBytes = (uri) => Uint8Array.from(atob(uri.slice(uri.indexOf(',') + 1)), (c) => c.charCodeAt(0)).buffer;
 
 export class AsTalk extends HTMLElement {
@@ -118,6 +119,7 @@ export class AsTalk extends HTMLElement {
     const data = await Promise.all(missing.map(async ([, c]) => {
       return JSON.parse(new TextDecoder().decode(await this.#fetch(c.face, LIMITS.face)));
     }));
+    if (data.reduce((n, d) => n + pictureSize(d), 0) > LIMITS.pictures) throw new Error('its faces have too many pictures');
     missing.forEach(([id, c], i) => this.addFace(id, data[i], c.name)); // in cast order, whichever file came first
     await Promise.all([...this.faces.values()].map((f) => f.face.ready));
     this.#begin(this.script);
@@ -223,7 +225,7 @@ export class AsTalk extends HTMLElement {
           if (this.sounds !== sounds) throw new Error('another file was loaded');
           if (this.unpacked > LIMITS.unpacked) throw new Error('it has too much sound');
           const buffer = await this.context.decodeAudioData(bytes.slice(0));
-          this.unpacked += buffer.length * buffer.numberOfChannels * 4;
+          this.unpacked += unpackedSize(buffer);
           if (this.unpacked > LIMITS.unpacked) throw new Error('it has too much sound');
           return { bytes, buffer };
         });
@@ -239,7 +241,16 @@ export class AsTalk extends HTMLElement {
     if (this.playing || !this.script) return;
     if (this.finished) this.#begin(this.script);
     await this.#open();
-    const list = [...this.script.utterances.values()], buffers = await Promise.all(list.map((u) => this.#sound(u).catch(() => { this.note.textContent = 'Some of the sound could not be played.'; return null; }))); // the mouths and captions still run
+    // One sound can be used many times, and each use costs as much as another sound: count uses, not names.
+    const lines = [...this.script.utterances.values()].filter((u) => u.audio), list = lines.slice(0, LIMITS.sounds);
+    let used = 0, missing = lines.length > list.length;
+    const buffers = (await Promise.all(list.map((u) => this.#sound(u).catch(() => null)))).map((s) => {
+      used += s ? unpackedSize(s.buffer) : 0;
+      if (s && used <= LIMITS.unpacked) return s;
+      missing = true;
+      return null;
+    });
+    if (missing) this.note.textContent = 'Some of the sound could not be played.'; // the mouths and captions still run
     await this.#hear(list, buffers);
     if (this.playing) return; // pressed twice while it was loading
     const c = this.context, t0 = c.currentTime + 0.06;
@@ -269,7 +280,8 @@ export class AsTalk extends HTMLElement {
       const sound = buffers[i]?.buffer;
       if (!sound || u.cues.length || this.heard.has(u.id)) continue;
       this.heard.add(u.id);
-      const cues = await cuesFromSound(sound.getChannelData(0), sound.sampleRate, MODEL), { frames } = script;
+      buffers[i].cues ??= await cuesFromSound(sound.getChannelData(0), sound.sampleRate, MODEL); // once, however often it is used
+      const { cues } = buffers[i], { frames } = script;
       if (this.script !== script) return;
       const at = frames.findIndex((f) => f.type === 'voice.start' && f.data.utterance === u.id);
       frames.splice(at + 1, 0, { at: u.start, type: 'voice.cues', agent: u.agent, data: { utterance: u.id, cues } });
@@ -377,15 +389,18 @@ export class AsTalk extends HTMLElement {
     return { utterance, end: () => { const s = this.live.speech(agent, this.time); if (s && !s.ended) this.#add({ at: this.time, type: 'voice.end', agent, data: { utterance, reason: 'completed' } }); this.hearing?.stop(); this.hearing = null; this.playing = false; this.finished = true; this.#buttons(); } };
   }
 
-  /** The session as a performance file, with its sound inside, so it plays again with no network. */
+  /** The session as a performance file, with its sound inside, so it plays again with no network: as much of it as a file may hold. */
   async save({ audio = true } = {}) {
     const p = Performance.parse(this.live.toString());
     p.header = { ...p.header, durationMs: Math.ceil(Math.max(this.time, p.frames.at(-1)?.at ?? 0)) };
     if (audio) {
+      let room = LIMITS.characters - p.toString().length;
       for (const f of p.frames) {
         if (f.type !== 'voice.start' || !f.data.audio || f.data.audio.startsWith('data:')) continue;
         const sound = await this.#sound(f.data).catch(() => null);
-        if (!sound) continue; // missing now, and named in the file for whoever has it
+        const size = sound ? Math.ceil(sound.bytes.byteLength / 3) * 4 + 30 : 0;
+        if (!sound || size > room) continue; // missing now, or no room for it: named in the file for whoever has it
+        room -= size;
         const b = new Uint8Array(sound.bytes);
         let s = '';
         for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768));

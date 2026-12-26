@@ -78,7 +78,9 @@ Pointless messages, unknown types and unknown members are ignored. A player that
 
 A player MUST have limits on the size of a file, its frames and the cues in one utterance, and refuses a file that goes past them. Every player MUST accept at least 8 MB, 10,000 frames and 10,000 cues, so that a file which plays in one plays in all. RECOMMENDED limits: 64 MB, 100,000 frames, and 100,000 cues in one utterance. Every frame counts, but cues in a message that is ignored do not.
 
-A file can also name other files, or hold sound inside itself. A player MUST limit the size of each sound, the number of sounds, and how long it waits for one, and the same for anything else it fetches because a file names it. It SHOULD limit how much sound it unpacks, in all: 12 KB can unpack to 109 MB of silence. RECOMMENDED limits: 16 MB a sound, 500 sounds, 30 seconds for each, and 512 MB unpacked. Sound past a limit is missing sound (§4) and does not break the file.
+A file can also name other files, or hold sound inside itself. A player MUST limit the size of each sound, the number of sounds, and how long it waits for one, and the same for anything else it fetches because a file names it. It SHOULD limit how much sound it unpacks, in all: 12 KB can unpack to 109 MB of silence. A sound counts again each time the file uses it, towards the number and towards what is unpacked. RECOMMENDED limits: 16 MB a sound, 500 sounds, 30 seconds for each, and 512 MB unpacked. Sound past a limit is missing sound (§4) and does not break the file.
+
+A player whose files can bring pictures, such as faces for the cast, MUST also limit how many there are and how large they are in all, counted as it will draw them. It MAY refuse a file that goes past such a limit.
 
 A file within a player's limits MUST NOT freeze it: while such a file loads and plays, the page or app still answers the person, and they can stop it.
 

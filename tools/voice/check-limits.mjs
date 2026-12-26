@@ -11,7 +11,15 @@ const args = {};
 for (let i = 2; i < process.argv.length; i += 2) args[process.argv[i].replace(/^--/, '')] = process.argv[i + 1];
 const { chromium } = createRequire(import.meta.url)(resolve(args.playwright));
 const root = new URL('../../', import.meta.url), asked = [], speech = readFileSync(new URL('demo/voice/exchange/u2.flac', root));
-const wav = (seconds) => { const n = seconds * 8000, b = Buffer.alloc(44 + n * 2); b.write('RIFF', 0); b.writeUInt32LE(36 + n * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(8000, 24); b.writeUInt32LE(16000, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 2, 40); return b; };
+const wav = (seconds, rate = 8000) => { const n = seconds * rate, b = Buffer.alloc(44 + n * 2); b.write('RIFF', 0); b.writeUInt32LE(36 + n * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(rate, 24); b.writeUInt32LE(rate * 2, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 2, 40); return b; };
+/** Face files past a limit: too many drawings, a blink style that makes every picture huge, and a picture that is large sixty-four times over. */
+const face = (which) => {
+  const data = JSON.parse(readFileSync(new URL('demo/voice/faces/moods.json', root), 'utf8')), [first] = Object.values(data.mouths);
+  if (which === '/many.json') data.mouths = Object.fromEntries(Array.from({ length: 1000 }, (_, i) => [`m${i}`, first]));
+  else if (which === '/blinks.json') { data.lid = 'a'.repeat(100_000); data.pre += '<!--data-lid-->'.repeat(1000); }
+  else data.pre += ' '.repeat(100_000);
+  return JSON.stringify(data);
+};
 const server = createServer((req, res) => {
   asked.push({ path: req.url, cookie: req.headers.cookie, referer: req.headers.referer });
   if (req.url === '/') res.writeHead(200, { 'content-type': 'text/html' }).end('<!doctype html><script type="module" src="/as-talk.js"></script><as-talk></as-talk>');
@@ -21,6 +29,8 @@ const server = createServer((req, res) => {
   else if (req.url === '/away.wav') res.writeHead(302, { location: '/landed.wav' }).end();
   else if (req.url === '/short.wav') res.writeHead(200).end(wav(1));
   else if (/^\/long\d+\.wav$/.test(req.url)) res.writeHead(200).end(wav(800)); // 13 MB here, about 146 MB unpacked
+  else if (req.url === '/dense.wav') res.writeHead(200).end(wav(100, 48000)); // 9 MB here, about 18 MB unpacked
+  else if (req.url === '/many.json' || req.url === '/blinks.json' || req.url === '/large.json') res.writeHead(200).end(face(req.url));
   else if (req.url === '/endless.wav' || req.url === '/endless.json') { res.writeHead(200); const chunk = Buffer.alloc(2 ** 20, 32), more = () => { while (!res.destroyed && res.write(chunk)); }; res.on('drain', more); more(); }
   else if (req.url === '/silent.wav') return; // never answers
   else res.writeHead(404).end();
@@ -72,6 +82,34 @@ const names = new Set(asked.filter((a) => /short/.test(a.path)).map((a) => a.pat
 ok('no more than 500 sounds are asked for', names === 500, names);
 r = await attempt([1, 2, 3, 4, 5, 6].map((n) => `long${n}.wav`), cast);
 ok('sound that unpacks to too much is stopped', r.played > 0 && r.played < 5, `${r.played} of 6 unpacked, ${Math.round(r.unpacked / 2 ** 20)} MB`);
+
+/** Loads and plays a file with one sound used `uses` times, and says how much of it was used and how long the page was busy. */
+const reuse = (audio, uses, { save = false, faces = cast } = {}) => page.evaluate(async ({ audio, uses, save, url, faces }) => {
+  const talk = document.querySelector('as-talk'), line = (at, type, agent, data) => JSON.stringify({ at, type, agent, data });
+  const text = [JSON.stringify({ type: 'performance', format: 'avatarspec-performance/0.1-draft', cast: faces, durationMs: 200_000 }), ...Array.from({ length: uses }, (_, i) => line(0, 'voice.start', i ? `x${i}` : 'a', { utterance: `u${i}`, audio }))].join('\n');
+  let worst = 0, last = performance.now(), on = true, error = null, saved = null;
+  (async () => { while (on) { await new Promise(requestAnimationFrame); worst = Math.max(worst, performance.now() - last); last = performance.now(); } })();
+  talk.note.textContent = '';
+  talk.sources = [];
+  try { await talk.load(text, url); await talk.play(); } catch (e) { error = e.message; }
+  await new Promise((r) => { setTimeout(r, 1000); });
+  const { note: { textContent: note }, playing } = talk, used = talk.sources.length;
+  talk.pause();
+  if (save) saved = (await talk.save()).length;
+  talk.stop();
+  on = false;
+  return { worst: Math.round(worst), used, note, playing, error, saved };
+}, { audio, uses, save, url, faces });
+r = await reuse('speech.flac', 20_000);
+ok('one sound used 20,000 times is played no more than 500 times, and the page answers', r.playing && r.used > 0 && r.used <= 500 && /could not be played/.test(r.note) && r.worst < 1000, `${r.used} times, longest wait for a frame ${r.worst} ms`);
+r = await reuse('long1.wav', 20);
+ok('each use of a long sound counts towards what is unpacked', r.playing && r.used === 3 && /could not be played/.test(r.note), `${r.used} of 20, longest wait for a frame ${r.worst} ms`);
+r = await reuse('dense.wav', 12, { save: true });
+ok('a saved session is never too big to open again', r.used === 12 && r.saved > 2 ** 20 && r.saved <= 64 * 2 ** 20, `${Math.round(r.saved / 2 ** 20)} MB`);
+for (const [name, faces] of [['too many drawings', { many: { name: 'A', face: 'many.json' } }], ['a blink that makes them huge', { blinks: { name: 'A', face: 'blinks.json' } }], ['pictures that are too much together', Object.fromEntries(Array.from({ length: 64 }, (_, i) => [`g${i}`, { name: 'G', face: 'large.json' }]))]]) {
+  r = await reuse('short.wav', 1, { faces });
+  ok(`a face with ${name} is refused`, /too many (drawings|pictures)/.test(r.error ?? '') && r.worst < 1000, `longest wait for a frame ${r.worst} ms`);
+}
 
 /** Plays the real speech with no cues, named by this hash, and says which mouths were seen. */
 const speak = (sha256) => page.evaluate(async ({ sha256, url, cast }) => {

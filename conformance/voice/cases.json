@@ -102,7 +102,7 @@
       "title": "Sound past a limit is left out, and the rest plays",
       "class": "host",
       "requirement": "PERFORMANCE.md §5",
-      "procedure": "Play three performances, each with one ordinary sound and one of these: a sound whose server never finishes sending, one whose server never answers, and more sounds than the player's limit.",
+      "procedure": "Play four performances, each with one ordinary sound first and then one of these: a sound whose server never finishes sending, one whose server never answers, more sounds than the player's limit, and one sound used more times than that limit.",
       "pass": "Each time the player gives up on what is past its limit, says that sound is missing, and plays the ordinary sound."
     },
     {

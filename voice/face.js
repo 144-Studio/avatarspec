@@ -4,7 +4,7 @@
 // shapes are decoded before the first word; a change of mouth is one image shown and one hidden.
 
 import { drawnTrack, viseme, SETS } from './mouth.js';
-import { CLOSE_MS } from './performance.js';
+import { CLOSE_MS, LIMITS } from './performance.js';
 
 /** Blinks at uneven 2 to 6 second gaps, the same every time for one agent. */
 export function blinksAt(seed, t, ms = 130) {
@@ -42,10 +42,24 @@ export class Tracks {
   }
 }
 
+/**
+ * How many characters of picture a face file turns into, worked out before any is made: each mouth is drawn on a copy of
+ * the whole face, and again for a blink. Throws if it is not a face file or has too many drawings.
+ */
+export function pictureSize(data) {
+  const text = (...list) => list.every((x) => typeof x === 'string');
+  if (data?.format !== 'avatarspec-face/0.1-draft' || !SETS[data.set] || !data.mouths) throw new Error('not a face file');
+  const { pre, post, rest, listening = rest, lid } = data, parts = Object.values(data.mouths).flat();
+  if (!text(pre, post, rest, listening ?? rest, lid ?? '', ...parts)) throw new Error('not a face file');
+  if (parts.length * (lid ? 2 : 1) + 2 > LIMITS.drawings) throw new Error('a face has too many drawings');
+  const blinking = (s) => s.length + (s.split('data-lid').length - 1) * lid.length, around = pre.length + post.length, aroundBlink = lid ? blinking(pre) + blinking(post) : 0;
+  return parts.reduce((n, p) => n + around + p.length + (lid ? aroundBlink + blinking(p) : 0), rest.length + (listening ?? rest).length);
+}
+
 export class Face {
   /** @param {object} data a face file @param {string} [seed] sets the blink times */
   constructor(data, seed = data.agent) {
-    if (data?.format !== 'avatarspec-face/0.1-draft' || !SETS[data.set]) throw new Error('not a face file');
+    if (pictureSize(data) > LIMITS.pictures) throw new Error('a face has too many pictures');
     this.data = data;
     this.seed = seed;
     this.element = document.createElement('span');
@@ -72,7 +86,7 @@ export class Face {
   #add(id, svg, lid) {
     if (!/^<svg[^>]*\swidth=/.test(svg)) svg = svg.replace(/^<svg /, '<svg width="512" height="512" '); // Firefox draws no canvas image without a size
     // data:, not blob:. A blob: picture opened in its own tab runs its scripts as this site; a data: one belongs to no site.
-    const url = `data:image/svg+xml,${encodeURIComponent(lid ? svg.replaceAll('data-lid', `style="${lid}"`) : svg.replaceAll(' data-lid', ''))}`;
+    const url = `data:image/svg+xml,${encodeURIComponent(lid ? svg.replaceAll('data-lid', () => `style="${lid}"`) : svg.replaceAll(' data-lid', ''))}`;
     const img = document.createElement('img');
     img.alt = '';
     img.draggable = false;

@@ -19,7 +19,7 @@ One script tag gives a page 2D avatars that talk, with captions, an interrupt bu
 | `live.js` | Runs the listener on a live track and delays the sound to match |
 | `as-talk.js` | The `<as-talk>` element |
 
-A file can only name sound and faces in its own folder or below. To let it use another site, list it: `<as-talk src="…" allow="https://sounds.example">`. It asks for them without cookies and follows no redirects. A sound can be up to 16 MB and a face 4 MB, and there are limits on how many a file can name and on how much sound it can unpack to (`LIMITS` in `performance.js`). If the file gives a sound's `sha256`, the player checks it, but only on https pages and localhost: browsers don't offer hashing elsewhere.
+A file can only name sound and faces in its own folder or below. To let it use another site, list it: `<as-talk src="…" allow="https://sounds.example">`. It asks for them without cookies and follows no redirects. A sound can be up to 16 MB and a face 4 MB, and there are limits on how many a file can use, how much sound it can unpack to and how many pictures its faces hold (`LIMITS` in `performance.js`). If the file gives a sound's `sha256`, the player checks it, but only on https pages and localhost: browsers don't offer hashing elsewhere.
 
 ## Three ways to move a mouth
 

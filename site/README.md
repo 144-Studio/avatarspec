@@ -54,7 +54,7 @@ node site/addresses.mjs compare <build> <build>         # list every file that d
 
 ### Accessibility
 
-`npm run check:a11y` runs axe-core on every page of `site/dist`, in light and dark, in the Chrome already on the machine. Set `CHROME` to the path of another Chromium to use that instead. Problems the site already had when the check was added are in `A11Y_KNOWN` in `site/config.mjs`; anything new fails. An automated check finds only some problems, so it does not replace trying the page with a keyboard and a screen reader.
+`npm run check:a11y` runs axe-core on every page of `site/dist`, in light and dark, in the Chrome already on the machine. Set `CHROME` to the path of another Chromium to use that instead. Any problem fails it. `A11Y_KNOWN` in `site/config.mjs` can list known ones, and is empty. An automated check finds only some problems, so it does not replace trying the page with a keyboard and a screen reader.
 
 ## Headers
 

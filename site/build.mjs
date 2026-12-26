@@ -142,7 +142,13 @@ function renderMarkdown(source, fromFile) {
     return `<a href="${esc(to)}"${title ? ` title="${esc(title)}"` : ''}${external ? ' rel="noreferrer"' : ''}>${text}</a>`;
   };
   renderer.table = function (token) {
-    return `<div class="table-wrap" role="region" aria-label="Table" tabindex="0">${Renderer.prototype.table.call(this, token)}</div>\n`;
+    // Named by its columns. A group, not a region: a page can have a dozen tables, too many to be landmarks.
+    const columns = token.header.map((cell) => this.parser.parseInline(cell.tokens).replace(/<[^>]+>/g, '')).filter(Boolean).join(', ');
+    return `<div class="table-wrap" role="group" aria-label="Table: ${columns}" tabindex="0">${Renderer.prototype.table.call(this, token)}</div>\n`;
+  };
+  // A long line scrolls, so the block takes the keyboard's focus.
+  renderer.code = function (token) {
+    return Renderer.prototype.code.call(this, token).replace('<pre>', '<pre tabindex="0">');
   };
   // Raw HTML in a source file is shown as text, never passed into the page.
   renderer.html = ({ text }) => esc(text);
@@ -258,7 +264,7 @@ ${scripts.map((s) => (typeof s === 'string' ? `<script type="module" src="${s}">
 <a class="skip" href="#content">Skip to content</a>
 <header class="site-head">
   <div class="site-head-in">
-    <a class="brand" href="/"${path === '/' ? ' aria-current="page"' : ''} aria-label="Avatar Spec, home">${markSvg('mark-head')}<span aria-hidden="true">avatarspec</span></a>
+    <a class="brand" href="/"${path === '/' ? ' aria-current="page"' : ''} aria-label="avatarspec, home">${markSvg('mark-head')}<span aria-hidden="true">avatarspec</span></a>
     <span class="version">${esc(VERSION)}</span>
     <nav class="site-nav" aria-label="Site"><ul>${navLinks}</ul></nav>
     <div class="head-tools">
@@ -272,7 +278,7 @@ ${body}
   <div class="site-foot-in">
     <div class="foot-cols">${foot}</div>
     <div class="foot-base">
-      <a class="brand brand-sm" href="/" aria-label="Avatar Spec, home">${markSvg('mark-foot')}<span aria-hidden="true">avatarspec</span></a>
+      <a class="brand brand-sm" href="/" aria-label="avatarspec, home">${markSvg('mark-foot')}<span aria-hidden="true">avatarspec</span></a>
       <p>${esc(VERSION)}. Text, schemas and code: <a href="/license/">Apache-2.0</a>. Sample art and fixtures: <a href="/LICENSES/CC0-1.0.txt">CC0 1.0</a>. The name and mark are not licensed: see <a href="/governance/trademarks/">Trademarks</a>.</p>
     </div>
   </div>

@@ -96,7 +96,7 @@ button { font: inherit; color: inherit; }
 .site-foot { margin-top: var(--as-space-9); background: var(--as-surface); color: var(--as-ink-soft); font-size: var(--as-text-sm); }
 .site-foot-in { padding-top: var(--as-space-7); padding-bottom: var(--as-space-7); }
 .foot-cols { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--as-space-6); }
-.foot-col h2 { margin: 0 0 var(--as-space-3); font: 600 var(--as-text-xs)/1 var(--as-font-mono); letter-spacing: var(--as-tracking-label); color: var(--as-ink-faint); }
+.foot-col h2 { margin: 0 0 var(--as-space-3); font: 600 var(--as-text-xs)/1 var(--as-font-mono); letter-spacing: var(--as-tracking-label); color: var(--as-ink-faint); opacity: 1; }
 .foot-col ul { list-style: none; margin: 0; padding: 0; }
 .foot-col a { display: inline-block; padding: 5px 0; color: var(--as-ink-soft); text-decoration: none; font-family: var(--as-font-mono); }
 .foot-col a:hover { color: var(--as-ink); text-decoration: underline; }

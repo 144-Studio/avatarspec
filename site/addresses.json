@@ -1,0 +1,542 @@
+{
+ "pages": {
+  "/": [
+   "content",
+   "gallery-title",
+   "intro-title",
+   "levels-title",
+   "paths-title"
+  ],
+  "/brand/": [
+   "colour",
+   "content",
+   "files",
+   "rules",
+   "type",
+   "wordmark"
+  ],
+  "/changelog/": [
+   "0-1-0-2026-12-24",
+   "content"
+  ],
+  "/conformance/": [
+   "adding-a-case",
+   "case-shape",
+   "content",
+   "files",
+   "run-it",
+   "self-certification",
+   "what-is-here"
+  ],
+  "/contributing/": [
+   "content",
+   "everything-here-is-public",
+   "licences",
+   "propose-a-change",
+   "where-to-read-more"
+  ],
+  "/docs/": [
+   "content"
+  ],
+  "/docs/authors/": [
+   "adding-motion",
+   "check-it",
+   "content",
+   "generators",
+   "licences",
+   "moods-and-events",
+   "publish-it",
+   "the-smallest-package",
+   "what-a-package-is"
+  ],
+  "/docs/component/": [
+   "attributes",
+   "content",
+   "events",
+   "from-npm",
+   "javascript-api",
+   "licence",
+   "limits",
+   "not-in-this-version",
+   "security",
+   "tests",
+   "what-it-does"
+  ],
+  "/docs/hosts/": [
+   "1-copy-three-folders",
+   "2-load-the-component",
+   "3-place-an-avatar",
+   "4-change-its-state",
+   "5-or-follow-a-stream",
+   "content",
+   "next",
+   "under-a-strict-policy"
+  ],
+  "/docs/producers/": [
+   "checklist-before-you-call-it-conforming",
+   "content",
+   "from-claims-to-frames-the-producer",
+   "putting-it-together",
+   "transports",
+   "what-you-publish",
+   "where-state-comes-from-adapters"
+  ],
+  "/examples/": [
+   "content"
+  ],
+  "/examples/module-demo/": [
+   "content"
+  ],
+  "/gallery/": [
+   "content",
+   "howto-title"
+  ],
+  "/gallery/3d/": [
+   "content"
+  ],
+  "/gallery/scene/": [
+   "content",
+   "log-title",
+   "stage-title"
+  ],
+  "/gallery/sprite/": [
+   "content"
+  ],
+  "/governance/": [
+   "code-of-conduct",
+   "content",
+   "forks",
+   "how-changes-come-in",
+   "how-decisions-are-made",
+   "registries",
+   "roles",
+   "security"
+  ],
+  "/governance/charter/": [
+   "changing-this-charter",
+   "content",
+   "licences-and-marks",
+   "mission",
+   "not-in-scope",
+   "principles",
+   "scope",
+   "the-steward",
+   "what-implementers-can-rely-on"
+  ],
+  "/governance/maintainers/": [
+   "adding-a-maintainer",
+   "changing-a-scope-or-removing-a-maintainer",
+   "content",
+   "current-list",
+   "record",
+   "what-each-scope-covers"
+  ],
+  "/governance/trademarks/": [
+   "content"
+  ],
+  "/governance/versioning/": [
+   "additive-changes",
+   "breaking-changes",
+   "content",
+   "extension-values-and-registry-stages",
+   "release-checklist",
+   "resolver-vectors",
+   "version-numbers"
+  ],
+  "/license/": [
+   "content"
+  ],
+  "/mappings/": [
+   "1-dorkos-reference-producer",
+   "10-agent-chosen-moods",
+   "11-writing-a-new-adapter",
+   "2-claude-code-hooks",
+   "3-a2a-agent2agent-taskstate",
+   "4-linear-agents-api",
+   "5-model-context-protocol-mcp",
+   "6-ag-ui",
+   "7-model-streaming-apis",
+   "8-agent-frameworks",
+   "9-chat-and-work-platforms",
+   "content"
+  ],
+  "/packages/": [
+   "content",
+   "rebuilding",
+   "the-generator-packages",
+   "the-l2-sprite-package",
+   "the-minimal-l0-package",
+   "what-the-converter-checks"
+  ],
+  "/packages/bears-states/": [
+   "content"
+  ],
+  "/packages/blockbuddies/": [
+   "content"
+  ],
+  "/packages/blockbuddies/gritty-sphinx/": [
+   "content"
+  ],
+  "/packages/blockbuddies/heavy-kakapo/": [
+   "content"
+  ],
+  "/packages/blockbuddies/trench-trawler/": [
+   "content"
+  ],
+  "/packages/cats-states/": [
+   "content"
+  ],
+  "/packages/clay-states/": [
+   "content"
+  ],
+  "/packages/critters-states/": [
+   "content"
+  ],
+  "/packages/cutouts-states/": [
+   "content"
+  ],
+  "/packages/dogs-states/": [
+   "content"
+  ],
+  "/packages/initial-face-states/": [
+   "content"
+  ],
+  "/packages/jonna-kids-states/": [
+   "content"
+  ],
+  "/packages/jonna-states/": [
+   "content"
+  ],
+  "/packages/line-face-states/": [
+   "content"
+  ],
+  "/packages/lorelei-neutral-states/": [
+   "content"
+  ],
+  "/packages/lorelei-states/": [
+   "content"
+  ],
+  "/packages/marbles-states/": [
+   "content"
+  ],
+  "/packages/minimal-l0/": [
+   "content"
+  ],
+  "/packages/moods-states/": [
+   "content"
+  ],
+  "/packages/notionists-neutral-states/": [
+   "content"
+  ],
+  "/packages/notionists-states/": [
+   "content"
+  ],
+  "/packages/open-peeps-states/": [
+   "content"
+  ],
+  "/packages/pixel-art-neutral-states/": [
+   "content"
+  ],
+  "/packages/pixel-art-states/": [
+   "content"
+  ],
+  "/packages/pixelbot-states/": [
+   "content"
+  ],
+  "/packages/polybot-l3/": [
+   "content"
+  ],
+  "/packages/shape-face-states/": [
+   "content"
+  ],
+  "/packages/sprouts-states/": [
+   "content"
+  ],
+  "/packages/thumbs-states/": [
+   "content"
+  ],
+  "/packages/toon-adventurer/": [
+   "content"
+  ],
+  "/packages/voxel-art-states/": [
+   "content"
+  ],
+  "/packages/voxel-bot-states/": [
+   "content"
+  ],
+  "/registry/": [
+   "content",
+   "expressions-json",
+   "files",
+   "generator-types-json",
+   "motion-json",
+   "namespaces-json",
+   "normalizations-json",
+   "values-json",
+   "well-known-md"
+  ],
+  "/registry/well-known/": [
+   "content"
+  ],
+  "/resolver/": [
+   "content"
+  ],
+  "/scene/": [
+   "1-scope",
+   "2-authority",
+   "3-the-body-state",
+   "4-paths",
+   "5-locomotion-and-clips",
+   "6-1-verbs",
+   "6-2-the-handshake",
+   "6-3-fallbacks",
+   "6-avatar-to-avatar-interaction",
+   "7-conversation-membership",
+   "8-budgets",
+   "9-open-questions-for-draft-2",
+   "content"
+  ],
+  "/schema/0.1": [
+   "content"
+  ],
+  "/security/": [
+   "bounty",
+   "content",
+   "disclosure",
+   "how-to-report-a-vulnerability",
+   "what-is-in-scope"
+  ],
+  "/spec/": [
+   "1-1-what-this-is",
+   "1-2-what-this-is-not",
+   "1-3-design-principles",
+   "1-4-terminology",
+   "1-overview",
+   "10-1-the-specification",
+   "10-2-vocabulary-stability",
+   "10-3-extensions-levels-schemas-stream",
+   "10-versioning",
+   "11-security-considerations",
+   "12-privacy-considerations",
+   "13-registries",
+   "2-layers",
+   "3-1-states",
+   "3-2-precedence",
+   "3-3-time-to-live",
+   "3-4-attention-cause-and-detail",
+   "3-5-moods-and-events",
+   "3-6-session-aggregation",
+   "3-7-sources",
+   "3-8-considered-and-rejected",
+   "3-9-expression-tiers",
+   "3-the-core-vocabulary",
+   "4-the-expression-record",
+   "5-1-syntax",
+   "5-2-the-fallback-rule",
+   "5-3-where-fallbacks-are-declared",
+   "5-4-registry-and-stages",
+   "5-5-new-members-not-only-new-values",
+   "5-extensions",
+   "6-1-the-four-levels",
+   "6-2-nesting",
+   "6-3-negotiation",
+   "6-4-fallback-in-both-directions",
+   "6-fidelity-levels",
+   "7-1-form",
+   "7-2-common-manifest-members",
+   "7-3-kinds",
+   "7-4-asset-sets",
+   "7-5-asset-conventions",
+   "7-6-the-body-block-l2-and-l3",
+   "7-7-permissions",
+   "7-8-resolution-from-an-agent-to-its-package",
+   "7-9-remote-assets",
+   "7-the-avatar-package",
+   "8-1-resolve",
+   "8-2-render",
+   "8-3-sandbox-renderer-code",
+   "8-4-budgets",
+   "8-5-privacy",
+   "8-6-the-as-avatar-element-informative",
+   "8-the-host-contract",
+   "9-1-classes",
+   "9-2-self-certification",
+   "9-3-marks",
+   "9-conformance",
+   "appendix-a-reference-resolver",
+   "appendix-b-schemas",
+   "appendix-c-glossary",
+   "appendix-d-provenance",
+   "content"
+  ],
+  "/stream/": [
+   "1-roles-and-scope",
+   "10-reference-producer",
+   "2-the-frame",
+   "3-event-types",
+   "4-ordering-and-resume",
+   "5-liveness-and-coalescing",
+   "6-1-server-sent-events-required-for-browser-consumers",
+   "6-2-websocket-optional",
+   "6-3-polling-always-available",
+   "6-4-webhooks-optional-server-to-server",
+   "6-bindings",
+   "7-cloudevents-binding",
+   "8-security-and-privacy",
+   "9-versioning",
+   "content"
+  ],
+  "/streams/": [
+   "content",
+   "layout",
+   "licence",
+   "tests",
+   "what-the-streams-cannot-say"
+  ],
+  "/streams/anthropic-messages/": [
+   "content"
+  ],
+  "/streams/claude-agent-sdk/": [
+   "content"
+  ],
+  "/streams/claude-code-hooks/": [
+   "content"
+  ],
+  "/streams/openai-agents/": [
+   "content"
+  ],
+  "/streams/openai-compatible-gateway/": [
+   "content"
+  ],
+  "/streams/openai-responses/": [
+   "content"
+  ],
+  "/streams/vercel-ai-chat/": [
+   "content"
+  ]
+ },
+ "files": [
+  "/ADAPTERS.md",
+  "/CHARTER.md",
+  "/GOVERNANCE.md",
+  "/LICENSES/CC0-1.0.txt",
+  "/SCENE.md",
+  "/SPEC.md",
+  "/STREAM.md",
+  "/TRADEMARKS.md",
+  "/VERSIONING.md",
+  "/adapters/LICENSE",
+  "/adapters/README.md",
+  "/adapters/anthropic-messages.mjs",
+  "/adapters/claude-agent-sdk.mjs",
+  "/adapters/claude-code-hooks.mjs",
+  "/adapters/index.mjs",
+  "/adapters/openai-agents.mjs",
+  "/adapters/openai-chat.mjs",
+  "/adapters/openai-responses.mjs",
+  "/adapters/package.json",
+  "/adapters/producer.mjs",
+  "/adapters/vercel-ui-stream.mjs",
+  "/brand/apple-touch-icon.png",
+  "/brand/favicon.svg",
+  "/brand/fonts/OFL-mono.txt",
+  "/brand/fonts/OFL.txt",
+  "/brand/fonts/atkinson-hyperlegible-mono-latin-wght-normal.woff2",
+  "/brand/fonts/atkinson-hyperlegible-next-latin-wght-italic.woff2",
+  "/brand/fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2",
+  "/brand/icon-192.png",
+  "/brand/icon-512.png",
+  "/brand/mark-16.svg",
+  "/brand/mark.svg",
+  "/brand/social-card.png",
+  "/brand/tokens.css",
+  "/component/as-avatar.js",
+  "/conformance/README.md",
+  "/conformance/cases/generator-declarative.json",
+  "/conformance/cases/host-render.json",
+  "/conformance/cases/host-resolve.json",
+  "/conformance/cases/host-sandbox.json",
+  "/conformance/cases/package-assets.json",
+  "/conformance/cases/package-manifest.json",
+  "/conformance/cases/producer-stream.json",
+  "/conformance/run.mjs",
+  "/conformance/seeds.json",
+  "/conformance/streams/README.md",
+  "/conformance/streams/cases.json",
+  "/conformance/streams/run.mjs",
+  "/conformance/streams/vectors.json",
+  "/conformance/tools/make-seeds.mjs",
+  "/examples/blockbuddies.avatar.json",
+  "/examples/instance-minimal.avatar.json",
+  "/examples/lorelei-states.avatar.json",
+  "/examples/module-demo/avatar.json",
+  "/examples/module-demo/render.js",
+  "/examples/stream-transcript.sse",
+  "/favicon.svg",
+  "/llms.txt",
+  "/packages/bears-states/avatar.json",
+  "/packages/blockbuddies/gritty-sphinx/avatar.json",
+  "/packages/blockbuddies/heavy-kakapo/avatar.json",
+  "/packages/blockbuddies/trench-trawler/avatar.json",
+  "/packages/cats-states/avatar.json",
+  "/packages/clay-states/avatar.json",
+  "/packages/critters-states/avatar.json",
+  "/packages/cutouts-states/avatar.json",
+  "/packages/dogs-states/avatar.json",
+  "/packages/initial-face-states/avatar.json",
+  "/packages/jonna-kids-states/avatar.json",
+  "/packages/jonna-states/avatar.json",
+  "/packages/line-face-states/avatar.json",
+  "/packages/lorelei-neutral-states/avatar.json",
+  "/packages/lorelei-states/avatar.json",
+  "/packages/marbles-states/avatar.json",
+  "/packages/minimal-l0/avatar.json",
+  "/packages/moods-states/avatar.json",
+  "/packages/notionists-neutral-states/avatar.json",
+  "/packages/notionists-states/avatar.json",
+  "/packages/open-peeps-states/avatar.json",
+  "/packages/pixel-art-neutral-states/avatar.json",
+  "/packages/pixel-art-states/avatar.json",
+  "/packages/pixelbot-states/avatar.json",
+  "/packages/polybot-l3/avatar.json",
+  "/packages/shape-face-states/avatar.json",
+  "/packages/sprouts-states/avatar.json",
+  "/packages/thumbs-states/avatar.json",
+  "/packages/toon-adventurer/avatar.json",
+  "/packages/voxel-art-states/avatar.json",
+  "/packages/voxel-bot-states/avatar.json",
+  "/registry/LICENSE",
+  "/registry/README.md",
+  "/registry/REGISTRY.md",
+  "/registry/expressions.json",
+  "/registry/generator-types.json",
+  "/registry/motion.json",
+  "/registry/namespaces.json",
+  "/registry/normalizations.json",
+  "/registry/package.json",
+  "/registry/values.json",
+  "/registry/well-known.md",
+  "/resolver/LICENSE",
+  "/resolver/README.md",
+  "/resolver/package.json",
+  "/resolver/resolver.mjs",
+  "/resolver/test.mjs",
+  "/resolver/vectors.json",
+  "/robots.txt",
+  "/schema/0.1/avatar.json",
+  "/schema/0.1/bridge.json",
+  "/schema/0.1/expression.json",
+  "/schema/0.1/snapshot.json",
+  "/schema/0.1/state-changed.json",
+  "/schema/LICENSE",
+  "/schema/README.md",
+  "/schema/package.json",
+  "/sitemap.xml"
+ ],
+ "redirects": {
+  "/adapters/": "/mappings/",
+  "/component/": "/docs/component/",
+  "/demo/": "/gallery/",
+  "/getting-started/": "/docs/hosts/"
+ }
+}

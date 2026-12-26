@@ -30,7 +30,7 @@ jobs:
         run: node resolver/test.mjs
 
       - name: Component and site tests
-        run: node --test component/test/ site/packages.test.mjs
+        run: node --test component/test/ site/addresses.test.mjs site/packages.test.mjs site/seo.test.mjs
 
       - name: Conformance cases
         run: node conformance/run.mjs
@@ -46,3 +46,6 @@ jobs:
 
       - name: Site build and link check
         run: npm run build:site
+
+      - name: Accessibility, in the runner's own Chrome
+        run: npm run check:a11y

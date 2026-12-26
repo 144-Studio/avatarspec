@@ -11,7 +11,7 @@ python3 -m http.server 8137   # then open http://localhost:8137/
 
 `packages/` is the sample packages repository, mounted as a git submodule pinned by commit. Check it out before building: clone with `git clone --recurse-submodules`, or run `git submodule update --init` in an existing clone. The CI checkout needs `submodules: true`. A build without it fails its check: `site/check.mjs` refuses a site with no package in `packages/`. From it the site publishes only the package folders, `PACKAGES.md`, `README.md`, `LICENCES.md` and `LICENSES/`: never its `tools/`, `.github/`, `.git` file or any other dotfile. `site/packages.mjs` also lists the file types a package folder may publish; any other type, or a symbolic link, fails the build.
 
-Serve `site/dist` from its root: links are root-relative. `site/dist/` is not committed. The host builds it with `npm ci && npm run build:site` and publishes `site/dist`, and nothing else: the response headers come only from the `vercel.json` the build writes into it.
+Serve `site/dist` from its root: links are root-relative. `site/dist/` is not committed. The site is built and checked before it is deployed, and the host publishes those files as they are, without building anything: the response headers come only from the `vercel.json` the build writes into it.
 
 ## What the build does
 
@@ -40,6 +40,21 @@ The build fails if any of these fail (`site/check.mjs`):
 - every link into this repository on GitHub (`blob/main/…`, `tree/main/…`) names a file or folder git has; links to other hosts are not checked;
 - no inline `<script>`, `<style>`, `style=""` or `on…=""` anywhere, so the strict policy holds;
 - no personal names, chat or agent ids, or local paths in any published text file.
+- every address in `site/addresses.json` still works (`site/addresses.mjs`);
+- every page has one title, description and `<h1>`, correct canonical and social tags, and a line in the sitemap (`site/seo.mjs`).
+
+### Published addresses
+
+`site/addresses.json` lists every page, its headings and other link targets, the files other software reads, and the redirects. The build fails if one stops working. When the build says there are new addresses, run `npm run site:addresses` and commit the list. To retire an address on purpose, delete its line by hand and say why in the pull request.
+
+```sh
+node site/addresses.mjs live https://avatarspec.org     # check the list against the live site
+node site/addresses.mjs compare <build> <build>         # list every file that differs between two builds
+```
+
+### Accessibility
+
+`npm run check:a11y` runs axe-core on every page of `site/dist`, in light and dark, in the Chrome already on the machine. Set `CHROME` to the path of another Chromium to use that instead. Problems the site already had when the check was added are in `A11Y_KNOWN` in `site/config.mjs`; anything new fails. An automated check finds only some problems, so it does not replace trying the page with a keyboard and a screen reader.
 
 ## Headers
 

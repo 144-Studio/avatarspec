@@ -1,0 +1,16 @@
+// Paths the site's build and checks share.
+
+import { readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+
+// A page's address: its folder. Vercel reads a last segment with a dot in it as a file name and serves /schema/0.1,
+// not /schema/0.1/, so a folder named that way has no slash.
+export const pageAddress = (folder) => (/\.\w+\/$/.test(folder) ? folder.slice(0, -1) : folder);
+
+export function walk(dir, out = []) {
+  for (const name of readdirSync(dir)) {
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) walk(p, out); else out.push(p);
+  }
+  return out;
+}

@@ -15,8 +15,10 @@ const DIST = join(SITE_DIR, 'dist.partial');
 for (const d of [OUT, DIST]) rmSync(d, { recursive: true, force: true });
 process.on('exit', (code) => { if (code) for (const d of [OUT, DIST]) rmSync(d, { recursive: true, force: true }); });
 
-const { SITE, PAGES, SECTIONS, MOUNTS, REDIRECTS, FOOTER, COPY, COPY_FILES, HOLD, LISTINGS, folderUrl, RAW_MD, NAV, CSP, HEADERS } = await import('./config.mjs');
+const { SITE, PAGES, SECTIONS, MOUNTS, REDIRECTS, FOOTER, COPY, COPY_FILES, HOLD, LISTINGS, folderUrl, RAW_MD, NAV, CSP, HEADERS, ADDRESS_FILES } = await import('./config.mjs');
 const { checkSite, checkHeld, isHeld } = await import('./check.mjs');
+const { checkAddresses, collect, count, merge } = await import('./addresses.mjs');
+const { checkSeo } = await import('./seo.mjs');
 const { planLicences, planPackages } = await import('./packages.mjs');
 const { copyVendor } = await import('../tools/3d/copy-vendor.mjs');
 const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
@@ -691,6 +693,9 @@ for (const m of MOUNTS) {
 }
 
 const problems = [...checkSite(DIST, [{ source: SITE.source, root: ROOT }, { source: SITE.packagesSource, root: join(ROOT, 'packages') }]), ...checkHeld(DIST, HOLD, ROOT, MOUNTS)];
+const addresses = JSON.parse(readFileSync(join(SITE_DIR, 'addresses.json'), 'utf8'));
+problems.push(...checkAddresses(DIST, addresses), ...checkSeo(DIST, SITE.origin));
+const fresh = count(merge(addresses, collect(DIST, { keep: ADDRESS_FILES }))) - count(addresses);
 if (problems.length) {
   console.error(`site: ${problems.length} problem(s)`);
   for (const p of problems) console.error(`  ${p}`);
@@ -698,3 +703,4 @@ if (problems.length) {
 }
 renameSync(DIST, OUT);
 console.log(`site: built ${relative(ROOT, OUT)} (${VERSION})`);
+if (fresh) console.log(`site: ${fresh} new address(es) not in site/addresses.json yet; add them with npm run site:addresses`);

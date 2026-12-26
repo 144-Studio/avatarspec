@@ -19,7 +19,7 @@ const { SITE, PAGES, SECTIONS, MOUNTS, REDIRECTS, FOOTER, COPY, COPY_FILES, HOLD
 const { checkSite, checkHeld } = await import('./check.mjs');
 const { checkAddresses, collect, count, merge } = await import('./addresses.mjs');
 const { checkSeo } = await import('./seo.mjs');
-const { createLinks, sizeLabel } = await import('./links.mjs');
+const { createLinks, readDocument, sizeLabel } = await import('./links.mjs');
 const { headingIds, linkSections, plainText, sectionNumber } = await import('./headings.mjs');
 const { copyVendor } = await import('../tools/3d/copy-vendor.mjs');
 const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
@@ -30,7 +30,7 @@ const VERSION = (() => {
   return m ? `${m[1]}.${m[2]}${m[3] ? ` · draft ${m[3]}` : ''}` : pkg.version;
 })();
 
-const read = (p) => readFileSync(join(ROOT, p), 'utf8');
+const read = (p) => readDocument(ROOT, p);
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const built = new Set(); // every page written, for sitemap.xml
 const write = (sitePath, body, url = sitePath) => {
@@ -71,6 +71,10 @@ function renderMarkdown(source, fromFile) {
     const to = siteHref(href, fromFile);
     const external = /^https?:/.test(to);
     return `<a href="${esc(to)}"${title ? ` title="${esc(title)}"` : ''}${external ? ' rel="noreferrer"' : ''}>${text}</a>`;
+  };
+  renderer.image = function (token) {
+    siteHref(token.href, fromFile); // stops the build on an address that is not allowed
+    return Renderer.prototype.image.call(this, token);
   };
   renderer.table = function (token) {
     // Named by its columns. A group, not a region: a page can have a dozen tables, too many to be landmarks.
@@ -331,7 +335,7 @@ function buildHome() {
 }
 
 function buildGettingStarted() {
-  const { html, headings, title } = renderMarkdown(readFileSync(join(SITE_DIR, 'content', 'getting-started.md'), 'utf8'), 'site/content/getting-started.md');
+  const { html, headings, title } = renderMarkdown(read('site/content/getting-started.md'), 'site/content/getting-started.md');
   const toc = tocHtml(headings, { depth: 2 });
   const live = `<figure class="live" aria-labelledby="live-cap">
       <div class="live-row">${['idle', 'working', 'needs-you'].map((s) => `<div class="live-cell"><as-avatar src="/packages/moods-states/avatar.json" name="scout" seed="scout" state="${s}" attention="approval" size="96" hero></as-avatar><span class="state-name">${s}</span></div>`).join('')}</div>
@@ -346,7 +350,7 @@ const docContentFile = (name) => join(SITE_DIR, 'content', name);
 function buildDocContent() {
   for (const [name, path, fallback] of DOC_CONTENT) {
     if (!has(path)) continue;
-    const { html, headings, title } = renderMarkdown(readFileSync(docContentFile(name), 'utf8'), `site/content/${name}`);
+    const { html, headings, title } = renderMarkdown(read(`site/content/${name}`), `site/content/${name}`);
     const toc = headings.filter((h) => h.depth === 2).length >= 3 ? tocHtml(headings, { depth: 2 }) : '';
     const t = title || fallback;
     write(path, page({ path, title: t, nav: 'docs', body: docLayout({ section: 'docs', path, h1: esc(t), toc, inner: html }), scripts: ['/component/as-avatar.js'] }));
@@ -367,7 +371,7 @@ function buildDocsHub() {
 
 // /brand/: the kit and its rules, from site/brand/.
 function buildBrand() {
-  const { html } = renderMarkdown(readFileSync(join(SITE_DIR, 'brand', 'BRAND.md'), 'utf8'), 'site/brand/BRAND.md');
+  const { html } = renderMarkdown(read('site/brand/BRAND.md'), 'site/brand/BRAND.md');
   const marks = `<div class="brand-marks">
     <figure><div class="brand-tile">${markSvg('mark-brand-a')}</div><figcaption><a href="/brand/mark.svg">mark.svg</a> · 20 px and up</figcaption></figure>
     <figure><div class="brand-tile">${markSvg('mark-brand-b', false)}</div><figcaption><a href="/brand/mark-16.svg">mark-16.svg</a> · under 20 px</figcaption></figure>

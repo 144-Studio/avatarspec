@@ -1,10 +1,27 @@
 // Where a repository file lands on the site, and how a link between two repository files is rewritten for it.
 // The rules are in site/config.mjs. Nothing is written here, so any page builder can use it.
 
-import { existsSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import { COPY, COPY_FILES, HOLD, LISTINGS, MOUNTS, PAGES, SITE, folderUrl } from './config.mjs';
 import { isHeld, planLicences, planPackages } from './packages.mjs';
+
+/**
+ * A repository file set as a page. It must be a regular file at its own path: a symbolic link, to it or on the way
+ * to it, could bring in a file from outside the repository.
+ */
+export function readDocument(root, p) {
+  const file = join(root, p);
+  if (posix.normalize(p) !== p || p.startsWith('../') || realpathSync(file) !== join(realpathSync(root), p) || !lstatSync(file).isFile()) throw new Error(`${p}: not a regular file in the repository, so the site does not publish it`);
+  return readFileSync(file, 'utf8');
+}
+
+/** Whether a document may link to an address: the web, an email address, or somewhere on this site. */
+function isAllowed(href) {
+  if (/^\s|[\u0000-\u001f\\]|^\/\//.test(href)) return false;
+  const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(href)?.[1].toLowerCase();
+  return !scheme || ['https', 'http', 'mailto'].includes(scheme);
+}
 
 /** The site's link rules for the checkout at `root`. `planProblems` lists files the site must not publish. */
 export function createLinks(root) {
@@ -43,7 +60,8 @@ export function createLinks(root) {
 
   // Map a link found in a repository file to a site URL. Anything not on the site goes to the source repository.
   function siteHref(href, fromFile) {
-    if (/^[a-z][a-z0-9+.-]*:/i.test(href) || href.startsWith('//')) return href;
+    if (!isAllowed(href)) throw new Error(`${fromFile}: ${JSON.stringify(href.slice(0, 80))} is not an address a document may link to`);
+    if (/^[a-z][a-z0-9+.-]*:/i.test(href)) return href;
     if (href.startsWith('#')) return href;
     // Already a site path. It passes through as written, and the check fails the build if nothing is served there.
     if (href.startsWith('/')) return href;
@@ -88,5 +106,8 @@ export function createLinks(root) {
   return { held, planned, planProblems, inPlannedFolder, isServedFile, hasDemo, urlFor, dirPage, siteHref, sourceHref, listFolder };
 }
 
-/** A listing's size column: "folder", or bytes or kilobytes. */
+/**
+ * A listing's size column: "folder", or bytes or kilobytes.
+ * @param {{ size?: number }} row
+ */
 export const sizeLabel = ({ size }) => (size === undefined ? 'folder' : size < 1024 ? `${size} B` : `${(size / 1024).toFixed(1)} KB`);

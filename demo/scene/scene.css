@@ -71,6 +71,7 @@ output { font-variant-numeric: tabular-nums; min-width: 92px; color: var(--soft)
 .log-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .log-head h2 { font-size: 16px; margin: 0; }
 .log-head .check { display: flex; gap: 6px; align-items: center; min-height: 36px; font-size: 13px; color: var(--soft); }
+@media (pointer: coarse) { .log-head .check { min-height: 44px; } } /* a full-size touch target; the box stays the same */
 .entries {
   list-style: none; margin: 8px 0 0; padding: 0;
   height: min(62vh, 560px); overflow-y: auto;

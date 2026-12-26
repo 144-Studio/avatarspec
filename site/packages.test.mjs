@@ -4,8 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { isHeld } from './check.mjs';
-import { planLicences, planPackages } from './packages.mjs';
+import { isHeld, planLicences, planPackages } from './packages.mjs';
 
 const PKG = 'packages/a-states';
 const CLEAN = [

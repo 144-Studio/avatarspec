@@ -1,0 +1,35 @@
+// Tests for heading addresses and section links. Run: node --test site/headings.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { headingIds, linkSections, plainText, sectionNumber, splitSections } from './headings.mjs';
+
+test('a heading keeps the address it was published with', () => {
+  const id = headingIds();
+  assert.equal(id('3.2 Precedence'), '3-2-precedence');
+  assert.equal(id('0.1.0 (2026-12-24)'), '0-1-0-2026-12-24');
+  assert.equal(id('8.6 The <as-avatar> element (informative)'), '8-6-the-as-avatar-element-informative');
+  assert.equal(id('Moods & events: "one-shot"'), 'moods-events-one-shot');
+  assert.equal(id('§'), 'section');
+});
+
+test('repeated headings on a page get their own addresses, and each page starts afresh', () => {
+  const id = headingIds();
+  assert.deepEqual([id('Files'), id('Files'), id('Files')], ['files', 'files-1', 'files-1-1']);
+  assert.equal(headingIds()('Files'), 'files');
+});
+
+test('plain text drops tags and decodes what they held', () => {
+  assert.equal(plainText('The <code>&lt;as-avatar&gt;</code> &amp; more'), 'The <as-avatar> & more');
+  assert.equal(plainText('&amp;lt;'), '&lt;');
+});
+
+test('reads the number a heading starts with', () => {
+  assert.deepEqual(['3.2 Precedence', '4. Record', 'Appendix A. Terms', 'Overview'].map(sectionNumber), ['3.2', '4', 'A', null]);
+});
+
+test('links section references to headings that exist, outside code, links and headings', () => {
+  const numbered = new Map([['3.2', '3-2-precedence']]);
+  assert.deepEqual(splitSections('See §3.2, not §9.', numbered), ['See ', { text: '§3.2', id: '3-2-precedence' }, ', not §9.']);
+  assert.equal(linkSections('<p>§3.2 <code>§3.2</code> <a href="/x">§3.2</a></p><h2>§3.2</h2>', numbered),
+    '<p><a href="#3-2-precedence">§3.2</a> <code>§3.2</code> <a href="/x">§3.2</a></p><h2>§3.2</h2>');
+});

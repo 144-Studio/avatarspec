@@ -15,21 +15,14 @@ const DIST = join(SITE_DIR, 'dist.partial');
 for (const d of [OUT, DIST]) rmSync(d, { recursive: true, force: true });
 process.on('exit', (code) => { if (code) for (const d of [OUT, DIST]) rmSync(d, { recursive: true, force: true }); });
 
-const { SITE, PAGES, SECTIONS, MOUNTS, REDIRECTS, FOOTER, COPY, COPY_FILES, HOLD, LISTINGS, folderUrl, RAW_MD, DOC_CONTENT, NAV, CSP, HEADERS, ADDRESS_FILES } = await import('./config.mjs');
+const { SITE, PAGES, SECTIONS, MOUNTS, REDIRECTS, COPY, COPY_FILES, HOLD, LISTINGS, folderUrl, RAW_MD, DOC_CONTENT, DOCS_HUB, CSP, HEADERS, ADDRESS_FILES } = await import('./config.mjs');
 const { checkSite, checkHeld } = await import('./check.mjs');
 const { checkAddresses, collect, count, merge } = await import('./addresses.mjs');
 const { checkSeo } = await import('./seo.mjs');
 const { createLinks, readDocument, sizeLabel } = await import('./links.mjs');
+const { createShell, markSvg } = await import('./shell.mjs');
 const { headingIds, linkSections, plainText, sectionNumber } = await import('./headings.mjs');
 const { copyVendor } = await import('../tools/3d/copy-vendor.mjs');
-const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
-
-// "0.1.0-draft.3" → "0.1 · draft 3"
-const VERSION = (() => {
-  const m = /^(\d+)\.(\d+)\.\d+(?:-draft\.(\d+))?/.exec(pkg.version);
-  return m ? `${m[1]}.${m[2]}${m[3] ? ` · draft ${m[3]}` : ''}` : pkg.version;
-})();
-
 const read = (p) => readDocument(ROOT, p);
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const built = new Set(); // every page written, for sitemap.xml
@@ -48,6 +41,9 @@ if (planProblems.length) {
   for (const x of planProblems) console.error(`  ${x}`);
   process.exit(1);
 }
+
+const shell = createShell(ROOT);
+const { VERSION, has } = shell;
 
 // ---------- markdown ----------
 
@@ -123,17 +119,6 @@ function tocHtml(headings, { depth = 3 } = {}) {
 
 // ---------- the page shell ----------
 
-// Every page the build will write, known up front so the nav, sidebars and footer never link to a page
-// that is not built (a demo branch that has not merged yet, a docs page nobody has written).
-const PLANNED = new Set();
-const has = (href) => PLANNED.has(href) || /\.(txt|json|md)$/.test(href);
-
-// The mark: an avatar tile with eyes and a cut-out state dot (site/brand/mark.svg). Drawn inline so it
-// takes the ink colour; presentation attributes only, so the strict style-src holds.
-const markSvg = (id, eyes = true) => `<svg class="mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><defs><mask id="${id}"><rect width="32" height="32" fill="#fff"/><circle cx="25" cy="25" r="8.5" fill="#000"/>${eyes ? '<rect x="8" y="8.5" width="3.2" height="7" rx="1.6" fill="#000"/><rect x="15.5" y="8.5" width="3.2" height="7" rx="1.6" fill="#000"/>' : ''}</mask></defs><rect class="mark-tile" x="1" y="1" width="25" height="25" rx="5.5" mask="url(#${id})"/><circle class="mark-dot" cx="25" cy="25" r="5.5"/></svg>`;
-
-const ICON_THEME = '<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 3.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg>';
-
 function sidebar(section, path) {
   const s = SECTIONS[section];
   if (!s) return '';
@@ -144,11 +129,6 @@ function sidebar(section, path) {
 
 function page({ path, title, description = SITE.description, nav, body, scripts = [], styles = [], bodyClass = '', bodyAttrs = '' }) {
   const fullTitle = path === '/' ? `${SITE.name}: avatars that show what an agent is doing` : `${title} · ${SITE.name}`;
-  const navLinks = NAV.filter((n) => has(n.href)).map((n) => `<li><a href="${n.href}"${n.key === nav ? ' aria-current="page"' : ''}>${n.label}</a></li>`).join('');
-  const foot = FOOTER.map(([label, links]) => {
-    const li = links.filter(([href]) => has(href)).map(([href, text]) => `<li><a href="${href}">${esc(text)}</a></li>`).join('');
-    return li ? `<div class="foot-col"><h2>${esc(label)}</h2><ul>${li}</ul></div>` : '';
-  }).join('');
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -183,27 +163,9 @@ ${scripts.map((s) => (typeof s === 'string' ? `<script type="module" src="${s}">
 </head>
 <body${bodyClass ? ` class="${bodyClass}"` : ''}${bodyAttrs}>
 <a class="skip" href="#content">Skip to content</a>
-<header class="site-head">
-  <div class="site-head-in">
-    <a class="brand" href="/"${path === '/' ? ' aria-current="page"' : ''} aria-label="avatarspec, home">${markSvg('mark-head')}<span aria-hidden="true">avatarspec</span></a>
-    <span class="version">${esc(VERSION)}</span>
-    <nav class="site-nav" aria-label="Site"><ul>${navLinks}</ul></nav>
-    <div class="head-tools">
-      <a class="tool" href="${SITE.source}" rel="noreferrer">github<span class="visually-hidden"> (source repository)</span></a>
-      <button class="tool theme" type="button" hidden aria-label="Theme: system">${ICON_THEME}<span class="theme-label">system</span></button>
-    </div>
-  </div>
-</header>
+${shell.header(nav, path === '/')}
 ${body}
-<footer class="site-foot">
-  <div class="site-foot-in">
-    <div class="foot-cols">${foot}</div>
-    <div class="foot-base">
-      <a class="brand brand-sm" href="/" aria-label="avatarspec, home">${markSvg('mark-foot')}<span aria-hidden="true">avatarspec</span></a>
-      <p>${esc(VERSION)}. Text, schemas and code: <a href="/license/">Apache-2.0</a>. Sample art and fixtures: <a href="/LICENSES/CC0-1.0.txt">CC0 1.0</a>. The name and mark are not licensed: see <a href="/governance/trademarks/">Trademarks</a>.</p>
-    </div>
-  </div>
-</footer>
+${shell.footer}
 </body>
 </html>
 `;
@@ -359,11 +321,7 @@ function buildDocContent() {
 
 // /docs/: the three ways in, pointing at what exists today.
 function buildDocsHub() {
-  const cards = [
-    ['hosts', 'Render avatars', 'Load the component, point it at a package, set a state.', [['/docs/hosts/', 'Get started'], ['/docs/component/', 'The <as-avatar> component'], ['/spec/#8-the-host-contract', 'The host contract']]],
-    ['authors', 'Make an avatar', 'A package is a folder: an avatar.json manifest and its art.', [['/docs/authors/', 'Make a package'], ['/packages/', 'The sample packages'], ['/examples/', 'Example manifests'], ['/spec/#7-the-avatar-package', 'The package format']]],
-    ['producers', 'Emit state', 'An agent publishes six-field frames; any front end follows them.', [['/docs/producers/', 'Emit state'], ['/streams/', 'SDK streams'], ['/stream/', 'The stream spec']]],
-  ].map(([k, h, d, links]) => `<li class="path"><p class="path-kicker">${k}</p><h2>${h}</h2><p>${d}</p><ul>${links.filter(([href]) => has(href.split('#')[0])).map(([href, t]) => `<li><a href="${href}">${esc(t)}</a></li>`).join('')}</ul></li>`).join('');
+  const cards = DOCS_HUB.map(({ kicker: k, title: h, text: d, links }) => `<li class="path"><p class="path-kicker">${k}</p><h2>${h}</h2><p>${d}</p><ul>${links.filter(([href]) => has(href.split('#')[0])).map(([href, t]) => `<li><a href="${href}">${esc(t)}</a></li>`).join('')}</ul></li>`).join('');
   const npm = has('/docs/npm/') ? '<p>Install from npm: see <a href="/docs/npm/">npm packages</a>.</p>' : '';
   const inner = `<p class="lede">Avatar Spec has three kinds of implementer. Pick yours.</p><ul class="paths paths-docs">${cards}</ul>${npm}`;
   write('/docs/', page({ path: '/docs/', title: 'Docs', nav: 'docs', body: docLayout({ section: 'docs', path: '/docs/', h1: 'Docs', inner }) }));
@@ -523,6 +481,7 @@ function buildHeaders() {
 
 // ---------- copy ----------
 
+const STYLES = ['base.css', 'shell.css', 'pages.css', 'cards.css', 'prose.css', 'more.css'];
 function copyRepoFiles() {
   const filter = (src) => {
     const rel = relative(ROOT, src).split('\\').join('/');
@@ -550,6 +509,8 @@ function copyRepoFiles() {
   }
   for (const f of RAW_MD) cpSync(join(ROOT, f), join(DIST, f));
   cpSync(join(SITE_DIR, 'assets'), join(DIST, 'assets'), { recursive: true });
+  // One stylesheet, kept in parts so the Next.js pages can use the ones they share.
+  writeFileSync(join(DIST, 'assets', 'site.css'), STYLES.map((f) => readFileSync(join(SITE_DIR, 'styles', f), 'utf8')).join(''));
   cpSync(join(SITE_DIR, 'brand', 'favicon.svg'), join(DIST, 'favicon.svg'));
 }
 
@@ -565,14 +526,6 @@ if (heldPages.length) {
 
 mkdirSync(DIST, { recursive: true });
 copyRepoFiles();
-for (const p of ['/', '/docs/', '/docs/hosts/', '/brand/', '/license/']) PLANNED.add(p);
-for (const cfg of PAGES) PLANNED.add(cfg.path);
-for (const dir of LISTINGS) if (existsSync(join(ROOT, dir))) PLANNED.add(folderUrl(dir));
-for (const m of MOUNTS) for (const [dir] of m.tabs) {
-  const d = dir ? `${m.from}/${dir}` : m.from;
-  if (hasDemo(d) || (!dir && existsSync(join(ROOT, d, 'README.md')))) PLANNED.add(`/${m.to}/${dir ? `${dir}/` : ''}`);
-}
-for (const [name, path, , needs] of DOC_CONTENT) if (existsSync(docContentFile(name)) && (!needs || has(needs))) PLANNED.add(path);
 for (const cfg of PAGES) buildDocPage(cfg);
 for (const dir of LISTINGS) buildListing(dir);
 buildHome();

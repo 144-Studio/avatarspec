@@ -24,7 +24,7 @@ const firstCells = (node: ReactNode): ReactNode[] => {
 function Table(props: ComponentProps<'table'>) {
   const columns = firstRow(props.children).map(textOf).filter(Boolean).join(', ');
   return (
-    <div className="relative overflow-auto prose-no-margin my-6" role="group" aria-label={`Table: ${columns}`} tabIndex={0}>
+    <div className="table-wrap" role="group" aria-label={`Table: ${columns}`} tabIndex={0}>
       <table {...props} />
     </div>
   );

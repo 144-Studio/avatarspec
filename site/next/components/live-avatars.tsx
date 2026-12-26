@@ -3,12 +3,12 @@ import { createElement } from 'react';
 /** The getting started snippet, live, in three states. */
 export function LiveAvatars() {
   return (
-    <figure aria-labelledby="live-cap">
-      <div className="flex flex-wrap gap-6">
+    <figure className="live" aria-labelledby="live-cap">
+      <div className="live-row">
         {['idle', 'working', 'needs-you'].map((state) => (
-          <div key={state} className="text-center">
+          <div key={state} className="live-cell">
             {createElement('as-avatar', { src: '/packages/moods-states/avatar.json', name: 'scout', seed: 'scout', state, attention: 'approval', size: '96', hero: '' })}
-            <span className="block text-sm">{state}</span>
+            <span className="state-name">{state}</span>
           </div>
         ))}
       </div>

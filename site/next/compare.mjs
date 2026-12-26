@@ -2,7 +2,7 @@
 // links, and text. While two builders can make these pages, they must say the same thing.
 // Usage: npm run build:site at the repository root, npm run build here, then node compare.mjs
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 
 const HERE = import.meta.dirname;
 const OLD = join(HERE, '../dist');
@@ -99,6 +99,12 @@ if (import.meta.main) {
     failed += problems.length;
     for (const p of problems) console.error(`compare: /${file.replace(/index\.html$/, '')}: ${p}`);
   }
+  // Only pages move. A file beside one (a schema, a brand file, a licence) stays the file the site already serves.
+  const own = new Set([...pages, '404.html']);
+  const clashes = readdirSync(NEW, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => relative(NEW, join(e.parentPath, e.name)))
+    .filter((f) => !own.has(f) && existsSync(join(OLD, f)));
+  failed += clashes.length;
+  for (const f of clashes) console.error(`compare: /${f}: would replace a file the site already serves`);
   if (failed || !pages.length) {
     console.error(`compare: ${pages.length} pages, ${failed} differences`);
     process.exitCode = 1;

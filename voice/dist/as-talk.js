@@ -40,10 +40,10 @@ function cueAt(cues, t) {
 }
 
 /**
- * Drawn mouths for a set, each held for at least `hold` ms so 2D art does not flicker. Lip closures win: a short one is
+ * Drawn mouths for a set, each held for at least `hold` ms so 2D art does not flicker: 84 is five frames at 60 a second. Lip closures win: a short one is
  * lengthened, and other short shapes give way to their neighbours. Returns [{ t, shape, weight }], ending closed.
  */
-function drawnTrack(cues, set, { hold = 80, end = null } = {}) {
+function drawnTrack(cues, set, { hold = 84, end = null } = {}) {
   const map = SETS[set], shut = map.PP, rest = map.sil, runs = [];
   const add = (t, shape, weight, lips) => {
     const last = runs[runs.length - 1];
@@ -774,8 +774,11 @@ class AsTalk extends HTMLElement {
   /** Milliseconds on the performance's clock: what is being heard now, not what was last scheduled. */
   get time() {
     if (!this.playing) return this.offset;
+    // The browser's guess at the speakers' delay jumps about. Follow it slowly and never run backwards, or mouths flicker.
     const c = this.context, late = (c.outputLatency || c.baseLatency || 0) * 1000;
-    return Math.max(this.offset, this.offset + (c.currentTime - this.startedAt) * 1000 - late);
+    this.late = this.late === undefined ? late : this.late + (late - this.late) * 0.01;
+    this.latest = Math.max(this.latest, this.offset, this.offset + (c.currentTime - this.startedAt) * 1000 - this.late);
+    return this.latest;
   }
 
   #open() {
@@ -814,6 +817,7 @@ class AsTalk extends HTMLElement {
       this.sources.push(s);
     });
     this.startedAt = t0;
+    this.latest = this.offset;
     this.playing = true;
     this.#buttons();
   }
@@ -899,6 +903,7 @@ class AsTalk extends HTMLElement {
     if (!this.live) { this.#begin(new Performance({ type: 'performance', format: FORMAT })); }
     this.offset = this.time;
     this.startedAt = c.currentTime;
+    this.latest = this.offset;
     this.playing = true;
     const utterance = `live-${crypto.randomUUID()}`, lateness = () => (c.outputLatency || c.baseLatency || 0) * 1000;
     this.hearing = new LiveCues(c, node, MODEL, (cue) => this.#add({ at: Math.max(this.live.frames.at(-1)?.at ?? 0, this.time), type: 'voice.cues', agent, data: { utterance, cues: [cue] } }), options);

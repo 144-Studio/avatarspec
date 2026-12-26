@@ -37,10 +37,10 @@ export function cueAt(cues, t) {
 }
 
 /**
- * Drawn mouths for a set, each held for at least `hold` ms so 2D art does not flicker. Lip closures win: a short one is
+ * Drawn mouths for a set, each held for at least `hold` ms so 2D art does not flicker: 84 is five frames at 60 a second. Lip closures win: a short one is
  * lengthened, and other short shapes give way to their neighbours. Returns [{ t, shape, weight }], ending closed.
  */
-export function drawnTrack(cues, set, { hold = 80, end = null } = {}) {
+export function drawnTrack(cues, set, { hold = 84, end = null } = {}) {
   const map = SETS[set], shut = map.PP, rest = map.sil, runs = [];
   const add = (t, shape, weight, lips) => {
     const last = runs[runs.length - 1];

@@ -1,5 +1,5 @@
 // Checks the talking-faces page in Chromium: plays, interrupts, saves, replays offline, keyboard, captions, phone size.
-//   node tools/voice/check-page.mjs --playwright <playwright-core folder> [--shots <dir>]
+//   node tools/voice/check-page.mjs --playwright <playwright-core folder> [--shots <dir>] [--only exchange,wall,phone,live]
 // Exits 1 if any check fails.
 
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -47,12 +47,15 @@ async function exchange() {
   // Sample the mouth for two seconds, then interrupt.
   const cut = await page.evaluate(async () => {
     const t = document.querySelector('as-talk'), f = t.faces.get('nova'), seen = new Set(), costs = [], held = [];
-    let last = null, since = 0;
+    let last = null, since = 0, before = performance.now(), stalled = false, stalls = 0;
     const until = performance.now() + 2000;
     while (performance.now() < until) {
       await new Promise(requestAnimationFrame);
       const shape = f.shown.replace(' blink', ''), now = performance.now();
-      if (shape !== last) { if (last && since) held.push(now - since); last = shape; since = now; }
+      const skipped = now - before > 30; // the browser itself missed frames: this shape's time on screen says nothing
+      if (skipped) { stalled = true; stalls++; }
+      before = now;
+      if (shape !== last) { if (last && since && !stalled) held.push(now - since); since = last === null ? 0 : now; last = shape; stalled = skipped; } // the first one was already under way
       seen.add(shape); costs.push(t.costMs);
     }
     // interrupt while the mouth is open, the hard case
@@ -64,10 +67,10 @@ async function exchange() {
       if (shut === null && ['closed', 'listening', 'rest'].includes(f.shown)) shut = performance.now() - at;
       transforms.add(f.face.element.style.transform);
     }
-    return { r, shape, shut, expected, moved: transforms.size, after: f.shown, seen: [...seen], held: held.sort((a, b) => a - b), cost: costs.sort((a, b) => a - b)[Math.floor(costs.length * 0.95)], note: t.note.textContent };
+    return { r, shape, shut, expected, moved: transforms.size, after: f.shown, seen: [...seen], held: held.sort((a, b) => a - b), stalls, cost: costs.sort((a, b) => a - b)[Math.floor(costs.length * 0.95)], note: t.note.textContent };
   });
   check('the mouth uses several shapes', cut.seen.length >= 4, cut.seen.join(' '));
-  check('every shape holds for about 80 ms or more', cut.held[0] >= 60, `shortest ${cut.held[0]?.toFixed(0)} ms on screen, one frame of slack`);
+  check('every shape holds for 80 ms or more', cut.held.length > 8 && cut.held[0] >= 79, `shortest of ${cut.held.length} was ${cut.held[0]?.toFixed(0)} ms on screen; ${cut.stalls} stalled frames left out`);
   check('interrupted while the mouth was open', !['closed', 'rest', 'listening'].includes(cut.shape), cut.shape);
   check('the mouth shuts within 150 ms', cut.shut !== null && cut.shut <= 150, `${cut.shut?.toFixed(0)} ms`);
   check('the body reacts', cut.moved > 5 && cut.after === 'listening', `${cut.moved} poses, then ${cut.after}`);
@@ -171,7 +174,8 @@ async function live() {
   await context.close();
 }
 
-await Promise.all([exchange(), wall(), phone(), live()].map((p) => p.catch((e) => check('ran to the end', false, e.message))));
+const parts = { exchange, wall, phone, live };
+await Promise.all((args.only ?? Object.keys(parts).join(',')).split(',').map((k) => parts[k]().catch((e) => check('ran to the end', false, e.message))));
 check('no page errors', !errors.length, errors.slice(0, 5).join(' | '));
 await browser.close();
 server.close();

@@ -34,7 +34,7 @@ await Promise.all((args.voices ?? readdirSync(args.audio).sort().join(',')).spli
   rows.push({ voice, 'cues within80': total(cues).within80, ...total(drawn), costMean: +(r.costs.reduce((a, b) => a + b) / r.costs.length).toFixed(2), cost95: +pct(r.costs, 0.95).toFixed(2), frame95: +pct(r.gaps, 0.95).toFixed(1), delayMs: r.delayMs, missed: r.missed });
 }));
 rows.push({ voice: 'ALL', 'cues within80': total(all.cues).within80, ...total(all.drawn) });
-console.log('Live track in Chromium, scored on the drawn mouth (80 ms holds included):');
+console.log('Live track in Chromium, scored on the drawn mouth (84 ms holds included):');
 console.table(rows);
 await browser.close();
 server.close();

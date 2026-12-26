@@ -23,7 +23,7 @@ function fresh() {
   tracks = new Tracks(p);
 }
 const still = new Performance({ type: 'performance', format: file.header.format });
-const time = () => (playing ? Math.max(0, (context.currentTime - playing.from - (context.outputLatency || context.baseLatency || 0)) * 1000) : 0);
+const time = () => (playing ? Math.max(0, (context.currentTime - playing.from - playing.late) * 1000) : 0);
 
 async function start() {
   context ??= new AudioContext({ latencyHint: 'interactive' });
@@ -33,7 +33,7 @@ async function start() {
   const node = new AudioBufferSourceNode(context, { buffer: start.buffer }), from = context.currentTime + 0.05;
   node.connect(context.destination);
   node.start(from);
-  playing = { node, from, length: start.buffer.duration * 1000 };
+  playing = { node, from, late: context.outputLatency || context.baseLatency || 0, length: start.buffer.duration * 1000 };
   talk.textContent = 'Stop';
 }
 function stop(reason) {

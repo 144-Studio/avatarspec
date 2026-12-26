@@ -9,6 +9,7 @@ import {
   checkSameOrigin, loadPackage, AsAvatar,
 } from '../as-avatar.js';
 import { resolve } from '../../resolver/resolver.mjs';
+import './dist.js'; // the npm single-file build's checks, so `node --test component/test/` runs them
 
 const read = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url), 'utf8'));
 const moods = read('../../packages/moods-states/avatar.json');

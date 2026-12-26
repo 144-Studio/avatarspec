@@ -1,0 +1,38 @@
+{
+  "name": "@avatarspec/as-avatar",
+  "version": "0.1.0",
+  "description": "The Avatar Spec reference web component: <as-avatar> renders any L0 or L1 package and never runs package code.",
+  "license": "Apache-2.0",
+  "homepage": "https://avatarspec.org/component/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/144-Studio/avatarspec.git",
+    "directory": "component"
+  },
+  "bugs": {
+    "url": "https://github.com/144-Studio/avatarspec/issues"
+  },
+  "keywords": [
+    "avatarspec",
+    "avatar",
+    "agent",
+    "web-component",
+    "custom-element"
+  ],
+  "type": "module",
+  "exports": {
+    ".": "./dist/as-avatar.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist/as-avatar.js"
+  ],
+  "sideEffects": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": false
+  }
+}

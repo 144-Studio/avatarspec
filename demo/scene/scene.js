@@ -7,7 +7,7 @@ import {
   expressionsAt, rosterOf, describe, partOf, roleClip, locomotionClip, rolesFor, at, dist, COMPASS,
 } from './scene-core.js';
 import { loadBody, spriteFrame, readCapped } from './bodies.js';
-import { cleanName } from '../../component/as-avatar.js';
+import { cleanName, labelFor } from '../../component/as-avatar.js';
 
 const COLS = 12; // metres across
 const ROWS = 7; // metres deep
@@ -154,8 +154,16 @@ function makeBody(entry, body) {
   name.className = 'name';
   name.textContent = plain(entry.name);
   el.append(name, avatar);
+  // A card labels itself. A sprite is drawn in the room's canvas, so its label needs an element of its own.
+  let image = null;
+  if (body.kind === 'sprite') {
+    image = document.createElement('span');
+    image.className = 'visually-hidden';
+    image.setAttribute('role', 'img');
+    el.append(image);
+  }
   bodiesLayer.append(el);
-  return { el, avatar, name, body, applied: null, clip: null, clipStart: 0 };
+  return { el, avatar, name, image, body, applied: null, clip: null, clipStart: 0 };
 }
 
 /** The expression with its `since` moved onto this page's clock, so TTLs count from where the replay is. */
@@ -173,6 +181,8 @@ function applyExpressions(exprs, force = false) {
     if (!force && b.applied === key) continue;
     b.applied = key;
     b.avatar.setExpression(localExpression(entry.expression));
+    const state = entry.expression.state;
+    b.image?.setAttribute('aria-label', labelFor(b.body.manifest, state, state, b.name.textContent));
   }
   lastApplyWall = Date.now();
 }
@@ -431,7 +441,7 @@ function bubble(ctx, x, y, kind, { alpha = 1, muted = false } = {}) {
 function chip(ctx, x, y, state, beside = null, others = []) {
   const text = state;
   ctx.save();
-  ctx.font = '500 11px system-ui, sans-serif';
+  ctx.font = '500 12px system-ui, sans-serif';
   const w = ctx.measureText(text).width + 12;
   if (beside !== null) {
     const off = beside / 2 + 3 + w / 2;
@@ -627,11 +637,16 @@ function render() {
   scrub.value = String(t);
   clock.value = `${t.toFixed(1)} / ${rec.duration.toFixed(1)} s`;
   const live = [...ixs.values()].filter((ix) => ['proposed', 'accepted', 'anchored', 'scheduled', 'playing'].includes(ix.phase));
-  statusEl.textContent = live.length
+  say(live.length
     ? live.map((ix) => `${nameOf(ix.from)} → ${nameOf(ix.to)}: ${plain(ix.verb)}, ${ix.phase}`).join(' · ')
-    : playing ? 'Playing.' : 'Paused.';
+    : playing ? 'Playing.' : 'Paused.');
   prevT = t;
   dirty = turning;
+}
+
+/** The status line, written only when it changes: render() runs every frame. */
+function say(text) {
+  if (statusEl.textContent !== text) statusEl.textContent = text;
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -719,7 +734,6 @@ function setPlaying(on) {
   playing = on;
   lastNow = null;
   playBtn.textContent = on ? 'Pause' : 'Play';
-  playBtn.setAttribute('aria-pressed', String(on));
   dirty = true;
 }
 
@@ -776,8 +790,9 @@ function wire() {
   colorScheme.addEventListener('change', readColors);
   $('poses').addEventListener('change', rebuildLog);
   $('beats').addEventListener('change', () => { dirty = true; });
-  // Space plays and pauses; arrows scrub 1 s, with Shift 5 s. Controls that own those keys keep them.
-  document.addEventListener('keydown', (e) => {
+  // Space plays and pauses; arrows scrub 1 s, with Shift 5 s. Only while the room or its controls have the focus, so
+  // the page keeps its own keys, and controls that own those keys keep them.
+  const onKey = (e) => {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
     const el = e.target;
     const tag = el && el.tagName;
@@ -788,7 +803,9 @@ function wire() {
       e.preventDefault();
       seek(t + (e.key === 'ArrowRight' ? 1 : -1) * (e.shiftKey ? 5 : 1));
     }
-  });
+  };
+  room.addEventListener('keydown', onKey);
+  $('controls').addEventListener('keydown', onKey);
   new ResizeObserver(layout).observe(room);
   document.addEventListener('as-error', (e) => console.warn('as-error', e.target.getAttribute('src'), e.detail), true);
 }
@@ -802,14 +819,15 @@ async function init() {
     if (!res.ok) throw new Error(`${res.status}`);
     rec = parseRecording(new TextDecoder().decode(await readCapped(res, MAX_RECORDING_BYTES)));
   } catch (err) {
-    statusEl.textContent = `The recording could not be loaded (${plain(err.message)}). Serve the repository root over HTTP.`;
+    console.error('Scene demo: the recording did not load.', err);
+    say("The recording didn't load. Reload the page to try again.");
     return;
   }
   // A recording with any invalid frame, or one that breaks the timing rules, is refused whole.
   const problems = [...rec.dropped, ...lintRecording(rec)];
   if (problems.length) {
     console.warn('recording refused', problems);
-    statusEl.textContent = `The recording was refused: ${problems.length} problem${problems.length === 1 ? '' : 's'} (see the console).`;
+    say(`The recording was refused: ${problems.length} problem${problems.length === 1 ? '' : 's'} (see the console).`);
     return;
   }
   tracks = buildTracks(rec).agents;
@@ -830,7 +848,11 @@ async function init() {
   wire();
   layout();
   syncMotion();
-  statusEl.textContent = 'Paused.';
+  // From here the button's name says whether it plays, and #announce speaks each beat once, so this line stays quiet.
+  statusEl.setAttribute('aria-live', 'off');
+  say('Paused.');
+  $('controls').disabled = false;
+  $('poses').disabled = false;
   requestAnimationFrame(tick);
 }
 

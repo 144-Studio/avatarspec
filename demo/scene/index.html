@@ -21,38 +21,37 @@
   <main class="scene">
     <section class="stage" aria-labelledby="stage-title">
       <h2 id="stage-title" class="visually-hidden">The room</h2>
-      <div class="room" id="room">
+      <div class="room" id="room" tabindex="0" role="group" aria-labelledby="stage-title" aria-describedby="keys">
         <canvas id="floor" class="layer" aria-hidden="true"></canvas>
         <div id="bodies" class="layer bodies"></div>
         <canvas id="overlay" class="layer" aria-hidden="true"></canvas>
       </div>
 
-      <div class="controls timeline" id="controls" role="group" aria-label="Replay controls">
-        <button type="button" id="play" aria-pressed="false">Play</button>
+      <!-- Disabled as a whole until the recording is ready; the script lifts it. -->
+      <fieldset class="controls timeline" id="controls" aria-label="Replay controls" disabled>
+        <button type="button" id="play">Play</button>
         <div class="scrub">
           <input type="range" id="scrub" min="0" max="60" step="0.05" value="0" aria-label="Replay time">
           <div class="ticks" id="ticks" aria-hidden="true"></div>
         </div>
-        <output id="clock" for="scrub">0.0 / 60.0 s</output>
-        <label>Speed
-          <select id="speed">
-            <option value="0.5">0.5×</option>
-            <option value="1" selected>1×</option>
-            <option value="2">2×</option>
-          </select>
-        </label>
+        <output id="clock" for="scrub" aria-live="off">0.0 / 60.0 s</output>
+        <select id="speed" aria-label="Speed">
+          <option value="0.5">0.5×</option>
+          <option value="1" selected>1×</option>
+          <option value="2">2×</option>
+        </select>
         <label class="check"><input type="checkbox" id="beats" checked> Show the handshake</label>
         <label class="check"><input type="checkbox" id="reduced"> Reduced motion</label>
-      </div>
-      <p class="note" id="status">Loading the recording…</p>
-      <p class="note">Space plays and pauses; the arrow keys move 1 s, with Shift 5 s.</p>
+      </fieldset>
+      <p class="note" id="status" role="status">Loading the recording…</p>
+      <p class="note" id="keys">Click or tab into the room or its controls, then Space plays and pauses, and the arrow keys move 1 s, with Shift 5 s.</p>
       <p id="announce" class="visually-hidden" aria-live="polite"></p>
     </section>
 
     <section class="log" aria-labelledby="log-title">
       <div class="log-head">
         <h2 id="log-title">Events</h2>
-        <label class="check"><input type="checkbox" id="poses"> Pose frames</label>
+        <label class="check"><input type="checkbox" id="poses" disabled> Pose frames</label>
       </div>
       <ol id="log" class="entries" tabindex="0" aria-label="Frames as they fire"></ol>
     </section>

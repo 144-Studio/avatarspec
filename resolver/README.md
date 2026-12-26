@@ -4,6 +4,8 @@ The reference resolver for Avatar Spec 0.1 (SPEC.md §8.1). It turns raw claims 
 
 It is one plain ES module with no dependencies. It runs in Node, browsers, Deno, Bun and workers.
 
+Not published yet: this command works once the package is on npm.
+
 ```sh
 npm install --save-exact @avatarspec/resolver
 ```

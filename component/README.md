@@ -11,6 +11,8 @@ It is a plain ES module with no dependencies. It imports the reference resolver 
 
 ## From npm
 
+Not published yet: this command works once the package is on npm.
+
 ```sh
 npm install --save-exact @avatarspec/as-avatar
 ```

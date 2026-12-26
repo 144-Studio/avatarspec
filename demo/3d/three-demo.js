@@ -1,4 +1,4 @@
-// The 3D demo page: state, mood and event buttons, reduced motion, theme, and the frame-time readout. It knows
+// The 3D demo page: state, mood and event buttons, reduced motion, theme, and the model's size. It knows
 // nothing about three.js; vrm-stage.js draws. The page loads exactly one model, by a fixed path: no URL
 // parameter, file picker or drag-and-drop can change it.
 
@@ -7,11 +7,10 @@ import { createStage } from './vrm-stage.js';
 const PACKAGE = '../../packages/polybot-l3/';
 const MODEL = 'polybot.vrm';
 // The 2D package shown beside it as a card: Disc, the smallest L0 package. It declares no card.height, so 1.6.
-const CARD = { height: 1.6, src: (state, mood) => `../../packages/minimal-l0/disc-${state === 'idle' && mood ? mood : state}-512.png` };
+const CARD = { height: 1.6, src: (face) => `../../packages/minimal-l0/disc-${face}-512.png` };
 const NAME = 'Polybot';
-const STATES = ['idle', 'listening', 'thinking', 'working', 'speaking', 'needs-you', 'error', 'offline'];
-const MOODS = ['glad', 'curious', 'sheepish'];
 const $ = (id) => document.getElementById(id);
+const all = (selector) => [...document.querySelectorAll(selector)];
 const canvas = $('stage');
 const osReduced = window.matchMedia('(prefers-reduced-motion: reduce)');
 const osDark = window.matchMedia('(prefers-color-scheme: dark)');
@@ -26,20 +25,6 @@ const ground = () => token('--tile', '#f1efea');
 let state = 'idle';
 let mood = null;
 let labels = {};
-
-function button(group, text, pressed, onClick) {
-  const b = document.createElement('button');
-  b.type = 'button';
-  b.textContent = text;
-  b.setAttribute('aria-pressed', String(pressed));
-  b.addEventListener('click', onClick);
-  group.append(b);
-  return b;
-}
-
-function press(group, text) {
-  for (const b of group.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.textContent === text));
-}
 
 function label() {
   const text = labels[state].replace('{name}', NAME) + (state === 'idle' && mood ? `, ${mood}` : '');
@@ -65,22 +50,25 @@ async function main() {
       ground: ground(), reducedMotion: osReduced.matches, dark: isDark(),
     });
   } catch (err) {
-    $('status').textContent = `The model did not load (${String(err && err.message || err).slice(0, 120)}).`;
+    console.error('3D demo:', err);
+    $('status').classList.add('failed');
+    $('status').textContent = "The 3D model didn't load. Reload the page to try again.";
     return;
   }
 
-  for (const s of STATES) {
-    button($('states'), s, s === state, () => { state = s; stage.setState(s); press($('states'), s); label(); });
-  }
-  for (const m of MOODS) {
-    button($('moods'), m, false, () => {
-      mood = mood === m ? null : m;
-      stage.setMood(mood);
-      press($('moods'), mood || '');
-      label();
-    });
-  }
-  for (const b of document.querySelectorAll('[data-event]')) b.addEventListener('click', () => stage.play(b.dataset.event));
+  // A mood shows only while the state is idle, so choosing one sets the state to idle, and choosing a state clears
+  // the mood: a pressed button is always one whose effect is on screen.
+  const show = (nextState, nextMood) => {
+    state = nextState;
+    mood = nextMood;
+    stage.setState(state, mood);
+    for (const b of all('[data-state]')) b.setAttribute('aria-pressed', String(b.dataset.state === state));
+    for (const b of all('[data-mood]')) b.setAttribute('aria-pressed', String(b.dataset.mood === mood));
+    label();
+  };
+  for (const b of all('[data-state]')) b.addEventListener('click', () => show(b.dataset.state, null));
+  for (const b of all('[data-mood]')) b.addEventListener('click', () => show('idle', mood === b.dataset.mood ? null : b.dataset.mood));
+  for (const b of all('[data-event]')) b.addEventListener('click', () => stage.play(b.dataset.event));
 
   $('walk').addEventListener('change', () => stage.setWalking($('walk').checked));
   $('card').addEventListener('change', () => stage.setCard($('card').checked));
@@ -92,7 +80,8 @@ async function main() {
     stage.setReducedMotion(on);
     if (on) $('walk').checked = false;
     $('walk').disabled = on;
-    for (const b of document.querySelectorAll('[data-event]')) b.disabled = on;
+    $('reduced').disabled = osReduced.matches; // the system setting always wins, so the box cannot be unticked
+    for (const b of all('[data-event]')) b.disabled = on;
   };
   applyReduced();
   $('reduced').addEventListener('change', applyReduced);
@@ -102,12 +91,14 @@ async function main() {
   osDark.addEventListener('change', applyTheme);
 
   label();
-  const show = () => {
-    const s = stage.stats();
-    $('stats').textContent = `${s.triangles.toLocaleString('en')} triangles · ${s.skinnedMeshes} skinned mesh · ${s.materials} material · ${s.frameMs.toFixed(1)} ms per frame`;
-  };
-  show();
-  setInterval(show, 1000);
+  canvas.setAttribute('role', 'img');
+  canvas.removeAttribute('aria-hidden');
+  $('status').textContent = '';
+  $('controls').disabled = false;
+  stage.preloadCard([...all('[data-state]').map((b) => b.dataset.state), ...all('[data-mood]').map((b) => b.dataset.mood)]);
+
+  const s = stage.stats();
+  $('stats').textContent = `${s.triangles.toLocaleString('en')} triangles · ${s.skinnedMeshes} skinned mesh · ${s.materials} material`;
 }
 
 main();

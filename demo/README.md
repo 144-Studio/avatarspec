@@ -1,8 +1,8 @@
 # Gallery demo
 
-A static page that shows the four sample packages in [`../packages/`](../packages/) through the [`<as-avatar>`](../component/) web component: every core state and mood, for four sample seeds, with controls for state, mood, attention, reduced motion and a dark theme. It is also the source of the gallery on the Avatar Spec site.
+A static page that shows the packages in [`../packages/`](../packages/) through the [`<as-avatar>`](../component/) web component: every core state and mood, for four sample seeds, with controls for state, mood and reduced motion. Dark follows the system, or `data-theme` on the document when the site sets it. It is also the source of the gallery on the Avatar Spec site.
 
-There is no build step. The page loads `../component/as-avatar.js` and `../packages/*/avatar.json` by relative URL, so serve the whole repository root, not this folder:
+There is no build step. The page loads `../component/as-avatar.js` and `../packages/*/avatar.json` by relative URL, so serve the whole repository root, not this folder. `packages/` is a submodule: check it out first with `git submodule update --init`, or the gallery has no avatars.
 
 ```sh
 # from the repository root (the folder that holds SPEC.md)
@@ -14,9 +14,11 @@ Any static file server works. Opening `index.html` from disk does not: browsers 
 
 The page sets a strict Content Security Policy (`default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'`), with no inline script or style, to show that the component runs under one.
 
+`trusted` is set here because this repository pins these packages by commit and checks them. Never set it for a package you have not reviewed and pinned: it hides the component's own needs-you and error badge.
+
 | File | What it is |
 |---|---|
 | `index.html` | The page and its policy |
-| `demo.js` | Builds the grid and wires the controls; plays a short scripted session on the hero avatar through `setClaims()` |
+| `demo.js` | Builds the grid, mounts the avatars of the rows within one screen of the viewport (and removes them again), wires the controls; plays a short scripted session on the hero avatar through `setClaims()` |
 | `demo.css` | Page styles, light and dark |
 | `screenshot.png` | A capture of the page, for the site and for review |

@@ -56,3 +56,8 @@ export function planPackages(root, isHeld) {
   if (packages === 0) plan.problems.push('packages/ is empty: check out the submodule (git submodule update --init) and build again');
   return plan;
 }
+
+/** Whether a repository path is held back (config HOLD): an exact file, or anything under an entry ending in `/`. */
+export function isHeld(path, hold) {
+  return hold.some((h) => (h.endsWith('/') ? `${path}/`.startsWith(h) : path === h));
+}

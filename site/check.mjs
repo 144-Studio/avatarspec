@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join, posix, relative } from 'node:path';
+import { isHeld } from './packages.mjs';
 
 // Words that must never ship: chat and agent ids, local paths. Names to keep out (people, other work) go one per
 // line in site/walls.local.txt, which is not committed, so the list itself is never published.
@@ -45,11 +46,6 @@ function repoTree(root) {
   const dirs = new Set(['']);
   for (const p of files) for (let d = posix.dirname(p); d !== '.'; d = posix.dirname(d)) dirs.add(d);
   return { files: new Set(files), dirs };
-}
-
-/** Whether a repository path is held back (config HOLD): an exact file, or anything under an entry ending in `/`. */
-export function isHeld(path, hold) {
-  return hold.some((h) => (h.endsWith('/') ? `${path}/`.startsWith(h) : path === h));
 }
 
 /** Every file under a HOLD entry, spelled exactly as on disk; empty when the entry matches nothing. */

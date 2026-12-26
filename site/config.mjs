@@ -31,6 +31,14 @@ export const PAGES = [
   { file: 'CONTRIBUTING.md', path: '/contributing/', title: 'Contributing', section: 'project' },
 ];
 
+// Docs pages written as markdown in site/content/: each is built only when its file exists, and the sidebar,
+// footer and /docs/ cards pick it up on their own. The first # heading is the page title.
+export const DOC_CONTENT = [
+  ['authors.md', '/docs/authors/', 'Authors: make a package'],
+  ['producers.md', '/docs/producers/', 'Producers: emit state', '/streams/'], // walks through the demos there: no page without them
+  ['npm.md', '/docs/npm/', 'npm packages'],
+];
+
 // Section sidebars, in order. A path that is not built is left out, so a sidebar never links nowhere.
 export const SECTIONS = {
   spec: { label: 'Specification', items: [

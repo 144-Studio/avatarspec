@@ -1,8 +1,8 @@
 // Builds the Avatar Spec site into site/dist from the repository's own files.
 // Usage: npm run build:site. No runtime framework: static HTML, one stylesheet, and the component's own JS.
 
-import { readFileSync, writeFileSync, mkdirSync, renameSync, rmSync, cpSync, readdirSync, statSync, existsSync } from 'node:fs';
-import { dirname, join, posix, relative } from 'node:path';
+import { readFileSync, writeFileSync, mkdirSync, renameSync, rmSync, cpSync, readdirSync, existsSync } from 'node:fs';
+import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Marked, Renderer } from 'marked';
 
@@ -15,11 +15,12 @@ const DIST = join(SITE_DIR, 'dist.partial');
 for (const d of [OUT, DIST]) rmSync(d, { recursive: true, force: true });
 process.on('exit', (code) => { if (code) for (const d of [OUT, DIST]) rmSync(d, { recursive: true, force: true }); });
 
-const { SITE, PAGES, SECTIONS, MOUNTS, REDIRECTS, FOOTER, COPY, COPY_FILES, HOLD, LISTINGS, folderUrl, RAW_MD, NAV, CSP, HEADERS, ADDRESS_FILES } = await import('./config.mjs');
-const { checkSite, checkHeld, isHeld } = await import('./check.mjs');
+const { SITE, PAGES, SECTIONS, MOUNTS, REDIRECTS, FOOTER, COPY, COPY_FILES, HOLD, LISTINGS, folderUrl, RAW_MD, DOC_CONTENT, NAV, CSP, HEADERS, ADDRESS_FILES } = await import('./config.mjs');
+const { checkSite, checkHeld } = await import('./check.mjs');
 const { checkAddresses, collect, count, merge } = await import('./addresses.mjs');
 const { checkSeo } = await import('./seo.mjs');
-const { planLicences, planPackages } = await import('./packages.mjs');
+const { createLinks, sizeLabel } = await import('./links.mjs');
+const { headingIds, linkSections, plainText, sectionNumber } = await import('./headings.mjs');
 const { copyVendor } = await import('../tools/3d/copy-vendor.mjs');
 const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
 
@@ -41,96 +42,26 @@ const write = (sitePath, body, url = sitePath) => {
 
 // ---------- what is served, and where a repository path lands on the site ----------
 
-const pageByFile = new Map(PAGES.map((p) => [p.file, p]));
-const held = { has: (p) => isHeld(p, HOLD) };
-// What leaves packages/ and the LICENSES/ folders is a closed list, decided before anything is written (site/packages.mjs).
-const packagesPlan = planPackages(ROOT, held.has);
-const licencesPlan = planLicences(ROOT, 'LICENSES', held.has);
-const planned = new Set([...packagesPlan.files, ...licencesPlan.files]);
-const inPlannedFolder = (p) => ['packages', 'LICENSES'].some((dir) => p === dir || p.startsWith(`${dir}/`));
-const planProblems = [...packagesPlan.problems, ...licencesPlan.problems];
+const { held, planned, planProblems, inPlannedFolder, hasDemo, urlFor, siteHref, sourceHref, listFolder } = createLinks(ROOT);
 if (planProblems.length) {
   console.error(`site: ${planProblems.length} problem(s)`);
   for (const x of planProblems) console.error(`  ${x}`);
   process.exit(1);
 }
-const isServedFile = (p) => {
-  if (held.has(p)) return false;
-  if (inPlannedFolder(p)) return planned.has(p);
-  if (COPY_FILES.includes(p)) return true;
-  return COPY.some((dir) => p.startsWith(`${dir}/`)) && existsSync(join(ROOT, p)) && statSync(join(ROOT, p)).isFile();
-};
-// Whether a mounted folder holds a demo page the site sets. A folder HOLD keeps back has none, so nothing links to it.
-const hasDemo = (dir) => !held.has(dir) && existsSync(join(ROOT, dir, 'index.html'));
-// The site path of a served repository file, after MOUNTS ("demo/x.js" → "/gallery/x.js").
-const mountOf = (p) => MOUNTS.find((m) => p === m.from || p.startsWith(`${m.from}/`));
-const urlFor = (p) => {
-  const m = mountOf(p);
-  return m ? `/${m.to}${p.slice(m.from.length)}` : `/${p}`;
-};
-const dirPage = (p) => {
-  const d = p.replace(/\/$/, '');
-  const m = mountOf(d);
-  if (m && (d === m.from || hasDemo(d))) return `${urlFor(d)}/`;
-  const page = PAGES.find((x) => x.file.startsWith(`${d}/`) && x.path === `/${d}/`);
-  if (page) return page.path;
-  if (LISTINGS.includes(d)) return folderUrl(d);
-  if (d === 'packages') return '/packages/';
-  return null;
-};
-
-// Map a link found in a repository file to a site URL. Anything not on the site goes to the source repository.
-function siteHref(href, fromFile) {
-  if (/^[a-z][a-z0-9+.-]*:/i.test(href) || href.startsWith('//')) return href;
-  if (href.startsWith('#')) return href;
-  // Already a site path. It passes through as written, and the check fails the build if nothing is served there.
-  if (href.startsWith('/')) return href;
-  const [raw, frag = ''] = href.split('#');
-  const hash = frag ? `#${frag}` : '';
-  const isDir = raw.endsWith('/');
-  let p = posix.normalize(posix.join(posix.dirname(fromFile), raw));
-  if (p.startsWith('..')) return href;
-  p = p.replace(/\/$/, '');
-  if (p === 'LICENSE') return `/license/${hash}`;
-  if (pageByFile.has(p)) return pageByFile.get(p).path + hash;
-  if (!isDir && isServedFile(p)) return `${urlFor(p)}${hash}`;
-  const asDir = dirPage(p);
-  if (asDir && (isDir || (existsSync(join(ROOT, p)) && statSync(join(ROOT, p)).isDirectory()))) return asDir + hash;
-  return sourceHref(p) + hash;
-}
-
-// The address of a repository file or folder on GitHub. With SITE.packagesSource set, packages/ is a submodule, and
-// GitHub serves its files only under its own repository.
-function sourceHref(p) {
-  const kind = existsSync(join(ROOT, p)) && statSync(join(ROOT, p)).isDirectory() ? 'tree' : 'blob';
-  if (SITE.packagesSource && p.startsWith('packages/')) return `${SITE.packagesSource}/${kind}/main/${p.slice('packages/'.length)}`;
-  return `${SITE.source}/${kind}/main/${p}`;
-}
 
 // ---------- markdown ----------
 
-const slug = (text) => text.toLowerCase()
-  .replace(/<[^>]+>/g, '')
-  .replace(/&[a-z]+;|&#\d+;/g, '')
-  .replace(/[^a-z0-9\s.-]/g, '')
-  .trim()
-  .replace(/[\s.]+/g, '-')
-  .replace(/-+/g, '-')
-  .replace(/^-|-$/g, '');
-
 function renderMarkdown(source, fromFile) {
   const headings = [];
-  const used = new Set();
+  const idFor = headingIds();
   const numbered = new Map();
   const renderer = new Renderer();
   renderer.heading = function ({ tokens, depth }) {
     const inner = this.parser.parseInline(tokens);
-    const plain = inner.replace(/<[^>]+>/g, '');
-    let id = slug(plain) || 'section';
-    while (used.has(id)) id += '-1';
-    used.add(id);
-    const num = /^(?:Appendix\s+)?([A-Z]|\d+(?:\.\d+)*)\.?\s/.exec(plain.replace(/&amp;/g, '&'));
-    if (num) numbered.set(num[1], id);
+    const text = plainText(inner);
+    const id = idFor(text);
+    const number = sectionNumber(text);
+    if (number) numbered.set(number, id);
     headings.push({ depth, id, html: inner });
     const anchor = depth > 1 ? `<a class="anchor" href="#${id}" aria-label="Link to this section">#</a>` : '';
     return `<h${depth} id="${id}">${inner}${anchor}</h${depth}>\n`;
@@ -162,20 +93,6 @@ function renderMarkdown(source, fromFile) {
   }
   const html = marked.parser(tokens);
   return { html, headings, numbered, title };
-}
-
-// Link bare "§3.2" references to the heading with that number, outside code, links and headings.
-function linkSections(html, numbered) {
-  let skip = 0;
-  return html.split(/(<[^>]+>)/).map((part) => {
-    if (part.startsWith('<')) {
-      if (/^<(a|code|pre|h[1-6])[\s>]/.test(part)) skip++;
-      else if (/^<\/(a|code|pre|h[1-6])>/.test(part)) skip = Math.max(0, skip - 1);
-      return part;
-    }
-    if (skip) return part;
-    return part.replace(/§(\d+(?:\.\d+)*)/g, (m, n) => (numbered.has(n) ? `<a href="#${numbered.get(n)}">${m}</a>` : m));
-  }).join('');
 }
 
 function tocHtml(headings, { depth = 3 } = {}) {
@@ -291,23 +208,7 @@ ${body}
 // ---------- pages from markdown ----------
 
 function listingHtml(dir) {
-  const abs = join(ROOT, dir);
-  const entries = readdirSync(abs).filter((n) => !n.startsWith('.')).sort();
-  const rows = [];
-  for (const name of entries) {
-    const p = `${dir}/${name}`;
-    const isDir = statSync(join(ROOT, p)).isDirectory();
-    if (!isDir && (!isServedFile(p) || name.endsWith('.md'))) continue;
-    if (isDir) {
-      const href = dirPage(p) ?? (existsSync(join(ROOT, p, 'index.json')) && isServedFile(`${p}/index.json`) ? `${urlFor(p)}/index.json` : null);
-      if (!href) continue;
-      rows.push(`<tr><td><a href="${href}"><code>${esc(name)}/</code></a></td><td class="num">folder</td></tr>`);
-    } else {
-      const size = statSync(join(ROOT, p)).size;
-      const kb = size < 1024 ? `${size} B` : `${(size / 1024).toFixed(1)} KB`;
-      rows.push(`<tr><td><a href="${urlFor(p)}"><code>${esc(name)}</code></a></td><td class="num">${kb}</td></tr>`);
-    }
-  }
+  const rows = listFolder(dir).map((f) => `<tr><td><a href="${f.href}"><code>${esc(f.name)}</code></a></td><td class="num">${sizeLabel(f)}</td></tr>`);
   if (!rows.length) return '';
   return `<div class="table-wrap" role="region" aria-label="Files in ${esc(dir)}" tabindex="0"><table class="files"><thead><tr><th scope="col">File</th><th scope="col" class="num">Size</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
 }
@@ -441,13 +342,6 @@ function buildGettingStarted() {
   write('/docs/hosts/', page({ path: '/docs/hosts/', title, nav: 'docs', body: content, scripts: ['/component/as-avatar.js'] }));
 }
 
-// Docs pages written as markdown in site/content/: each is built only when its file exists, and the sidebar,
-// footer and /docs/ cards pick it up on their own. The first # heading is the page title.
-const DOC_CONTENT = [
-  ['authors.md', '/docs/authors/', 'Authors: make a package'],
-  ['producers.md', '/docs/producers/', 'Producers: emit state', '/streams/'], // walks through the demos there: no page without them
-  ['npm.md', '/docs/npm/', 'npm packages'],
-];
 const docContentFile = (name) => join(SITE_DIR, 'content', name);
 function buildDocContent() {
   for (const [name, path, fallback] of DOC_CONTENT) {

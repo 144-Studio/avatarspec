@@ -1,4 +1,4 @@
-// Six speech mouths for every DiceBear-based sample style. A string is one of the style's own mouths; anything else is
+// The speech mouths for every DiceBear-based sample style: six shapes, or open and closed where `simple` is set. A string is one of the style's own mouths; anything else is
 // drawn here, in the style's own coordinates, ink and line weight, to fill a gap. The drawings are CC0 1.0, like the art.
 //
 //   closed  p b m, silence     teeth  s f t     open  e i n     wide  a     round  o r     pucker  oo w
@@ -30,8 +30,10 @@ const cells = (...list) => [F(list.map(([c, r]) => `M${(18.65 + 8.335 * c).toFix
 const jonna = (teeth) => ({
   closed: 'flat', teeth, open: [F('M15 10q7 1.6 14 0 .2 7-7 7.2-7.2-.2-7-7.2')], wide: 'open', round: [O(22, 13.4, 5.2, 6.2)], pucker: [O(22, 12.8, 3.2, 3.8)],
 });
-const lorelei = { closed: 'happy14', teeth: 'sad06', open: 'happy06', wide: 'happy05', round: 'sad01', pucker: 'happy08' };
-const notionists = { closed: 'variant21', teeth: 'variant26', open: 'variant14', wide: 'variant25', round: 'variant15', pucker: 'variant29' };
+// Open and closed only: `open` is quiet, middling, loud. These styles have more mouths, but they sit in different places or
+// don't match each other, so running through them looks wrong. They need a new set in the style's own line first.
+const lorelei = { simple: true, closed: 'happy14', open: ['happy06', 'happy06', 'happy05'] };
+const notionists = { simple: true, closed: 'variant21', open: ['variant25', 'variant25', 'variant25'] };
 /** Initial Face's mouth is its letter, so the letter itself squashes and stretches. */
 const letter = (sx, sy) => ({ scale: [sx, sy], about: [10, 7] });
 
@@ -48,7 +50,7 @@ export const MOUTHS = {
     round: 'gasp', pucker: torn('m20.6 8-1.3 3-2.2 1.3-2.4-2.1-1-1.5 1.3-3.3 1.8-.8 2.4 1z', 1.2),
   },
   dogs: { closed: 'line', teeth: [dogLip, ...T(20, 6.9, 7, 2.2)], open: [dogLip, F('M13.5 4.6a6.5 5 0 0 0 13 0Z')], wide: 'pant', round: [dogLip, O(20, 8.2, 3.8, 4.4)], pucker: [dogLip, O(20, 6.6, 2.2, 2.4)] },
-  'initial-face': { closed: letter(1, 0.22), teeth: letter(1.05, 0.5), open: letter(1, 0.8), wide: letter(1.05, 1.3), round: letter(0.8, 1.1), pucker: letter(0.6, 0.65) },
+  'initial-face': { simple: true, closed: letter(1, 0.22), open: [letter(1, 0.7), letter(1, 1), letter(1.05, 1.3)] },
   jonna: jonna(T(22, 12.4, 10, 3.9)),
   'jonna-kids': jonna(T(22, 12.4, 10, 3.9)),
   'line-face': {
@@ -85,8 +87,6 @@ export const MOUTHS = {
   },
 };
 export const SHAPES = ['closed', 'teeth', 'open', 'wide', 'round', 'pucker'];
-/** Styles whose mouth is honest about being less than six drawn shapes. */
-export const LIMITS = { 'initial-face': 'The mouth is the agent\'s initial, so the letter squashes and stretches instead of forming speech shapes.' };
 
 /** The Disc, in SVG: same ink, same 5-unit line as its smile. */
 const dd = (d) => `<path d="${d}" fill="#2B2118"/>`, de = (rx, ry) => `<ellipse cx="58" cy="89" rx="${rx}" ry="${ry}" fill="#2B2118"/>`;

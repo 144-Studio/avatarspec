@@ -1,5 +1,5 @@
 // Checks the talking-faces page in Chromium: plays, interrupts, saves, replays offline, keyboard, captions, phone size.
-//   node tools/voice/check-page.mjs --playwright <playwright-core folder> [--shots <dir>] [--only exchange,wall,phone,live]
+//   node tools/voice/check-page.mjs --playwright <playwright-core folder> [--shots <dir>] [--only exchange,wall,phone,live,canvas]
 // Exits 1 if any check fails.
 
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -115,9 +115,9 @@ async function wall() {
     let before = performance.now();
     while (time() < 5200) { await new Promise(requestAnimationFrame); const n = performance.now(); gaps.push(n - before); before = n; faces.forEach((f, i) => seen[i].add(f.now.replace(' blink', ''))); }
     const q = (l, p) => [...l].sort((a, b) => a - b)[Math.floor(l.length * p)];
-    return { list: faces.map((f, i) => [f.data.style, seen[i].size]), cost: q(costs, 0.95), gap: q(gaps, 0.95), trace: gaps.map((g, i) => [+g.toFixed(1), +(costs[i] ?? 0).toFixed(2)]) };
+    return { list: faces.map((f, i) => [f.data.style, seen[i].size, f.data.set === 'open-close' ? 2 : 4]), cost: q(costs, 0.95), gap: q(gaps, 0.95), trace: gaps.map((g, i) => [+g.toFixed(1), +(costs[i] ?? 0).toFixed(2)]) };
   });
-  const few = seen.list.filter(([, n]) => n < 4);
+  const few = seen.list.filter(([, n, least]) => n < least);
   check(`all ${seen.list.length} faces talk`, !few.length, few.map((f) => f.join(' ')).join(', '));
   check('thirty faces draw in under 4 ms', seen.cost < 4, `95% under ${seen.cost.toFixed(2)} ms, frames ${seen.gap.toFixed(1)} ms apart`);
   if (shots) writeFileSync(join(shots, 'wall-frame-times.json'), JSON.stringify(seen.trace));
@@ -174,7 +174,37 @@ async function live() {
   await context.close();
 }
 
-const parts = { exchange, wall, phone, live };
+/** The face as a texture: painted only when it changes, readable, accepted by WebGL, and alive while the element is hidden. */
+async function canvas() {
+  const { page, context } = await open();
+  const r = await page.evaluate(async () => {
+    const t = document.querySelector('as-talk'), c = t.canvas('nova', { size: 512 }), gl = document.createElement('canvas').getContext('webgl'), looks = new Map(), costs = [];
+    let paints = 0, frames = 0;
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    c.addEventListener('paint', () => {
+      paints++;
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+      const d = c.getContext('2d').getImageData(180, 290, 150, 110).data; // where Nova's mouth is
+      let h = 0;
+      for (let i = 0; i < d.length; i += 4) h = (Math.imul(h, 31) + d[i]) | 0;
+      const shape = t.faces.get('nova').shown.replace(' blink', '');
+      looks.set(shape, (looks.get(shape) ?? new Set()).add(h));
+    });
+    t.style.display = 'none';
+    await t.play();
+    while (t.time < 3500) { await new Promise(requestAnimationFrame); frames++; costs.push(t.costMs); }
+    t.interrupt();
+    await new Promise((ok) => setTimeout(ok, 400));
+    const hashes = [...looks.values()].map((s) => [...s]);
+    return { paints, frames, shapes: looks.size, steady: hashes.every((h) => h.length === 1), distinct: new Set(hashes.flat()).size, error: gl.getError(), end: t.faces.get('nova').now, worst: Math.max(...costs), cost: costs.sort((a, b) => a - b)[Math.floor(costs.length * 0.95)] };
+  });
+  check('a canvas follows the face, even while the element is hidden', r.shapes >= 5 && r.steady && r.distinct >= 5, `${r.shapes} shapes, ${r.distinct} pictures`);
+  check('WebGL takes it as a texture, only when it changes', r.error === 0 && r.paints < r.frames / 3, `${r.paints} uploads in ${r.frames} frames`);
+  check('drawing with a 512 px canvas stays under 2 ms', r.cost < 2, `95% under ${r.cost.toFixed(2)} ms, worst ${r.worst.toFixed(1)} ms`);
+  await context.close();
+}
+
+const parts = { exchange, wall, phone, live, canvas };
 await Promise.all((args.only ?? Object.keys(parts).join(',')).split(',').map((k) => parts[k]().catch((e) => check('ran to the end', false, e.message))));
 check('no page errors', !errors.length, errors.slice(0, 5).join(' | '));
 await browser.close();

@@ -24,6 +24,17 @@ One script tag gives a page 2D avatars that talk, with captions, an interrupt bu
 - **The voice comes with timings.** Use them. Send `voice.cues` with the sound. This is the most accurate way.
 - **The voice is only sound**, such as a call or a stream. `talk.listen('nova', stream)` works out the shapes in the page. The sound plays about 110 ms late so lips and sound stay together. In our test it put 88% of lip closures within 80 ms, on voices it had not heard before. That test used clean, synthetic English speech. It has not been tested on people, other languages or noisy rooms.
 
+## A face on something else
+
+`talk.canvas('nova', { size: 512 })` gives a canvas that always shows that agent's face, for a texture in a 3D scene. It fires `paint` only when the picture changes:
+
+```js
+const canvas = talk.canvas('nova'), texture = new THREE.CanvasTexture(canvas);
+canvas.addEventListener('paint', () => { texture.needsUpdate = true; });
+```
+
+`<as-talk>` can be hidden, but it must stay in the page. Without the element, `Face.draw()` then `Face.paint(canvas)` does the same.
+
 ## Check it
 
 ```sh

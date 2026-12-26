@@ -53,6 +53,8 @@ export class Face {
     this.images = new Map();
     this.urls = [];
     this.now = null;
+    this.pose = null;
+    this.painted = new WeakMap();
     const { pre, post, mouths, lid } = data;
     this.#add('rest', data.rest);
     this.#add('listening', data.listening ?? data.rest);
@@ -69,6 +71,7 @@ export class Face {
   }
 
   #add(id, svg, lid) {
+    if (!/^<svg[^>]*\swidth=/.test(svg)) svg = svg.replace(/^<svg /, '<svg width="512" height="512" '); // Firefox draws no canvas image without a size
     const url = URL.createObjectURL(new Blob([lid ? svg.replaceAll('data-lid', `style="${lid}"`) : svg.replaceAll(' data-lid', '')], { type: 'image/svg+xml' }));
     const img = document.createElement('img');
     img.alt = '';
@@ -106,8 +109,27 @@ export class Face {
     this.#show(id);
     // The body moves a little with the voice: eased here, never by a CSS transition, so a seek lands on the same picture.
     this.lift = reduced ? 0 : (this.lift ?? 0) + (lift - (this.lift ?? 0)) * 0.25;
-    this.element.style.transform = reduced || (this.lift < 0.01 && !lean) ? '' : `translateY(${(-1.6 * this.lift + 1.2 * lean).toFixed(2)}%) rotate(${(-2.5 * lean).toFixed(2)}deg) scale(${(1 - 0.03 * lean).toFixed(3)})`;
+    this.pose = reduced || (this.lift < 0.01 && !lean) ? null : { y: (-1.6 * this.lift + 1.2 * lean).toFixed(2), turn: (-2.5 * lean).toFixed(2), size: (1 - 0.03 * lean).toFixed(3) };
+    this.element.style.transform = this.pose ? `translateY(${this.pose.y}%) rotate(${this.pose.turn}deg) scale(${this.pose.size})` : '';
     return id;
+  }
+
+  /**
+   * Paints what draw() last chose onto a canvas, for a texture or a recording. Returns false if nothing changed.
+   * `move` adds the small body movement; leave it off when something else, like a 3D head, moves the face.
+   * @param {HTMLCanvasElement | OffscreenCanvas} canvas
+   */
+  paint(canvas, { move = false } = {}) {
+    const { width: w, height: h } = canvas, pose = move ? this.pose : null, key = `${this.now} ${w} ${h} ${pose ? Object.values(pose) : ''}`;
+    if (this.painted.get(canvas) === key) return false;
+    this.painted.set(canvas, key);
+    const c = canvas.getContext('2d');
+    c.clearRect(0, 0, w, h);
+    c.save();
+    if (pose) { c.translate(w / 2, h / 2 + (pose.y / 100) * h); c.rotate((pose.turn * Math.PI) / 180); c.scale(+pose.size, +pose.size); c.translate(-w / 2, -h / 2); }
+    c.drawImage(this.images.get(this.now), 0, 0, w, h);
+    c.restore();
+    return true;
   }
 
   remove() { for (const u of this.urls) URL.revokeObjectURL(u); this.element.remove(); }

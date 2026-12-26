@@ -32,16 +32,17 @@ export function buildFace(style, seed) {
   const def = JSON.parse(readFileSync(join(dir, `${style}-states.definition.json`), 'utf8'));
   const { renderer, display, name } = JSON.parse(readFileSync(join(dir, 'avatar.json'), 'utf8'));
   const part = def.components.mouth ? 'mouth' : 'expression', variants = def.components[part].variants, spec = MOUTHS[style];
-  const use = {};
-  for (const shape of SHAPES) {
-    const m = spec[shape];
+  const use = {}, shapes = spec.simple ? ['closed', 'open.0', 'open.1', 'open.2'] : SHAPES;
+  const drawn = (shape) => { const [s, step] = shape.split('.'); return step ? spec[s][step] : spec[s]; };
+  for (const shape of shapes) {
+    const m = drawn(shape);
     if (typeof m === 'string') { if (!variants[m]) throw new Error(`${style}: no mouth ${m}`); use[shape] = m; continue; }
     let elements = m;
     if (m.scale) {
       const [sx, sy] = m.scale, [x, y] = m.about, own = Object.values(variants)[0];
       elements = [{ name: 'g', type: 'element', attributes: { transform: `translate(${x} ${y}) scale(${sx} ${sy}) translate(${-x} ${-y})` }, children: structuredClone(own.elements) }];
     } else if (spec.base) elements = [...withoutMouth(variants[spec.base]), ...m];
-    use[shape] = `speech${shape}`;
+    use[shape] = `speech${shape.replace('.', '')}`;
     variants[use[shape]] = { elements, weight: 0 };
   }
   const { idle, speaking } = renderer.expressions, still = (o) => Object.fromEntries(Object.entries(o ?? {}).filter(([k]) => !/Animation$/.test(k)));
@@ -64,12 +65,14 @@ export function buildFace(style, seed) {
     b = tail.length - at;
     return { pre: list[0].slice(0, a), post: tail.slice(at), mouths: list.map((s) => s.slice(a, s.length - b)) };
   };
-  const main = cut(SHAPES.map((s) => draw(speaking, { ...blinks, [`${part}Variant`]: use[s] })));
-  const own = SHAPES.filter((s) => typeof spec[s] === 'string');
+  const main = cut(shapes.map((s) => draw(speaking, { ...blinks, [`${part}Variant`]: use[s] })));
+  const own = SHAPES.filter((s) => spec[s] && [spec[s]].flat().every((m) => typeof m === 'string'));
   const rest = draw(idle), listening = draw(renderer.expressions.listening ?? idle);
   return {
-    format: 'avatarspec-face/0.1-draft', style, name: (name ?? style).replace(/ \(DiceBear\)| with states/g, ''), agent: seed, minPx: display?.minPx ?? 0, set: 'shapes-6', own,
-    creator: def.meta?.creator?.name ?? null, licence: 'CC0-1.0', rest, listening, pre: main.pre, post: main.post, mouths: Object.fromEntries(SHAPES.map((s, i) => [s, main.mouths[i]])), lid,
+    format: 'avatarspec-face/0.1-draft', style, name: (name ?? style).replace(/ \(DiceBear\)| with states/g, ''), agent: seed, minPx: display?.minPx ?? 0, set: spec.simple ? 'open-close' : 'shapes-6', own,
+    creator: def.meta?.creator?.name ?? null, licence: 'CC0-1.0', rest, listening, pre: main.pre, post: main.post,
+    mouths: spec.simple ? { closed: main.mouths[0], open: main.mouths.slice(1) } : Object.fromEntries(SHAPES.map((s, i) => [s, main.mouths[i]])),
+    lid,
   };
 }
 

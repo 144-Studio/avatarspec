@@ -481,6 +481,8 @@ class Face {
     this.images = new Map();
     this.urls = [];
     this.now = null;
+    this.pose = null;
+    this.painted = new WeakMap();
     const { pre, post, mouths, lid } = data;
     this.#add('rest', data.rest);
     this.#add('listening', data.listening ?? data.rest);
@@ -497,6 +499,7 @@ class Face {
   }
 
   #add(id, svg, lid) {
+    if (!/^<svg[^>]*\swidth=/.test(svg)) svg = svg.replace(/^<svg /, '<svg width="512" height="512" '); // Firefox draws no canvas image without a size
     const url = URL.createObjectURL(new Blob([lid ? svg.replaceAll('data-lid', `style="${lid}"`) : svg.replaceAll(' data-lid', '')], { type: 'image/svg+xml' }));
     const img = document.createElement('img');
     img.alt = '';
@@ -534,8 +537,27 @@ class Face {
     this.#show(id);
     // The body moves a little with the voice: eased here, never by a CSS transition, so a seek lands on the same picture.
     this.lift = reduced ? 0 : (this.lift ?? 0) + (lift - (this.lift ?? 0)) * 0.25;
-    this.element.style.transform = reduced || (this.lift < 0.01 && !lean) ? '' : `translateY(${(-1.6 * this.lift + 1.2 * lean).toFixed(2)}%) rotate(${(-2.5 * lean).toFixed(2)}deg) scale(${(1 - 0.03 * lean).toFixed(3)})`;
+    this.pose = reduced || (this.lift < 0.01 && !lean) ? null : { y: (-1.6 * this.lift + 1.2 * lean).toFixed(2), turn: (-2.5 * lean).toFixed(2), size: (1 - 0.03 * lean).toFixed(3) };
+    this.element.style.transform = this.pose ? `translateY(${this.pose.y}%) rotate(${this.pose.turn}deg) scale(${this.pose.size})` : '';
     return id;
+  }
+
+  /**
+   * Paints what draw() last chose onto a canvas, for a texture or a recording. Returns false if nothing changed.
+   * `move` adds the small body movement; leave it off when something else, like a 3D head, moves the face.
+   * @param {HTMLCanvasElement | OffscreenCanvas} canvas
+   */
+  paint(canvas, { move = false } = {}) {
+    const { width: w, height: h } = canvas, pose = move ? this.pose : null, key = `${this.now} ${w} ${h} ${pose ? Object.values(pose) : ''}`;
+    if (this.painted.get(canvas) === key) return false;
+    this.painted.set(canvas, key);
+    const c = canvas.getContext('2d');
+    c.clearRect(0, 0, w, h);
+    c.save();
+    if (pose) { c.translate(w / 2, h / 2 + (pose.y / 100) * h); c.rotate((pose.turn * Math.PI) / 180); c.scale(+pose.size, +pose.size); c.translate(-w / 2, -h / 2); }
+    c.drawImage(this.images.get(this.now), 0, 0, w, h);
+    c.restore();
+    return true;
   }
 
   remove() { for (const u of this.urls) URL.revokeObjectURL(u); this.element.remove(); }
@@ -633,7 +655,7 @@ M['as-talk'] = (() => {
 // It plays the file, captions it, can be interrupted, and saves what really happened as a new performance file.
 // Sound never starts by itself. Package art is only ever shown as images, and nothing leaves the page.
 //
-// Methods: load(text, base), play(), pause(), interrupt(), stop(), seek(ms), listen(agent, node), save().
+// Methods: load(text, base), play(), pause(), interrupt(), stop(), seek(ms), listen(agent, node), save(), canvas(agent).
 // Events: `frame` (detail: the frame just added), `change`, `ended`.
 
 const { Performance, FORMAT, CLOSE_MS } = M['performance'];
@@ -703,6 +725,7 @@ class AsTalk extends HTMLElement {
     this.addEventListener('keydown', (e) => { if (e.key === 'Escape') this.stop(); });
     this.faces = new Map();
     this.sounds = new Map();
+    this.canvases = new Map();
     this.reducedQuery = matchMedia('(prefers-reduced-motion: reduce)');
     this.playing = false;
     this.offset = 0;
@@ -750,6 +773,17 @@ class AsTalk extends HTMLElement {
     this.stage.append(figure);
     this.faces.set(id, { face, figure, state, name });
     return face;
+  }
+
+  /**
+   * An agent's face as a square canvas that stays up to date, for a WebGL texture. It fires `paint` when it changes, so
+   * upload it then and not on every frame. It keeps working while this element is hidden, but not once it is removed.
+   */
+  canvas(agent, { size = 512, move = false } = {}) {
+    if (!this.faces.has(agent)) throw new Error(`no agent "${agent}" here`);
+    const canvas = el('canvas', { width: size, height: size });
+    this.canvases.set(canvas, { agent, move });
+    return canvas;
   }
 
   /** What is shown is always `live`: the script as far as it has really played, plus what happened to it. */
@@ -994,6 +1028,7 @@ class AsTalk extends HTMLElement {
       }
     }
     this.#caption(speaker, t);
+    for (const [canvas, { agent, move }] of this.canvases) if (this.faces.get(agent).face.paint(canvas, { move })) canvas.dispatchEvent(new Event('paint'));
     this.costMs = performance.now() - began;
   }
 

@@ -7,7 +7,7 @@
 // It plays the file, captions it, can be interrupted, and saves what really happened as a new performance file.
 // Sound never starts by itself. Package art is only ever shown as images, and nothing leaves the page.
 //
-// Methods: load(text, base), play(), pause(), interrupt(), stop(), seek(ms), listen(agent, node), save().
+// Methods: load(text, base), play(), pause(), interrupt(), stop(), seek(ms), listen(agent, node), save(), canvas(agent).
 // Events: `frame` (detail: the frame just added), `change`, `ended`.
 
 import { Performance, FORMAT, CLOSE_MS } from './performance.js';
@@ -77,6 +77,7 @@ export class AsTalk extends HTMLElement {
     this.addEventListener('keydown', (e) => { if (e.key === 'Escape') this.stop(); });
     this.faces = new Map();
     this.sounds = new Map();
+    this.canvases = new Map();
     this.reducedQuery = matchMedia('(prefers-reduced-motion: reduce)');
     this.playing = false;
     this.offset = 0;
@@ -124,6 +125,17 @@ export class AsTalk extends HTMLElement {
     this.stage.append(figure);
     this.faces.set(id, { face, figure, state, name });
     return face;
+  }
+
+  /**
+   * An agent's face as a square canvas that stays up to date, for a WebGL texture. It fires `paint` when it changes, so
+   * upload it then and not on every frame. It keeps working while this element is hidden, but not once it is removed.
+   */
+  canvas(agent, { size = 512, move = false } = {}) {
+    if (!this.faces.has(agent)) throw new Error(`no agent "${agent}" here`);
+    const canvas = el('canvas', { width: size, height: size });
+    this.canvases.set(canvas, { agent, move });
+    return canvas;
   }
 
   /** What is shown is always `live`: the script as far as it has really played, plus what happened to it. */
@@ -368,6 +380,7 @@ export class AsTalk extends HTMLElement {
       }
     }
     this.#caption(speaker, t);
+    for (const [canvas, { agent, move }] of this.canvases) if (this.faces.get(agent).face.paint(canvas, { move })) canvas.dispatchEvent(new Event('paint'));
     this.costMs = performance.now() - began;
   }
 

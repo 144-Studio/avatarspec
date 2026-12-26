@@ -71,6 +71,8 @@ npm run compare                 # fails if a page says anything different from t
 
 - The documents stay plain Markdown, never MDX. Nothing in one can run: raw HTML is shown as text, and a raw `<script>` fails the build.
 - Page addresses, headings and links come from the same files as the rest of the site: `config.mjs`, `headings.mjs` and `links.mjs`.
+- The header and footer are the same markup on every page, from `shell.mjs`. The stylesheet is kept in parts in `styles/`: the build joins them into `/assets/site.css`, and these pages use `shell.css` and `prose.css`. `site/next/app/global.css` only puts the brand's tokens onto Fumadocs' own parts.
+- Search is on these pages only. Its code and index load when a reader opens it.
 - Versions are exact. No dependency needs an install script, and a new version waits about a week unless it fixes a security problem.
 - Two builds of one commit give the same files.
 
@@ -80,4 +82,4 @@ npm run compare                 # fails if a page says anything different from t
 
 ## Look
 
-Brand v1.0 (`site/brand/BRAND.md`): Atkinson Hyperlegible Mono for the wordmark, headings, navigation and labels, Atkinson Hyperlegible Next for reading, both self-hosted; off-white and near-black; one accent, signal ultramarine, for links, focus and the mark. Light and dark follow the reader's system, with a switch in the header (`assets/theme.js`). Separation comes from whitespace and tint, not rules. Tokens are in `site/brand/tokens.css`, chrome in `site/assets/site.css`; a demo's own stylesheet keeps its layout and takes the brand from the shell. The navigation, sidebars, tabs and footer leave out any page the build does not produce. Old addresses (`/adapters/`, `/getting-started/`, `/demo/`, `/component/`) redirect in `vercel.json`.
+Brand v1.0 (`site/brand/BRAND.md`): Atkinson Hyperlegible Mono for the wordmark, headings, navigation and labels, Atkinson Hyperlegible Next for reading, both self-hosted; off-white and near-black; one accent, signal ultramarine, for links, focus and the mark. Light and dark follow the reader's system, with a switch in the header (`assets/theme.js`). Separation comes from whitespace and tint, not rules. Tokens are in `site/brand/tokens.css`, chrome in `site/styles/`; a demo's own stylesheet keeps its layout and takes the brand from the shell. The navigation, sidebars, tabs and footer leave out any page the build does not produce. Old addresses (`/adapters/`, `/getting-started/`, `/demo/`, `/component/`) redirect in `vercel.json`.

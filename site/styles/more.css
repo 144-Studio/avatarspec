@@ -1,0 +1,109 @@
+.paths-docs { grid-template-columns: minmax(0, 1fr); margin-bottom: var(--as-space-6); }
+@media (min-width: 720px) { .paths-docs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.doc.has-side .paths-docs { max-width: none; }
+/* The cards sit inside .prose: keep its list and heading spacing out of them. */
+.prose .paths-docs, .prose .path ul { padding-left: 0; }
+.prose .paths-docs .path, .prose .path li { margin: 0; }
+.prose .path h2 { margin: 0 0 var(--as-space-2); }
+.prose .path ul { margin: auto 0 0; }
+
+/* ---------- brand page ---------- */
+
+.brand-marks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--as-space-4); margin: 0 0 var(--as-space-7); }
+.brand-marks figure { margin: 0; }
+.brand-tile { display: grid; place-items: center; aspect-ratio: 4 / 3; border-radius: var(--as-radius); background: var(--as-surface); font-size: 56px; color: var(--as-ink); }
+.brand-word { font-size: 18px; }
+.brand-word .brand { font-size: 22px; }
+.brand-marks figcaption { margin-top: 8px; font: 500 var(--as-text-xs) var(--as-font-mono); color: var(--as-ink-faint); }
+@media (max-width: 640px) { .brand-marks { grid-template-columns: 1fr; } }
+
+/* ---------- demo pages (gallery, streams): their content inside the shell ---------- */
+
+.demo { padding-top: clamp(16px, 3vw, 32px); }
+.tabs { margin: 0 0 var(--as-space-6); }
+.tabs ul { display: flex; flex-wrap: wrap; gap: 2px; list-style: none; margin: 0 0 0 -10px; padding: 0; }
+.tabs a {
+  display: inline-flex; align-items: center; min-height: 36px; padding: 0 10px; border-radius: 8px;
+  color: var(--as-ink-soft); text-decoration: none; font: 500 var(--as-text-sm)/1 var(--as-font-mono);
+}
+.tabs a:hover { color: var(--as-ink); background: var(--as-surface); }
+.tabs a[aria-current="page"] { color: var(--as-ink); background: var(--as-surface); box-shadow: inset 0 -2px 0 var(--as-signal); }
+@media (max-width: 900px) {
+  /* One row that scrolls sideways: the tabs keep their order and never stack. */
+  .tabs { margin-left: calc(-1 * var(--pad)); margin-right: calc(-1 * var(--pad)); overflow-x: auto; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tabs ul { flex-wrap: nowrap; gap: 0; margin: 0; padding: 0 calc(var(--pad) - 8px); width: max-content; }
+  .tabs a { min-height: 44px; padding: 0 8px; white-space: nowrap; }
+  .tabs a[aria-current="page"] { scroll-initial-target: nearest; } /* where supported, the row opens on the current tab */
+}
+
+/* An overview page, or a long page outside a section: text at the reading width, tables across the page. */
+.is-hub .prose, .doc.has-toc:not(.has-side) .prose { max-width: none; }
+.is-hub .prose > :not(.table-wrap), .doc.has-toc:not(.has-side) .prose > :not(.table-wrap) { max-width: var(--as-measure); }
+
+/* Bring the demos' own type and controls onto the brand, without touching their layout logic. */
+.is-demo .demo-body { font-family: var(--as-font-sans); }
+.is-demo .demo-body h1 {
+  margin: 0 0 var(--as-space-3); font: 600 var(--as-text-3xl)/1.12 var(--as-font-mono);
+  letter-spacing: var(--as-tracking-mono-display); text-wrap: balance;
+}
+.is-demo .demo-body h2 { font: 600 var(--as-text-lg)/1.3 var(--as-font-mono); letter-spacing: -0.02em; }
+.is-demo .demo-body p { max-width: 68ch; }
+.is-demo .demo-body code, .is-demo .demo-body pre { font-family: var(--as-font-mono); }
+.is-demo .demo-body button, .is-demo .demo-body select {
+  font: 500 var(--as-text-sm) var(--as-font-mono); color: var(--as-ink); background: var(--as-page);
+  border: 0; box-shadow: inset 0 0 0 1px var(--as-surface-2); border-radius: 8px; min-height: 36px; padding: 6px 12px;
+}
+.is-demo .demo-body button:hover { background: var(--as-surface-2); }
+.is-demo .demo-body button[aria-pressed="true"], .is-demo .demo-body button.on, .is-demo .demo-body button[aria-current="true"] {
+  background: var(--as-ink); color: var(--as-page); box-shadow: none;
+}
+.is-demo .demo-body label { font: 500 var(--as-text-sm) var(--as-font-mono); }
+.is-demo .demo-body input[type="checkbox"], .is-demo .demo-body input[type="range"] { accent-color: var(--as-signal); }
+.is-demo .demo-body .note, .is-demo .demo-body .foot { color: var(--as-ink-faint); font-size: var(--as-text-sm); }
+
+/* A demo's stylesheet was written for a page of its own: undo what its element selectors do to the shell. */
+body.is-demo { margin: 0; padding: 0; max-width: none; font: var(--as-text-md)/var(--as-leading-body) var(--as-font-sans); }
+.is-demo main.demo { display: block; }
+.is-demo .site-foot { margin-top: var(--as-space-9); font-size: var(--as-text-sm); opacity: 1; }
+.is-demo .site-head h1, .is-demo .site-head p { margin: 0; }
+
+/* Streams: source · avatar · claims, on the brand. Separation by tint, not by rules. */
+.is-streams .x-header .mode { font: 500 var(--as-text-xs) var(--as-font-mono); color: var(--as-ink-faint); opacity: 1; margin: var(--as-space-2) 0 var(--as-space-6); }
+.is-streams .x-main { display: grid; grid-template-columns: minmax(0, 1fr) 280px minmax(0, 1fr); gap: var(--as-space-5); align-items: start; }
+@media (max-width: 960px) { .is-streams .x-main { grid-template-columns: minmax(0, 1fr); } .is-streams .hero { order: -1; } }
+.is-streams .x-main h2 { margin: 0 0 var(--as-space-2); font: 600 var(--as-text-xs)/1.3 var(--as-font-mono); letter-spacing: var(--as-tracking-label); text-transform: none; color: var(--as-ink-faint); opacity: 1; }
+.is-streams .log { border: 0; border-radius: var(--as-radius); background: var(--as-surface); font: 12px/1.6 var(--as-font-mono); max-height: 62vh; }
+.is-streams .log li { border: 0; padding: 4px 12px; }
+.is-streams .log li:nth-child(even) { background: color-mix(in oklab, var(--as-surface-2) 50%, var(--as-surface)); }
+.is-streams .log li:first-child { background: var(--as-surface-2); }
+/* The claim names its state in words; ink keeps it readable on the tint, weight marks the two that want a person. */
+.is-streams .log li[class*="s-"] { color: var(--as-ink); opacity: 1; }
+.is-streams .log li.s-needs-you, .is-streams .log li.s-error { font-weight: 700; }
+.is-streams .hero .stage { border: 0; background: var(--as-surface); border-radius: var(--as-radius); padding: var(--as-space-6) var(--as-space-3); }
+.is-streams .hero .stage as-avatar { --as-bg: var(--as-page); }
+.is-streams .caption { margin: 0; font: 500 var(--as-text-sm) var(--as-font-mono); color: var(--as-ink); max-width: none; }
+.is-streams .state { font-weight: 600; }
+.is-streams .x-footer { margin-top: var(--as-space-6); font: 500 var(--as-text-sm) var(--as-font-mono); opacity: 1; color: var(--as-ink-faint); }
+.is-streams.is-demo .demo-body .muted { opacity: 1; color: var(--as-ink-soft); }
+
+/* Gallery demos: frames separate by tint, not by a hairline (scene room and events log). */
+.is-gallery .room, .is-gallery .log { border: 0; background: var(--as-surface); }
+.is-gallery .log .entries li[aria-current], .is-gallery .log .entries li.now { background: var(--as-surface-2); }
+.is-gallery nav.styles ul { row-gap: 0; }
+.is-gallery nav.styles a { display: inline-block; padding-block: 4px; }
+@media (pointer: coarse) { .is-gallery nav.styles a { padding-block: 12px; } }
+@media (forced-colors: active) { .is-gallery .room, .is-gallery .log { border: 1px solid CanvasText; } }
+
+/* ---------- reduced motion, forced colours ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .btn, .site-nav a, .tool, .anchor, .site-head { transition: none; }
+  .btn:active { transform: none; }
+}
+@media (forced-colors: active) {
+  .btn, .site-nav a[aria-current="page"], .side a[aria-current="page"], .tabs a[aria-current="page"] { border: 1px solid CanvasText; }
+  .fold, .prose pre, .live, .path, .levels li, .brand-tile { border: 1px solid CanvasText; }
+  .mark-tile { fill: CanvasText; }
+  .mark-dot { fill: LinkText; }
+}

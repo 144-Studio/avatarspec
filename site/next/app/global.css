@@ -1,8 +1,85 @@
 @import 'tailwindcss';
 @import 'fumadocs-ui/css/neutral.css';
 @import 'fumadocs-ui/css/preset.css';
+/* The header and footer give way to Fumadocs' utilities; the text styles win over its own. */
+@import '../../styles/shell.css' layer(base);
+@import '../../styles/prose.css';
 
-/* Fumadocs pads the lines a highlighter makes. This site's code is not highlighted, so pad the block. */
-figure pre > code:not(:has(.line)) {
-  padding-inline: 1rem;
+/* The brand's colours and type (site/brand/tokens.css). The tokens follow the theme, so these do too. */
+:root {
+  --color-fd-background: var(--as-page);
+  --color-fd-foreground: var(--as-ink);
+  --color-fd-muted: var(--as-surface);
+  --color-fd-muted-foreground: var(--as-ink-soft);
+  --color-fd-popover: var(--as-page);
+  --color-fd-popover-foreground: var(--as-ink);
+  --color-fd-card: var(--as-page);
+  --color-fd-card-foreground: var(--as-ink);
+  --color-fd-border: var(--as-surface-2);
+  --color-fd-primary: var(--as-ink);
+  --color-fd-primary-foreground: var(--as-page);
+  --color-fd-secondary: var(--as-surface);
+  --color-fd-secondary-foreground: var(--as-ink);
+  --color-fd-accent: var(--as-surface);
+  --color-fd-accent-foreground: var(--as-ink);
+  --color-fd-ring: var(--as-signal);
+
+  --pad: clamp(16px, 4vw, 40px);
+  --head-h: 64px;
+  --fd-layout-width: calc(1280px - var(--pad));
+  --as-accent: var(--as-attention);
+}
+@media (min-width: 901px) {
+  /* The header stays in view from this width, so the sidebar and contents start below it. */
+  :root { --fd-banner-height: var(--head-h); }
+}
+
+body {
+  margin: 0;
+  background: var(--as-page);
+  color: var(--as-ink);
+  font: var(--as-text-md) / var(--as-leading-body) var(--as-font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+code, pre, kbd { font-family: var(--as-font-mono); font-size: 0.875em; }
+:focus-visible { outline: 2px solid var(--as-signal); outline-offset: 2px; }
+as-avatar { --as-bg: var(--as-surface); --as-radius: var(--as-radius-tile); }
+
+/* The page already has a header, and a skip link before it. */
+#nd-docs-layout > a[href='#nd-page'] { display: none; }
+main[data-layout-main] { max-width: none; margin: 0; padding: 0; }
+.site-head { z-index: 35; }
+.foot-base p a { text-decoration: underline; }
+
+/* The phone's bar: search on the left, and the menu on the side it opens from. */
+#nd-subnav { border: 0; background: var(--as-page); backdrop-filter: none; padding-inline: calc(var(--pad) - 8px); }
+#nd-subnav > button:not(:last-child) { order: -1; }
+#nd-subnav button { min-width: 44px; min-height: 44px; justify-content: center; }
+[data-fd-search-dialog-input]:focus-visible { outline: none; } /* the dialog's only field, focused as it opens */
+
+/* The sidebar, and the same menu on a phone: tint, not lines. Signal marks the current page. */
+#nd-sidebar { border: 0; }
+:is(#nd-sidebar, #nd-sidebar-mobile) a[data-active] { font-family: var(--as-font-mono); }
+:is(#nd-sidebar, #nd-sidebar-mobile) button { font-family: var(--as-font-mono); }
+:is(#nd-sidebar, #nd-sidebar-mobile) div::before { display: none; }
+:is(#nd-sidebar, #nd-sidebar-mobile) a[data-active='true'] { background: var(--as-surface); color: var(--as-ink); }
+:is(#nd-sidebar, #nd-sidebar-mobile) a[data-active='true']::before { background: var(--as-signal); width: 2px; }
+/* A narrower contents column, so the text is as wide as on the rest of the site. */
+@media (min-width: 1280px) { #nd-docs-layout { --fd-toc-width: 220px; } }
+
+/* Text */
+.prose { max-width: var(--as-measure); }
+.prose :is(h1, h2, h3, h4) a { color: inherit; font-weight: inherit; text-decoration: none; }
+.prose a:not([data-card]) { color: var(--as-signal); font-weight: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+.prose a:not([data-card]):hover { text-decoration-thickness: 2px; }
+#content { color: var(--as-ink); line-height: var(--as-leading-body); }
+.prose figure:has(pre) { margin: 0 0 var(--as-space-4); border: 0; background: none; box-shadow: none; }
+.prose figure div:has(> pre) { padding: 0; }
+.prose :is(figure pre, table) { margin: 0; }
+.prose :not(pre, h1) > code { border: 0; }
+.state-name { font: 500 var(--as-text-xs) / 1.3 var(--as-font-mono); color: var(--as-ink-soft); }
+.prose :is(table, thead, tbody, tr, th, td) { border: 0; }
+/* The copy button would cover the end of a long line, so it waits for the pointer or the keyboard. */
+@media (hover: hover) {
+  .prose figure:not(:hover, :focus-within) > div:has(> button) { opacity: 0; }
 }

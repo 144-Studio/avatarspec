@@ -1,19 +1,20 @@
 // The pages this project builds: every Markdown page in site/config.mjs, and the guides in site/content/.
-import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { cache } from 'react';
 import type { Node, Root } from 'fumadocs-core/page-tree';
-import { DOC_CONTENT, PAGES, RAW_MD, SECTIONS } from '../../config.mjs';
+import { DOC_CONTENT, NAV, PAGES, RAW_MD, SECTIONS } from '../../config.mjs';
 import { createLinks, readDocument } from '../../links.mjs';
+import { createShell } from '../../shell.mjs';
 import { components } from '@/components/markdown';
 import { renderMarkdown } from './markdown';
 
 const ROOT = join(process.cwd(), '../..');
 export const links = createLinks(ROOT);
+export const shell = createShell(ROOT);
 
-type Page = { file: string; path: string; title?: string; subtitle?: string; listing?: string; guide?: boolean };
-const guides: Page[] = [['getting-started.md', '/docs/hosts/'], ...DOC_CONTENT].map(([name, path, title]) => ({ file: `site/content/${name}`, path, title, guide: true }));
-export const pages: Page[] = [...PAGES, ...guides].filter((p) => existsSync(join(ROOT, p.file)));
+type Page = { file: string; path: string; title?: string; subtitle?: string; listing?: string; nav?: string; guide?: boolean };
+const guides: Page[] = [['getting-started.md', '/docs/hosts/'], ...DOC_CONTENT].map(([name, path, title]) => ({ file: `site/content/${name}`, path, title, nav: 'docs', guide: true }));
+export const pages: Page[] = [...PAGES, ...guides].filter((p) => shell.has(p.path));
 export const paths = pages.map((p) => p.path);
 
 export const loadPage = cache(async (path: string) => {
@@ -34,11 +35,12 @@ export const loadPage = cache(async (path: string) => {
   };
 });
 
+/** The header link each page belongs under. */
+export const navOf = Object.fromEntries(pages.map((p) => [p.path, NAV.find((n) => n.key === p.nav)?.href ?? null]));
+
 /** The sidebar: the same sections and labels as the rest of the site, and the packages page, which has no section. */
 export function pageTree(): Root {
-  // Pages the site's other builder makes. They are always built, so a link to one is safe.
-  const others = ['/schema/0.1', '/docs/', '/brand/', '/license/'];
-  const item = (url: string, name: string): Node[] => (paths.includes(url) || others.includes(url) ? [{ type: 'page', name, url, external: false }] : []);
+  const item = (url: string, name: string): Node[] => (shell.has(url) ? [{ type: 'page', name, url, external: false }] : []);
   const sections = Object.values(SECTIONS).map((s): Node => ({ type: 'folder', name: s.label, defaultOpen: true, children: s.items.flatMap(([url, label]) => item(url, label)) }));
   return { name: 'Avatar Spec', children: [...sections, ...item('/packages/', 'Packages')] };
 }

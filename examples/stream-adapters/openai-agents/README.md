@@ -35,7 +35,7 @@ Two agents: Triage hands off to Deployer, whose `deploy_production` tool needs a
 | `stream.completed` with interruptions / without | needs-you stands / idle |
 | approve / reject and re-run | working / thinking |
 | `MaxTurnsExceededError` · guardrail tripwires, `ModelRefusalError` · timeouts · other | error stuck · refused · timed-out · failed |
-| `raw_model_stream_event` | the Responses API mapping (`adapters/openai-responses.mjs`) |
+| `raw_model_stream_event` | the Responses API mapping ([`adapters/openai-responses.mjs`](../../../adapters/openai-responses.mjs)) |
 
 ## Test
 

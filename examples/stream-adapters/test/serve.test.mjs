@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { AvatarProducer } from '../lib/producer.mjs';
+import { AvatarProducer } from '../../../adapters/producer.mjs';
 import { startServer } from '../lib/serve.mjs';
 
 const PORT = 8490 + Math.floor(Math.random() * 100);
@@ -42,6 +42,7 @@ test('server: Host check, path containment, snapshot, SSE snapshot-first', async
     assert.equal(page.status, 200, 'a demo folder serves its index.html');
     assert.equal(page.headers.get('content-type'), 'text/html; charset=utf-8');
     assert.equal((await fetch(`${base}/component/as-avatar.js`)).status, 200);
+    assert.equal((await fetch(`${base}/adapters/index.mjs`)).status, 200, 'the page imports /adapters/index.mjs');
     // Malformed percent-encoding is a 400, not a crash.
     assert.equal((await fetch(`${base}/examples/%E0%A4%A`)).status, 400);
     assert.equal((await fetch(`${base}/stream/snapshot`)).status, 200, 'the server is still up');

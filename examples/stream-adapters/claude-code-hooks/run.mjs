@@ -11,9 +11,9 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { AvatarProducer } from '../lib/producer.mjs';
+import { AvatarProducer } from '../../../adapters/producer.mjs';
 import { startServer, replayFixture, parseArgs } from '../lib/serve.mjs';
-import { createClaudeCodeHooksAdapter } from '../adapters/claude-code-hooks.mjs';
+import { createClaudeCodeHooksAdapter } from '../../../adapters/claude-code-hooks.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const args = parseArgs(process.argv.slice(2));

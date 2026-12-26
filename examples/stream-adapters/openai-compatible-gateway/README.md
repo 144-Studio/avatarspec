@@ -36,7 +36,7 @@ Base URLs: OpenAI `https://api.openai.com/v1` · OpenRouter `https://openrouter.
 | `finish_reason` error, or a chunk with top-level `error` | error failed (timed-out for 408) |
 | usage chunk (`choices: []`, or a repeat of the finish chunk), comment lines, `[DONE]` | nothing |
 
-The Responses API through the same gateways uses `adapters/openai-responses.mjs`; its fixture and test are here too.
+The Responses API through the same gateways uses [`adapters/openai-responses.mjs`](../../../adapters/openai-responses.mjs); its fixture and test are here too.
 
 ## Test
 

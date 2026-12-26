@@ -1,7 +1,7 @@
 // Live test: Anthropic Messages through OpenRouter's Anthropic-shaped route (<base>/messages), plain fetch with the
 // SSE events the SDK would see. One fake tool, two requests at most. OpenRouter accepts the key as a Bearer token.
 import { sse, requestInit, responseError, SHORT, WEATHER_TOOL, weatherResult } from '../lib/common.mjs';
-import { createAnthropicMessagesAdapter } from '../../adapters/anthropic-messages.mjs';
+import { createAnthropicMessagesAdapter } from '../../../../adapters/anthropic-messages.mjs';
 
 export const name = 'anthropic-messages';
 export const expected = ['thinking', 'working', 'thinking', 'speaking', 'idle'];

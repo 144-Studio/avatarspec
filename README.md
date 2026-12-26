@@ -19,6 +19,7 @@ Version 0.1.0 (2026-12-24). Status: **draft series (0.x), published for review**
 | [`conformance/`](conformance/) | The conformance suite: 1,000 test seeds, machine-readable cases per class, and `run.mjs`, the runner |
 | [`packages/`](packages/) | The sample packages: the CC0 DiceBear face styles with states, a minimal L0 instance and an L2 sprite, each with checked samples. A submodule: clone with `--recurse-submodules`, or run `git submodule update --init` |
 | [`component/`](component/) | `as-avatar.js`, the reference web component (zero dependencies), its tests and its reference |
+| [`adapters/`](adapters/) | Stream adapters (zero dependencies) that turn the Claude Agent SDK, Claude Code hooks, Anthropic Messages, OpenAI Chat, Responses and Agents, and Vercel AI SDK streams into states, and `producer.mjs`, a minimal producer; demos in `examples/stream-adapters/` |
 | [`demo/`](demo/) | The gallery: every sample package in the eight core states and three moods, drawn by the component |
 | [`site/`](site/) | The static site at avatarspec.org, generated from this repository by `npm run build:site` |
 | [`tools/`](tools/) | `validate.mjs` (schema validation with ajv) and `convert/` (the DiceBear converter that builds the packages) |

@@ -70,7 +70,7 @@ export const REDIRECTS = [
 
 
 // Folders copied as they are, at the same path, so `$schema` references and package `urls` resolve.
-export const COPY = ['schema', 'packages', 'registry', 'examples', 'resolver', 'conformance', 'LICENSES', 'demo'];
+export const COPY = ['schema', 'packages', 'registry', 'examples', 'resolver', 'conformance', 'LICENSES', 'demo', 'adapters'];
 
 // Single files copied as they are.
 export const COPY_FILES = ['component/as-avatar.js'];

@@ -5,7 +5,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { loadFixture, runFixture } from '../test/helpers.mjs';
-import { AvatarProducer } from '../lib/producer.mjs';
+import { AvatarProducer } from '../../../adapters/producer.mjs';
 import { startServer } from '../lib/serve.mjs';
 
 const run = promisify(execFile);

@@ -10,7 +10,7 @@
 import { mkdtemp } from 'node:fs/promises';
 import path from 'node:path';
 import { SHORT, weatherResult } from '../lib/common.mjs';
-import { createClaudeAgentSdkAdapter } from '../../adapters/claude-agent-sdk.mjs';
+import { createClaudeAgentSdkAdapter } from '../../../../adapters/claude-agent-sdk.mjs';
 
 export const name = 'claude-agent-sdk';
 // The fake tool is pre-allowed (`allowedTools`), so the SDK never calls `canUseTool` and no needs-you appears; the

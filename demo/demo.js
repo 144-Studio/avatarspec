@@ -33,6 +33,7 @@ const ROWS = [
   { title: 'Voxel Bot', pkg: 'voxel-bot-states', sizes: [48, 96], note: 'Generator (DiceBear Voxel Bot). Large-size only: 48 px and up. States pin the mouth and the mark: eye shape is identity.' },
   { title: 'Disc', pkg: 'minimal-l0', sizes: [48], seeds: ['disc'], instance: true, note: 'Instance package at L0: one hand-drawn still per state.' },
   { title: 'Toon Adventurer', pkg: 'toon-adventurer', sizes: [96], seeds: ['wren'], instance: true, note: 'Instance package at L2 (Kenney Toon Characters, CC0 1.0): its L0 stills and L1 loops here, cut from the same frames as its sprite atlas. Large-size only: 48 px and up.', link: { href: 'sprite/', text: 'Walk it in the L2 sprite demo' } },
+  { title: 'Block Buddies', pkg: 'blockbuddies', sizes: [24, 48, 96], seeds: ['heavy-kakapo', 'gritty-sphinx', 'trench-trawler'], instance: true, perSeed: true, note: 'Instance packages at L0 and L1: one published Block Buddy each, stills and loops. Reads at every size.' },
 ];
 
 const el = (tag, props = {}, ...children) => {
@@ -85,13 +86,14 @@ function buildGallery() {
         table.append(el('thead', {}, head));
         const body = el('tbody');
         for (const seed of row.seeds ?? SEEDS) {
+          const pkg = row.perSeed ? `${row.pkg}/${seed}` : row.pkg; // instance packages: one per seed
           const tr = el('tr', {}, el('th', { scope: 'row', text: seed }));
           const tiles = [];
           for (const column of columns) {
             // The slot keeps the tile's size while it is empty, so mounting never moves the page. `trusted`:
             // these are the repository's own checked packages, whose art draws its own marks.
             const slot = el('div', { class: 'slot' });
-            tiles.push({ slot, column, attrs: { src: `../packages/${row.pkg}/avatar.json`, name: seed, seed, size: String(size), trusted: '' } });
+            tiles.push({ slot, column, attrs: { src: `../packages/${pkg}/avatar.json`, name: seed, seed, size: String(size), trusted: '' } });
             tr.append(el('td', {}, slot));
           }
           rows.set(tr, { tiles, timer: 0, mounted: false });

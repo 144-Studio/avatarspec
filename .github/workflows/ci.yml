@@ -32,6 +32,9 @@ jobs:
       - name: Component and site tests
         run: node --test component/test/ site/addresses.test.mjs site/headings.test.mjs site/links.test.mjs site/packages.test.mjs site/policy.test.mjs site/seo.test.mjs
 
+      - name: 3D demo model download tests
+        run: node --test tools/3d/test/
+
       - name: Conformance cases
         run: node conformance/run.mjs
 

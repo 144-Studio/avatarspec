@@ -522,6 +522,7 @@ export function expressionsAt(rec, t) {
  * The same-origin path for a package URL in a recording, or null. Only the site's own sample packages are
  * accepted: https://avatarspec.org/packages/<name>/avatar.json maps to <prefix>packages/<name>/avatar.json.
  * Anything else (another host, another folder, another file) is never fetched.
+ * The scene never fetches a snapshot's package.url itself (STREAM.md); it only takes the name from it.
  */
 export function localPackagePath(url, prefix = '../../') {
   const m = /^https:\/\/avatarspec\.org\/packages\/([a-z0-9][a-z0-9-]{0,63})\/avatar\.json$/.exec(typeof url === 'string' ? url : '');

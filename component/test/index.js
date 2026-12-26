@@ -429,3 +429,41 @@ test('removal: attached again, a render with the same inputs draws the image aga
   assert.equal(front(el).length, 1);
   assert.deepEqual(errors(el), []);
 });
+
+test('removal: a render still pending when the element is removed draws nothing, and attached again the element draws', async () => {
+  const el = makeAvatar();
+  let connected = true;
+  Object.defineProperty(el, 'isConnected', { get: () => connected });
+  const shows = []; // one promise per _show() call, so the test can wait for each draw
+  const show = el._show;
+  el._show = (...args) => { const p = show.apply(el, args); shows.push(p); return p; };
+  el.setAttribute('src', 'https://host.example/pending/avatar.json');
+  el.setAttribute('state', 'idle');
+  const svg = readFileSync(new URL('../../packages/minimal-l0/disc-idle.svg', import.meta.url));
+  const gate = defer(); // the package fetch the test holds back
+  await withGlobals({
+    fetch: routed({
+      'https://host.example/pending/avatar.json': () => gate.promise.then(() => new Response(JSON.stringify(minimal), { status: 200 })),
+      'https://host.example/pending/disc-idle.svg': () => new Response(svg, { status: 200 }),
+    }),
+    document: { baseURI: 'https://host.example/app/' },
+    location: { origin: 'https://host.example' },
+  }, async () => {
+    el._applySize();
+    const pending = el._update(); // waits for the package
+    connected = false;
+    el.disconnectedCallback();    // removed while the render is pending
+    gate.resolve();
+    await pending;                // the pending render finishes with the element out of the page
+    await Promise.all(shows);
+    assert.equal(front(el).length, 0);
+    assert.equal(el._renderKey, ''); // nothing was drawn, so nothing is remembered as drawn
+    connected = true;
+    await el._update();           // attached again
+    await Promise.all(shows);
+  });
+  assert.equal(shows.length, 1);
+  assert.equal(front(el).length, 1);
+  assert.deepEqual(levels(el), ['disc-idle.svg']);
+  assert.deepEqual(errors(el), []);
+});

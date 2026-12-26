@@ -661,6 +661,7 @@ export class AsAvatar extends Base {
     observer?.unobserve(this);
     this._disconnectStream();
     this._anims.forEach((a) => a.cancel());
+    this._token++; // an _update() still awaiting a fetch stops there: finished while the element is out of the page, it would set the render key for an image that is never drawn, and attached again the element would stay blank
     this._showToken++; // a _show() still in flight must not land after removal; it revokes its own URL instead
     for (const img of this._imgs) img.classList.remove('front'); // src stays as it is: taking it off keeps a removed element in memory in Chromium; without 'front' the image is not shown
     for (const url of this._urls) if (url) URL.revokeObjectURL(url);

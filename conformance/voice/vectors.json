@@ -710,6 +710,85 @@
           }
         }
       ]
+    },
+    {
+      "id": "edges",
+      "title": "Late words replace the text, an empty cue ends the one before, and the long type name is unknown in a file",
+      "requirement": "VOICE.md §5, §9, §10, §11",
+      "file": "files/good/edges.ndjson",
+      "schema": true,
+      "checks": [
+        {
+          "agent": "nova",
+          "ms": 100,
+          "expect": {
+            "state": "example:humming",
+            "words": [
+              "The whole line."
+            ],
+            "now": 0,
+            "viseme": "sil"
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 200,
+          "expect": {
+            "words": [
+              "Late"
+            ],
+            "now": -1,
+            "viseme": "aa"
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 299,
+          "expect": {
+            "viseme": "aa"
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 300,
+          "expect": {
+            "viseme": "sil"
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 450,
+          "expect": {
+            "now": 0
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 500,
+          "expect": {
+            "words": [],
+            "now": -1,
+            "cut": true,
+            "open": false
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 1600,
+          "expect": {
+            "utterance": "u2",
+            "open": true,
+            "words": []
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 2000,
+          "expect": {
+            "open": false
+          }
+        }
+      ]
     }
   ],
   "bad": [
@@ -872,6 +951,27 @@
       "title": "state.changed with no state",
       "requirement": "VOICE.md §9, §11",
       "file": "files/bad/state-missing.ndjson",
+      "schema": false
+    },
+    {
+      "id": "cast-not-object",
+      "title": "A cast entry of the wrong kind",
+      "requirement": "VOICE.md §9, §11",
+      "file": "files/bad/cast-not-object.ndjson",
+      "schema": true
+    },
+    {
+      "id": "broken-and-pointless",
+      "title": "A broken message about an utterance that never started is still broken",
+      "requirement": "VOICE.md §9",
+      "file": "files/bad/broken-and-pointless.ndjson",
+      "schema": true
+    },
+    {
+      "id": "at-after-pointless",
+      "title": "Order counts messages that were ignored",
+      "requirement": "VOICE.md §9",
+      "file": "files/bad/at-after-pointless.ndjson",
       "schema": false
     }
   ],
@@ -1299,6 +1399,73 @@
       "allow": [],
       "result": null,
       "why": "script"
+    },
+    {
+      "audio": "\u0001../u1.flac",
+      "file": "https://talk.example/shows/one/show.ndjson",
+      "allow": [],
+      "result": null,
+      "why": "a hidden character that URL parsers drop"
+    },
+    {
+      "audio": ".\t./u1.flac",
+      "file": "https://talk.example/shows/one/show.ndjson",
+      "allow": [],
+      "result": null,
+      "why": "a tab that URL parsers drop"
+    },
+    {
+      "audio": "u1.flac\n",
+      "file": "https://talk.example/shows/one/show.ndjson",
+      "allow": [],
+      "result": null,
+      "why": "a line break"
+    },
+    {
+      "audio": "u1.flac?now=1",
+      "file": "https://talk.example/shows/one/show.ndjson",
+      "allow": [],
+      "result": null,
+      "why": "has a ?"
+    },
+    {
+      "audio": "u1.flac#t=5",
+      "file": "https://talk.example/shows/one/show.ndjson",
+      "allow": [],
+      "result": null,
+      "why": "has a #"
+    },
+    {
+      "audio": "data:audio/ogg;codecs=opus;base64,T2dnUw==",
+      "file": "https://talk.example/shows/one/show.ndjson",
+      "allow": [],
+      "result": "data:audio/ogg;codecs=opus;base64,T2dnUw==",
+      "why": "sound with a parameter"
+    },
+    {
+      "audio": "u1.flac",
+      "file": "https://me:pw@talk.example/shows/one/show.ndjson",
+      "allow": [],
+      "result": "https://talk.example/shows/one/u1.flac",
+      "why": "the file's own user name and password are dropped"
+    },
+    {
+      "audio": "https://sounds.example:443/u1.flac",
+      "file": "https://talk.example/shows/one/show.ndjson",
+      "allow": [
+        "https://sounds.example"
+      ],
+      "result": "https://sounds.example/u1.flac",
+      "why": "the usual port written out"
+    },
+    {
+      "audio": "https:sounds.example/u1.flac",
+      "file": "https://talk.example/shows/one/show.ndjson",
+      "allow": [
+        "https://sounds.example"
+      ],
+      "result": null,
+      "why": "no // after https:"
     }
   ],
   "sets": {

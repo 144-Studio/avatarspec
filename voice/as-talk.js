@@ -162,7 +162,7 @@ export class AsTalk extends HTMLElement {
   }
 
   #add(frame) {
-    if (!this.live.add(frame)) return;
+    try { if (!this.live.add(frame)) return; } catch { return; } // a live player skips a broken message and carries on
     this.dispatchEvent(new CustomEvent('frame', { detail: frame }));
   }
 

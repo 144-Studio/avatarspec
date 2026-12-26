@@ -39,7 +39,7 @@ if (only.includes('live')) for (const v of vectors.live) vector(`live/${v.id}`, 
   const taken = v.messages.flatMap(({ message, used, why }, i) => { const got = session.take(message); return got === used ? [] : [`message ${i} was ${got ? 'used' : 'ignored'}${why ? ` (${why})` : ''}`]; });
   return [...taken, ...compare(session, v.checks)];
 });
-if (only.includes('addresses')) for (const v of vectors.addresses) vector(`address/${v.audio || '(empty)'} (${v.why})`, () => { const got = player.address(v.audio, v.file, v.allow); return got === v.result ? [] : [`gave ${say(got)}, expected ${say(v.result)}`]; });
+if (only.includes('addresses')) for (const v of vectors.addresses) vector(`address/${JSON.stringify(v.audio)} (${v.why})`, () => { const got = player.address(v.audio, v.file, v.allow); return got === v.result ? [] : [`gave ${say(got)}, expected ${say(v.result)}`]; });
 if (only.includes('sets')) for (const [set, map] of Object.entries(vectors.sets)) vector(`set/${set}`, () => Object.entries(map).filter(([viseme, shape]) => !isDeepStrictEqual(player.reduce(set, viseme), shape)).map(([viseme, shape]) => `${viseme} is ${say(player.reduce(set, viseme))}, expected ${say(shape)}`));
 
 console.log(`\nVoice vectors: ${oks} ok, ${fails} failed`);

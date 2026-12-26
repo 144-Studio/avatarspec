@@ -25,6 +25,7 @@
         <canvas id="floor" class="layer" aria-hidden="true"></canvas>
         <div id="bodies" class="layer bodies"></div>
         <canvas id="overlay" class="layer" aria-hidden="true"></canvas>
+        <p id="load" role="status">Loading the recording…</p>
       </div>
 
       <!-- Disabled as a whole until the recording is ready; the script lifts it. -->
@@ -43,7 +44,7 @@
         <label class="check"><input type="checkbox" id="beats" checked> Show the handshake</label>
         <label class="check"><input type="checkbox" id="reduced"> Reduced motion</label>
       </fieldset>
-      <p class="note" id="status" role="status">Loading the recording…</p>
+      <p class="note" id="status">&nbsp;</p>
       <p class="note" id="keys">Click or tab into the room or its controls, then Space plays and pauses, and the arrow keys move 1 s, with Shift 5 s.</p>
       <p id="announce" class="visually-hidden" aria-live="polite"></p>
     </section>

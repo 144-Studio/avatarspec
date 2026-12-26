@@ -37,6 +37,7 @@ const playBtn = $('play');
 const scrub = $('scrub');
 const clock = $('clock');
 const statusEl = $('status');
+const loadEl = $('load');
 const logEl = $('log');
 
 const osReduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -644,7 +645,7 @@ function render() {
   dirty = turning;
 }
 
-/** The status line, written only when it changes: render() runs every frame. */
+/** The playback line, written only when it changes: render() runs every frame. */
 function say(text) {
   if (statusEl.textContent !== text) statusEl.textContent = text;
 }
@@ -810,6 +811,11 @@ function wire() {
   document.addEventListener('as-error', (e) => console.warn('as-error', e.target.getAttribute('src'), e.detail), true);
 }
 
+function fail(text) {
+  loadEl.classList.add('failed');
+  loadEl.textContent = text;
+}
+
 async function init() {
   if (osReduced.matches) { $('reduced').checked = true; $('reduced').disabled = true; }
   readColors();
@@ -820,14 +826,14 @@ async function init() {
     rec = parseRecording(new TextDecoder().decode(await readCapped(res, MAX_RECORDING_BYTES)));
   } catch (err) {
     console.error('Scene demo: the recording did not load.', err);
-    say("The recording didn't load. Reload the page to try again.");
+    fail("The recording didn't load. Reload the page to try again.");
     return;
   }
   // A recording with any invalid frame, or one that breaks the timing rules, is refused whole.
   const problems = [...rec.dropped, ...lintRecording(rec)];
   if (problems.length) {
     console.warn('recording refused', problems);
-    say(`The recording was refused: ${problems.length} problem${problems.length === 1 ? '' : 's'} (see the console).`);
+    fail(`The recording was refused: ${problems.length} problem${problems.length === 1 ? '' : 's'} (see the console).`);
     return;
   }
   tracks = buildTracks(rec).agents;
@@ -848,8 +854,8 @@ async function init() {
   wire();
   layout();
   syncMotion();
-  // From here the button's name says whether it plays, and #announce speaks each beat once, so this line stays quiet.
-  statusEl.setAttribute('aria-live', 'off');
+  loadEl.textContent = '';
+  // Not a live region: the button's name says whether it plays, and #announce speaks each beat once.
   say('Paused.');
   $('controls').disabled = false;
   $('poses').disabled = false;

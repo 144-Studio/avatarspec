@@ -42,6 +42,14 @@
 #overlay { pointer-events: none; }
 .bodies { pointer-events: none; isolation: isolate; } /* the cards' z-index stays below the overlay */
 
+/* Loading and errors show where the agents will be. Empty once they are there. */
+#load {
+  position: absolute; inset: 0; margin: 0; padding: 16px; max-width: none;
+  display: grid; place-items: center; text-align: center; text-wrap: balance; color: var(--soft);
+}
+#load:empty { display: none; }
+#load.failed { color: var(--ink); }
+
 .body {
   position: absolute; left: 0; top: 0;
   display: flex; flex-direction: column; align-items: center; gap: 2px;

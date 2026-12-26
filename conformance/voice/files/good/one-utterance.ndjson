@@ -1,0 +1,6 @@
+{"type":"performance","format":"avatarspec-performance/0.1-draft","durationMs":2000,"title":"One line","cast":{"nova":{"name":"Nova"}}}
+{"at":100,"type":"state.changed","agent":"nova","data":{"state":"speaking"}}
+{"at":200,"type":"voice.start","agent":"nova","data":{"utterance":"u1","audio":"u1.flac","text":"Hi Bob."}}
+{"at":200,"type":"voice.cues","agent":"nova","data":{"utterance":"u1","cues":[{"t":100,"d":50,"viseme":"kk","weight":0.4},{"t":150,"d":200,"viseme":"aa","weight":0.9},{"t":400,"d":80,"viseme":"PP"},{"t":480,"d":220,"viseme":"oh","weight":0.6},{"t":100,"d":250,"word":"Hi"},{"t":400,"d":300,"word":"Bob."}]}}
+{"at":1000,"type":"voice.end","agent":"nova","data":{"utterance":"u1","reason":"completed"}}
+{"at":1000,"type":"state.changed","agent":"nova","data":{"state":"idle"}}

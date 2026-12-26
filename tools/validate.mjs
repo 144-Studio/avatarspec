@@ -11,6 +11,8 @@
 //   3. Every examples/**/*.sse transcript is read line by line. Each data payload is
 //      checked against the schema for its `type`. A type with no schema here is
 //      skipped and named in the line for that file.
+//   4. The voice schemas in schema/voice/0.1/ compile. Every performance file in conformance/voice/ and demo/voice/ is
+//      checked against them line by line, and gives the answer conformance/voice/vectors.json expects.
 //
 // Prints one line per file and exits 1 when anything fails.
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
@@ -235,6 +237,54 @@ for (const file of examples.filter((name) => name.endsWith('.sse'))) {
   if (skipped.size > 0) notes.push(`skipped ${counts(skipped)} (no schema here)`);
   line(problems.length === 0, show(file), notes.join('; '));
 }
+
+// 4. The voice companion's schemas and performance files.
+const voiceDir = join(root, 'schema', 'voice', '0.1');
+const VOICE_BASE = 'https://avatarspec.org/schema/voice/0.1/';
+for (const name of readdirSync(voiceDir).filter((n) => n.endsWith('.json')).sort()) {
+  try {
+    const schema = readJson(join(voiceDir, name));
+    if (schema.$id !== VOICE_BASE + name) throw new Error(`the $id is ${schema.$id}`);
+    ajv.compile(schema);
+    line(true, show(join(voiceDir, name)), 'compiles');
+  } catch (error) {
+    line(false, show(join(voiceDir, name)), oneLine(error.message));
+  }
+}
+function performanceProblems(file) {
+  const problems = [];
+  const lines = readFileSync(file, 'utf8').split('\n').map((text, i) => [text, i + 1]).filter(([text]) => text.trim());
+  lines.forEach(([text, n], i) => {
+    let value;
+    try {
+      value = JSON.parse(text);
+    } catch {
+      problems.push(`line ${n}: not valid JSON`);
+      return;
+    }
+    const known = /^voice\.(start|cues|clock|end|input)$/.test(value?.type);
+    if (i > 0 && !known) return;
+    const validate = compiled(VOICE_BASE + (i === 0 ? 'performance-header' : value.type.replace('.', '-')) + '.json');
+    if (!validate) problems.push(`line ${n}: no schema`);
+    else if (!validate(value)) problems.push(`line ${n}: ${summarize(validate.errors)}`);
+    else if (i > 0 && value.at === undefined) problems.push(`line ${n}: a frame in a file needs at`);
+  });
+  if (lines.length === 0) problems.push('empty');
+  return problems;
+}
+const voiceVectors = readJson(join(root, 'conformance', 'voice', 'vectors.json'));
+for (const vector of voiceVectors.good) {
+  const file = join(root, 'conformance', 'voice', vector.file), problems = performanceProblems(file);
+  if (vector.schema) line(problems.length === 0, show(file), problems.join('; '));
+  else line(problems.length > 0, show(file), 'refused by the schemas, as expected: only a reader forgives this');
+}
+for (const vector of voiceVectors.bad) {
+  const file = join(root, 'conformance', 'voice', vector.file), problems = performanceProblems(file);
+  if (vector.schema) line(problems.length > 0, show(file), problems.length > 0 ? 'refused, as expected' : 'the schemas accept it');
+  else line(true, show(file), 'broken in a way VOICE.md §9 names; the runner checks it');
+}
+const exchange = join(root, 'demo', 'voice', 'exchange.ndjson'), exchangeProblems = performanceProblems(exchange);
+line(exchangeProblems.length === 0, show(exchange), exchangeProblems.join('; '));
 
 console.log(`\n${total - failed} of ${total} checks pass`);
 process.exitCode = failed > 0 ? 1 : 0;

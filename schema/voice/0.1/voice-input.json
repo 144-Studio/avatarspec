@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://avatarspec.org/schema/voice/0.1/voice-input.json",
+  "title": "Avatar Spec voice message: voice.input",
+  "description": "The person started or stopped talking to this agent. See VOICE.md §8. Draft.",
+  "type": "object",
+  "required": [
+    "type",
+    "agent",
+    "data"
+  ],
+  "properties": {
+    "type": {
+      "enum": [
+        "voice.input",
+        "org.avatarspec.voice.input"
+      ],
+      "description": "The short form in a performance file, the full form on a stream (VOICE.md §11, §14)"
+    },
+    "at": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Milliseconds on the player's clock. REQUIRED in a performance file, absent on a stream (VOICE.md §3)"
+    },
+    "agent": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Opaque agent id"
+    },
+    "data": {
+      "type": "object",
+      "required": [
+        "speaking"
+      ],
+      "properties": {
+        "speaking": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": true
+}

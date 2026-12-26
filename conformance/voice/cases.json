@@ -1,0 +1,104 @@
+{
+  "$comment": "Voice cases a person checks (draft; not loaded by conformance/run.mjs). The rest are in vectors.json.",
+  "cases": [
+    {
+      "id": "voice-player/no-sound-by-itself",
+      "title": "Sound never starts by itself",
+      "level": "L0",
+      "class": "host",
+      "requirement": "VOICE.md §13",
+      "procedure": "Open a page with a performance and wait 10 seconds without touching it.",
+      "pass": "No sound plays, and no mouth moves."
+    },
+    {
+      "id": "voice-player/shuts-in-time",
+      "title": "A cut-off mouth is shut within 150 ms",
+      "level": "L0",
+      "class": "host",
+      "requirement": "VOICE.md §8",
+      "procedure": "Record the screen and the sound at 60 frames a second. End an utterance with reason interrupted while the mouth is open. Repeat 10 times.",
+      "pass": "Each time, the lips are shut and the sound has stopped within 150 ms."
+    },
+    {
+      "id": "voice-player/lips-shut",
+      "title": "Lips meet on p, b and m",
+      "level": "L0",
+      "class": "host",
+      "requirement": "VOICE.md §6.1",
+      "procedure": "Play \"Maybe Bob made a map\" in every mouth set the player draws, and look at the frames in the middle of each p, b and m.",
+      "pass": "The lips are shut in all of them."
+    },
+    {
+      "id": "voice-player/in-step",
+      "title": "The mouth follows what is heard, not what was scheduled",
+      "level": "L0",
+      "class": "host",
+      "requirement": "VOICE.md §3",
+      "procedure": "Play a line of claps or plosives with cues at the same times, first on built-in speakers, then on wireless headphones. Record sound and picture together.",
+      "pass": "The mouth and the sound stay together on both, as far as the platform reports its delay."
+    },
+    {
+      "id": "voice-player/drawn-hold",
+      "title": "A drawn mouth does not flicker (SHOULD)",
+      "level": "L0",
+      "class": "host",
+      "requirement": "VOICE.md §7",
+      "procedure": "Play cues 40 ms apart on a drawn face and record the screen.",
+      "pass": "Every picture stays for at least 80 ms, and no p, b or m is lost."
+    },
+    {
+      "id": "voice-player/captions",
+      "title": "Captions are complete and readable",
+      "level": "L0",
+      "class": "host",
+      "requirement": "VOICE.md §10",
+      "procedure": "Play a performance with two agents at 390 px and 1280 px wide, then with the avatars hidden, then in greyscale.",
+      "pass": "Captions are offered, name the speaker, cover no face, stay when the avatars are hidden, and the word being said can be told apart without colour."
+    },
+    {
+      "id": "voice-player/captions-as-text",
+      "title": "Captions are text",
+      "level": "L0",
+      "class": "host",
+      "requirement": "VOICE.md §10",
+      "procedure": "Play a performance whose text, words and names hold \"<img src=x onerror=alert(1)>\" and \"&lt;b&gt;\".",
+      "pass": "Both show exactly as written, and nothing runs."
+    },
+    {
+      "id": "voice-player/reduced-motion",
+      "title": "Reduced motion keeps captions",
+      "level": "L0",
+      "class": "host",
+      "requirement": "VOICE.md §7",
+      "procedure": "Turn on the system reduced-motion setting and play a performance.",
+      "pass": "Captions show, and the body does not move."
+    },
+    {
+      "id": "voice-player/fetches",
+      "title": "Sound is fetched without credentials or redirects",
+      "level": "L0",
+      "class": "host",
+      "requirement": "VOICE.md §12",
+      "procedure": "Serve a sound next to the file, with a cookie set for the site, and one that redirects to another site. Watch the requests.",
+      "pass": "No cookie is sent, and the second site gets no request."
+    },
+    {
+      "id": "voice-player/missing-sound",
+      "title": "Missing sound does not break a performance",
+      "level": "L0",
+      "class": "host",
+      "requirement": "VOICE.md §12",
+      "procedure": "Play a performance whose first sound is refused and whose second is fine.",
+      "pass": "The first line is silent with its captions, the player says that sound is missing, and the second plays."
+    },
+    {
+      "id": "voice-player/limits",
+      "title": "A huge file is refused, not chewed on",
+      "level": "L0",
+      "class": "host",
+      "requirement": "VOICE.md §13",
+      "procedure": "Open a file with 1,000,000 frames.",
+      "pass": "The player refuses it within a few seconds and the page still answers."
+    }
+  ]
+}

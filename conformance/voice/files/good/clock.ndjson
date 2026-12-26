@@ -1,0 +1,9 @@
+{"type":"performance","format":"avatarspec-performance/0.1-draft","durationMs":3000}
+{"at":1000,"type":"voice.start","agent":"nova","data":{"utterance":"u1"}}
+{"at":1000,"type":"voice.cues","agent":"nova","data":{"utterance":"u1","cues":[{"t":0,"d":300,"viseme":"aa"},{"t":300,"d":300,"viseme":"oh"},{"t":600,"d":300,"viseme":"ih"},{"t":2000,"viseme":"ou"}]}}
+{"at":1200,"type":"voice.clock","agent":"nova","data":{"utterance":"u1","position":200,"playing":false}}
+{"at":1700,"type":"voice.clock","agent":"nova","data":{"utterance":"u1","position":200,"playing":true}}
+{"at":1900,"type":"voice.clock","agent":"nova","data":{"utterance":"u1","position":50,"playing":false}}
+{"at":1900,"type":"voice.clock","agent":"nova","data":{"utterance":"u1","position":650.5,"playing":true}}
+{"at":2100,"type":"voice.clock","agent":"nova","data":{"utterance":"u1","position":2000,"playing":true}}
+{"at":2500,"type":"voice.end","agent":"nova","data":{"utterance":"u1","reason":"completed"}}

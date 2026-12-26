@@ -1,6 +1,6 @@
 # Talking faces (draft)
 
-One script tag gives a page 2D avatars that talk, with captions, an interrupt button and a session you can save and replay. Nothing here is part of the 0.1 spec yet.
+One script tag gives a page 2D avatars that talk, with captions, an interrupt button and a session you can save and replay. The rules it follows are in [VOICE.md](../VOICE.md), also a draft.
 
 ```html
 <script type="module" src="as-talk.js"></script>
@@ -12,12 +12,14 @@ One script tag gives a page 2D avatars that talk, with captions, an interrupt bu
 | File | What it does |
 |---|---|
 | `mouth.js` | The shared mouth shapes: 15 visemes, and how each face reduces them to what it can draw |
-| `performance.js` | The performance file: one line per event, the same picture every time for the same moment |
+| `performance.js` | The performance file: one line per event, the same picture every time for the same moment. Also checks where sound may come from |
 | `face.js` | Draws one face from a face file |
 | `headtts.js` | Turns HeadTTS timings into mouth cues and caption words |
 | `listener.js`, `features.js`, `listener-model.js` | Works out mouth shapes from sound alone |
 | `live.js` | Runs the listener on a live track and delays the sound to match |
 | `as-talk.js` | The `<as-talk>` element |
+
+A file can only name sound and faces in its own folder or below. To let it use another site, list it: `<as-talk src="…" allow="https://sounds.example">`.
 
 ## Two ways to move a mouth
 
@@ -39,6 +41,7 @@ canvas.addEventListener('paint', () => { texture.needsUpdate = true; });
 
 ```sh
 npm run test:voice
+npm run conformance:voice
 npm run build:voice
 node tools/voice/check-page.mjs --playwright <playwright-core folder>
 ```

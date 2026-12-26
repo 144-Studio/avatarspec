@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://avatarspec.org/schema/voice/0.1/voice-cues.json",
+  "title": "Avatar Spec voice message: voice.cues",
+  "description": "Timed mouth shapes and words for an utterance. See VOICE.md §5. Draft.",
+  "type": "object",
+  "required": [
+    "type",
+    "agent",
+    "data"
+  ],
+  "properties": {
+    "type": {
+      "enum": [
+        "voice.cues",
+        "org.avatarspec.voice.cues"
+      ],
+      "description": "The short form in a performance file, the full form on a stream (VOICE.md §11, §14)"
+    },
+    "at": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Milliseconds on the player's clock. REQUIRED in a performance file, absent on a stream (VOICE.md §3)"
+    },
+    "agent": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Opaque agent id"
+    },
+    "data": {
+      "type": "object",
+      "required": [
+        "utterance",
+        "cues"
+      ],
+      "properties": {
+        "utterance": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "The utterance's id, never used twice"
+        },
+        "cues": {
+          "type": "array",
+          "maxItems": 100000,
+          "items": {
+            "$ref": "#/$defs/cue"
+          }
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": true,
+  "$defs": {
+    "cue": {
+      "type": "object",
+      "required": [
+        "t"
+      ],
+      "properties": {
+        "t": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Start, in ms from the utterance's first audio sample"
+        },
+        "d": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Length in ms. Without it the cue lasts until the next of its kind"
+        },
+        "viseme": {
+          "type": "string",
+          "description": "One of sil PP FF TH DD kk CH SS nn RR aa E ih oh ou. A reader shows any other name as sil (VOICE.md §6)"
+        },
+        "weight": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 1,
+          "description": "How far the mouth opens"
+        },
+        "word": {
+          "type": "string",
+          "minLength": 1,
+          "description": "A caption word. Untrusted text"
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+}

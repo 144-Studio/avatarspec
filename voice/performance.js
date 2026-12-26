@@ -103,9 +103,10 @@ export class Performance {
       else {
         need(u.cues.length + data.cues.length <= LIMITS.cues, 'too many cues');
         for (const c of data.cues) {
-          if (c.viseme !== undefined) u.cues.push({ ...c, viseme: viseme(c.viseme), weight: Math.min(1, Math.max(0, c.weight ?? 1)) });
-          if (c.word !== undefined) u.words.push(c);
+          if (c.viseme !== undefined) u.cues.push({ ...c, viseme: viseme(c.viseme), weight: Math.min(1, Math.max(0, c.weight ?? 1)), at });
+          if (c.word !== undefined) u.words.push({ ...c, at });
         }
+        u.told = at;
         u.cues.sort((a, b) => a.t - b.t);
         u.words.sort((a, b) => a.t - b.t);
       }
@@ -123,6 +124,9 @@ export class Performance {
     return anchor.position + (anchor.playing ? at - anchor.at : 0);
   }
 
+  /** What was known of an utterance at `at`: cues have no effect before they arrived, so seeking and playing agree. */
+  #known(u, list, at) { return u.told > at ? list.filter((c) => c.at <= at) : list; }
+
   /** The utterance an agent is in at `at`: { utterance, position, ended }, or null. */
   speech(agent, at) {
     const list = this.agents.get(agent)?.utterances ?? [];
@@ -139,7 +143,7 @@ export class Performance {
   at(agent, at) {
     const who = this.agents.get(agent), s = this.speech(agent, at);
     const last = (list) => { let r = null; for (const x of list ?? []) { if (x.at > at) break; r = x; } return r; };
-    const cue = s && !s.ended ? cueAt(s.utterance.cues, s.position) : null;
+    const cue = s && !s.ended ? cueAt(this.#known(s.utterance, s.utterance.cues, at), s.position) : null;
     const input = last(who?.inputs);
     return {
       state: last(who?.states)?.state ?? 'idle',
@@ -158,7 +162,7 @@ export class Performance {
     const s = this.speech(agent, at);
     if (!s) return { words: [], now: -1, cut: false };
     const cut = !!s.ended && s.ended.reason !== 'completed', { text } = s.utterance;
-    const words = s.utterance.words.length || !text ? s.utterance.words : [{ t: 0, word: text }]; // no word times: all of it at once
+    const known = this.#known(s.utterance, s.utterance.words, at), words = known.length || !text ? known : [{ t: 0, word: text }]; // no word times: all of it at once
     const said = cut ? words.filter((w) => w.t < s.ended.heard) : words;
     let now = -1;
     if (!s.ended) said.forEach((w, i) => { if (w.t <= s.position) now = i; });

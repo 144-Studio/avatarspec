@@ -1,0 +1,1400 @@
+{
+  "$comment": "What a voice player must do with the files beside this one (VOICE.md §15). README.md explains every member. The answers were worked out from the text of VOICE.md, not copied from a player.",
+  "good": [
+    {
+      "id": "one-utterance",
+      "title": "Shapes, gaps, words and state for one utterance",
+      "requirement": "VOICE.md §3, §5, §10, §11",
+      "file": "files/good/one-utterance.ndjson",
+      "schema": true,
+      "checks": [
+        {
+          "agent": "nova",
+          "ms": 50,
+          "expect": {
+            "state": "idle",
+            "open": false,
+            "utterance": null,
+            "viseme": "sil",
+            "weight": 0,
+            "position": 0,
+            "words": [],
+            "now": -1,
+            "cut": false
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 199,
+          "expect": {
+            "state": "speaking",
+            "open": false,
+            "viseme": "sil"
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 200,
+          "expect": {
+            "open": true,
+            "utterance": "u1",
+            "position": 0,
+            "viseme": "sil",
+            "weight": 0,
+            "words": [
+              "Hi",
+              "Bob."
+            ],
+            "now": -1
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 300,
+          "expect": {
+            "position": 100,
+            "viseme": "kk",
+            "weight": 0.4,
+            "now": 0
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 349,
+          "expect": {
+            "viseme": "kk"
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 350,
+          "expect": {
+            "viseme": "aa",
+            "weight": 0.9
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 549,
+          "expect": {
+            "viseme": "aa"
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 550,
+          "expect": {
+            "viseme": "sil",
+            "weight": 0,
+            "now": 0
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 600,
+          "expect": {
+            "viseme": "PP",
+            "weight": 1,
+            "now": 1
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 680,
+          "expect": {
+            "viseme": "oh",
+            "weight": 0.6
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 899,
+          "expect": {
+            "viseme": "oh"
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 900,
+          "expect": {
+            "viseme": "sil",
+            "weight": 0,
+            "open": true
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 1000,
+          "expect": {
+            "open": false,
+            "reason": "completed",
+            "position": 800,
+            "viseme": "sil",
+            "state": "idle",
+            "words": [
+              "Hi",
+              "Bob."
+            ],
+            "now": -1,
+            "cut": false
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 1900,
+          "expect": {
+            "open": false,
+            "utterance": "u1",
+            "position": 800
+          }
+        }
+      ]
+    },
+    {
+      "id": "cues-any-order",
+      "title": "Cues are sorted, equal times keep their order, and an earlier cue never comes back",
+      "requirement": "VOICE.md §5",
+      "file": "files/good/cues-any-order.ndjson",
+      "schema": true,
+      "checks": [
+        {
+          "agent": "nova",
+          "ms": 50,
+          "expect": {
+            "viseme": "aa",
+            "weight": 1
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 120,
+          "expect": {
+            "viseme": "FF"
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 160,
+          "expect": {
+            "viseme": "sil",
+            "weight": 0
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 210,
+          "expect": {
+            "viseme": "sil"
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 310,
+          "expect": {
+            "viseme": "E"
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 450,
+          "expect": {
+            "viseme": "sil"
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 600,
+          "expect": {
+            "viseme": "ih"
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 1199,
+          "expect": {
+            "viseme": "ih"
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 700,
+          "expect": {
+            "viseme": "ih"
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 1200,
+          "expect": {
+            "viseme": "sil"
+          }
+        }
+      ]
+    },
+    {
+      "id": "names",
+      "title": "Other spellings are accepted, and unknown names close the mouth",
+      "requirement": "VOICE.md §6",
+      "file": "files/good/names.ndjson",
+      "schema": true,
+      "checks": [
+        {
+          "agent": "nova",
+          "ms": 50,
+          "expect": {
+            "viseme": "ih"
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 150,
+          "expect": {
+            "viseme": "oh"
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 250,
+          "expect": {
+            "viseme": "ou"
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 350,
+          "expect": {
+            "viseme": "PP"
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 450,
+          "expect": {
+            "viseme": "oh"
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 550,
+          "expect": {
+            "viseme": "sil",
+            "weight": 0
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 650,
+          "expect": {
+            "viseme": "aa"
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 750,
+          "expect": {
+            "viseme": "sil",
+            "weight": 0
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 850,
+          "expect": {
+            "viseme": "SS"
+          }
+        }
+      ]
+    },
+    {
+      "id": "weights",
+      "title": "Weights outside 0 to 1 are clamped by a reader, though a writer must not write them",
+      "requirement": "VOICE.md §5",
+      "file": "files/good/weights.ndjson",
+      "schema": false,
+      "checks": [
+        {
+          "agent": "nova",
+          "ms": 50,
+          "expect": {
+            "viseme": "aa",
+            "weight": 1
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 150,
+          "expect": {
+            "weight": 0
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 250,
+          "expect": {
+            "viseme": "sil",
+            "weight": 0
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 350,
+          "expect": {
+            "viseme": "oh",
+            "weight": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "clock",
+      "title": "A stall stops the mouth, a jump moves it, and the last anchor at a time counts",
+      "requirement": "VOICE.md §3",
+      "file": "files/good/clock.ndjson",
+      "schema": true,
+      "checks": [
+        {
+          "agent": "nova",
+          "ms": 1100,
+          "expect": {
+            "position": 100,
+            "viseme": "aa"
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 1500,
+          "expect": {
+            "position": 200,
+            "viseme": "aa",
+            "open": true
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 1750,
+          "expect": {
+            "position": 250
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 1850,
+          "expect": {
+            "position": 350,
+            "viseme": "oh"
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 1900,
+          "expect": {
+            "position": 650.5,
+            "viseme": "ih"
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 2000,
+          "expect": {
+            "position": 750.5
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 2100,
+          "expect": {
+            "position": 2000,
+            "viseme": "ou"
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 2600,
+          "expect": {
+            "position": 2400,
+            "viseme": "sil",
+            "reason": "completed"
+          }
+        }
+      ]
+    },
+    {
+      "id": "interrupted",
+      "title": "The person speaking does not stop a mouth; voice.end does, and what comes after is ignored",
+      "requirement": "VOICE.md §8, §9, §10",
+      "file": "files/good/interrupted.ndjson",
+      "schema": true,
+      "checks": [
+        {
+          "agent": "nova",
+          "ms": 499,
+          "expect": {
+            "viseme": "aa",
+            "speaking": false
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 500,
+          "expect": {
+            "viseme": "aa",
+            "speaking": true,
+            "open": true,
+            "now": 1
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 699,
+          "expect": {
+            "viseme": "aa",
+            "position": 699,
+            "now": 2,
+            "words": [
+              "One",
+              "two",
+              "three",
+              "four"
+            ],
+            "cut": false
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 700,
+          "expect": {
+            "viseme": "sil",
+            "weight": 0,
+            "open": false,
+            "reason": "interrupted",
+            "position": 600,
+            "words": [
+              "One",
+              "two"
+            ],
+            "now": -1,
+            "cut": true
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 1000,
+          "expect": {
+            "viseme": "sil",
+            "position": 600,
+            "reason": "interrupted",
+            "words": [
+              "One",
+              "two"
+            ],
+            "speaking": true
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 1600,
+          "expect": {
+            "speaking": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "heard-worked-out",
+      "title": "Without heard, the position is used, stalls included; text with no word times stays whole",
+      "requirement": "VOICE.md §8, §10",
+      "file": "files/good/heard-worked-out.ndjson",
+      "schema": true,
+      "checks": [
+        {
+          "agent": "nova",
+          "ms": 100,
+          "expect": {
+            "words": [
+              "A line with no word times."
+            ],
+            "now": 0
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 700,
+          "expect": {
+            "position": 400,
+            "words": [
+              "A line with no word times."
+            ],
+            "now": -1,
+            "cut": true
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 1100,
+          "expect": {
+            "utterance": "u2",
+            "position": 0,
+            "words": [],
+            "now": -1,
+            "cut": true
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 1250,
+          "expect": {
+            "utterance": "u3",
+            "words": [],
+            "now": -1,
+            "cut": false
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 1400,
+          "expect": {
+            "reason": "error",
+            "position": 100,
+            "cut": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "one-voice-each",
+      "title": "A new utterance closes the agent's open one; other agents carry on; nobody moves another's mouth",
+      "requirement": "VOICE.md §8, §9",
+      "file": "files/good/one-voice-each.ndjson",
+      "schema": true,
+      "checks": [
+        {
+          "agent": "nova",
+          "ms": 200,
+          "expect": {
+            "utterance": "a",
+            "viseme": "aa"
+          }
+        },
+        {
+          "agent": "pip",
+          "ms": 200,
+          "expect": {
+            "utterance": "b",
+            "viseme": "oh",
+            "open": true
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 299,
+          "expect": {
+            "words": [
+              "first",
+              "never"
+            ],
+            "now": 0
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 300,
+          "expect": {
+            "utterance": "c",
+            "open": true,
+            "position": 0,
+            "viseme": "sil"
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 400,
+          "expect": {
+            "utterance": "c",
+            "viseme": "E",
+            "position": 100
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 960,
+          "expect": {
+            "utterance": "c",
+            "reason": "completed",
+            "position": 600
+          }
+        },
+        {
+          "agent": "pip",
+          "ms": 960,
+          "expect": {
+            "viseme": "oh",
+            "open": true
+          }
+        },
+        {
+          "agent": "pip",
+          "ms": 1100,
+          "expect": {
+            "open": false,
+            "position": 900
+          }
+        }
+      ]
+    },
+    {
+      "id": "unknown",
+      "title": "Unknown types, members and blank lines are ignored",
+      "requirement": "VOICE.md §9, §11",
+      "file": "files/good/unknown.ndjson",
+      "schema": true,
+      "checks": [
+        {
+          "agent": "nova",
+          "ms": 100,
+          "expect": {
+            "viseme": "aa",
+            "speaking": true,
+            "open": true
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 300,
+          "expect": {
+            "viseme": "sil",
+            "open": false,
+            "reason": "completed",
+            "position": 300
+          }
+        }
+      ]
+    },
+    {
+      "id": "open-at-the-end",
+      "title": "An utterance left open closes when the performance ends, even if durationMs is too small",
+      "requirement": "VOICE.md §11",
+      "file": "files/good/open-at-the-end.ndjson",
+      "schema": true,
+      "checks": [
+        {
+          "agent": "nova",
+          "ms": 500,
+          "expect": {
+            "viseme": "aa",
+            "open": true
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 799,
+          "expect": {
+            "viseme": "aa"
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 800,
+          "expect": {
+            "viseme": "sil",
+            "open": false,
+            "reason": "completed",
+            "position": 800
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 5000,
+          "expect": {
+            "viseme": "sil",
+            "position": 800
+          }
+        }
+      ]
+    }
+  ],
+  "bad": [
+    {
+      "id": "empty",
+      "title": "A file with no lines",
+      "requirement": "VOICE.md §11",
+      "file": "files/bad/empty.ndjson",
+      "schema": false
+    },
+    {
+      "id": "no-header",
+      "title": "A file that starts with a frame",
+      "requirement": "VOICE.md §11",
+      "file": "files/bad/no-header.ndjson",
+      "schema": true
+    },
+    {
+      "id": "unknown-format",
+      "title": "A format this version does not know",
+      "requirement": "VOICE.md §11",
+      "file": "files/bad/unknown-format.ndjson",
+      "schema": true
+    },
+    {
+      "id": "duration-text",
+      "title": "A header member of the wrong kind",
+      "requirement": "VOICE.md §9, §11",
+      "file": "files/bad/duration-text.ndjson",
+      "schema": true
+    },
+    {
+      "id": "not-json",
+      "title": "A line that is not JSON",
+      "requirement": "VOICE.md §9",
+      "file": "files/bad/not-json.ndjson",
+      "schema": false
+    },
+    {
+      "id": "not-an-object",
+      "title": "A line that is JSON but not an object",
+      "requirement": "VOICE.md §9",
+      "file": "files/bad/not-an-object.ndjson",
+      "schema": false
+    },
+    {
+      "id": "no-at",
+      "title": "A frame with no at",
+      "requirement": "VOICE.md §9",
+      "file": "files/bad/no-at.ndjson",
+      "schema": false
+    },
+    {
+      "id": "no-type",
+      "title": "A frame with no type",
+      "requirement": "VOICE.md §9",
+      "file": "files/bad/no-type.ndjson",
+      "schema": false
+    },
+    {
+      "id": "at-backwards",
+      "title": "Frames out of time order",
+      "requirement": "VOICE.md §9, §11",
+      "file": "files/bad/at-backwards.ndjson",
+      "schema": false
+    },
+    {
+      "id": "utterance-reused",
+      "title": "An utterance id used twice, by another agent",
+      "requirement": "VOICE.md §4, §9",
+      "file": "files/bad/utterance-reused.ndjson",
+      "schema": false
+    },
+    {
+      "id": "no-agent",
+      "title": "A voice message with no agent",
+      "requirement": "VOICE.md §4, §9",
+      "file": "files/bad/no-agent.ndjson",
+      "schema": true
+    },
+    {
+      "id": "no-utterance",
+      "title": "A voice message with no utterance",
+      "requirement": "VOICE.md §4, §9",
+      "file": "files/bad/no-utterance.ndjson",
+      "schema": true
+    },
+    {
+      "id": "empty-id",
+      "title": "An empty utterance id",
+      "requirement": "VOICE.md §4",
+      "file": "files/bad/empty-id.ndjson",
+      "schema": true
+    },
+    {
+      "id": "cues-not-a-list",
+      "title": "cues that is not a list",
+      "requirement": "VOICE.md §9",
+      "file": "files/bad/cues-not-a-list.ndjson",
+      "schema": true
+    },
+    {
+      "id": "cue-no-time",
+      "title": "One cue with no t breaks the message",
+      "requirement": "VOICE.md §5, §9",
+      "file": "files/bad/cue-no-time.ndjson",
+      "schema": true
+    },
+    {
+      "id": "cue-negative-time",
+      "title": "A cue before the sound starts",
+      "requirement": "VOICE.md §3, §9",
+      "file": "files/bad/cue-negative-time.ndjson",
+      "schema": true
+    },
+    {
+      "id": "cue-time-text",
+      "title": "A time written as text",
+      "requirement": "VOICE.md §3, §9",
+      "file": "files/bad/cue-time-text.ndjson",
+      "schema": true
+    },
+    {
+      "id": "cue-weight-text",
+      "title": "A weight written as text",
+      "requirement": "VOICE.md §5, §9",
+      "file": "files/bad/cue-weight-text.ndjson",
+      "schema": true
+    },
+    {
+      "id": "null-member",
+      "title": "null instead of leaving a member out",
+      "requirement": "VOICE.md §4, §9",
+      "file": "files/bad/null-member.ndjson",
+      "schema": true
+    },
+    {
+      "id": "unknown-reason",
+      "title": "A reason that is not listed",
+      "requirement": "VOICE.md §4, §9",
+      "file": "files/bad/unknown-reason.ndjson",
+      "schema": true
+    },
+    {
+      "id": "clock-no-playing",
+      "title": "voice.clock without playing",
+      "requirement": "VOICE.md §4, §9",
+      "file": "files/bad/clock-no-playing.ndjson",
+      "schema": true
+    },
+    {
+      "id": "input-not-boolean",
+      "title": "speaking that is not true or false",
+      "requirement": "VOICE.md §4, §9",
+      "file": "files/bad/input-not-boolean.ndjson",
+      "schema": true
+    },
+    {
+      "id": "state-missing",
+      "title": "state.changed with no state",
+      "requirement": "VOICE.md §9, §11",
+      "file": "files/bad/state-missing.ndjson",
+      "schema": false
+    }
+  ],
+  "live": [
+    {
+      "id": "carries-on",
+      "title": "A live player ignores broken and pointless messages and carries on",
+      "requirement": "VOICE.md §9",
+      "messages": [
+        {
+          "message": {
+            "at": 0,
+            "type": "voice.cues",
+            "agent": "nova",
+            "data": {
+              "utterance": "u1",
+              "cues": [
+                {
+                  "t": 0,
+                  "viseme": "oh"
+                }
+              ]
+            }
+          },
+          "used": false,
+          "why": "the utterance has not started"
+        },
+        {
+          "message": {
+            "at": 0,
+            "type": "voice.start",
+            "agent": "nova",
+            "data": {
+              "utterance": "u1",
+              "text": "Hello there"
+            }
+          },
+          "used": true
+        },
+        {
+          "message": {
+            "at": 10,
+            "type": "voice.cues",
+            "agent": "nova",
+            "data": {
+              "utterance": "u1",
+              "cues": [
+                {
+                  "t": 0,
+                  "viseme": "aa"
+                },
+                {
+                  "t": -1,
+                  "viseme": "oh"
+                }
+              ]
+            }
+          },
+          "used": false,
+          "why": "one bad cue breaks the message"
+        },
+        {
+          "message": "not an object",
+          "used": false,
+          "why": "broken"
+        },
+        {
+          "message": {
+            "at": 20,
+            "type": "voice.cues",
+            "agent": "nova",
+            "data": {
+              "utterance": "u1",
+              "cues": [
+                {
+                  "t": 0,
+                  "viseme": "E"
+                },
+                {
+                  "t": 0,
+                  "word": "Hello"
+                }
+              ]
+            }
+          },
+          "used": true
+        },
+        {
+          "message": {
+            "at": 15,
+            "type": "voice.end",
+            "agent": "nova",
+            "data": {
+              "utterance": "u1",
+              "reason": "completed"
+            }
+          },
+          "used": false,
+          "why": "at is smaller than the one before"
+        },
+        {
+          "message": {
+            "at": 30,
+            "type": "voice.cues",
+            "agent": "pip",
+            "data": {
+              "utterance": "u1",
+              "cues": [
+                {
+                  "t": 0,
+                  "viseme": "FF"
+                }
+              ]
+            }
+          },
+          "used": false,
+          "why": "another agent's utterance"
+        },
+        {
+          "message": {
+            "at": 40,
+            "type": "voice.start",
+            "agent": "nova",
+            "data": {
+              "utterance": "u1"
+            }
+          },
+          "used": false,
+          "why": "the id was already used"
+        },
+        {
+          "message": {
+            "at": 500,
+            "type": "voice.cues",
+            "agent": "nova",
+            "data": {
+              "utterance": "u1",
+              "cues": [
+                {
+                  "t": 100,
+                  "d": 50,
+                  "viseme": "ou"
+                },
+                {
+                  "t": 300,
+                  "word": "there"
+                }
+              ]
+            }
+          },
+          "used": true,
+          "why": "late cues take their place in the list"
+        },
+        {
+          "message": {
+            "at": 900,
+            "type": "voice.end",
+            "agent": "nova",
+            "data": {
+              "utterance": "u1",
+              "reason": "interrupted"
+            }
+          },
+          "used": true
+        },
+        {
+          "message": {
+            "at": 910,
+            "type": "voice.cues",
+            "agent": "nova",
+            "data": {
+              "utterance": "u1",
+              "cues": [
+                {
+                  "t": 0,
+                  "viseme": "oh"
+                }
+              ]
+            }
+          },
+          "used": false,
+          "why": "the utterance has closed"
+        }
+      ],
+      "checks": [
+        {
+          "agent": "nova",
+          "ms": 60,
+          "expect": {
+            "viseme": "E",
+            "open": true
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 600,
+          "expect": {
+            "viseme": "sil",
+            "open": true,
+            "words": [
+              "Hello",
+              "there"
+            ],
+            "now": 1
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 900,
+          "expect": {
+            "viseme": "sil",
+            "open": false,
+            "position": 900,
+            "words": [
+              "Hello",
+              "there"
+            ],
+            "cut": true
+          }
+        }
+      ]
+    }
+  ],
+  "addresses": [
+    {
+      "audio": "u1.flac",
+      "file": "https://talk.example/shows/one/show.ndjson",
+      "allow": [],
+      "result": "https://talk.example/shows/one/u1.flac",
+      "why": "next to the file"
+    },
+    {
+      "audio": "sound/u1.flac",
+      "file": "https://talk.example/shows/one/show.ndjson",
+      "allow": [],
+      "result": "https://talk.example/shows/one/sound/u1.flac",
+      "why": "below the file"
+    },
+    {
+      "audio": "../u1.flac",
+      "file": "https://talk.example/shows/one/show.ndjson",
+      "allow": [],
+      "result": null,
+      "why": "leaves the folder"
+    },
+    {
+      "audio": "sound/../../u1.flac",
+      "file": "https://talk.example/shows/one/show.ndjson",
+      "allow": [],
+      "result": null,
+      "why": "has a .. segment"
+    },
+    {
+      "audio": "./u1.flac",
+      "file": "https://talk.example/shows/one/show.ndjson",
+      "allow": [],
+      "result": null,
+      "why": "has a . segment"
+    },
+    {
+      "audio": "%2e%2e/u1.flac",
+      "file": "https://talk.example/shows/one/show.ndjson",
+      "allow": [],
+      "result": null,
+      "why": "has a %"
+    },
+    {
+      "audio": "/u1.flac",
+      "file": "https://talk.example/shows/one/show.ndjson",
+      "allow": [],
+      "result": null,
+      "why": "leading slash"
+    },
+    {
+      "audio": "//sounds.example/u1.flac",
+      "file": "https://talk.example/shows/one/show.ndjson",
+      "allow": [
+        "https://sounds.example"
+      ],
+      "result": null,
+      "why": "another host"
+    },
+    {
+      "audio": "sound\\u1.flac",
+      "file": "https://talk.example/shows/one/show.ndjson",
+      "allow": [],
+      "result": null,
+      "why": "backslash"
+    },
+    {
+      "audio": "my sound.flac",
+      "file": "https://talk.example/shows/one/show.ndjson",
+      "allow": [],
+      "result": null,
+      "why": "space"
+    },
+    {
+      "audio": "",
+      "file": "https://talk.example/shows/one/show.ndjson",
+      "allow": [],
+      "result": null,
+      "why": "empty"
+    },
+    {
+      "audio": "u1.flac",
+      "file": null,
+      "allow": [],
+      "result": null,
+      "why": "the file has no address"
+    },
+    {
+      "audio": "data:audio/wav;base64,UklGRg==",
+      "file": "https://talk.example/shows/one/show.ndjson",
+      "allow": [],
+      "result": "data:audio/wav;base64,UklGRg==",
+      "why": "sound in the file"
+    },
+    {
+      "audio": "data:audio/wav;base64,UklGRg==",
+      "file": null,
+      "allow": [],
+      "result": "data:audio/wav;base64,UklGRg==",
+      "why": "needs no file address"
+    },
+    {
+      "audio": "data:text/html;base64,PGI+",
+      "file": "https://talk.example/shows/one/show.ndjson",
+      "allow": [],
+      "result": null,
+      "why": "not sound"
+    },
+    {
+      "audio": "data:audio/wav,RIFF",
+      "file": "https://talk.example/shows/one/show.ndjson",
+      "allow": [],
+      "result": null,
+      "why": "not base64"
+    },
+    {
+      "audio": "data:image/svg+xml;audio/wav;base64,PGI+",
+      "file": "https://talk.example/shows/one/show.ndjson",
+      "allow": [],
+      "result": null,
+      "why": "not sound"
+    },
+    {
+      "audio": "https://sounds.example/u1.flac",
+      "file": "https://talk.example/shows/one/show.ndjson",
+      "allow": [],
+      "result": null,
+      "why": "not allowed by the host"
+    },
+    {
+      "audio": "https://sounds.example/u1.flac",
+      "file": "https://talk.example/shows/one/show.ndjson",
+      "allow": [
+        "https://sounds.example"
+      ],
+      "result": "https://sounds.example/u1.flac",
+      "why": "allowed by the host"
+    },
+    {
+      "audio": "https://sounds.example:8443/u1.flac",
+      "file": "https://talk.example/shows/one/show.ndjson",
+      "allow": [
+        "https://sounds.example"
+      ],
+      "result": null,
+      "why": "another port"
+    },
+    {
+      "audio": "https://sounds.example.evil.example/u1.flac",
+      "file": "https://talk.example/shows/one/show.ndjson",
+      "allow": [
+        "https://sounds.example"
+      ],
+      "result": null,
+      "why": "another host"
+    },
+    {
+      "audio": "https://sounds.example@evil.example/u1.flac",
+      "file": "https://talk.example/shows/one/show.ndjson",
+      "allow": [
+        "https://sounds.example"
+      ],
+      "result": null,
+      "why": "the host is evil.example"
+    },
+    {
+      "audio": "https://me:pw@sounds.example/u1.flac",
+      "file": "https://talk.example/shows/one/show.ndjson",
+      "allow": [
+        "https://sounds.example"
+      ],
+      "result": null,
+      "why": "a user name and password"
+    },
+    {
+      "audio": "http://sounds.example/u1.flac",
+      "file": "https://talk.example/shows/one/show.ndjson",
+      "allow": [
+        "https://sounds.example",
+        "http://sounds.example"
+      ],
+      "result": null,
+      "why": "not https"
+    },
+    {
+      "audio": "blob:https://talk.example/1",
+      "file": "https://talk.example/shows/one/show.ndjson",
+      "allow": [],
+      "result": null,
+      "why": "blob"
+    },
+    {
+      "audio": "file:///etc/passwd",
+      "file": "https://talk.example/shows/one/show.ndjson",
+      "allow": [],
+      "result": null,
+      "why": "file"
+    },
+    {
+      "audio": "javascript:alert(1)",
+      "file": "https://talk.example/shows/one/show.ndjson",
+      "allow": [],
+      "result": null,
+      "why": "script"
+    }
+  ],
+  "sets": {
+    "openxr-15": {
+      "sil": "sil",
+      "PP": "PP",
+      "FF": "FF",
+      "TH": "TH",
+      "DD": "DD",
+      "kk": "kk",
+      "CH": "CH",
+      "SS": "SS",
+      "nn": "nn",
+      "RR": "RR",
+      "aa": "aa",
+      "E": "E",
+      "ih": "ih",
+      "oh": "oh",
+      "ou": "ou"
+    },
+    "shapes-6": {
+      "sil": "closed",
+      "PP": "closed",
+      "FF": "teeth",
+      "TH": "teeth",
+      "DD": "teeth",
+      "kk": "open",
+      "CH": "teeth",
+      "SS": "teeth",
+      "nn": "open",
+      "RR": "round",
+      "aa": "wide",
+      "E": "open",
+      "ih": "open",
+      "oh": "round",
+      "ou": "pucker"
+    },
+    "open-close": {
+      "sil": "closed",
+      "PP": "closed",
+      "FF": "open",
+      "TH": "open",
+      "DD": "open",
+      "kk": "open",
+      "CH": "open",
+      "SS": "open",
+      "nn": "open",
+      "RR": "open",
+      "aa": "open",
+      "E": "open",
+      "ih": "open",
+      "oh": "open",
+      "ou": "open"
+    },
+    "vrm-5": {
+      "sil": {},
+      "PP": {},
+      "FF": {
+        "ih": 0.2
+      },
+      "TH": {
+        "ih": 0.3
+      },
+      "DD": {
+        "ih": 0.35
+      },
+      "kk": {
+        "ih": 0.3
+      },
+      "CH": {
+        "ou": 0.4
+      },
+      "SS": {
+        "ih": 0.4
+      },
+      "nn": {
+        "ih": 0.3
+      },
+      "RR": {
+        "ou": 0.4
+      },
+      "aa": {
+        "aa": 1
+      },
+      "E": {
+        "ee": 1
+      },
+      "ih": {
+        "ih": 1
+      },
+      "oh": {
+        "oh": 1
+      },
+      "ou": {
+        "ou": 1
+      }
+    }
+  }
+}

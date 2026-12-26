@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://avatarspec.org/schema/voice/0.1/voice-start.json",
+  "title": "Avatar Spec voice message: voice.start",
+  "description": "An utterance starts being heard. See VOICE.md §4. Draft.",
+  "type": "object",
+  "required": [
+    "type",
+    "agent",
+    "data"
+  ],
+  "properties": {
+    "type": {
+      "enum": [
+        "voice.start",
+        "org.avatarspec.voice.start"
+      ],
+      "description": "The short form in a performance file, the full form on a stream (VOICE.md §11, §14)"
+    },
+    "at": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Milliseconds on the player's clock. REQUIRED in a performance file, absent on a stream (VOICE.md §3)"
+    },
+    "agent": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Opaque agent id"
+    },
+    "data": {
+      "type": "object",
+      "required": [
+        "utterance"
+      ],
+      "properties": {
+        "utterance": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "The utterance's id, never used twice"
+        },
+        "audio": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Where the sound is. A player checks it before fetching (VOICE.md §12)"
+        },
+        "text": {
+          "type": "string",
+          "description": "What is said. Untrusted text"
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": true
+}

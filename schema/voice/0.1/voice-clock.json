@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://avatarspec.org/schema/voice/0.1/voice-clock.json",
+  "title": "Avatar Spec voice message: voice.clock",
+  "description": "Where an utterance's sound is now. See VOICE.md §3 and §4. Draft.",
+  "type": "object",
+  "required": [
+    "type",
+    "agent",
+    "data"
+  ],
+  "properties": {
+    "type": {
+      "enum": [
+        "voice.clock",
+        "org.avatarspec.voice.clock"
+      ],
+      "description": "The short form in a performance file, the full form on a stream (VOICE.md §11, §14)"
+    },
+    "at": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Milliseconds on the player's clock. REQUIRED in a performance file, absent on a stream (VOICE.md §3)"
+    },
+    "agent": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Opaque agent id"
+    },
+    "data": {
+      "type": "object",
+      "required": [
+        "utterance",
+        "position",
+        "playing"
+      ],
+      "properties": {
+        "utterance": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "The utterance's id, never used twice"
+        },
+        "position": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Milliseconds of the utterance's audio heard"
+        },
+        "playing": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": true
+}

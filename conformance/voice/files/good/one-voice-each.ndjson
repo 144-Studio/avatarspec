@@ -1,0 +1,13 @@
+{"type":"performance","format":"avatarspec-performance/0.1-draft","durationMs":2000}
+{"at":0,"type":"voice.start","agent":"nova","data":{"utterance":"a"}}
+{"at":0,"type":"voice.cues","agent":"nova","data":{"utterance":"a","cues":[{"t":0,"viseme":"aa"},{"t":0,"word":"first"},{"t":400,"word":"never"}]}}
+{"at":100,"type":"voice.start","agent":"pip","data":{"utterance":"b"}}
+{"at":100,"type":"voice.cues","agent":"pip","data":{"utterance":"b","cues":[{"t":0,"viseme":"oh"}]}}
+{"at":150,"type":"voice.cues","agent":"nova","data":{"utterance":"b","cues":[{"t":0,"viseme":"FF"}]}}
+{"at":160,"type":"voice.end","agent":"nova","data":{"utterance":"b","reason":"completed"}}
+{"at":300,"type":"voice.start","agent":"nova","data":{"utterance":"c"}}
+{"at":310,"type":"voice.cues","agent":"nova","data":{"utterance":"a","cues":[{"t":0,"viseme":"ih"}]}}
+{"at":310,"type":"voice.cues","agent":"nova","data":{"utterance":"c","cues":[{"t":0,"viseme":"E"}]}}
+{"at":900,"type":"voice.end","agent":"nova","data":{"utterance":"c","reason":"completed"}}
+{"at":950,"type":"voice.end","agent":"nova","data":{"utterance":"a","reason":"completed"}}
+{"at":1000,"type":"voice.end","agent":"pip","data":{"utterance":"b","reason":"completed"}}

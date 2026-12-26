@@ -1,0 +1,3 @@
+{"type":"performance","format":"avatarspec-performance/0.1-draft"}
+{"at":0,"type":"voice.start","agent":"nova","data":{"utterance":"u1"}}
+{"at":5,"type":"state.changed","agent":"nova","data":{"mood":"glad"}}

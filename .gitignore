@@ -4,6 +4,8 @@ build/
 *.log
 .DS_Store
 site/dist/
+site/joined/
+site/*.partial/
 site/walls.local.txt
 # Written by tools/3d/copy-vendor.mjs from node_modules; only the notice is committed
 demo/3d/vendor/*

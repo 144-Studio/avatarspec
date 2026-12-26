@@ -38,7 +38,7 @@ The build fails if any of these fail (`site/check.mjs`):
 
 - every local `href` and `src` resolves, including `#fragments`; a site path in a markdown file (`/spec/`) is used as written;
 - every link into this repository on GitHub (`blob/main/…`, `tree/main/…`) names a file or folder git has; links to other hosts are not checked;
-- no inline `<script>`, `<style>`, `style=""` or `on…=""` anywhere, so the strict policy holds;
+- no inline `<script>`, `<style>`, `style=""` or `on…=""`, so the strict policy holds (the Next.js pages have their own rules, below);
 - no personal names, chat or agent ids, or local paths in any published text file.
 - every address in `site/addresses.json` still works (`site/addresses.mjs`);
 - every page has one title, description and `<h1>`, correct canonical and social tags, and a line in the sitemap (`site/seo.mjs`).
@@ -67,6 +67,8 @@ npm ci --ignore-scripts         # its own package.json and lockfile
 npm test                        # the Markdown rules
 npm run build                   # writes site/next/out/
 npm run compare                 # fails if a page says anything different from today's
+cd ../..
+node site/join.mjs --preview    # writes site/joined/: the whole site with these pages in it, checked
 ```
 
 - The documents stay plain Markdown, never MDX. Nothing in one can run: raw HTML is shown as text, and a raw `<script>` fails the build.
@@ -75,11 +77,25 @@ npm run compare                 # fails if a page says anything different from t
 - The header and footer are the same markup on every page, from `shell.mjs`. The stylesheet is kept in parts in `styles/`: the build joins them into `/assets/site.css`, and these pages use `shell.css`, `cards.css` and `prose.css`. `site/next/app/global.css` only puts the brand's tokens onto Fumadocs' own parts.
 - Search is on these pages only. Its code and index load when a reader opens it. It holds plain text and shows plain text, and the build fails if a record would show as anything else.
 - Versions are exact. No dependency needs an install script, and a new version waits about a week unless it fixes a security problem.
-- Two builds of one commit give the same files.
+- Two builds of one commit give the same files. `node site/changed.mjs <one build> <another>` lists any that differ, browser scripts first.
 
 ## Headers
 
-`vercel.json` sets these on every response: `Content-Security-Policy` (`default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`), `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` and `Permissions-Policy: camera=(), microphone=(), geolocation=()`. `/schema/*` also sends `Access-Control-Allow-Origin: *`, so validators running in a browser can fetch the schemas. Every page carries the same policy as a `<meta>` fallback, without `frame-ancestors`, which a `<meta>` cannot set.
+`vercel.json` sets these on every response: `Content-Security-Policy` (`default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`), `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` and `Permissions-Policy: camera=(), microphone=(), geolocation=()`. `/schema/*` also sends `Access-Control-Allow-Origin: *`, so validators running in a browser can fetch the schemas. The `LICENSE` files in `TEXT_FILES` (`site/config.mjs`) are sent as `text/plain`, so they open instead of downloading. Every page carries the same policy as a `<meta>` fallback, without `frame-ancestors`, which a `<meta>` cannot set.
+
+### A policy for each Next.js page
+
+These pages have inline scripts and a style block, so each gets a `Content-Security-Policy` of its own. `site/join.mjs` puts the pages into the site and writes one policy rule per page into `vercel.json`, naming that exact address. It also moves the site's own policy, unchanged, out of the rule for every address and into a rule that skips exactly those pages. So every address matches one policy rule, and a page without its own gets the strict policy. The other headers stay in the rule for every address.
+
+- A page's policy is the site's, plus a hash for each inline script and style block in its final HTML, plus `style-src-attr 'unsafe-inline'` for inline style attributes. `script-src` and `style-src` never allow `'unsafe-inline'`.
+- The build fails on an inline script or style block without its hash, a hash nothing uses, an `on…=""` attribute, a `<meta http-equiv>`, a `<form>`, or an inline script that isn't one of the kinds Next.js writes (`site/policy.mjs`).
+- A page may load scripts only from `/_next/static/chunks/`, `/assets/theme.js` and `/component/as-avatar.js`, and each must be a file in the build. Every page has exactly one style block, the same on all of them.
+- The check reads only plain markup: comments, text, and tags whose attributes are bare or in double quotes. The build fails on anything else, so a page can't mean one thing to the check and another to a browser.
+- The build fails unless every address matches exactly one policy rule, the right one. It tries every published file and page, the redirects, some addresses that don't exist, and near misses of each page, such as `/docs`, `/docs/x` and `/schema/0x1`.
+- The joined site passes the same link, address and search tag checks as the rest: every address in `site/addresses.json` still works, down to the headings.
+- `NEXT_PAGES` in `site/config.mjs` lists the pages, and both kinds of rule come from it. The build fails if `site/next/` makes any other, or would replace a file the site already serves. Next.js's own 404 pages are left out.
+- The `/_headers` twin carries only the site-wide policy. On a host that reads it, these pages show their text, but their scripts don't run.
+- `NEXT_LIVE` in `site/config.mjs` is off, so none of this is published yet.
 
 ## Look
 

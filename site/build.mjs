@@ -15,7 +15,7 @@ const DIST = join(SITE_DIR, 'dist.partial');
 for (const d of [OUT, DIST]) rmSync(d, { recursive: true, force: true });
 process.on('exit', (code) => { if (code) for (const d of [OUT, DIST]) rmSync(d, { recursive: true, force: true }); });
 
-const { SITE, PAGES, SECTIONS, MOUNTS, REDIRECTS, COPY, COPY_FILES, HOLD, LISTINGS, folderUrl, RAW_MD, DOC_CONTENT, DOCS_HUB, CSP, HEADERS, ADDRESS_FILES } = await import('./config.mjs');
+const { SITE, PAGES, SECTIONS, MOUNTS, REDIRECTS, COPY, COPY_FILES, TEXT_FILES, HOLD, LISTINGS, folderUrl, RAW_MD, DOC_CONTENT, DOCS_HUB, CSP, HEADERS, ADDRESS_FILES } = await import('./config.mjs');
 const { checkSite, checkHeld } = await import('./check.mjs');
 const { checkAddresses, collect, count, merge } = await import('./addresses.mjs');
 const { checkSeo } = await import('./seo.mjs');
@@ -462,6 +462,8 @@ function buildSitemap() {
 }
 
 function buildHeaders() {
+  const missing = TEXT_FILES.filter((f) => !existsSync(join(DIST, f)));
+  if (missing.length) throw new Error(`TEXT_FILES in site/config.mjs names files that are not published: ${missing.join(', ')}`);
   const headers = Object.entries(HEADERS).map(([key, value]) => ({ key, value }));
   const vercel = {
     $schema: 'https://openapi.vercel.sh/vercel.json',
@@ -472,6 +474,8 @@ function buildHeaders() {
       { source: '/(.*)', headers },
       { source: '/schema/(.*)', headers: [{ key: 'Access-Control-Allow-Origin', value: '*' }] },
       { source: '/(.*)\\.mjs', headers: [{ key: 'Content-Type', value: 'text/javascript; charset=utf-8' }] },
+      // The host adds a slash to an address with no ending, so each rule covers both forms.
+      ...TEXT_FILES.map((f) => ({ source: `/${f}(/?)`, headers: [{ key: 'Content-Type', value: 'text/plain; charset=utf-8' }] })),
     ],
   };
   writeFileSync(join(DIST, 'vercel.json'), `${JSON.stringify(vercel, null, 2)}\n`);

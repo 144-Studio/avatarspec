@@ -95,6 +95,9 @@ export const COPY = ['schema', 'packages', 'registry', 'examples', 'resolver', '
 // Single files copied as they are.
 export const COPY_FILES = ['component/as-avatar.js'];
 
+// Copied files with no ending in their name, which a host would offer as a download: sent as plain text instead.
+export const TEXT_FILES = ['adapters/LICENSE', 'registry/LICENSE', 'resolver/LICENSE', 'schema/LICENSE'];
+
 // Never published, even inside a copied folder. An entry ending in `/` holds that whole folder.
 // The build fails if anything held reaches the output or an entry matches nothing (site/check.mjs).
 export const HOLD = [
@@ -127,6 +130,17 @@ export const FOOTER = [
   ['examples', [['/gallery/', 'gallery'], ['/gallery/sprite/', 'sprite'], ['/gallery/scene/', 'shared space'], ['/gallery/3d/', '3d'], ['/streams/', 'streams'], ['/packages/', 'packages']]],
   ['developers', [['/docs/', 'docs'], ['/docs/hosts/', 'get started'], ['/docs/component/', 'component'], ['/docs/npm/', 'npm'], ['/llms.txt', 'llms.txt']]],
   ['project', [['/governance/', 'governance'], ['/governance/versioning/', 'versioning'], ['/governance/trademarks/', 'trademarks'], ['/security/', 'security'], ['/changelog/', 'changelog'], ['/contributing/', 'contributing'], ['/brand/', 'brand'], ['/license/', 'licence']]],
+];
+
+// The pages site/next/ builds, by their exact addresses. site/join.mjs gives each its own policy header, and fails if
+// site/next/ builds any other page. While NEXT_LIVE is false, the site publishes its own version of them instead.
+export const NEXT_LIVE = false;
+export const NEXT_PAGES = [
+  '/spec/', '/stream/', '/scene/', '/mappings/', '/schema/0.1', '/registry/', '/registry/well-known/', '/conformance/',
+  '/packages/',
+  '/docs/', '/docs/hosts/', '/docs/authors/', '/docs/producers/', '/docs/component/',
+  '/governance/', '/governance/charter/', '/governance/versioning/', '/governance/trademarks/', '/governance/maintainers/',
+  '/security/', '/changelog/', '/contributing/', '/brand/', '/license/',
 ];
 
 export const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'";

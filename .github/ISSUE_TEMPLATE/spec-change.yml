@@ -1,0 +1,44 @@
+name: Specification change
+description: Add, remove or change a requirement, a schema, a core value or the resolver.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Any change to a MUST starts here, before a pull request. See [CONTRIBUTING.md](https://github.com/144-Studio/avatarspec/blob/main/CONTRIBUTING.md) and [GOVERNANCE.md](https://github.com/144-Studio/avatarspec/blob/main/GOVERNANCE.md). Typos and clarifications can go straight to a pull request.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What goes wrong today, and for whom.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: The change you suggest, with the sections it touches.
+    validations:
+      required: true
+  - type: input
+    id: fallback
+    attributes:
+      label: Core fallback
+      description: For a new value, the core value a host shows when it does not know the new one.
+  - type: dropdown
+    id: breaking
+    attributes:
+      label: Could this break a conforming host, package or producer?
+      description: VERSIONING.md says what counts as breaking.
+      options:
+        - 'Yes'
+        - 'No'
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: implementers
+    attributes:
+      label: Who will implement it
+      description: Hosts, packages or producers that would use the change.
+    validations:
+      required: true

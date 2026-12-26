@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="light">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -13,10 +13,10 @@
 <body>
   <header class="top">
     <div class="hero">
-      <as-avatar id="hero" hero src="../packages/moods-states/avatar.json" name="scout" size="144"></as-avatar>
+      <as-avatar id="hero" hero trusted src="../packages/moods-states/avatar.json" name="scout" size="144"></as-avatar>
       <div>
         <h1>Avatar Spec gallery</h1>
-        <p>Five sample packages, each drawn by the <code>&lt;as-avatar&gt;</code> web component in the eight core states and three moods. Every image is an <code>&lt;img&gt;</code>; the badges and labels are drawn by the component, never by the package.</p>
+        <p>The Avatar Spec sample packages, each drawn by the <code>&lt;as-avatar&gt;</code> web component in the eight core states and three moods. The list below links to every package, grouped by the sizes it reads at or by kind. Every image is an <code>&lt;img&gt;</code>; the labels are drawn by the component, never by the package. These packages are marked <code>trusted</code>, so the art's own <code>?</code>, <code>×</code> and <code>z</code> show; over any other package the component draws its own badge.</p>
         <p class="status"><span id="hero-label">scout</span> <button type="button" id="play">Play a sample session</button></p>
       </div>
     </div>
@@ -36,13 +36,7 @@
           <option>glad</option><option>curious</option><option>sheepish</option>
         </select>
       </label>
-      <label>Attention
-        <select id="attention">
-          <option>approval</option><option>input</option><option>select</option><option>auth</option><option>alert</option>
-        </select>
-      </label>
       <label class="check"><input type="checkbox" id="reduced"> Reduced motion</label>
-      <label class="check"><input type="checkbox" id="dark"> Dark</label>
     </div>
     <p class="note">An L2 package moves too: see the <a href="sprite/">L2 sprite demo</a>.</p>
     <p class="note">This page plays at most eight loops at once (the hero first, then in page order); every other avatar holds its first frame, which is its still.</p>
@@ -58,7 +52,7 @@
   </section>
 
   <footer class="foot">
-    <p>Sample art: DiceBear Moods, Lorelei and Open Peeps styles (CC0 1.0) with states added; Disc drawn for Avatar Spec (CC0 1.0); Toon Adventurer from Kenney's Toon Characters 1 (CC0 1.0). Code: Apache-2.0.</p>
+    <p>Sample art: the CC0 1.0 DiceBear face styles with states added (creators and evidence in <a href="../packages/LICENCES.md">packages/LICENCES.md</a>); Disc drawn for Avatar Spec (CC0 1.0); Toon Adventurer from Kenney's Toon Characters 1 (CC0 1.0). Code: Apache-2.0.</p>
   </footer>
 </body>
 </html>

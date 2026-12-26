@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://avatarspec.org/schema/voice/0.1/performance-header.json",
   "title": "Avatar Spec performance file: the first line",
-  "description": "The header of a performance file. See VOICE.md §11. Draft.",
+  "description": "The header of a performance file. See PERFORMANCE.md §2. Draft.",
   "type": "object",
   "required": [
     "type",
@@ -24,7 +24,7 @@
     },
     "cast": {
       "type": "object",
-      "description": "Agent id to how it is shown",
+      "description": "Agent or person id to who they are",
       "propertyNames": {
         "minLength": 1,
         "maxLength": 200
@@ -34,11 +34,63 @@
         "properties": {
           "name": {
             "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "agent",
+              "person"
+            ],
+            "default": "agent",
+            "description": "A player treats any other string as agent"
+          },
+          "voice": {
+            "type": "string",
+            "description": "The voice or model that made the sound"
+          },
+          "voiceLicense": {
+            "type": "string",
+            "description": "Its licence: an SPDX id or an address"
           }
         },
         "additionalProperties": true
       }
+    },
+    "made": {
+      "enum": [
+        "recorded",
+        "scripted"
+      ],
+      "description": "Whether the conversation happened, or was written beforehand and nobody was recorded"
+    },
+    "consent": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Who agreed to the recording, and to what use. REQUIRED when the cast has a person (PERFORMANCE.md §6)"
     }
   },
-  "additionalProperties": true
+  "additionalProperties": true,
+  "if": {
+    "properties": {
+      "cast": {
+        "additionalProperties": {
+          "not": {
+            "properties": {
+              "kind": {
+                "const": "person"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "then": true,
+  "else": {
+    "required": [
+      "consent"
+    ]
+  }
 }

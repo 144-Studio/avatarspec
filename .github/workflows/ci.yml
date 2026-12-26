@@ -29,8 +29,8 @@ jobs:
       - name: Resolver vectors
         run: node resolver/test.mjs
 
-      - name: Component and site tests
-        run: node --test component/test/ site/addresses.test.mjs site/headings.test.mjs site/links.test.mjs site/packages.test.mjs site/policy.test.mjs site/seo.test.mjs
+      - name: Component, voice and site tests
+        run: node --test component/test/ voice/test/voice.test.mjs site/addresses.test.mjs site/headings.test.mjs site/links.test.mjs site/packages.test.mjs site/policy.test.mjs site/seo.test.mjs
 
       - name: 3D demo model download tests
         run: node --test tools/3d/test/
@@ -40,6 +40,9 @@ jobs:
 
       - name: Stream conformance vectors
         run: node conformance/streams/run.mjs
+
+      - name: Voice conformance vectors
+        run: node conformance/voice/run.mjs
 
       - name: Stream adapter tests (adapters, producer, server, live-test dry run against the fake gateway)
         run: node --test examples/stream-adapters/*/test.mjs examples/stream-adapters/test/*.test.mjs

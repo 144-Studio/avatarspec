@@ -15,12 +15,12 @@
         "voice.cues",
         "org.avatarspec.voice.cues"
       ],
-      "description": "The short form in a performance file, the full form on a stream (VOICE.md §11, §14)"
+      "description": "A performance file uses the short form. A player reads both the same (PERFORMANCE.md §2)"
     },
     "at": {
       "type": "number",
       "minimum": 0,
-      "description": "Milliseconds on the player's clock. REQUIRED in a performance file, absent on a stream (VOICE.md §3)"
+      "description": "Milliseconds on the player's clock. REQUIRED in a performance file. A voice source leaves it out and the player adds it (VOICE.md §3)"
     },
     "agent": {
       "type": "string",
@@ -71,15 +71,31 @@
           "description": "Length in ms. Without it the cue lasts until the next of its kind"
         },
         "viseme": {
-          "type": "string",
-          "description": "One of sil PP FF TH DD kk CH SS nn RR aa E ih oh ou. A reader shows any other name as sil (VOICE.md §6)"
+          "enum": [
+            "sil",
+            "PP",
+            "FF",
+            "TH",
+            "DD",
+            "kk",
+            "CH",
+            "SS",
+            "nn",
+            "RR",
+            "aa",
+            "E",
+            "ih",
+            "oh",
+            "ou"
+          ],
+          "description": "A voice source writes these names. A player also reads some other spellings, and shows any other name as sil (VOICE.md §6)"
         },
         "weight": {
           "type": "number",
           "minimum": 0,
           "maximum": 1,
           "default": 1,
-          "description": "How far the mouth opens"
+          "description": "How far the mouth opens. 0 shows as sil"
         },
         "word": {
           "type": "string",

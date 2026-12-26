@@ -9,13 +9,19 @@
 | `faces/{gritty-sphinx,heavy-kakapo,trench-trawler}.json` | The Block Buddies package (art CC0 1.0, code MIT). The names and marks are not licensed | CC0 1.0 |
 | `faces/minimal-l0.json` | This repository | CC0 1.0 |
 | `exchange/*.flac` | Speech made with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M), stock voices `af_heart` and `am_puck` | Model and voices: Apache-2.0 |
-| `voice/listener-model.js` | Trained here, only on synthetic speech: 18 stock Kokoro voices, and the Piper voices `ljspeech`, `norman` and `kristin` | Ours. Training voices: Apache-2.0, and public domain per their model cards |
+| `voice/listener-model.js` | Trained here on computer-made speech: 18 stock Kokoro voices, and the Piper voices `ljspeech`, `norman` and `kristin` | Ours. Training voices: Apache-2.0, and public domain per their model cards |
 
-Each face file names its creator and licence. The mouths are drawn for this project and are CC0 1.0 too. No voice is a clone made for this project.
+Each face file names its creator and licence. Its mouths are the style's own, or drawn for this project and CC0 1.0 too. No voice is a clone made for this project.
+
+## Whose voices these are
+
+- No recording of a person was used to train `voice/listener-model.js` directly. The three Piper voices were themselves built from volunteers' public-domain [LibriVox](https://librivox.org) recordings: Linda Johnson for `ljspeech`; the model cards for `norman` and `kristin` don't name the reader.
+- Kokoro's model card gives no origin for any single voice. It says the audio was permissive or not copyrighted, and that some of it came from commercial speech systems it doesn't name. We can't confirm whether a Kokoro voice is based on a real person.
+- The timing labels are the speech tools' own, with p and b corrected from the sound. The sentences spoken were the Harvard Sentences (IEEE, 1969), as found in HeadAudio's repository. We found no licence for the sentences themselves, and they are not included here.
 
 ## Not committed: the in-browser voice
 
-`tools/voice/copy-voice.mjs` copies these into `vendor/`, unchanged, and stops if a file does not match `tools/voice/copy-voice.sha256.json`.
+`tools/voice/copy-voice.mjs` copies these into `tools/voice/say/vendor/`, unchanged, and stops if a file does not match `tools/voice/copy-voice.sha256.json`.
 
 | What | Version | Licence |
 |---|---|---|
@@ -34,4 +40,4 @@ Publishing `vendor/` would mean shipping each licence text with it.
 | [HeadAudio](https://github.com/met4citizen/HeadAudio) | commit `fda35c9b21197001787ddebdc877e0cd05ffc52e` | MIT |
 | [wawa-lipsync](https://www.npmjs.com/package/wawa-lipsync) | 0.0.2 | MIT |
 | [Piper](https://github.com/OHF-Voice/piper1-gpl), run as a separate program | local tool | GPL-3.0 |
-| Piper voices `joe`, `bryce`, `ljspeech`, `norman`, `kristin` | medium | CC0 or public domain, per their model cards |
+| Piper voices `joe`, `bryce`, `ljspeech`, `norman`, `kristin` | medium | CC0 or public domain, per their model cards. The card for `bryce` says it was built on another voice, which it doesn't name |

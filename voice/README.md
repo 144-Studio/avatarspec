@@ -1,13 +1,13 @@
 # Talking faces (draft)
 
-One script tag gives a page 2D avatars that talk, with captions, an interrupt button and a session you can save and replay. The rules it follows are in [VOICE.md](../VOICE.md), also a draft.
+One script tag gives a page 2D avatars that talk, with captions, an interrupt button and a session you can save and replay. The rules it follows are in [VOICE.md](../VOICE.md) and [PERFORMANCE.md](../PERFORMANCE.md), also drafts.
 
 ```html
 <script type="module" src="as-talk.js"></script>
 <as-talk src="exchange.ndjson"></as-talk>
 ```
 
-`dist/as-talk.js` is the whole thing in one file: no dependencies, no network calls of its own, and it works under `script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'`.
+`dist/as-talk.js` is the whole thing in one file: no dependencies, no network calls of its own, and it works under `script-src 'self'; style-src 'self'; img-src data:; connect-src 'self'`.
 
 | File | What it does |
 |---|---|
@@ -19,11 +19,12 @@ One script tag gives a page 2D avatars that talk, with captions, an interrupt bu
 | `live.js` | Runs the listener on a live track and delays the sound to match |
 | `as-talk.js` | The `<as-talk>` element |
 
-A file can only name sound and faces in its own folder or below. To let it use another site, list it: `<as-talk src="…" allow="https://sounds.example">`.
+A file can only name sound and faces in its own folder or below. To let it use another site, list it: `<as-talk src="…" allow="https://sounds.example">`. It asks for them without cookies and follows no redirects. A sound can be up to 16 MB and a face 4 MB, and there are limits on how many a file can name and on how much sound it can unpack to (`LIMITS` in `performance.js`). If the file gives a sound's `sha256`, the player checks it, but only on https pages and localhost: browsers don't offer hashing elsewhere.
 
-## Two ways to move a mouth
+## Three ways to move a mouth
 
 - **The voice comes with timings.** Use them. Send `voice.cues` with the sound. This is the most accurate way.
+- **A sound file with no timings.** Name it in `voice.start` and leave out the cues. The player works the shapes out when you press play, and writes them into the saved session.
 - **The voice is only sound**, such as a call or a stream. `talk.listen('nova', stream)` works out the shapes in the page. The sound plays about 110 ms late so lips and sound stay together. In our test it put 87% of lip closures within 80 ms, on voices it had not heard before. It was not a blind first try: an earlier version failed, and this one was scored again after small fixes. That test used clean, synthetic English speech. It has not been tested on people, other languages or noisy rooms.
 
 ## A face on something else

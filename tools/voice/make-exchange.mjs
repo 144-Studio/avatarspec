@@ -2,6 +2,7 @@
 //   node tools/voice/make-exchange.mjs <audio dir>      (needs macOS afconvert, for FLAC)
 // exchange.json holds the cast and the lines; line n of a voice is <audio dir>/<voice>/<nnn>.wav.
 
+import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -12,7 +13,7 @@ import { readWav } from './bakeoff/wav.mjs';
 
 const dir = join(dirname(fileURLToPath(import.meta.url)), '../../demo/voice/exchange');
 const { cast, lines } = JSON.parse(readFileSync(join(dir, 'exchange.json'), 'utf8'));
-const p = new Performance({ type: 'performance', format: FORMAT, title: 'A short introduction', cast: Object.fromEntries(Object.entries(cast).map(([id, { name, face }]) => [id, { name, face }])) });
+const p = new Performance({ type: 'performance', format: FORMAT, title: 'A short introduction', made: 'scripted', cast: Object.fromEntries(Object.entries(cast).map(([id, { name, face, voice }]) => [id, { name, face, voice: `Kokoro-82M, stock voice ${voice}`, voiceLicense: 'Apache-2.0' }])) });
 let at = 300;
 const others = (id) => Object.keys(cast).filter((x) => x !== id);
 lines.forEach(({ agent }, i) => {
@@ -21,7 +22,7 @@ lines.forEach(({ agent }, i) => {
   execFileSync('/usr/bin/afconvert', ['-f', 'flac', '-d', 'flac', `${from}.wav`, join(dir, file)]);
   p.add({ at, type: 'state.changed', agent, data: { state: 'speaking' } });
   for (const id of others(agent)) p.add({ at, type: 'state.changed', agent: id, data: { state: 'listening' } });
-  p.add({ at, type: 'voice.start', agent, data: { utterance, audio: `exchange/${file}`, text } });
+  p.add({ at, type: 'voice.start', agent, data: { utterance, audio: `exchange/${file}`, sha256: createHash('sha256').update(readFileSync(join(dir, file))).digest('hex'), text } });
   p.add({ at, type: 'voice.cues', agent, data: { utterance, cues } });
   at += Math.round((audio.samples.length / audio.rate) * 1000);
   p.add({ at, type: 'voice.end', agent, data: { utterance, reason: 'completed' } });

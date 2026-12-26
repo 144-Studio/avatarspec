@@ -5,9 +5,32 @@
 // and what you see belong together. Nothing is recorded or sent anywhere.
 
 import { Listener } from './listener.js';
-import { isShut } from './mouth.js';
+import { isShut, viseme } from './mouth.js';
 
 const SIZE = 16384; // about a third of a second at 48 kHz: how late a poll may be before sound is missed
+
+/** Turns what the listener hears, frame by frame, into cues: one for each change worth drawing. */
+const changes = (onCue) => {
+  let now = null;
+  return ({ t, v, level }) => {
+    const shut = isShut(v), weight = v === 'sil' ? 0 : shut ? 1 : Math.max(0.15, (level - 0.4) / 0.6); // 1 is the recent peak
+    if (now && now.v === v && (shut || Math.abs(weight - now.weight) < 0.2)) return;
+    now = { v, weight };
+    // The model says I, O and U; a voice source writes ih, oh and ou.
+    onCue({ t: Math.round(t), viseme: viseme(v), weight: +weight.toFixed(2) });
+  };
+};
+
+/** Cues for a whole sound that came without any. It rests between seconds of sound, so the page stays awake. */
+export const cuesFromSound = async (samples, rate, model) => {
+  const cues = [], listener = new Listener(rate, model), hear = changes((cue) => cues.push(cue));
+  for (let i = 0; i < samples.length; i += rate) {
+    listener.push(samples.subarray(i, i + rate), hear);
+    if (i % (10 * rate) === 0) await new Promise((ok) => { setTimeout(ok); });
+  }
+  cues.push({ t: Math.round((samples.length / rate) * 1000), viseme: 'sil', weight: 0 });
+  return cues;
+};
 
 export class LiveCues {
   /**
@@ -37,7 +60,7 @@ export class LiveCues {
   start() {
     this.from = this.context.currentTime;
     this.read = 0;
-    this.last = null;
+    this.hear = changes(this.onCue);
     this.timer = setInterval(() => this.poll(), 50); // drawing polls too; this keeps the sound flowing when it doesn't
   }
 
@@ -52,13 +75,7 @@ export class LiveCues {
     if (fresh <= 0) return;
     if (fresh > SIZE) { this.missed += fresh - SIZE; listener.push(new Float32Array(fresh - SIZE), () => {}); fresh = SIZE; }
     this.read = total;
-    listener.push(this.buffer.subarray(SIZE - fresh), ({ t, v, level }) => {
-      const shut = isShut(v), weight = v === 'sil' ? 0 : shut ? 1 : Math.max(0.15, (level - 0.4) / 0.6); // 1 is the recent peak
-      const now = this.last;
-      if (now && now.v === v && (shut || Math.abs(weight - now.weight) < 0.2)) return;
-      this.last = { v, weight };
-      this.onCue({ t: Math.round(t), viseme: v, weight: +weight.toFixed(2) });
-    });
+    listener.push(this.buffer.subarray(SIZE - fresh), this.hear);
     this.costMs = performance.now() - began;
   }
 
@@ -70,4 +87,24 @@ export class LiveCues {
     gain.gain.linearRampToValueAtTime(0, context.currentTime + fadeMs / 1000);
     setTimeout(() => { this.source.disconnect(this.tap); this.source.disconnect(this.delay); gain.disconnect(); }, fadeMs + 30);
   }
+}
+
+/**
+ * Splits words into caption pages of at most `room` characters, as [word, index] pairs. A page ends at the end of a
+ * sentence or at a colon if it can, then at a comma, then between any two words. One or two words are never left
+ * alone, unless they are a sentence or the page is very narrow. A page is only closed by the words that overflow it, so words that arrive later
+ * never move an earlier break.
+ */
+export function captionPages(words, room = 74) {
+  const pages = [], size = (from, to) => words.slice(from, to).reduce((n, w) => n + w.word.length + 1, -1);
+  let from = 0;
+  for (let i = 1; i < words.length; i++) {
+    if (size(from, i + 1) <= room) continue;
+    const last = i - 3, find = (mark, end = last) => { for (let k = end; k >= from + 2; k--) if (mark.test(words[k].word)) return k + 1; return 0; };
+    const to = Math.max(find(/[.!?]["'”’)]*$/, i - 1), find(/[:;]["'”’)]*$/)) || find(/,["'”’)]*$/) || (last >= from + 2 ? last + 1 : i); // too narrow for three words on each side: fill the page
+    pages.push([from, to]);
+    from = to;
+  }
+  pages.push([from, words.length]);
+  return pages.map(([a, b]) => words.slice(a, b).map((w, k) => [w, a + k]));
 }

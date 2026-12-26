@@ -1,6 +1,6 @@
 # Voice conformance (draft)
 
-Files, messages and answers that any voice player can check itself against ([VOICE.md](../../VOICE.md) §15). Draft: they change with the text until it is released.
+Files, messages and answers that any voice player can check itself against ([VOICE.md](../../VOICE.md) §12, [PERFORMANCE.md](../../PERFORMANCE.md) §8). Draft: they change with the text until it is released.
 
 | Path | What |
 |---|---|
@@ -29,13 +29,13 @@ Write a module that exports these. In another language, read `vectors.json` and 
 | `openFile(text)` | Reads a performance file and returns a session. Throws if the file is refused |
 | `openLive()` | Returns an empty session that also has `take(message)`: the message already has its `at`. `true` for a message that is neither broken nor pointless (VOICE.md §9), `false` if it was ignored. It never throws |
 | `address(audio, file, allow)` | The full address to fetch, or `null` if refused. `file` is the performance file's address or `null`; `allow` is a list of origins such as `https://sounds.example` |
-| `reduce(set, viseme)` | The shape for one of the 15 visemes in a set. For `vrm-5`, an object of the weights that are not 0. Only the sets in VOICE.md §6.1 are asked for |
+| `reduce(set, viseme)` | The shape for one of the 15 visemes in a set. For `vrm-5`, an object of the weights that are not 0; only `sil`, `PP` and the five vowels are asked for, because the other weights are yours to tune. Only the sets in VOICE.md §6.1 are asked for |
 
 A session has `at(agent, ms)`, which says what is so at that time. It may be asked for any agent and any time, in any order:
 
 | Member | |
 |---|---|
-| `state` | The agent's state, by the rule for files (VOICE.md §11), in live sessions too |
+| `state` | The agent's state, by the rule for files (PERFORMANCE.md §2), in live sessions too |
 | `utterance` | The id of its latest utterance to have started, or `null` |
 | `open` | Whether that utterance is open (§8) |
 | `position` | Its position in ms, or 0 with no utterance (§3) |
@@ -50,6 +50,6 @@ A session has `at(agent, ms)`, which says what is so at that time. It may be ask
 - `bad`: `openFile` must refuse `file`. `schema` says whether the JSON Schemas alone catch it.
 - `live`: give each `message` to `take` and compare the result with `used`, then run the checks.
 - `addresses`: `address(audio, file, allow)` must equal `result`.
-- `sets`: `reduce(set, viseme)` for every viseme.
+- `sets`: `reduce(set, viseme)` for each viseme listed.
 
 Drawing, sound, timing on a real screen and captions as people see them are in `cases.json`.

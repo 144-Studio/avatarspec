@@ -22,10 +22,13 @@ const catLip = L('M9 .5v2', 2), dogLip = L('M20 2v2.4', 2), PAPER = '#26211c';
 const torn = (d, by = 1.7) => [F(d, '#000000', { 'fill-opacity': '.14', transform: `translate(${by} ${by})` }), F(d, PAPER)];
 
 const px = (s) => F(s, 'mouth');
+const inside = (d) => F(d, '#2b1512'); // one row of lip, dark below it
 const pixelArt = {
-  closed: 'sad05', teeth: [px('M1 0h3v1H1z'), F('M1 1h3v1H1z', '#ffffff')], open: [px('M1 0h3v2H1z')],
-  wide: [px('M0 0h4v2H0z')], round: [px('M1 0h2v2H1z')], pucker: [px('M2 0h1v1H2z')],
+  closed: 'sad05', teeth: [px('M1 0h3v1H1z'), F('M1 1h3v1H1z', '#ffffff')], open: [px('M1 0h3v1H1z'), inside('M1 1h3v1H1z')],
+  wide: [px('M0 0h5v1H0z'), inside('M0 1h5v1H0z')], round: [px('M1 0h2v1H1z'), inside('M1 1h2v1H1z')], pucker: [px('M2 0h1v1H2z')],
 };
+// Without a chin to run into, there is room for one more row.
+const pixelArtNeutral = { ...pixelArt, wide: [px('M0 0h5v1H0z'), inside('M0 1h5v1H4v1H1V2H0z')], round: [px('M1 0h2v1H1z'), inside('M1 1h2v2H1z')] };
 const cells = (...list) => [F(list.map(([c, r]) => `M${(18.65 + 8.335 * c).toFixed(2)} ${(0.08 + 8.34 * r).toFixed(2)}h3.7a1.9 1.9 0 0 1 1.9 1.9v3.7a1.9 1.9 0 0 1-1.9 1.9h-3.7a1.9 1.9 0 0 1-1.9-1.9v-3.7a1.9 1.9 0 0 1 1.9-1.9`).join(''), 'glow')];
 const jonna = (teeth) => ({
   closed: 'flat', teeth, open: [F('M15 10q7 1.6 14 0 .2 7-7 7.2-7.2-.2-7-7.2')], wide: 'open', round: [O(22, 13.4, 5.2, 6.2)], pucker: [O(22, 12.8, 3.2, 3.8)],
@@ -40,8 +43,8 @@ const lorelei = {
 const paper = (d, width) => el('path', { d, fill: color('paper'), stroke: color('ink'), 'stroke-width': `${width}`, 'stroke-linejoin': 'round' });
 const oval = (x, y, rx, ry, width) => paper(`M${x - rx} ${y}a${rx} ${ry} 0 1 1 ${2 * rx} 0a${rx} ${ry} 0 1 1 ${-2 * rx} 0z`, width);
 const notionists = {
-  closed: 'variant21', teeth: [paper('M100 76q52 8 104 0 14 3 10 18-4 14-16 15-46 6-92 0-12-1-16-15-4-15 10-18z', 11), L('M96 93q56 5 112 0', 7)],
-  open: [paper('M108 74q44 8 88 0 9 4 3 16-15 26-47 26-32 0-47-26-6-12 3-16z', 11)], wide: 'variant25', round: [oval(152, 95, 24, 28, 11)], pucker: [oval(152, 90, 12, 14, 10)],
+  closed: 'variant21', teeth: [paper('M100 72q52 8 104 0 16 3 12 25-4 22-18 23-46 6-92 0-14-1-18-23-4-22 12-25z', 15), L('M94 97q58 5 116 0', 9)],
+  open: [paper('M108 74q44 8 88 0 9 4 3 16-15 28-47 28-32 0-47-28-6-12 3-16z', 15)], wide: 'variant25', round: [oval(152, 103, 31, 34, 15)], pucker: [oval(152, 97, 20, 21, 15)],
 };
 /** Initial Face's mouth is its letter, so the letter itself squashes and stretches. */
 const letter = (sx, sy) => ({ scale: [sx, sy], about: [10, 7] });
@@ -59,11 +62,11 @@ export const MOUTHS = {
     round: 'gasp', pucker: torn('m20.6 8-1.3 3-2.2 1.3-2.4-2.1-1-1.5 1.3-3.3 1.8-.8 2.4 1z', 1.2),
   },
   dogs: { closed: 'line', teeth: [dogLip, ...T(20, 6.9, 7, 2.2)], open: [dogLip, F('M13.5 4.6a6.5 5 0 0 0 13 0Z')], wide: 'pant', round: [dogLip, O(20, 8.2, 3.8, 4.4)], pucker: [dogLip, O(20, 6.6, 2.2, 2.4)] },
-  'initial-face': { simple: true, closed: letter(1, 0.22), open: [letter(1, 0.7), letter(1, 1), letter(1.05, 1.3)] },
+  'initial-face': { simple: true, closed: letter(1, 0.5), open: [letter(1, 0.75), letter(1, 1), letter(1.05, 1.3)] },
   jonna: jonna(T(22, 12.4, 10, 3.9)),
   'jonna-kids': jonna(T(22, 12.4, 10, 3.9)),
   'line-face': {
-    closed: 'line', teeth: [L('m11 6.6 22-1.5m-16 9.5 10-.7', 4.6)], open: [ring(22, 9.4, 9.5, 4.4, 4.6)], wide: [ring(22, 11, 11, 8, 4.6)],
+    closed: 'line', teeth: [L('M11.5 5h21a3 3 0 0 1 3 3v2.8a3 3 0 0 1-3 3h-21a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3Z', 4.6)], open: [ring(22, 9.4, 9.5, 4.4, 4.6)], wide: [ring(22, 11, 11, 8, 4.6)],
     round: [ring(22, 10.4, 7, 7.6, 4.6)], pucker: [ring(22, 9.4, 4, 4.4, 4.6)],
   },
   lorelei, 'lorelei-neutral': lorelei,
@@ -75,15 +78,15 @@ export const MOUTHS = {
     closed: 'smile', teeth: T(131, 203, 38, 13), open: [F('M104 191q27 7 54 0-2 25-27 26-25-1-27-26')],
     wide: [F('M98 187q33 9 66 0-1 41-33 42-32-1-33-42'), F('M112 218q19-12 38 0-7 10-19 11-12-1-19-11', '#fb7185')], round: [O(131, 206, 17, 21)], pucker: [O(131, 203, 10, 12)],
   },
-  'pixel-art': pixelArt, 'pixel-art-neutral': pixelArt,
+  'pixel-art': pixelArt, 'pixel-art-neutral': pixelArtNeutral,
   pixelbot: {
-    closed: 'flat', teeth: cells([0, 1], [1, 0], [2, 1], [3, 0]), open: cells([1, 0], [2, 0], [0, 1], [1, 1], [2, 1], [3, 1]),
+    closed: 'flat', teeth: [F([0, 1, 2, 3, 4].map((i) => `M${(12.6 + 8.34 * i).toFixed(2)} 8.42h1.4a1.7 1.7 0 0 1 1.7 1.7v4.1a1.7 1.7 0 0 1-1.7 1.7h-1.4a1.7 1.7 0 0 1-1.7-1.7v-4.1a1.7 1.7 0 0 1 1.7-1.7`).join(''), 'glow')], open: cells([0, 0], [1, 0], [2, 0], [3, 0], [1, 1], [2, 1]),
     wide: cells([0, 0], [1, 0], [2, 0], [3, 0], [0, 1], [1, 1], [2, 1], [3, 1]), round: 'open', pucker: 'tiny',
   },
   'shape-face': { closed: 'flat', teeth: T(14, 10, 7.2, 2.7), open: [F('M8.8 7.8h10.4a5.2 4.8 0 0 1-10.4 0Z')], wide: 'laugh', round: [O(14, 10.8, 3.7, 4.6)], pucker: [O(14, 10, 2.1, 2.5)] },
   sprouts: { closed: 'line', teeth: T(10, 5.2, 6.6, 2.4), open: [F('M4.6 3.2a5.4 5.2 0 0 0 10.8 0z')], wide: 'grin', round: 'open', pucker: 'ooh' },
   thumbs: {
-    closed: 'variant03', teeth: T(15.5, 7.6, 9, 3, 'mouth'), open: [F('M15.5 11.4C8.6 11.4 6.4 5.6 7 5s3.6 1.1 8.5 1.1S23.4 4.4 24 5s-1.6 6.4-8.5 6.4', 'mouth')],
+    closed: 'variant03', teeth: T(15.5, 7.6, 9, 3, 'mouth'), open: [F('M15.3 12.4C5.8 12.4 3 3.9 3.8 3s4.7 1.5 11.5 1.5S26 2 26.8 3s-2 9.4-11.5 9.4', 'mouth')],
     wide: 'variant02', round: [O(15.5, 8.2, 4.4, 5.2, 'mouth')], pucker: [O(15.5, 7.8, 2.5, 2.9, 'mouth')],
   },
   'voxel-art': {

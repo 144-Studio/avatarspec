@@ -1,10 +1,10 @@
 {
-  "$comment": "What a voice player must do with the files beside this one (VOICE.md §15). README.md explains every member. The answers were worked out from the text of VOICE.md, not copied from a player.",
+  "$comment": "What a voice player must do with the files beside this one (VOICE.md §12). README.md explains every member. The answers were worked out from the text of VOICE.md and PERFORMANCE.md, not copied from a player.",
   "good": [
     {
       "id": "one-utterance",
       "title": "Shapes, gaps, words and state for one utterance",
-      "requirement": "VOICE.md §3, §5, §10, §11",
+      "requirement": "VOICE.md §3, §5, §10; PERFORMANCE.md §2",
       "file": "files/good/one-utterance.ndjson",
       "schema": true,
       "checks": [
@@ -233,10 +233,10 @@
     },
     {
       "id": "names",
-      "title": "Other spellings are accepted, and unknown names close the mouth",
+      "title": "Other spellings are accepted, though a writer must not write them, and unknown names close the mouth",
       "requirement": "VOICE.md §6",
       "file": "files/good/names.ndjson",
-      "schema": true,
+      "schema": false,
       "checks": [
         {
           "agent": "nova",
@@ -307,7 +307,7 @@
     },
     {
       "id": "weights",
-      "title": "Weights outside 0 to 1 are clamped by a reader, though a writer must not write them",
+      "title": "Weights outside 0 to 1 are clamped by a reader, though a writer must not write them; weight 0 is silence",
       "requirement": "VOICE.md §5",
       "file": "files/good/weights.ndjson",
       "schema": false,
@@ -324,7 +324,8 @@
           "agent": "nova",
           "ms": 150,
           "expect": {
-            "weight": 0
+            "weight": 0,
+            "viseme": "sil"
           }
         },
         {
@@ -347,8 +348,8 @@
     },
     {
       "id": "clock",
-      "title": "A stall stops the mouth, a jump moves it, and the last anchor at a time counts",
-      "requirement": "VOICE.md §3",
+      "title": "A stall shuts the mouth, a jump moves it, and the last anchor at a time counts",
+      "requirement": "VOICE.md §3, §5",
       "file": "files/good/clock.ndjson",
       "schema": true,
       "checks": [
@@ -365,8 +366,9 @@
           "ms": 1500,
           "expect": {
             "position": 200,
-            "viseme": "aa",
-            "open": true
+            "viseme": "sil",
+            "open": true,
+            "weight": 0
           }
         },
         {
@@ -644,7 +646,7 @@
     {
       "id": "unknown",
       "title": "Unknown types, members and blank lines are ignored",
-      "requirement": "VOICE.md §9, §11",
+      "requirement": "VOICE.md §9; PERFORMANCE.md §2",
       "file": "files/good/unknown.ndjson",
       "schema": true,
       "checks": [
@@ -672,7 +674,7 @@
     {
       "id": "open-at-the-end",
       "title": "An utterance left open closes when the performance ends, even if durationMs is too small",
-      "requirement": "VOICE.md §11",
+      "requirement": "PERFORMANCE.md §2",
       "file": "files/good/open-at-the-end.ndjson",
       "schema": true,
       "checks": [
@@ -713,8 +715,8 @@
     },
     {
       "id": "edges",
-      "title": "Late words replace the text, an empty cue ends the one before, and the long type name is unknown in a file",
-      "requirement": "VOICE.md §5, §9, §10, §11",
+      "title": "Late words replace the text, an empty cue ends the one before, and the long type name reads the same",
+      "requirement": "VOICE.md §5, §9, §10; PERFORMANCE.md §2",
       "file": "files/good/edges.ndjson",
       "schema": true,
       "checks": [
@@ -777,8 +779,10 @@
           "ms": 1600,
           "expect": {
             "utterance": "u2",
-            "open": true,
-            "words": []
+            "open": false,
+            "words": [],
+            "reason": "completed",
+            "position": 500
           }
         },
         {
@@ -789,55 +793,217 @@
           }
         }
       ]
+    },
+    {
+      "id": "unknown-reason",
+      "title": "An unknown reason still closes the mouth, as error, though a writer must not write one",
+      "requirement": "VOICE.md §4, §9",
+      "file": "files/good/unknown-reason.ndjson",
+      "schema": false,
+      "checks": [
+        {
+          "agent": "nova",
+          "ms": 249,
+          "expect": {
+            "viseme": "aa",
+            "open": true
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 250,
+          "expect": {
+            "viseme": "sil",
+            "open": false,
+            "reason": "error",
+            "position": 250,
+            "words": [
+              "One"
+            ],
+            "cut": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "cues-first",
+      "title": "Cues known before the sound starts wait for it with the mouth shut",
+      "requirement": "VOICE.md §4, §5",
+      "file": "files/good/cues-first.ndjson",
+      "schema": true,
+      "checks": [
+        {
+          "agent": "nova",
+          "ms": 100,
+          "expect": {
+            "open": true,
+            "position": 0,
+            "viseme": "sil"
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 300,
+          "expect": {
+            "open": true,
+            "position": 0,
+            "viseme": "sil",
+            "weight": 0,
+            "words": [
+              "Ah"
+            ]
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 400,
+          "expect": {
+            "position": 0,
+            "viseme": "aa"
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 650,
+          "expect": {
+            "position": 250,
+            "viseme": "oh"
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 700,
+          "expect": {
+            "viseme": "sil",
+            "open": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "cast",
+      "title": "A header that says who is in it, how it was made and who agreed, and a sound named by its hash",
+      "requirement": "PERFORMANCE.md §2, §4, §6",
+      "file": "files/good/cast.ndjson",
+      "schema": true,
+      "checks": [
+        {
+          "agent": "nova",
+          "ms": 100,
+          "expect": {
+            "open": true,
+            "words": [
+              "Hello."
+            ]
+          }
+        },
+        {
+          "agent": "guest",
+          "ms": 400,
+          "expect": {
+            "open": true,
+            "utterance": "u2",
+            "words": [
+              "Wait."
+            ]
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 400,
+          "expect": {
+            "open": false,
+            "reason": "interrupted"
+          }
+        }
+      ]
+    },
+    {
+      "id": "person-without-consent",
+      "title": "A reader opens a file with a person and no consent, or a kind it does not know, though a writer must not write one",
+      "requirement": "PERFORMANCE.md §2, §6",
+      "file": "files/good/person-without-consent.ndjson",
+      "schema": false,
+      "checks": [
+        {
+          "agent": "nova",
+          "ms": 100,
+          "expect": {
+            "open": true,
+            "words": [
+              "Hello."
+            ]
+          }
+        },
+        {
+          "agent": "guest",
+          "ms": 400,
+          "expect": {
+            "open": true,
+            "utterance": "u2",
+            "words": [
+              "Wait."
+            ]
+          }
+        },
+        {
+          "agent": "nova",
+          "ms": 400,
+          "expect": {
+            "open": false,
+            "reason": "interrupted"
+          }
+        }
+      ]
     }
   ],
   "bad": [
     {
       "id": "empty",
       "title": "A file with no lines",
-      "requirement": "VOICE.md §11",
+      "requirement": "PERFORMANCE.md §5",
       "file": "files/bad/empty.ndjson",
       "schema": false
     },
     {
       "id": "no-header",
       "title": "A file that starts with a frame",
-      "requirement": "VOICE.md §11",
+      "requirement": "PERFORMANCE.md §5",
       "file": "files/bad/no-header.ndjson",
       "schema": true
     },
     {
       "id": "unknown-format",
       "title": "A format this version does not know",
-      "requirement": "VOICE.md §11",
+      "requirement": "PERFORMANCE.md §5, §7",
       "file": "files/bad/unknown-format.ndjson",
       "schema": true
     },
     {
       "id": "duration-text",
       "title": "A header member of the wrong kind",
-      "requirement": "VOICE.md §9, §11",
+      "requirement": "PERFORMANCE.md §2, §5",
       "file": "files/bad/duration-text.ndjson",
       "schema": true
     },
     {
       "id": "not-json",
       "title": "A line that is not JSON",
-      "requirement": "VOICE.md §9",
+      "requirement": "PERFORMANCE.md §5",
       "file": "files/bad/not-json.ndjson",
       "schema": false
     },
     {
       "id": "not-an-object",
       "title": "A line that is JSON but not an object",
-      "requirement": "VOICE.md §9",
+      "requirement": "PERFORMANCE.md §5",
       "file": "files/bad/not-an-object.ndjson",
       "schema": false
     },
     {
       "id": "no-at",
       "title": "A frame with no at",
-      "requirement": "VOICE.md §9",
+      "requirement": "PERFORMANCE.md §5",
       "file": "files/bad/no-at.ndjson",
       "schema": false
     },
@@ -851,7 +1017,7 @@
     {
       "id": "at-backwards",
       "title": "Frames out of time order",
-      "requirement": "VOICE.md §9, §11",
+      "requirement": "VOICE.md §9; PERFORMANCE.md §2",
       "file": "files/bad/at-backwards.ndjson",
       "schema": false
     },
@@ -926,13 +1092,6 @@
       "schema": true
     },
     {
-      "id": "unknown-reason",
-      "title": "A reason that is not listed",
-      "requirement": "VOICE.md §4, §9",
-      "file": "files/bad/unknown-reason.ndjson",
-      "schema": true
-    },
-    {
       "id": "clock-no-playing",
       "title": "voice.clock without playing",
       "requirement": "VOICE.md §4, §9",
@@ -949,14 +1108,14 @@
     {
       "id": "state-missing",
       "title": "state.changed with no state",
-      "requirement": "VOICE.md §9, §11",
+      "requirement": "VOICE.md §9; PERFORMANCE.md §2",
       "file": "files/bad/state-missing.ndjson",
       "schema": false
     },
     {
       "id": "cast-not-object",
       "title": "A cast entry of the wrong kind",
-      "requirement": "VOICE.md §9, §11",
+      "requirement": "PERFORMANCE.md §2, §5",
       "file": "files/bad/cast-not-object.ndjson",
       "schema": true
     },
@@ -973,6 +1132,13 @@
       "requirement": "VOICE.md §9",
       "file": "files/bad/at-after-pointless.ndjson",
       "schema": false
+    },
+    {
+      "id": "consent-not-text",
+      "title": "consent that is not text",
+      "requirement": "PERFORMANCE.md §2, §5",
+      "file": "files/bad/consent-not-text.ndjson",
+      "schema": true
     }
   ],
   "live": [
@@ -1523,30 +1689,6 @@
     "vrm-5": {
       "sil": {},
       "PP": {},
-      "FF": {
-        "ih": 0.2
-      },
-      "TH": {
-        "ih": 0.3
-      },
-      "DD": {
-        "ih": 0.35
-      },
-      "kk": {
-        "ih": 0.3
-      },
-      "CH": {
-        "ou": 0.4
-      },
-      "SS": {
-        "ih": 0.4
-      },
-      "nn": {
-        "ih": 0.3
-      },
-      "RR": {
-        "ou": 0.4
-      },
       "aa": {
         "aa": 1
       },

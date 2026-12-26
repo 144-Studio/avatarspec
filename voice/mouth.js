@@ -15,12 +15,12 @@ export const viseme = (name) => {
 const table = (text) => Object.fromEntries(text.split(' ').flatMap((g) => { const [to, from] = g.split(':'); return from.split(',').map((v) => [v, to]); }));
 
 export const SETS = {
-  /** closed: lips shut. teeth: teeth nearly together. open: a relaxed opening. wide: the jaw down. round, pucker: o, oo. */
+  /** closed: lips together. teeth: lips apart, teeth together. open: a little open. wide: the jaw dropped. round, pucker: o, oo. */
   'shapes-6': table('closed:sil,PP teeth:FF,TH,CH,SS,DD open:kk,nn,E,ih wide:aa round:oh,RR pucker:ou'),
   'open-close': table('closed:sil,PP open:FF,TH,DD,kk,CH,SS,nn,RR,aa,E,ih,oh,ou'),
   'blockbuddies-7': table('rest:sil mbp:PP fv:FF small:TH,DD,CH,SS,nn,kk aa:aa ee:E,ih oo:oh,ou,RR'),
 };
-/** VRM 1.0 expression weights. VRM's `ee` is the vowel in "bed"; its `ih` is the one in "see". */
+/** VRM 1.0 expression weights: a starting point to tune for each model (VOICE.md §6.1). VRM's `ee` is the vowel in "bed"; its `ih` is the one in "see". */
 export const VRM5 = {
   sil: {}, PP: {}, FF: { ih: 0.2 }, TH: { ih: 0.3 }, DD: { ih: 0.35 }, kk: { ih: 0.3 }, CH: { ou: 0.4 }, SS: { ih: 0.4 },
   nn: { ih: 0.3 }, RR: { ou: 0.4 }, aa: { aa: 1 }, E: { ee: 1 }, ih: { ih: 1 }, oh: { oh: 1 }, ou: { ou: 1 },
@@ -49,7 +49,8 @@ export function drawnTrack(cues, set, { hold = 88, end = null } = {}) {
   };
   cues.forEach((c, i) => {
     const next = cues[i + 1]?.t ?? Infinity;
-    add(c.t, map[viseme(c.viseme)], c.weight ?? 1, viseme(c.viseme) === 'PP');
+    const v = (c.weight ?? 1) > 0 ? viseme(c.viseme) : 'sil';
+    add(c.t, map[v], c.weight ?? 1, v === 'PP');
     if (c.d != null && c.t + c.d < next) add(c.t + c.d, rest, 0, false);
   });
   if (end != null) { while (runs.length && runs[runs.length - 1].t >= end) runs.pop(); add(end, rest, 0, false); }

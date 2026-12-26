@@ -1,4 +1,4 @@
-// Copies the in-browser voice into demo/voice/vendor/ for local use. Nothing in that folder is committed but the notice.
+// Copies the in-browser voice into tools/voice/say/vendor/ for local use. Nothing in that folder is committed.
 //   node tools/voice/copy-voice.mjs --headtts <HeadTTS checkout, npm installed> --model <model_quantized.onnx>
 // Every file must match its pinned sha256. Sources and licences: demo/voice/THIRD-PARTY.md.
 
@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 const args = {};
 for (let i = 2; i < process.argv.length; i += 2) args[process.argv[i].replace(/^--/, '')] = process.argv[i + 1];
-const h = resolve(args.headtts), here = dirname(fileURLToPath(import.meta.url)), out = join(here, '../../demo/voice/vendor');
+const h = resolve(args.headtts), here = dirname(fileURLToPath(import.meta.url)), out = join(here, 'say/vendor');
 const HF = 'node_modules/@huggingface/transformers', MODEL = 'met4citizen/Kokoro-82M-v1.0-ONNX-HeadTTS', cache = `${HF}/.cache/${MODEL}`;
 const FILES = [
   ...['worker-tts', 'utils', 'language', 'language-en-us'].map((f) => [join(h, `modules/${f}.mjs`), `headtts/${f}.mjs`]),
@@ -27,4 +27,4 @@ const found = Object.fromEntries(FILES.map(([from, to]) => [to, sha(from)]));
 if (known) for (const [to, s] of Object.entries(found)) if (known[to] !== s) throw new Error(`${to} does not match its pinned sha256`);
 if (!known) writeFileSync(pins, JSON.stringify(found, null, 2) + '\n');
 for (const [from, to] of FILES) { mkdirSync(dirname(join(out, to)), { recursive: true }); copyFileSync(from, join(out, to)); }
-console.log(`${FILES.length} files in demo/voice/vendor/`);
+console.log(`${FILES.length} files in tools/voice/say/vendor/`);

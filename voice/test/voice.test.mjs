@@ -6,6 +6,7 @@ import { FORMAT, Performance } from '../performance.js';
 import { blinksAt, drawing } from '../face.js';
 import { cuesFrom } from '../headtts.js';
 import { Listener } from '../listener.js';
+import { captionPages, cuesFromSound } from '../live.js';
 import { MODEL } from '../listener-model.js';
 
 const header = { type: 'performance', format: FORMAT, recording: true };
@@ -133,4 +134,58 @@ test('the listener shuts within a tenth of a second when a voice stops, whatever
   l.push(new Float32Array(rate), (f) => frames.push(f));
   assert.ok(frames.some((f) => f.t > 200 && f.t < 900 && f.v !== 'sil' && f.v !== 'PP'), 'a vowel opens it');
   assert.ok(frames.filter((f) => f.t > 1100).every((f) => f.v === 'sil' || f.v === 'PP'));
+});
+
+test('captions break where a sentence does, never leave one or two words alone, and never move an earlier break', () => {
+  const split = (text, room) => captionPages(text.split(' ').map((word) => ({ word })), room).map((p) => p.map(([w]) => w.word).join(' '));
+  assert.deepEqual(split('I have five bodies: a poster, a bear, a handful of pixels, and a toy. Every mouth follows one voice.', 74),
+    ['I have five bodies: a poster, a bear, a handful of pixels, and a toy.', 'Every mouth follows one voice.']);
+  assert.deepEqual(split('See? All five of us stopped. Play it again, and cut in when you like.', 40), ['See? All five of us stopped.', 'Play it again, and cut in when you like.']);
+  const words = 'one two three four five six seven eight nine ten, eleven twelve thirteen fourteen fifteen sixteen'.split(' ');
+  for (let room = 24; room < 60; room++) {
+    const all = split(words.join(' '), room);
+    assert.equal(all.join(' '), words.join(' '));
+    assert.ok(all.every((p) => p.length <= room && (room < 40 || p.split(' ').length > 2)), `${room}: ${all.join(' / ')}`);
+    for (let n = 1; n < words.length; n++) split(words.slice(0, n).join(' '), room).slice(0, -1).forEach((p, i) => assert.equal(p, all[i]));
+  }
+});
+
+test('a long file in tiny messages, in any order, reads quickly and comes out sorted', () => {
+  const n = 40_000, lines = [header, start(0, 'u')];
+  for (let i = 0; i < n; i++) lines.push(cues(1, 'u', [{ t: (i * 7919) % n, viseme: 'aa' }]));
+  const began = performance.now(), p = Performance.parse(lines.map((l) => JSON.stringify(l)).join('\n'));
+  const list = p.utterances.get('u').cues;
+  assert.ok(performance.now() - began < 3000, `${Math.round(performance.now() - began)} ms`);
+  assert.equal(list.length, n);
+  assert.ok(list.every((c, i) => c.t === i));
+});
+
+test('cues that arrive late still land in time order, and equal times keep the order they came in', () => {
+  const p = build(start(0, 'u'), cues(0, 'u', [{ t: 100, viseme: 'aa' }, { t: 300, viseme: 'oh' }]));
+  assert.deepEqual(p.utterances.get('u').cues.map((c) => c.t), [100, 300]);
+  p.add(cues(1, 'u', [{ t: 200, viseme: 'E' }, { t: 100, viseme: 'ih' }]));
+  assert.deepEqual(p.utterances.get('u').cues.map((c) => c.viseme), ['aa', 'ih', 'E', 'oh']);
+});
+
+test('a stalled sound, and a cue of weight 0, show a shut mouth to 3D and drawn faces alike', () => {
+  const p = build(start(0, 'u'), cues(0, 'u', [{ t: 0, viseme: 'aa' }, { t: 500, viseme: 'oh', weight: 0 }]));
+  p.add({ at: 200, type: 'voice.clock', agent: 'scout', data: { utterance: 'u', position: 200, playing: false } });
+  p.add({ at: 400, type: 'voice.clock', agent: 'scout', data: { utterance: 'u', position: 200, playing: true } });
+  assert.deepEqual([100, 300, 450, 750].map((t) => p.at('scout', t).viseme), ['aa', 'sil', 'aa', 'sil']);
+  assert.deepEqual([100, 300].map((t) => p.at('scout', t).playing), [true, false]);
+  assert.equal(drawnTrack(p.utterances.get('u').cues, 'shapes-6').at(-1).shape, 'closed');
+});
+
+test('a type reads the same with its long name, and an unknown reason closes as error', () => {
+  const p = build({ ...start(0, 'u'), type: 'org.avatarspec.voice.start' }, end(100, 'u', 'bored'));
+  assert.equal(p.frames[0].type, 'voice.start');
+  assert.equal(p.at('scout', 100).ended.reason, 'error');
+});
+
+test('shapes worked out from a whole sound open for a hum, and end shut', async () => {
+  const rate = 24000, hum = new Float32Array(rate * 2).map((_, i) => (i < rate ? [140, 700, 1200, 2500].reduce((s, f) => s + 0.08 * Math.sin((2 * Math.PI * f * i) / rate), 0) : 0));
+  const list = await cuesFromSound(hum, rate, MODEL);
+  assert.ok(list.some((c) => c.t < 1000 && c.viseme !== 'sil' && c.viseme !== 'PP'));
+  assert.ok(list.every((c, i) => VISEMES.includes(c.viseme) && (!i || c.t >= list[i - 1].t)));
+  assert.deepEqual(list.at(-1), { t: 2000, viseme: 'sil', weight: 0 });
 });

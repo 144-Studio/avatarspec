@@ -51,12 +51,11 @@ export class Face {
     this.element = document.createElement('span');
     this.element.className = 'face';
     this.images = new Map();
-    this.urls = [];
     this.now = null;
     this.pose = null;
     this.painted = new WeakMap();
     const { pre, post, mouths, lid } = data;
-    this.#add('rest', data.rest);
+    this.#add('idle', data.rest); // not 'rest': Block Buddies have a mouth of that name
     this.#add('listening', data.listening ?? data.rest);
     for (const [shape, m] of Object.entries(mouths)) {
       [m].flat().forEach((part, i, all) => {
@@ -67,18 +66,18 @@ export class Face {
     }
     this.closed = SETS[data.set].sil;
     this.ready = Promise.all([...this.images.values()].map((i) => i.decode().catch(() => {})));
-    this.#show('rest');
+    this.#show('idle');
   }
 
   #add(id, svg, lid) {
     if (!/^<svg[^>]*\swidth=/.test(svg)) svg = svg.replace(/^<svg /, '<svg width="512" height="512" '); // Firefox draws no canvas image without a size
-    const url = URL.createObjectURL(new Blob([lid ? svg.replaceAll('data-lid', `style="${lid}"`) : svg.replaceAll(' data-lid', '')], { type: 'image/svg+xml' }));
+    // data:, not blob:. A blob: picture opened in its own tab runs its scripts as this site; a data: one belongs to no site.
+    const url = `data:image/svg+xml,${encodeURIComponent(lid ? svg.replaceAll('data-lid', `style="${lid}"`) : svg.replaceAll(' data-lid', ''))}`;
     const img = document.createElement('img');
     img.alt = '';
     img.draggable = false;
     img.src = url;
     img.style.visibility = 'hidden';
-    this.urls.push(url);
     this.images.set(id, img);
     this.element.append(img);
   }
@@ -99,12 +98,12 @@ export class Face {
     const since = s.ended ? at - s.ended.at : Infinity, cut = s.ended?.reason === 'interrupted';
     let id, lift = 0, lean = 0;
     if (s.talking) {
-      const m = tracks.shape(this.data.set, s.utterance, s.position);
+      const m = s.playing ? tracks.shape(this.data.set, s.utterance, s.position) : { shape: this.closed, weight: 0 }; // a stalled sound shuts the mouth
       id = drawing(this.data, m.shape, m.weight);
       lift = m.shape === this.closed ? 0 : m.weight;
       if (this.data.lid && !reduced && blinksAt(this.seed, at)) id += ' blink';
     } else if (cut && since < CLOSE_MS) id = this.closed; // shut at once, then turn to the person
-    else id = cut || s.userSpeaking || s.state === 'listening' ? 'listening' : 'rest';
+    else id = cut || s.userSpeaking || s.state === 'listening' ? 'listening' : 'idle';
     if (cut && since < 450) lean = Math.sin(Math.PI * Math.min(1, since / 450)); // a small start: it heard you
     this.#show(id);
     // The body moves a little with the voice: eased here, never by a CSS transition, so a seek lands on the same picture.
@@ -132,7 +131,7 @@ export class Face {
     return true;
   }
 
-  remove() { for (const u of this.urls) URL.revokeObjectURL(u); this.element.remove(); }
+  remove() { this.element.remove(); }
 }
 
 /** The viseme a face is told to draw, for callers without a performance. */

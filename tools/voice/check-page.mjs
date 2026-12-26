@@ -59,19 +59,19 @@ async function exchange() {
       seen.add(shape); costs.push(t.costMs);
     }
     // interrupt while the mouth is open, the hard case
-    while (['closed', 'rest', 'listening'].includes(f.shown.replace(' blink', '')) && t.playing) await new Promise(requestAnimationFrame);
+    while (['closed', 'idle', 'listening'].includes(f.shown.replace(' blink', '')) && t.playing) await new Promise(requestAnimationFrame);
     const shape = f.shown, at = performance.now(), expected = t.live.speech('nova', t.time)?.position, r = t.interrupt();
     let shut = null, transforms = new Set();
     while (performance.now() - at < 700) {
       await new Promise(requestAnimationFrame);
-      if (shut === null && ['closed', 'listening', 'rest'].includes(f.shown)) shut = performance.now() - at;
+      if (shut === null && ['closed', 'listening', 'idle'].includes(f.shown)) shut = performance.now() - at;
       transforms.add(f.face.element.style.transform);
     }
     return { r, shape, shut, expected, moved: transforms.size, after: f.shown, seen: [...seen], held: held.sort((a, b) => a - b), stalls, cost: costs.sort((a, b) => a - b)[Math.floor(costs.length * 0.95)], note: t.note.textContent };
   });
   check('the mouth uses several shapes', cut.seen.length >= 4, cut.seen.join(' '));
   check('every shape holds for 80 ms or more', cut.held.length > 8 && cut.held[0] >= 79, `shortest of ${cut.held.length} was ${cut.held[0]?.toFixed(0)} ms on screen; ${cut.stalls} stalled frames left out`);
-  check('interrupted while the mouth was open', !['closed', 'rest', 'listening'].includes(cut.shape), cut.shape);
+  check('interrupted while the mouth was open', !['closed', 'idle', 'listening'].includes(cut.shape), cut.shape);
   check('the mouth shuts within 150 ms', cut.shut !== null && cut.shut <= 150, `${cut.shut?.toFixed(0)} ms`);
   check('the body reacts', cut.moved > 5 && cut.after === 'listening', `${cut.moved} poses, then ${cut.after}`);
   check('it says how much was heard', Math.abs(cut.r.heard - cut.expected) < 40 && /You heard/.test(cut.note), cut.note);
@@ -104,7 +104,7 @@ async function exchange() {
 
 async function wall() {
   const { page, context } = await open();
-  const quiet = await page.evaluate(() => window.gallery.faces.every((f) => f.now === 'rest' && !f.element.style.transform));
+  const quiet = await page.evaluate(() => window.gallery.faces.every((f) => f.now === 'idle' && !f.element.style.transform));
   check('a silent avatar is its own idle picture', quiet);
   await page.locator('#wall').scrollIntoViewIfNeeded();
   await shot(page, 'wall-silent', { fullPage: true });
@@ -162,9 +162,9 @@ async function live() {
     player.start();
     const until = performance.now() + 2500;
     while (performance.now() < until) { await new Promise(requestAnimationFrame); seen.add(f.shown.replace(' blink', '')); }
-    while (['closed', 'rest', 'listening'].includes(f.shown.replace(' blink', ''))) await new Promise(requestAnimationFrame);
+    while (['closed', 'idle', 'listening'].includes(f.shown.replace(' blink', ''))) await new Promise(requestAnimationFrame);
     const at = performance.now(), cut = t.interrupt();
-    while (!['closed', 'rest', 'listening'].includes(f.shown.replace(' blink', ''))) await new Promise(requestAnimationFrame);
+    while (!['closed', 'idle', 'listening'].includes(f.shown.replace(' blink', ''))) await new Promise(requestAnimationFrame);
     const shut = performance.now() - at, count = t.live.frames.length;
     await new Promise((ok) => setTimeout(ok, 300));
     return { before, seen: [...seen], shut, heard: cut?.heard, later: t.live.frames.length - count };

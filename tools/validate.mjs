@@ -262,9 +262,9 @@ function performanceProblems(file) {
       problems.push(`line ${n}: not valid JSON`);
       return;
     }
-    const known = /^voice\.(start|cues|clock|end|input)$/.test(value?.type);
+    const type = String(value?.type).replace(/^org\.avatarspec\./, ''), known = /^voice\.(start|cues|clock|end|input)$/.test(type);
     if (i > 0 && !known) return;
-    const validate = compiled(VOICE_BASE + (i === 0 ? 'performance-header' : value.type.replace('.', '-')) + '.json');
+    const validate = compiled(VOICE_BASE + (i === 0 ? 'performance-header' : type.replace('.', '-')) + '.json');
     if (!validate) problems.push(`line ${n}: no schema`);
     else if (!validate(value)) problems.push(`line ${n}: ${summarize(validate.errors)}`);
     else if (i > 0 && value.at === undefined) problems.push(`line ${n}: a frame in a file needs at`);
@@ -281,7 +281,7 @@ for (const vector of voiceVectors.good) {
 for (const vector of voiceVectors.bad) {
   const file = join(root, 'conformance', 'voice', vector.file), problems = performanceProblems(file);
   if (vector.schema) line(problems.length > 0, show(file), problems.length > 0 ? 'refused, as expected' : 'the schemas accept it');
-  else line(true, show(file), 'broken in a way VOICE.md §9 names; the runner checks it');
+  else line(true, show(file), 'broken in a way VOICE.md §9 or PERFORMANCE.md §5 names; the runner checks it');
 }
 const exchange = join(root, 'demo', 'voice', 'exchange.ndjson'), exchangeProblems = performanceProblems(exchange);
 line(exchangeProblems.length === 0, show(exchange), exchangeProblems.join('; '));

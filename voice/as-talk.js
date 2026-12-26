@@ -11,9 +11,9 @@
 // Methods: load(text, base), play(), pause(), interrupt(), stop(), seek(ms), listen(agent, node), save(), canvas(agent).
 // Events: `frame` (detail: the frame just added), `change`, `ended`.
 
-import { Performance, FORMAT, CLOSE_MS, soundAddress } from './performance.js';
+import { Performance, FORMAT, CLOSE_MS, LIMITS, soundAddress } from './performance.js';
 import { Face, Tracks } from './face.js';
-import { LiveCues } from './live.js';
+import { LiveCues, captionPages, cuesFromSound } from './live.js';
 import { MODEL } from './listener-model.js';
 
 const CSS = `
@@ -28,7 +28,7 @@ figcaption small { display: block; min-height: 1.5em; font-weight: 400; }
 figcaption span { text-decoration: none; }
 .talking figcaption span { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 4px; }
 .caption:empty { visibility: hidden; }
-.caption { min-height: calc(2.9em + 20px); box-sizing: border-box; margin: 12px auto; padding: 10px 14px; max-width: 46ch; border-radius: 10px; background: #1c1c1e; color: #fff; font-size: 18px; line-height: 1.45; }
+.caption { min-height: calc(2.9em + 20px); box-sizing: border-box; margin: 12px auto; padding: 10px 14px; max-width: 46ch; border-radius: 10px; background: #1c1c1e; color: #fff; font-size: 18px; line-height: 1.45; text-wrap: balance; }
 .caption b { color: #ffe08a; }
 .caption .later { color: #b9bac0; }
 .caption mark { background: none; color: #fff; text-decoration: underline; text-underline-offset: 4px; }
@@ -78,6 +78,8 @@ export class AsTalk extends HTMLElement {
     this.addEventListener('keydown', (e) => { if (e.key === 'Escape') this.stop(); });
     this.faces = new Map();
     this.sounds = new Map();
+    this.unpacked = 0; // bytes, once decoded
+    this.unpacking = Promise.resolve();
     this.canvases = new Map();
     this.reducedQuery = matchMedia('(prefers-reduced-motion: reduce)');
     this.playing = false;
@@ -107,11 +109,14 @@ export class AsTalk extends HTMLElement {
     this.stop();
     this.base = base;
     this.script = Performance.parse(text);
+    this.sounds = new Map(); // the same name can mean another sound in another file
+    this.unpacked = 0;
+    this.heard = new Set(); // utterances whose shapes were worked out from their sound
     const cast = this.script.header.cast ?? {};
+    if (Object.keys(cast).length > LIMITS.faces) throw new Error('it has too many faces');
     const missing = Object.entries(cast).filter(([id]) => !this.faces.has(id));
     const data = await Promise.all(missing.map(async ([, c]) => {
-      const res = await this.#fetch(c.face);
-      return res.json();
+      return JSON.parse(new TextDecoder().decode(await this.#fetch(c.face, LIMITS.face)));
     }));
     missing.forEach(([id, c], i) => this.addFace(id, data[i], c.name)); // in cast order, whichever file came first
     await Promise.all([...this.faces.values()].map((f) => f.face.ready));
@@ -119,13 +124,28 @@ export class AsTalk extends HTMLElement {
     this.dispatchEvent(new Event('change'));
   }
 
-  /** Fetches something a file names: only from where it may, with no cookies, and never sent on to somewhere else. */
-  async #fetch(ref) {
+  /**
+   * Fetches something a file names: only from where it may, with no cookies, never sent on to somewhere else, and only
+   * up to `most` bytes.
+   */
+  async #fetch(ref, most) {
     const url = soundAddress(ref, this.base || document.baseURI, (this.getAttribute('allow') ?? '').split(/\s+/));
     if (!url) throw new Error('it names an address that is not allowed');
-    const res = await fetch(url, { credentials: 'omit', redirect: 'error' });
+    const res = await fetch(url, { credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(LIMITS.wait) });
     if (!res.ok) throw new Error(`${ref}: HTTP ${res.status}`);
-    return res;
+    const parts = [];
+    let size = 0;
+    for (const reader = res.body.getReader(); ;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.length;
+      if (size > most) { reader.cancel().catch(() => {}); throw new Error('it names a file that is too big'); }
+      parts.push(value);
+    }
+    const bytes = new Uint8Array(size);
+    let at = 0;
+    for (const p of parts) { bytes.set(p, at); at += p.length; }
+    return bytes.buffer;
   }
 
   addFace(id, data, name = id) {
@@ -186,13 +206,32 @@ export class AsTalk extends HTMLElement {
 
   async #sound(u) {
     if (!u.audio) return null;
-    if (!this.sounds.has(u.audio)) {
-      this.sounds.set(u.audio, (async () => {
-        const bytes = /^data:/i.test(u.audio) && soundAddress(u.audio) ? toBytes(u.audio) : await (await this.#fetch(u.audio)).arrayBuffer();
-        return { bytes: bytes.slice(0), buffer: await this.context.decodeAudioData(bytes) };
+    const key = `${u.sha256 ?? ''} ${u.audio}`;
+    if (!this.sounds.has(key)) {
+      if (this.sounds.size >= LIMITS.sounds) throw new Error('it has too many sounds');
+      const { sounds } = this;
+      sounds.set(key, (async () => {
+        const inside = /^data:/i.test(u.audio) && soundAddress(u.audio);
+        if (inside && u.audio.length > LIMITS.sound * 1.4) throw new Error('it holds a sound that is too big');
+        const bytes = inside ? toBytes(u.audio) : await this.#fetch(u.audio, LIMITS.sound);
+        if (u.sha256 && globalThis.crypto?.subtle) { // browsers offer it on https pages and localhost only
+          const sum = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map((b) => b.toString(16).padStart(2, '0')).join('');
+          if (sum !== u.sha256.toLowerCase()) throw new Error('a sound is not the one the file names');
+        }
+        // A tiny file can unpack to hours of silence. One at a time, so a file full of them is stopped after the first.
+        const mine = this.unpacking.then(async () => {
+          if (this.sounds !== sounds) throw new Error('another file was loaded');
+          if (this.unpacked > LIMITS.unpacked) throw new Error('it has too much sound');
+          const buffer = await this.context.decodeAudioData(bytes.slice(0));
+          this.unpacked += buffer.length * buffer.numberOfChannels * 4;
+          if (this.unpacked > LIMITS.unpacked) throw new Error('it has too much sound');
+          return { bytes, buffer };
+        });
+        this.unpacking = mine.catch(() => {});
+        return mine;
       })());
     }
-    return this.sounds.get(u.audio);
+    return this.sounds.get(key);
   }
 
   /** Starts, or carries on after a pause. Only call it from a tap or a key: browsers keep sound off until then. */
@@ -201,6 +240,8 @@ export class AsTalk extends HTMLElement {
     if (this.finished) this.#begin(this.script);
     await this.#open();
     const list = [...this.script.utterances.values()], buffers = await Promise.all(list.map((u) => this.#sound(u).catch(() => { this.note.textContent = 'Some of the sound could not be played.'; return null; }))); // the mouths and captions still run
+    await this.#hear(list, buffers);
+    if (this.playing) return; // pressed twice while it was loading
     const c = this.context, t0 = c.currentTime + 0.06;
     this.out = new GainNode(c);
     this.out.connect(c.destination);
@@ -219,6 +260,25 @@ export class AsTalk extends HTMLElement {
     this.ahead = NaN;
     this.playing = true;
     this.#buttons();
+  }
+
+  /** Sound with no mouth shapes of its own: works them out, and puts them in the file as ordinary cues. */
+  async #hear(list, buffers) {
+    const { script } = this;
+    for (const [i, u] of list.entries()) {
+      const sound = buffers[i]?.buffer;
+      if (!sound || u.cues.length || this.heard.has(u.id)) continue;
+      this.heard.add(u.id);
+      const cues = await cuesFromSound(sound.getChannelData(0), sound.sampleRate, MODEL), { frames } = script;
+      if (this.script !== script) return;
+      const at = frames.findIndex((f) => f.type === 'voice.start' && f.data.utterance === u.id);
+      frames.splice(at + 1, 0, { at: u.start, type: 'voice.cues', agent: u.agent, data: { utterance: u.id, cues } });
+      if (this.next <= at) continue;
+      const { offset } = this; // the start has already been played: take it again, with its cues
+      this.#begin(script);
+      this.offset = offset;
+      this.#take(offset);
+    }
   }
 
   #silence(fadeMs = 0) {
@@ -324,7 +384,9 @@ export class AsTalk extends HTMLElement {
     if (audio) {
       for (const f of p.frames) {
         if (f.type !== 'voice.start' || !f.data.audio || f.data.audio.startsWith('data:')) continue;
-        const { bytes } = await this.#sound(f.data), b = new Uint8Array(bytes);
+        const sound = await this.#sound(f.data).catch(() => null);
+        if (!sound) continue; // missing now, and named in the file for whoever has it
+        const b = new Uint8Array(sound.bytes);
         let s = '';
         for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768));
         f.data = { ...f.data, audio: `data:audio/flac;base64,${btoa(s)}` };
@@ -407,16 +469,10 @@ export class AsTalk extends HTMLElement {
     if (key === this.captionKey) return;
     this.captionKey = key;
     if (!speaker) { this.captions.replaceChildren(); return; }
-    // Two short lines at most: the sentence is cut into pages of words, and a page stays until its last word is said.
-    const pages = [[]];
-    let length = 0;
-    c.words.forEach((w, i) => {
-      if (length + w.word.length > 74) { pages.push([]); length = 0; }
-      pages.at(-1).push([w, i]);
-      length += w.word.length + 1;
-    });
+    // Two short lines at most. A page stays until its last word is said.
+    const pages = captionPages(c.words);
     const at = c.now < 0 ? (speaker.s.ended ? pages.length - 1 : 0) : pages.findIndex((p) => p.some(([, i]) => i === c.now));
-    const parts = pages[Math.max(0, at)].flatMap(([w, i]) => [el(i === c.now ? 'mark' : 'span', { textContent: w.word, className: c.now >= 0 && i > c.now ? 'later' : '' }), ' ']);
+    const parts = pages[Math.max(0, at)].flatMap(([w, i]) => [el(i === c.now ? 'mark' : 'span', { textContent: w.word, className: c.now >= 0 && i > c.now ? 'later' : '' }), /^\p{L}{1,2}$/u.test(w.word) ? '\u00a0' : ' ']); // "a" stays with its noun
     this.captions.replaceChildren(el('b', { textContent: `${speaker.f.name}: ` }), ...parts, c.cut ? '…' : '');
   }
 }

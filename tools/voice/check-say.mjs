@@ -16,7 +16,7 @@ page.on('response', (r) => { if (r.status() >= 400) errors.push(`${r.status()} $
 const give = (e) => { console.log('FAIL', e.message.split('\n')[0], '\n' + errors.join('\n')); process.exit(1); };
 process.on('uncaughtException', give);
 process.on('unhandledRejection', give);
-await page.goto(`${server.url}/demo/voice/say/`);
+await page.goto(`${server.url}/tools/voice/say/`);
 const time = async () => { const t = Date.now(); await page.click('#speak'); await page.waitForFunction(() => document.getElementById('talk').playing || (!document.getElementById('speak').disabled && document.getElementById('status').textContent), null, { timeout: 60000 }); return Date.now() - t; };
 const first = await time();
 await page.waitForTimeout(700);

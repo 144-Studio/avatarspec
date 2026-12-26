@@ -106,7 +106,7 @@ export const HOLD = [
   'demo/index.html', // the site builds its own /demo/ page from it
   'examples/stream-adapters/live-test/', // a harness for a local run against a real gateway; never served
   // The voice companion is a draft and not published yet. To publish it: remove these three, serve voice/dist/ too,
-  // and add VOICE.md to PAGES and RAW_MD.
+  // and add VOICE.md, PERFORMANCE.md and VOICE-ADAPTERS.md to PAGES and RAW_MD.
   'demo/voice/',
   'schema/voice/',
   'conformance/voice/',

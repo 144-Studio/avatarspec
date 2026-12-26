@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Voice conformance runner (draft). Gives a voice player the files and messages in vectors.json and compares what it
-// says with the answers there (VOICE.md §15). Needs Node 22 and nothing else, reads the repository and writes nothing.
+// says with the answers there (VOICE.md §12). Needs Node 22 and nothing else, reads the repository and writes nothing.
 // Prints one line per vector, a summary, and exits 1 on any failure.
 //
 //   node conformance/voice/run.mjs [--player <path to a module like player.mjs>] [--only good,bad,live,addresses,sets]

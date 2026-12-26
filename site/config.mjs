@@ -124,15 +124,6 @@ export const HEADERS = {
 export const ADDRESS_FILES = (p) => !/^\/(assets|gallery|streams)\/|^\/(vercel\.json|_headers|404\.html)$/.test(p)
   && (!p.startsWith('/packages/') || p.endsWith('/avatar.json'));
 
-// Accessibility problems the site already has, by axe-core rule and page ('*' is every page). `npm run check:a11y`
-// reports anything else, and any entry here that no longer happens. Fix one and delete it; do not add to the list.
-export const A11Y_KNOWN = {
-  // The logo reads "avatarspec" and is announced as "Avatar Spec, home".
-  'label-content-name-mismatch': ['*'],
-  // A code block wider than the page scrolls, but not from the keyboard.
-  'scrollable-region-focusable': ['/conformance/', '/docs/authors/', '/docs/component/', '/docs/producers/', '/mappings/', '/packages/', '/registry/well-known/', '/scene/', '/spec/', '/stream/', '/streams/'],
-  // Every table is announced as "Table".
-  'landmark-unique': ['/conformance/', '/docs/component/', '/governance/maintainers/', '/mappings/', '/packages/', '/spec/', '/stream/'],
-  // The demos' own stylesheet fades the footer headings.
-  'color-contrast': ['/streams/anthropic-messages/', '/streams/claude-agent-sdk/', '/streams/claude-code-hooks/', '/streams/openai-agents/', '/streams/openai-compatible-gateway/', '/streams/openai-responses/', '/streams/vercel-ai-chat/'],
-};
+// Accessibility problems the site is known to have, by axe-core rule and page ('*' is every page). None today. `npm run check:a11y`
+// reports anything else, and any entry here that no longer happens. Do not add to the list.
+export const A11Y_KNOWN = {};

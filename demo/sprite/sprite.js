@@ -37,7 +37,7 @@ async function fetchBytes(url, max) {
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), LIMITS.timeout);
   try {
-    const res = await fetch(url, { credentials: 'omit', mode: 'same-origin', redirect: 'error', referrerPolicy: 'no-referrer', cache: 'no-cache', signal: abort.signal });
+    const res = await fetch(url, { credentials: 'same-origin', mode: 'same-origin', redirect: 'error', referrerPolicy: 'no-referrer', cache: 'no-cache', signal: abort.signal });
     if (!res.ok || !res.body) throw new Error(`${url.pathname}: HTTP ${res.status}`);
     if (Number(res.headers.get('content-length')) > max) throw new Error(`${url.pathname}: larger than ${max} bytes`);
     const reader = res.body.getReader();

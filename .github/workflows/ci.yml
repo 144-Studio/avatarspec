@@ -50,10 +50,7 @@ jobs:
       - name: Site build and link check
         run: npm run build:site
 
-      - name: Accessibility, in the runner's own Chrome
-        run: npm run check:a11y
-
-  # The Markdown pages in Next.js. Built and compared with today's pages, not published.
+  # The whole site as it is published: the pages from site/next/ joined into the rest, then checked together.
   site-next:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -85,11 +82,14 @@ jobs:
         working-directory: site/next
         run: npm run build
 
-      - name: Compare with today's pages
+      - name: Compare with the site builder's own version of the pages
         run: |
           npm ci --ignore-scripts
           npm run build:site
           npm run compare --prefix site/next
 
-      - name: Join both, as a copy, and check each page's policy
-        run: node site/join.mjs --preview
+      - name: Join both into the site, and check its links, addresses and policies
+        run: npm run join:site
+
+      - name: Accessibility, in the runner's own Chrome
+        run: npm run check:a11y

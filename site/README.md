@@ -1,13 +1,18 @@
 # The Avatar Spec site
 
-A static site generated at build time from this repository's own files. There is no framework at runtime: the pages are plain HTML and one stylesheet, and the only scripts are the `<as-avatar>` component, the theme switch (`assets/theme.js`) and the demos' own scripts.
+A static site generated at build time from this repository's own files, in two parts. Next.js builds the document pages (`site/next/`). `site/build.mjs` builds everything else as plain HTML and one stylesheet, where the only scripts are the `<as-avatar>` component, the theme switch (`assets/theme.js`) and the demos' own scripts. `site/join.mjs` puts the two together.
 
 ```sh
-npm ci
-npm run build:site            # writes site/dist/ and checks it
+npm ci --ignore-scripts
+npm ci --ignore-scripts --prefix site/next   # the document pages have their own lockfile
+npm run build:site                           # writes site/dist/ and checks it
+npm run build --prefix site/next             # writes site/next/out/
+npm run join:site                            # puts those pages into site/dist/ and checks the whole site
 cd site/dist
-python3 -m http.server 8137   # then open http://localhost:8137/
+python3 -m http.server 8137                  # then open http://localhost:8137/
 ```
+
+Run these in this order. `build:site` starts `site/dist` again from nothing, so join again after each one: without the join, the site has its own plainer version of the document pages.
 
 `packages/` is the sample packages repository, mounted as a git submodule pinned by commit. Check it out before building: clone with `git clone --recurse-submodules`, or run `git submodule update --init` in an existing clone. The CI checkout needs `submodules: true`. A build without it fails its check: `site/check.mjs` refuses a site with no package in `packages/`. From it the site publishes only the package folders, `PACKAGES.md`, `README.md`, `LICENCES.md` and `LICENSES/`: never its `tools/`, `.github/`, `.git` file or any other dotfile. `site/packages.mjs` also lists the file types a package folder may publish; any other type, or a symbolic link, fails the build.
 
@@ -58,17 +63,17 @@ node site/addresses.mjs compare <build> <build>         # list every file that d
 
 ## The documents in Next.js
 
-`site/next/` builds every page the sidebar links to with Next.js and Fumadocs, as static files: the pages that come from Markdown, and `/docs/`, `/schema/0.1`, `/brand/` and `/license/`. It will replace `site/build.mjs` for those pages only; every other page stays as it is. Nothing it builds is published yet.
+`site/next/` builds every page the sidebar links to with Next.js and Fumadocs, as static files: the pages that come from Markdown, and `/docs/`, `/schema/0.1`, `/brand/` and `/license/`. The site publishes these in place of `site/build.mjs`'s own version of the same pages, which is still built to compare with. Every other page comes from `site/build.mjs`.
 
 ```sh
-npm run build:site              # today's pages, to compare with
+npm run build:site              # the site builder's version, to compare with
 cd site/next
 npm ci --ignore-scripts         # its own package.json and lockfile
 npm test                        # the Markdown rules
 npm run build                   # writes site/next/out/
-npm run compare                 # fails if a page says anything different from today's
+npm run compare                 # fails if a page says anything different; run it before the join
 cd ../..
-node site/join.mjs --preview    # writes site/joined/: the whole site with these pages in it, checked
+npm run join:site               # puts these pages into site/dist/, checked
 ```
 
 - The documents stay plain Markdown, never MDX. Nothing in one can run: raw HTML is shown as text, and a raw `<script>` fails the build.
@@ -95,7 +100,7 @@ These pages have inline scripts and a style block, so each gets a `Content-Secur
 - The joined site passes the same link, address and search tag checks as the rest: every address in `site/addresses.json` still works, down to the headings.
 - `NEXT_PAGES` in `site/config.mjs` lists the pages, and both kinds of rule come from it. The build fails if `site/next/` makes any other, or would replace a file the site already serves. Next.js's own 404 pages are left out.
 - The `/_headers` twin carries only the site-wide policy. On a host that reads it, these pages show their text, but their scripts don't run.
-- `NEXT_LIVE` in `site/config.mjs` is off, so none of this is published yet.
+- To publish the site without these pages, set `NEXT_LIVE` in `site/config.mjs` to `false`: the join then leaves `site/dist` as `build:site` wrote it. `node site/join.mjs --preview` writes the joined site to `site/joined/` either way.
 
 ## Look
 

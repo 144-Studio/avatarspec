@@ -526,7 +526,7 @@ function aim(x, y) {
 
 // How far each feature stands out, against the eyes. Measured on MediaPipe's average face, from the side of the face, which
 // is what a head seems to turn around. What is not listed stays put: hair, ears and the outline.
-const DEPTH = { white: 1, eye: 1, pupil: 1, lid: 1, cheek: 1, brow: 1.1, glasses: 1.1, muzzle: 1.2, mouth: 1.3, nose: 1.7 };
+const DEPTH = { white: 1, eye: 1, pupil: 1, lid: 1, lash: 1, cheek: 1, brow: 1.1, glasses: 1.1, muzzle: 1.2, mouth: 1.3, nose: 1.7 };
 /** Shares of the width of the face: how far the eyes go when it turns all the way, and what the pupils add to that. */
 const TURN = 0.035, GAZE = 0.06;
 const NARROW = 0.14; // how much the eye on the far side closes up

@@ -25,6 +25,7 @@ const OWN = {
   cats: (s, i, all) => (s.parts.at(-1) !== 'head' ? null : s.name === 'ellipse' ? 'muzzle' : i <= all.findLastIndex((x) => x.parts.includes('mouth')) ? null : s.attrs.fill === 'none' ? 'muzzle' : 'nose'),
   dogs: (s, i, all) => (s.parts.at(-1) === 'muzzle' && i > all.findLastIndex((x) => x.parts.includes('mouth')) ? 'nose' : null),
   'minimal-l0': (s, i) => (i === 0 ? 'back' : s.name === 'circle' ? 'eye' : +(s.attrs.d?.match(/^M[\d.]+[ ,]([\d.]+)/)?.[1] ?? s.attrs.y ?? s.attrs.cy ?? 99) < 58 ? 'brow' : 'mouth'),
+  'voxel-art': (s) => (s.attrs.d?.startsWith('M36.5 54H49') ? 'lash' : null), // the line that shows when its eyes are shut, painted under them
   'toon-adventurer': (s) => (s.name === 'image' || s.attrs.fill === '#ffd7b1' ? 'back' : s.lid ? 'lid' : 'mouth'), // skin painted over the mouth below stays put
 };
 function kindOf(style, s, i, all) {
@@ -137,7 +138,7 @@ const compare = (page, jobs) => page.evaluate(async (jobs) => {
 /** The size of one pixel in the styles drawn with them, in hundredths of the drawing. */
 const GRID = { 'pixel-art-neutral': 100 / 14, 'pixel-art': 100 / 16, pixelbot: 100 / 12, 'voxel-bot': 250 / 128 };
 /** Faces with less room around them turn less: past this, an eye would leave the head. Four numbers: left, right, up, down. */
-const REACH = { 'heavy-kakapo': 0.5, 'trench-trawler': 0.4, 'gritty-sphinx': 0.8, 'open-peeps': [0.8, 0.3, 0.6, 0.6], lorelei: [0.9, 0.35, 0.8, 0.8], notionists: 0.85 };
+const REACH = { 'heavy-kakapo': 0.5, 'trench-trawler': 0.4, 'gritty-sphinx': 0.8, 'open-peeps': [0.8, 0.3, 0.6, 0.6], lorelei: [0.9, 0.35, 0.8, 0.8], notionists: 0.85, 'voxel-art': [1, 1, 1, 0.6] };
 const EYES = new Set(['eye', 'white', 'pupil']), centre = ({ box: [x, y, w, h] }) => [x + w / 2, y + h / 2], round = (v) => +v.toFixed(2);
 
 /** The middle of the face and how wide it is, from its eyes: a face is about 2.4 times as wide as they are apart. */
@@ -160,7 +161,7 @@ function roomIn(turn, pupil) {
   return [px - l, l + w - px - pw, py - t, t + h - py - ph].map((v) => { const { grid } = turn.face, room = Math.max(0, v + (grid ? 0.6 : 0)); return round(grid ? Math.floor(room / grid) * grid : room * 0.85); });
 }
 
-const PAIRS = new Set(['eye', 'white', 'pupil', 'brow', 'cheek', 'lid']);
+const PAIRS = new Set(['eye', 'white', 'pupil', 'brow', 'cheek', 'lid', 'lash']);
 const sized = (svg) => (/^<svg[^>]*\swidth=/.test(svg) ? svg : svg.replace(/^<svg /, '<svg width="512" height="512" ')).replaceAll(' data-lid', '');
 const around = (own, [x, y, w, h], art) => `<svg xmlns="http://www.w3.org/2000/svg"${Object.entries(own).map(([k, v]) => ` ${k}="${v}"`).join('')} viewBox="${[x, y, w, h].map((v) => +v.toFixed(4)).join(' ')}" width="${Math.max(8, Math.round(w * 6))}" height="${Math.max(8, Math.round(h * 6))}" preserveAspectRatio="none">${art}</svg>`;
 

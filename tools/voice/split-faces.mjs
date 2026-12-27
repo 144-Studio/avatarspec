@@ -137,8 +137,14 @@ const compare = (page, jobs) => page.evaluate(async (jobs) => {
 
 /** The size of one pixel in the styles drawn with them, in hundredths of the drawing. */
 const GRID = { 'pixel-art-neutral': 100 / 14, 'pixel-art': 100 / 16, pixelbot: 100 / 12, 'voxel-bot': 250 / 128 };
-/** Faces with less room around them turn less: past this, an eye would leave the head. Four numbers: left, right, up, down. */
-const REACH = { 'heavy-kakapo': 0.5, 'trench-trawler': 0.4, 'gritty-sphinx': 0.8, 'open-peeps': [0.8, 0.3, 0.6, 0.6], lorelei: [0.9, 0.35, 0.8, 0.8], notionists: 0.85, 'voxel-art': [1, 1, 1, 0.6] };
+/**
+ * Faces with less room around them turn less, judged by eye, so that features stay clear of the outline and the hair. A good gap is about 2% of
+ * the face's width. Four numbers: left, right, up, down. Faces drawn part-turned have least room on the side they face.
+ */
+const REACH = {
+  'heavy-kakapo': 0.5, 'trench-trawler': [0.4, 0.2, 0.4, 0.4], 'gritty-sphinx': 0.8, cutouts: [0.4, 0.35, 0.8, 0.8], sprouts: [0.4, 0.4, 0.8, 0.8],
+  'open-peeps': [0.7, 0.12, 0.5, 0.5], lorelei: [0.9, 0.12, 0.8, 0.8], notionists: [0.85, 0.2, 0.7, 0.7], 'voxel-art': [1, 1, 1, 0.6],
+};
 const EYES = new Set(['eye', 'white', 'pupil']), centre = ({ box: [x, y, w, h] }) => [x + w / 2, y + h / 2], round = (v) => +v.toFixed(2);
 
 /** The middle of the face and how wide it is, from its eyes: a face is about 2.4 times as wide as they are apart. */

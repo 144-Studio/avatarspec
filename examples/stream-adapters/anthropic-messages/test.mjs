@@ -43,3 +43,11 @@ test('recorded through OpenRouter: tool_use → working; the second call → spe
   assert.deepEqual(states, ['thinking', 'working', 'thinking', 'speaking', 'idle']);
   assert.ok(claims.some((c) => c.state === 'working' && c.detail === 'get_weather'));
 });
+
+test('a server tool without a label shows its own name', () => {
+  for (const name of ['new_tool', 'constructor']) {
+    const claims = [];
+    createAnthropicMessagesAdapter((c) => claims.push(c)).feed({ type: 'content_block_start', index: 0, content_block: { type: 'server_tool_use', name } });
+    assert.equal(claims.at(-1).detail, name);
+  }
+});

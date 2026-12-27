@@ -21,7 +21,7 @@ const port = Number(args.port ?? 8475);
 const AGENT = 'scout';
 
 const producer = new AvatarProducer({ producer: 'urn:avatarspec:example:anthropic-messages' });
-producer.addAgent(AGENT, { name: 'Archivist', package: { id: 'urn:avatarspec:sample:moods-states', level: 'L1' } });
+producer.addAgent(AGENT, { name: 'Archivist', package: { id: 'urn:avatarspec:generator:dicebear-moods-states', level: 'L1' } });
 const { broadcastSource, close } = await startServer({ producer, port, open: '/examples/stream-adapters/anthropic-messages/' });
 
 if (args.live === 'true') await live(); else await fixture();
@@ -38,11 +38,11 @@ async function live() {
   try { Anthropic = (await import('@anthropic-ai/sdk')).default; } catch { console.error('live mode needs: npm install --ignore-scripts @anthropic-ai/sdk'); process.exit(2); }
   const client = new Anthropic(); // reads ANTHROPIC_API_KEY and ANTHROPIC_BASE_URL from the environment
   const adapter = bind(producer, AGENT, createAnthropicMessagesAdapter);
-  const model = process.env.ANTHROPIC_MODEL ?? 'claude-sonnet-4-5';
+  const model = process.env.ANTHROPIC_MODEL ?? 'claude-sonnet-5-6';
   const stream = client.messages.stream({
     model,
-    max_tokens: 1024,
-    thinking: { type: 'enabled', budget_tokens: 1024 },
+    max_tokens: 4096,
+    thinking: { type: 'adaptive' },
     tools: [{ type: 'web_search_20250305', name: 'web_search', max_uses: 1 }],
     messages: [{ role: 'user', content: args.prompt ?? 'In one sentence: what are the opening hours of the Rijksmuseum in Amsterdam? Search the web first.' }],
   });

@@ -72,7 +72,7 @@ export class AvatarProducer {
       ...(claim.attention ? { attention: claim.attention } : {}),
       ...(claim.cause ? { cause: claim.cause } : {}),
       ...(claim.detail ? { detail: cleanText(claim.detail, 50) } : {}),
-      mood: rec.mood?.mood ?? null,
+      mood: null, // flush() fills it in: the mood can change while this claim waits
       event: null,
       since: claim.since ?? this.iso(now),
       ...(ttl != null ? { ttl } : {}),
@@ -92,7 +92,7 @@ export class AvatarProducer {
   flush(id) {
     const rec = this.agents.get(id);
     if (!rec || !rec.pending) return;
-    const expr = rec.pending;
+    const expr = { ...rec.pending, mood: rec.mood?.mood ?? null };
     rec.pending = null;
     if (sameExpression(rec.expression, expr)) { rec.renewedAt = this.now(); return; }
     rec.expression = expr;

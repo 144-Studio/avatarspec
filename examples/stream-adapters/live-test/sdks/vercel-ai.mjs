@@ -6,7 +6,6 @@ import { createVercelUiStreamAdapter } from '../../../../adapters/vercel-ui-stre
 
 export const name = 'vercel-ai';
 export const expected = ['thinking', 'working', 'needs-you/approval', 'working', 'thinking', 'speaking', 'idle'];
-export const needs = ['ai', '@ai-sdk/openai-compatible', 'zod'];
 
 export async function run({ baseUrl, key, model, record, log, importFrom }) {
   const ai = await importFrom('ai');

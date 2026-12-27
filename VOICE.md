@@ -79,7 +79,7 @@ Schemas: [`schema/voice/0.1/`](schema/voice/0.1/), one per message.
 
 A cue is an object with a time and a mouth shape, a word, or both.
 
-| Member | | Meaning |
+| Member | Required | Meaning |
 |---|---|---|
 | `t` | REQUIRED | When it starts, in the utterance's audio (§3) |
 | `d` | OPTIONAL | How long it lasts. Without it, the cue lasts until the next cue of its kind |

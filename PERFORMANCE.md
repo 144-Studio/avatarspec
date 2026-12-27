@@ -26,7 +26,7 @@ A performance file is [NDJSON](https://github.com/ndjson/ndjson-spec): UTF-8, on
 
 **The first line that is not ignored is the header.**
 
-| Member | | Meaning |
+| Member | Required | Meaning |
 |---|---|---|
 | `type` | REQUIRED | `performance` |
 | `format` | REQUIRED | `avatarspec-performance/0.1-draft`. §7 says which formats a player reads |

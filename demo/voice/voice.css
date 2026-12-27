@@ -1,5 +1,6 @@
-main { max-width: 1100px; margin: 0 auto; }
-header { max-width: 1100px; margin: 0 auto 24px; }
+.wide { max-width: 1100px; margin: 0 auto; }
+header.wide, .x-header.wide { margin-bottom: 24px; }
+section + section { margin-top: 48px; }
 as-talk { margin-bottom: 56px; --as-accent: var(--accent); }
 .bar { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; margin: 12px 0; }
 .bar button { min-width: 96px; min-height: 44px; }

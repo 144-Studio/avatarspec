@@ -43,6 +43,9 @@
 .is-demo .demo-body input[type="checkbox"], .is-demo .demo-body input[type="range"] { accent-color: var(--as-signal); }
 .is-demo .demo-body .note, .is-demo .demo-body .foot { color: var(--as-ink-faint); font-size: var(--as-text-sm); }
 
+/* The talking avatars page brings a width of its own: here the shell's applies. */
+.is-demo .demo-body .wide { max-width: none; }
+
 /* A demo's stylesheet was written for a page of its own: undo what its element selectors do to the shell. */
 body.is-demo { margin: 0; padding: 0; max-width: none; font: var(--as-text-md)/var(--as-leading-body) var(--as-font-sans); }
 .is-demo main.demo { display: block; }

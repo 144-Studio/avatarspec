@@ -6,7 +6,7 @@
 | The Block Buddy, the 2D face (Bears, by DiceBear) and the pixel sprite (Pixel Art, by DiceBear). The page draws their eyes itself, so that they can follow you | `demo/voice/faces/`; see its [sources](../voice/THIRD-PARTY.md) | CC0 1.0. The Block Buddies names and marks are not licensed |
 | `sound/*.flac` | Speech made with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) through [HeadTTS](https://github.com/met4citizen/HeadTTS): stock voices `af_heart` (Juno) and `am_puck` (the person) | Model and voices: Apache-2.0. HeadTTS: MIT |
 | Fonts: Atkinson Hyperlegible Mono and Next | `site/brand/fonts/` | SIL OFL 1.1 |
-| three.js and three-vrm | Copied in at build time; see [their notices](../3d/vendor/THIRD-PARTY.md) | MIT |
+| three.js and three-vrm | Copied in at build time; see [their notices](https://avatarspec.org/gallery/3d/vendor/THIRD-PARTY.md) | MIT |
 
 The person who cuts in is computer-made too: nobody was recorded. No voice is a clone made for this project. Kokoro's model card gives no origin for any single voice, so we can't confirm whether one is based on a real person.
 

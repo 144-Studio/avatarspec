@@ -35,29 +35,29 @@ Two known doubts: ElevenLabs' documents and code disagree on whether WebRTC call
 
 Suggestions, for English, also from documents and not tried. They follow each service's published sound tables; nobody has judged the result on a face yet. Azure puts th in "thank" with t and d, and Polly puts n with t, so those come out as `DD`.
 
-| Azure viseme id | Viseme | | Azure viseme id | Viseme |
-|---|---|---|---|---|
-| 0 | `sil` | | 12, 20 | `kk` |
-| 1, 2 | `aa` | | 5, 13 | `RR` |
-| 3, 8 | `oh` | | 14 | `nn` |
-| 4 | `E` | | 15 | `SS` |
-| 6 | `ih` | | 16 | `CH` |
-| 7 | `ou` | | 17 | `TH` |
-| 9 | `aa` then `ou` | | 18 | `FF` |
-| 10 | `oh` then `ih` | | 19 | `DD` |
-| 11 | `aa` then `ih` | | 21 | `PP` |
+| Azure viseme id | Viseme | Azure viseme id | Viseme |
+|---|---|---|---|
+| 0 | `sil` | 12, 20 | `kk` |
+| 1, 2 | `aa` | 5, 13 | `RR` |
+| 3, 8 | `oh` | 14 | `nn` |
+| 4 | `E` | 15 | `SS` |
+| 6 | `ih` | 16 | `CH` |
+| 7 | `ou` | 17 | `TH` |
+| 9 | `aa` then `ou` | 18 | `FF` |
+| 10 | `oh` then `ih` | 19 | `DD` |
+| 11 | `aa` then `ih` | 21 | `PP` |
 
 "Then" means two cues, each with half the time.
 
-| Polly viseme (US English) | Viseme | | Polly viseme | Viseme |
-|---|---|---|---|---|
-| `p` | `PP` | | `i` | `ih` |
-| `t` | `DD` | | `r` | `RR` |
-| `S` | `CH` | | `s` | `SS` |
-| `T` | `TH` | | `u` | `ou` |
-| `f` | `FF` | | `@`, `e`, `E` | `E` |
-| `k` | `kk` | | `a` | `aa` |
-| `l` | `nn` | | `o`, `O` | `oh` |
+| Polly viseme (US English) | Viseme | Polly viseme | Viseme |
+|---|---|---|---|
+| `p` | `PP` | `i` | `ih` |
+| `t` | `DD` | `r` | `RR` |
+| `S` | `CH` | `s` | `SS` |
+| `T` | `TH` | `u` | `ou` |
+| `f` | `FF` | `@`, `e`, `E` | `E` |
+| `k` | `kk` | `a` | `aa` |
+| `l` | `nn` | `o`, `O` | `oh` |
 
 **Another trap:** some speech engines give the time of p and b as the moment the lips open. The lips shut earlier. In one engine (Kokoro, through HeadTTS) moving the start of p and b 60 ms earlier matched the sound; m needed no change.
 

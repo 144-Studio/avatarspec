@@ -5,19 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
-  <title>Avatar Spec: talking faces</title>
+  <title>Talking avatars</title>
   <link rel="stylesheet" href="../demo.css">
   <link rel="stylesheet" href="voice.css">
   <script type="module" src="../../voice/dist/as-talk.js"></script>
   <script type="module" src="gallery.js"></script>
 </head>
 <body>
-  <header>
-    <h1>Talking faces</h1>
+  <header class="wide">
+    <h1>Talking avatars</h1>
     <p>Two avatars talk. Interrupt them whenever you like. Sound starts when you press Play.</p>
   </header>
 
-  <main>
+  <main class="wide">
     <as-talk src="exchange.ndjson"></as-talk>
 
     <section aria-labelledby="everyone">
@@ -32,10 +32,22 @@
       <ul class="wall" id="wall"></ul>
       <p class="note" id="status" role="status"></p>
     </section>
+
+    <section aria-labelledby="use">
+      <h2 id="use">Put one on your page</h2>
+      <p>One script draws the faces, plays the sound, shows captions and lets people cut in. It has no dependencies. <a href="../../voice/README.md">How to use it</a></p>
+      <p>The rules behind it are a draft standard: <a href="../../VOICE.md">voice</a> and <a href="../../PERFORMANCE.md">the performance file</a>.</p>
+    </section>
+
+    <section aria-labelledby="voices">
+      <h2 id="voices">Where the voices come from</h2>
+      <p>Every voice here is computer-made, with Kokoro. Its makers don’t say where each voice comes from, only that some of the audio came from commercial speech systems they don’t name. So we can’t confirm whether a voice is based on a real person. We made no clones, and we recorded nobody.</p>
+      <p>The part that works out mouth shapes from sound was trained on Kokoro voices and three Piper voices. Two of those three don’t name the reader either. <a href="THIRD-PARTY.md">All sources and licences</a></p>
+    </section>
   </main>
 
   <footer class="foot">
-    <p>Art: the sample packages, CC0 1.0. Voices: Kokoro, Apache-2.0. Code: Apache-2.0. <a href="THIRD-PARTY.md">Sources and licences</a></p>
+    <p>Art: the sample packages, CC0 1.0. Voices: Kokoro, Apache-2.0. Code: Apache-2.0.</p>
   </footer>
 </body>
 </html>

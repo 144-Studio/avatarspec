@@ -7,7 +7,6 @@ import { captionPages, cutShort } from '../../voice/live.js';
 import { Face, blinksAt } from '../../voice/face.js';
 import { SETS } from '../../voice/mouth.js';
 import { Performance } from '../../voice/performance.js';
-import { createToy } from './toy.js';
 
 const AGENT = 'juno', ANSWER = 'w3', PAUSE = 500; // the line Juno says after a cut, and the silence before it
 const $ = (selector) => document.querySelector(selector);
@@ -38,7 +37,7 @@ const blind = (data, eyes) => {
   return d;
 };
 const face = async (name, change) => {
-  const res = await fetch(`../voice/faces/${name}.json`, { mode: 'same-origin' });
+  const res = await fetch(new URL(`../voice/faces/${name}.json`, import.meta.url), { mode: 'same-origin' });
   if (!res.ok) throw new Error(`${name}: HTTP ${res.status}`);
   const f = new Face(change(await res.json()), AGENT);
   await f.ready;
@@ -137,13 +136,15 @@ function attend(now) {
   }
 }
 
-let last = {};
+let last = {}, seen = true; // whether any of the wall is on screen
+new IntersectionObserver((all) => { for (const e of all) seen = e.isIntersecting; }).observe(wall);
 function frame() {
   requestAnimationFrame(frame);
   if (!talk.live) return;
   const now = performance.now(), t = talk.now, s = talk.live.at(AGENT, t), reduced = talk.reduced, cut = s.ended?.reason === 'interrupted';
   if (cut && !startled) { startled = true; cutAt = now; }
   if (startled && !cut && !waiting) startled = false; // it is talking again, or back at the start
+  if (!seen) { label(s); return; } // nobody can see the bodies: draw nothing
   attend(now);
   const blink = !startled && !reduced && blinksAt(AGENT, now), moving = {};
   for (const [name, draw] of bodies) moving[name] = draw(s, t, { reduced, gaze: gazes[name], wide: startled ? 1 : 0, blink });
@@ -186,11 +187,17 @@ async function cutIn() {
   try { await talk.load(answer, base); talk.note.textContent = said; await talk.play(); } finally { waiting = false; }
 }
 
+/** On a small screen part of the wall can be out of view: bring in all five bodies and the captions. */
+function show() {
+  if (talk.buttons.captions.getBoundingClientRect().bottom > innerHeight) wall.scrollIntoView({ block: 'start', behavior: still.matches ? 'auto' : 'smooth' });
+}
+
 async function press() {
   if (waiting || !whole) return;
   if (talk.playing) { cutIn(); return; }
   if (talk.finished || (answered && !talk.offset)) { answered = false; await talk.load(whole, base); }
   started = true;
+  show();
   talk.play();
 }
 
@@ -204,7 +211,7 @@ addEventListener('keydown', (e) => {
   if (held) { e.preventDefault(); return; }
   const on = e.composedPath()[0];
   if (on !== act && on.closest?.('button, a, input, select, textarea')) return; // Pause and Captions keep their own space bar
-  if (!talk.playing && !waiting) return;
+  if ((!talk.playing && !waiting) || !seen) return; // out of sight, the space bar scrolls the page as usual
   e.preventDefault();
   held = true;
   if (!e.repeat) press();
@@ -227,9 +234,9 @@ const ready = Promise.all([
   add('pixels', sprite(wall.querySelector('.pixels canvas'))),
 ]).then(frame);
 // The 3D body is the only heavy one, so the page never waits for it: a picture of its first frame stands in.
-const toy = createToy(wall.querySelector('.toy canvas'), 'understudy-stack.vrm').then((draw) => {
+const toy = ready.then(() => import('./toy.js')).then(({ createToy }) => createToy(wall.querySelector('.toy canvas'), new URL('understudy-stack.vrm', import.meta.url))).then((draw) => {
   bodies.set('toy', draw);
-  return ready.then(() => requestAnimationFrame(() => requestAnimationFrame(() => wall.querySelector('.toy').classList.add('ready'))));
+  requestAnimationFrame(() => requestAnimationFrame(() => wall.querySelector('.toy').classList.add('ready')));
 }, (e) => { console.warn('the 3D character stays a picture:', e); });
 
 /** For the checks and the film. */

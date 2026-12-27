@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, posix } from 'node:path';
 import { test } from 'node:test';
 import { createLinks, readDocument } from './links.mjs';
 
@@ -38,4 +38,16 @@ test('a page is read only from a regular file in the repository', () => {
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('every script the talking pages load is on the site', () => {
+  const { isServedFile } = createLinks(ROOT), seen = new Set();
+  const follow = (file) => {
+    if (seen.has(file) || file.startsWith('demo/3d/vendor/')) return; // three.js is copied in by the build, which checks it
+    seen.add(file);
+    assert.ok(isServedFile(file), `${file} is not published`);
+    for (const [, , to] of readFileSync(join(ROOT, file), 'utf8').matchAll(/(\bfrom |^import |=> import\()'(\.[^']+)'/gm)) follow(posix.join(posix.dirname(file), to));
+  };
+  for (const file of ['demo/wall/wall.js', 'demo/voice/gallery.js', 'voice/dist/as-talk.js']) follow(file);
+  assert.ok(seen.has('voice/listener-model.js') && seen.has('demo/wall/motion.js'));
 });

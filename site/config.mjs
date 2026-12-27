@@ -15,12 +15,19 @@ export const PAGES = [
   { file: 'SPEC.md', path: '/spec/', title: 'Specification', toc: 'full', nav: 'spec', section: 'spec' },
   { file: 'STREAM.md', path: '/stream/', title: 'Stream', toc: 'full', nav: 'spec', section: 'spec' },
   { file: 'SCENE.md', path: '/scene/', title: 'Scene', toc: 'full', nav: 'spec', section: 'spec' },
+  { file: 'VOICE.md', path: '/voice/', title: 'Voice', toc: 'full', nav: 'spec', section: 'spec' },
+  { file: 'PERFORMANCE.md', path: '/voice/performance/', title: 'Performance file', toc: 'full', nav: 'spec', section: 'spec' },
+  { file: 'VOICE-ADAPTERS.md', path: '/voice/services/', title: 'Voice services', subtitle: 'The VOICE-ADAPTERS.md notes (informative)', nav: 'spec', section: 'spec' },
   { file: 'ADAPTERS.md', path: '/mappings/', title: 'Mappings', subtitle: 'The ADAPTERS.md annex (informative)', toc: 'full', nav: 'spec', section: 'spec' },
   { file: 'registry/REGISTRY.md', path: '/registry/', title: 'Registries', listing: 'registry', nav: 'spec', section: 'spec' },
   { file: 'registry/well-known.md', path: '/registry/well-known/', title: 'Well-known document', nav: 'spec', section: 'spec' },
   { file: 'conformance/README.md', path: '/conformance/', title: 'Conformance', listing: 'conformance', nav: 'spec', section: 'spec' },
+  { file: 'conformance/voice/README.md', path: '/conformance/voice/', title: 'Voice conformance', listing: 'conformance/voice', nav: 'spec', section: 'spec' },
   { file: 'packages/PACKAGES.md', path: '/packages/', title: 'Packages', nav: 'packages' },
   { file: 'component/README.md', path: '/docs/component/', title: 'The <as-avatar> component', nav: 'docs', section: 'docs' },
+  { file: 'voice/README.md', path: '/docs/talking/', title: 'The <as-talk> player', nav: 'docs', section: 'docs' },
+  { file: 'demo/voice/THIRD-PARTY.md', path: '/voice/sources/', title: 'Talking faces: sources', nav: 'gallery' },
+  { file: 'demo/wall/THIRD-PARTY.md', path: '/voice/sources/five-bodies/', title: 'Five bodies: sources', nav: 'gallery' },
   { file: 'GOVERNANCE.md', path: '/governance/', title: 'Governance', section: 'project' },
   { file: 'CHARTER.md', path: '/governance/charter/', title: 'Charter', section: 'project' },
   { file: 'VERSIONING.md', path: '/governance/versioning/', title: 'Versioning', section: 'project' },
@@ -42,7 +49,7 @@ export const DOC_CONTENT = [
 // The cards on /docs/: the three ways in. A link to a page that is not built is left out.
 export const DOCS_HUB = [
   { kicker: 'hosts', title: 'Render avatars', text: 'Load the component, point it at a package, set a state.',
-    links: [['/docs/hosts/', 'Get started'], ['/docs/component/', 'The <as-avatar> component'], ['/spec/#8-the-host-contract', 'The host contract']] },
+    links: [['/docs/hosts/', 'Get started'], ['/docs/component/', 'The <as-avatar> component'], ['/docs/talking/', 'Make avatars talk'], ['/spec/#8-the-host-contract', 'The host contract']] },
   { kicker: 'authors', title: 'Make an avatar', text: 'A package is a folder: an avatar.json manifest and its art.',
     links: [['/docs/authors/', 'Make a package'], ['/packages/', 'The sample packages'], ['/examples/', 'Example manifests'], ['/spec/#7-the-avatar-package', 'The package format']] },
   { kicker: 'producers', title: 'Emit state', text: 'An agent publishes six-field frames; any front end follows them.',
@@ -52,12 +59,15 @@ export const DOCS_HUB = [
 // Section sidebars, in order. A path that is not built is left out, so a sidebar never links nowhere.
 export const SECTIONS = {
   spec: { label: 'Specification', items: [
-    ['/spec/', 'Spec'], ['/stream/', 'Stream'], ['/scene/', 'Scene'], ['/mappings/', 'Mappings'],
-    ['/schema/0.1', 'Schemas'], ['/registry/', 'Registries'], ['/conformance/', 'Conformance'],
+    ['/spec/', 'Spec'], ['/stream/', 'Stream'], ['/scene/', 'Scene'], ['/voice/', 'Voice (draft)'],
+    ['/voice/performance/', 'Performance file (draft)'], ['/voice/services/', 'Voice services'], ['/mappings/', 'Mappings'],
+    ['/schema/0.1', 'Schemas'], ['/schema/voice/0.1', 'Voice schemas'], ['/registry/', 'Registries'],
+    ['/conformance/', 'Conformance'], ['/conformance/voice/', 'Voice conformance'],
   ] },
   docs: { label: 'Docs', items: [
     ['/docs/', 'Overview'], ['/docs/hosts/', 'Hosts: render avatars'], ['/docs/authors/', 'Authors: make a package'],
-    ['/docs/producers/', 'Producers: emit state'], ['/docs/component/', 'The <as-avatar> component'], ['/docs/npm/', 'npm packages'],
+    ['/docs/producers/', 'Producers: emit state'], ['/docs/component/', 'The <as-avatar> component'], ['/docs/talking/', 'The <as-talk> player'],
+    ['/docs/npm/', 'npm packages'],
   ] },
   project: { label: 'Project', items: [
     ['/governance/', 'Governance'], ['/governance/charter/', 'Charter'], ['/governance/versioning/', 'Versioning'],
@@ -72,7 +82,7 @@ export const SECTIONS = {
 // a tab whose folder is missing is left out.
 export const MOUNTS = [
   { from: 'demo', to: 'gallery', nav: 'gallery', label: 'Gallery', tabs: [
-    ['', 'Faces'], ['sprite', 'Sprite · L2'], ['scene', 'Shared space'], ['3d', '3D · L3'],
+    ['', 'Faces'], ['voice', 'Talking'], ['sprite', 'Sprite · L2'], ['scene', 'Shared space'], ['3d', '3D · L3'],
   ] },
   { from: 'examples/stream-adapters', to: 'streams', nav: 'streams', label: 'Streams', tabs: [
     ['', 'Overview'], ['claude-agent-sdk', 'Claude Agent SDK'], ['claude-code-hooks', 'Claude Code hooks'], ['openai-agents', 'OpenAI Agents SDK'],
@@ -93,7 +103,9 @@ export const REDIRECTS = [
 export const COPY = ['schema', 'packages', 'registry', 'examples', 'resolver', 'conformance', 'LICENSES', 'demo', 'adapters'];
 
 // Single files copied as they are.
-export const COPY_FILES = ['component/as-avatar.js'];
+// The home page loads the voice player's parts, and voice/dist/as-talk.js is the one file for other people's pages.
+export const COPY_FILES = ['component/as-avatar.js', 'voice/dist/as-talk.js',
+  ...['as-talk', 'face', 'features', 'listener', 'listener-model', 'live', 'mouth', 'performance'].map((n) => `voice/${n}.js`)];
 
 // Copied files with no ending in their name, which a host would offer as a download: sent as plain text instead.
 export const TEXT_FILES = ['adapters/LICENSE', 'registry/LICENSE', 'resolver/LICENSE', 'schema/LICENSE'];
@@ -105,22 +117,20 @@ export const HOLD = [
   'demo/screenshot.png',
   'demo/index.html', // the site builds its own /demo/ page from it
   'examples/stream-adapters/live-test/', // a harness for a local run against a real gateway; never served
-  // The voice companion is a draft and not published yet. To publish it: remove these four, serve voice/dist/ too,
-  // and add VOICE.md, PERFORMANCE.md and VOICE-ADAPTERS.md to PAGES and RAW_MD.
-  'demo/voice/',
-  'demo/wall/',
-  'schema/voice/',
-  'conformance/voice/',
+  'demo/voice/README.md',
+  'demo/wall/index.html', // the site sets it on the home page
+  'demo/wall/page.css', // that file's own page
+  'demo/wall/script.json', // what the recording is made from
 ];
 
 // A folder's address on the site: /schema/0.1 has no slash, every other folder has one (see pageAddress).
 export const folderUrl = (dir) => pageAddress(`/${dir}/`);
 
 // Folders that get a generated file listing at their own path (when no page sits there).
-export const LISTINGS = ['schema/0.1', 'resolver', 'examples', 'examples/module-demo', 'packages/moods-states', 'packages/lorelei-states', 'packages/open-peeps-states', 'packages/bears-states', 'packages/clay-states', 'packages/critters-states', 'packages/cutouts-states', 'packages/dogs-states', 'packages/initial-face-states', 'packages/jonna-states', 'packages/jonna-kids-states', 'packages/line-face-states', 'packages/lorelei-neutral-states', 'packages/notionists-states', 'packages/notionists-neutral-states', 'packages/pixel-art-states', 'packages/pixel-art-neutral-states', 'packages/pixelbot-states', 'packages/shape-face-states', 'packages/sprouts-states', 'packages/thumbs-states', 'packages/voxel-art-states', 'packages/voxel-bot-states', 'packages/cats-states', 'packages/marbles-states', 'packages/minimal-l0', 'packages/toon-adventurer', 'packages/blockbuddies', 'packages/blockbuddies/heavy-kakapo', 'packages/blockbuddies/gritty-sphinx', 'packages/blockbuddies/trench-trawler', 'packages/polybot-l3'];
+export const LISTINGS = ['schema/0.1', 'schema/voice/0.1', 'resolver', 'examples', 'examples/module-demo', 'packages/moods-states', 'packages/lorelei-states', 'packages/open-peeps-states', 'packages/bears-states', 'packages/clay-states', 'packages/critters-states', 'packages/cutouts-states', 'packages/dogs-states', 'packages/initial-face-states', 'packages/jonna-states', 'packages/jonna-kids-states', 'packages/line-face-states', 'packages/lorelei-neutral-states', 'packages/notionists-states', 'packages/notionists-neutral-states', 'packages/pixel-art-states', 'packages/pixel-art-neutral-states', 'packages/pixelbot-states', 'packages/shape-face-states', 'packages/sprouts-states', 'packages/thumbs-states', 'packages/voxel-art-states', 'packages/voxel-bot-states', 'packages/cats-states', 'packages/marbles-states', 'packages/minimal-l0', 'packages/toon-adventurer', 'packages/blockbuddies', 'packages/blockbuddies/heavy-kakapo', 'packages/blockbuddies/gritty-sphinx', 'packages/blockbuddies/trench-trawler', 'packages/polybot-l3'];
 
 // Raw markdown served for llms.txt, at /<FILE>.md.
-export const RAW_MD = ['SPEC.md', 'STREAM.md', 'SCENE.md', 'ADAPTERS.md', 'CHARTER.md', 'GOVERNANCE.md', 'VERSIONING.md', 'TRADEMARKS.md'];
+export const RAW_MD = ['SPEC.md', 'STREAM.md', 'SCENE.md', 'VOICE.md', 'PERFORMANCE.md', 'VOICE-ADAPTERS.md', 'ADAPTERS.md', 'CHARTER.md', 'GOVERNANCE.md', 'VERSIONING.md', 'TRADEMARKS.md'];
 
 export const NAV = [
   { key: 'spec', href: '/spec/', label: 'spec' },
@@ -132,9 +142,9 @@ export const NAV = [
 
 // Footer columns. Paths that are not built are left out.
 export const FOOTER = [
-  ['spec', [['/spec/', 'spec'], ['/stream/', 'stream'], ['/scene/', 'scene'], ['/mappings/', 'mappings'], ['/schema/0.1', 'schemas'], ['/registry/', 'registries'], ['/conformance/', 'conformance']]],
-  ['examples', [['/gallery/', 'gallery'], ['/gallery/sprite/', 'sprite'], ['/gallery/scene/', 'shared space'], ['/gallery/3d/', '3d'], ['/streams/', 'streams'], ['/packages/', 'packages']]],
-  ['developers', [['/docs/', 'docs'], ['/docs/hosts/', 'get started'], ['/docs/component/', 'component'], ['/docs/npm/', 'npm'], ['/llms.txt', 'llms.txt']]],
+  ['spec', [['/spec/', 'spec'], ['/stream/', 'stream'], ['/scene/', 'scene'], ['/voice/', 'voice'], ['/mappings/', 'mappings'], ['/schema/0.1', 'schemas'], ['/registry/', 'registries'], ['/conformance/', 'conformance']]],
+  ['examples', [['/gallery/', 'gallery'], ['/gallery/voice/', 'talking'], ['/gallery/sprite/', 'sprite'], ['/gallery/scene/', 'shared space'], ['/gallery/3d/', '3d'], ['/streams/', 'streams'], ['/packages/', 'packages']]],
+  ['developers', [['/docs/', 'docs'], ['/docs/hosts/', 'get started'], ['/docs/component/', 'component'], ['/docs/talking/', 'talking'], ['/docs/npm/', 'npm'], ['/llms.txt', 'llms.txt']]],
   ['project', [['/governance/', 'governance'], ['/governance/versioning/', 'versioning'], ['/governance/trademarks/', 'trademarks'], ['/security/', 'security'], ['/changelog/', 'changelog'], ['/contributing/', 'contributing'], ['/brand/', 'brand'], ['/license/', 'licence']]],
 ];
 
@@ -143,8 +153,9 @@ export const FOOTER = [
 export const NEXT_LIVE = true;
 export const NEXT_PAGES = [
   '/spec/', '/stream/', '/scene/', '/mappings/', '/schema/0.1', '/registry/', '/registry/well-known/', '/conformance/',
+  '/voice/', '/voice/performance/', '/voice/services/', '/voice/sources/', '/voice/sources/five-bodies/', '/schema/voice/0.1', '/conformance/voice/',
   '/packages/',
-  '/docs/', '/docs/hosts/', '/docs/authors/', '/docs/producers/', '/docs/component/',
+  '/docs/', '/docs/hosts/', '/docs/authors/', '/docs/producers/', '/docs/component/', '/docs/talking/',
   '/governance/', '/governance/charter/', '/governance/versioning/', '/governance/trademarks/', '/governance/maintainers/',
   '/security/', '/changelog/', '/contributing/', '/brand/', '/license/',
 ];
@@ -158,8 +169,8 @@ export const HEADERS = {
 };
 
 // The files whose addresses are kept for good (site/addresses.json), besides every page. Left out: the host's own
-// settings, the files only a page here loads, and package art, which each listed avatar.json names itself.
-export const ADDRESS_FILES = (p) => !/^\/(assets|gallery|streams)\/|^\/(vercel\.json|_headers|404\.html)$/.test(p)
+// settings, the files only a page here loads (the parts of the voice player too), and package art, which each listed avatar.json names itself.
+export const ADDRESS_FILES = (p) => !/^\/(assets|gallery|streams)\/|^\/(vercel\.json|_headers|404\.html|voice\/[^/]+\.js)$/.test(p)
   && (!p.startsWith('/packages/') || p.endsWith('/avatar.json'));
 
 // Accessibility problems the site is known to have, by axe-core rule and page ('*' is every page). None today. `npm run check:a11y`

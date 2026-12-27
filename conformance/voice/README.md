@@ -33,7 +33,7 @@ Write a module that exports these. In another language, read `vectors.json` and 
 
 A session has `at(agent, ms)`, which says what is so at that time. It may be asked for any agent and any time, in any order. The vectors are short, so a player that forgets old cues (VOICE.md §11) still passes:
 
-| Member | |
+| Member | What it holds |
 |---|---|
 | `state` | The agent's state, by the rule for files (PERFORMANCE.md §2), in live sessions too |
 | `utterance` | The id of its latest utterance to have started, or `null` |

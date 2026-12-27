@@ -5,7 +5,8 @@
    "gallery-title",
    "intro-title",
    "levels-title",
-   "paths-title"
+   "paths-title",
+   "wall-title"
   ],
   "/brand/": [
    "colour",
@@ -17,7 +18,8 @@
   ],
   "/changelog/": [
    "0-1-0-2026-12-24",
-   "content"
+   "content",
+   "voice-companion-0-1-0-draft-2026-12-26"
   ],
   "/conformance/": [
    "adding-a-case",
@@ -27,6 +29,13 @@
    "run-it",
    "self-certification",
    "what-is-here"
+  ],
+  "/conformance/voice/": [
+   "content",
+   "files",
+   "run-it",
+   "test-your-own-player",
+   "the-vectors"
   ],
   "/contributing/": [
    "content",
@@ -81,6 +90,12 @@
    "what-you-publish",
    "where-state-comes-from-adapters"
   ],
+  "/docs/talking/": [
+   "a-face-on-something-else",
+   "check-it",
+   "content",
+   "three-ways-to-move-a-mouth"
+  ],
   "/examples/": [
    "content"
   ],
@@ -101,6 +116,12 @@
   ],
   "/gallery/sprite/": [
    "content"
+  ],
+  "/gallery/voice/": [
+   "content",
+   "everyone",
+   "use",
+   "voices"
   ],
   "/governance/": [
    "code-of-conduct",
@@ -299,6 +320,9 @@
   "/schema/0.1": [
    "content"
   ],
+  "/schema/voice/0.1": [
+   "content"
+  ],
   "/security/": [
    "bounty",
    "content",
@@ -413,6 +437,54 @@
   ],
   "/streams/vercel-ai-chat/": [
    "content"
+  ],
+  "/voice/": [
+   "1-scope",
+   "10-captions",
+   "11-security-and-privacy",
+   "12-conformance",
+   "13-open-questions",
+   "2-terms",
+   "3-time",
+   "4-the-five-messages",
+   "5-1-where-shapes-come-from",
+   "5-cues",
+   "6-1-reductions",
+   "6-mouth-shapes",
+   "7-drawing",
+   "8-ending-and-interruption",
+   "9-late-unknown-and-broken-messages",
+   "appendix-a-where-the-15-shapes-come-from-informative",
+   "appendix-b-sending-messages-between-machines-a-sketch-not-part-of-0-1",
+   "content"
+  ],
+  "/voice/performance/": [
+   "1-terms",
+   "2-the-file",
+   "3-playing-and-recording",
+   "4-where-sound-may-come-from",
+   "5-broken-files-and-limits",
+   "6-privacy",
+   "7-versions",
+   "8-conformance",
+   "content"
+  ],
+  "/voice/services/": [
+   "content",
+   "maps-to-the-15-shapes",
+   "what-services-give",
+   "when-to-send-what"
+  ],
+  "/voice/sources/": [
+   "committed-here",
+   "content",
+   "not-committed-the-in-browser-voice",
+   "used-only-to-measure-and-train-never-shipped",
+   "whose-voices-these-are"
+  ],
+  "/voice/sources/five-bodies/": [
+   "content",
+   "making-it-again"
   ]
  },
  "files": [
@@ -420,11 +492,14 @@
   "/CHARTER.md",
   "/GOVERNANCE.md",
   "/LICENSES/CC0-1.0.txt",
+  "/PERFORMANCE.md",
   "/SCENE.md",
   "/SPEC.md",
   "/STREAM.md",
   "/TRADEMARKS.md",
   "/VERSIONING.md",
+  "/VOICE-ADAPTERS.md",
+  "/VOICE.md",
   "/adapters/LICENSE",
   "/adapters/README.md",
   "/adapters/anthropic-messages.mjs",
@@ -466,6 +541,53 @@
   "/conformance/streams/run.mjs",
   "/conformance/streams/vectors.json",
   "/conformance/tools/make-seeds.mjs",
+  "/conformance/voice/README.md",
+  "/conformance/voice/cases.json",
+  "/conformance/voice/files/bad/at-after-pointless.ndjson",
+  "/conformance/voice/files/bad/at-backwards.ndjson",
+  "/conformance/voice/files/bad/broken-and-pointless.ndjson",
+  "/conformance/voice/files/bad/cast-not-object.ndjson",
+  "/conformance/voice/files/bad/clock-no-playing.ndjson",
+  "/conformance/voice/files/bad/consent-not-text.ndjson",
+  "/conformance/voice/files/bad/cue-negative-time.ndjson",
+  "/conformance/voice/files/bad/cue-no-time.ndjson",
+  "/conformance/voice/files/bad/cue-time-text.ndjson",
+  "/conformance/voice/files/bad/cue-weight-text.ndjson",
+  "/conformance/voice/files/bad/cues-not-a-list.ndjson",
+  "/conformance/voice/files/bad/duration-text.ndjson",
+  "/conformance/voice/files/bad/empty-id.ndjson",
+  "/conformance/voice/files/bad/empty.ndjson",
+  "/conformance/voice/files/bad/input-not-boolean.ndjson",
+  "/conformance/voice/files/bad/no-agent.ndjson",
+  "/conformance/voice/files/bad/no-at.ndjson",
+  "/conformance/voice/files/bad/no-header.ndjson",
+  "/conformance/voice/files/bad/no-type.ndjson",
+  "/conformance/voice/files/bad/no-utterance.ndjson",
+  "/conformance/voice/files/bad/not-an-object.ndjson",
+  "/conformance/voice/files/bad/not-json.ndjson",
+  "/conformance/voice/files/bad/null-member.ndjson",
+  "/conformance/voice/files/bad/state-missing.ndjson",
+  "/conformance/voice/files/bad/unknown-format.ndjson",
+  "/conformance/voice/files/bad/utterance-reused.ndjson",
+  "/conformance/voice/files/good/cast.ndjson",
+  "/conformance/voice/files/good/clock.ndjson",
+  "/conformance/voice/files/good/cues-any-order.ndjson",
+  "/conformance/voice/files/good/cues-first.ndjson",
+  "/conformance/voice/files/good/edges.ndjson",
+  "/conformance/voice/files/good/heard-worked-out.ndjson",
+  "/conformance/voice/files/good/interrupted.ndjson",
+  "/conformance/voice/files/good/names.ndjson",
+  "/conformance/voice/files/good/one-utterance.ndjson",
+  "/conformance/voice/files/good/one-voice-each.ndjson",
+  "/conformance/voice/files/good/open-at-the-end.ndjson",
+  "/conformance/voice/files/good/own-time.ndjson",
+  "/conformance/voice/files/good/person-without-consent.ndjson",
+  "/conformance/voice/files/good/unknown-reason.ndjson",
+  "/conformance/voice/files/good/unknown.ndjson",
+  "/conformance/voice/files/good/weights.ndjson",
+  "/conformance/voice/player.mjs",
+  "/conformance/voice/run.mjs",
+  "/conformance/voice/vectors.json",
   "/examples/blockbuddies.avatar.json",
   "/examples/instance-minimal.avatar.json",
   "/examples/lorelei-states.avatar.json",
@@ -531,7 +653,14 @@
   "/schema/LICENSE",
   "/schema/README.md",
   "/schema/package.json",
-  "/sitemap.xml"
+  "/schema/voice/0.1/performance-header.json",
+  "/schema/voice/0.1/voice-clock.json",
+  "/schema/voice/0.1/voice-cues.json",
+  "/schema/voice/0.1/voice-end.json",
+  "/schema/voice/0.1/voice-input.json",
+  "/schema/voice/0.1/voice-start.json",
+  "/sitemap.xml",
+  "/voice/dist/as-talk.js"
  ],
  "redirects": {
   "/adapters/": "/mappings/",

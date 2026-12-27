@@ -83,7 +83,7 @@ npm run join:site               # puts these pages into site/dist/, checked
 - A document may link to the web, to an email address or within the site. Any other kind of address fails the build, in both builders, and so does a page file that is a symbolic link.
 - Page addresses, headings and links come from the same files as the rest of the site: `config.mjs`, `headings.mjs` and `links.mjs`.
 - The header and footer are the same markup on every page, from `shell.mjs`. The stylesheet is kept in parts in `styles/`: the build joins them into `/assets/site.css`, and these pages use `shell.css`, `cards.css` and `prose.css`. `site/next/app/global.css` only puts the brand's tokens onto Fumadocs' own parts.
-- Search is on these pages only. Its code and index load when a reader opens it. It holds plain text and shows plain text, and the build fails if a record would show as anything else.
+- Search is on these pages only. Its code loads when the pointer or the focus reaches a search button, and its index when it opens. It holds plain text and shows plain text, and the build fails if a record would show as anything else.
 - Versions are exact. No dependency needs an install script, and a new version waits about a week unless it fixes a security problem.
 - Two builds of one commit give the same files. `node site/changed.mjs <one build> <another>` lists any that differ, browser scripts first.
 

@@ -44,6 +44,8 @@ body {
 }
 code, pre, kbd { font-family: var(--as-font-mono); font-size: 0.875em; }
 :focus-visible { outline: 2px solid var(--as-signal); outline-offset: 2px; }
+/* Fumadocs fades every colour on its links and buttons. The focus outline is blue at once. */
+.transition-colors { transition-property: color, background-color, border-color; }
 as-avatar { --as-bg: var(--as-surface); --as-radius: var(--as-radius-tile); }
 
 /* The page already has a header, and a skip link before it. */
@@ -69,6 +71,13 @@ main[data-layout-main] { max-width: none; margin: 0; padding: 0; }
 :is(#nd-sidebar, #nd-sidebar-mobile) button[aria-expanded]:not([data-search-full]) { font: 600 var(--as-text-xs) / 1 var(--as-font-mono); letter-spacing: var(--as-tracking-label); color: var(--as-ink-faint); }
 #nd-sidebar a[data-active] { padding-block: 5px; }
 #nd-sidebar a[data-active='true']::before { inset-block: 6px; }
+#nd-sidebar-mobile a[data-active] { min-height: 44px; }
+/* Search and every name start where the logo does. A row's tint and marker hang to the left of that line. */
+#nd-sidebar { --side: calc(max(var(--pad), (100vw - 1200px) / 2) - max(0px, (100vw - 1240px) / 2)); }
+#nd-sidebar > div:has(> [data-search-full]) { padding-left: var(--side); }
+#nd-sidebar div:has(> div > div > button[aria-expanded]) { padding-left: calc(var(--side) - 12px); }
+#nd-sidebar :is(a[data-active], button[aria-expanded]:not([data-search-full])) { padding-inline-start: 12px !important; }
+#nd-sidebar a[data-active='true']::before { content: ''; position: absolute; inset-inline-start: 4px; }
 #nd-sidebar :is(a, button):focus-visible { outline-offset: -2px; } /* the list clips anything outside a row */
 :is([data-search-full], [data-search-full] kbd) { border: 0; }
 
@@ -103,6 +112,36 @@ main[data-layout-main] { max-width: none; margin: 0; padding: 0; }
 .prose h1 code { font-weight: inherit; }
 .state-name { font: 500 var(--as-text-xs) / 1.3 var(--as-font-mono); color: var(--as-ink-soft); }
 .prose :is(table, thead, tbody, tr, th, td) { border: 0; }
+/* Code in a table breaks at a hyphen, a slash or a space, so only a table with many columns scrolls on a desktop screen. */
+.prose :is(th, td) { padding-inline: 10px; }
+.prose td code { white-space: normal; overflow-wrap: break-word; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+/* A table that still scrolls fades at an edge while there is more past it. Without scroll timelines, it has no fade. */
+@supports (animation-timeline: scroll()) {
+  .table-wrap:not(:focus-visible) {
+    mask-image: linear-gradient(to right, transparent, #000 var(--fade-left), #000 calc(100% - var(--fade-right)), transparent);
+    animation: table-fade linear both;
+    animation-timeline: scroll(self inline);
+  }
+}
+@property --fade-left { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --fade-right { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@keyframes table-fade {
+  0% { --fade-left: 0px; --fade-right: 24px; }
+  10% { --fade-left: 24px; }
+  90% { --fade-right: 24px; }
+  100% { --fade-left: 24px; --fade-right: 0px; }
+}
+
+/* A heading and its copy button. The row takes the heading's margins, so the button lines up with the words. */
+.heading { display: flex; align-items: center; gap: 4px; }
+.prose .heading > :is(h1, h2, h3, h4, h5, h6) { margin: 0; scroll-margin: 7rem; }
+.heading-h2 { margin: var(--as-space-8) 0 var(--as-space-3); }
+.heading-h3 { margin: var(--as-space-6) 0 var(--as-space-2); }
+.heading-h4 { margin: var(--as-space-5) 0 var(--as-space-2); }
+.heading-copy { display: grid; place-items: center; flex: none; width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--as-radius-sm); background: none; color: var(--as-ink-soft); opacity: 0; }
+.heading-copy:hover { background: var(--as-surface); color: var(--as-ink); }
+.heading:hover > .heading-copy, .heading-copy:focus-visible { opacity: 1; }
+@media (hover: none) { .heading-copy { display: none; } } /* it would be there to tap but not to see; the heading is a link to copy */
 /* The copy button would cover the end of a long line, so it waits for the pointer or the keyboard. */
 @media (hover: hover) {
   .prose figure:not(:hover, :focus-within) > div:has(> button) { opacity: 0; }

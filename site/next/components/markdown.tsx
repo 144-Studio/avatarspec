@@ -1,5 +1,6 @@
 import type { ComponentProps, ReactNode } from 'react';
 import defaults from 'fumadocs-ui/mdx';
+import { Heading } from './heading';
 import { LiveAvatars } from './live-avatars';
 import { SiteLink } from './link';
 
@@ -30,6 +31,8 @@ function Table(props: ComponentProps<'table'>) {
   );
 }
 
+const heading = (as: ComponentProps<typeof Heading>['as']) => (props: ComponentProps<'h2'>) => <Heading as={as} label={textOf(props.children)} {...props} />;
+
 function Paragraph(props: ComponentProps<'p'>) {
   return props.children === '{{live}}' ? <LiveAvatars /> : <p {...props} />;
 }
@@ -37,6 +40,12 @@ function Paragraph(props: ComponentProps<'p'>) {
 export const components = {
   ...defaults,
   a: SiteLink,
+  h1: heading('h1'),
+  h2: heading('h2'),
+  h3: heading('h3'),
+  h4: heading('h4'),
+  h5: heading('h5'),
+  h6: heading('h6'),
   img: (props: ComponentProps<'img'>) => <img alt="" {...props} />,
   p: Paragraph,
   table: Table,

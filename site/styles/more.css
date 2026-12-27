@@ -51,7 +51,7 @@
 .is-demo .demo-body .bar button:hover { background: var(--as-surface-2); }
 /* A face you can pick is a button, and looks like the face. */
 .is-demo .demo-body .wall button { padding: 0; border-radius: 12px; background: none; color: inherit; box-shadow: none; font: inherit; }
-.is-demo .demo-body .wall button:hover { text-decoration: underline; text-underline-offset: 3px; }
+@media (hover: hover) { .is-demo .demo-body .wall button:hover { text-decoration: underline; text-underline-offset: 3px; } } /* on a phone it would stay after a tap */
 
 /* A demo's stylesheet was written for a page of its own: undo what its element selectors do to the shell. */
 body.is-demo { margin: 0; padding: 0; max-width: none; font: var(--as-text-md)/var(--as-leading-body) var(--as-font-sans); }

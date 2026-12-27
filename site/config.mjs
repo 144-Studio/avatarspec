@@ -133,8 +133,8 @@ export const FOOTER = [
 ];
 
 // The pages site/next/ builds, by their exact addresses. site/join.mjs gives each its own policy header, and fails if
-// site/next/ builds any other page. While NEXT_LIVE is false, the site publishes its own version of them instead.
-export const NEXT_LIVE = false;
+// site/next/ builds any other page. With NEXT_LIVE set to false, the site publishes its own version of them instead.
+export const NEXT_LIVE = true;
 export const NEXT_PAGES = [
   '/spec/', '/stream/', '/scene/', '/mappings/', '/schema/0.1', '/registry/', '/registry/well-known/', '/conformance/',
   '/packages/',

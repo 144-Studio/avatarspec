@@ -85,6 +85,11 @@ export function differences(before, after) {
 }
 
 if (import.meta.main) {
+  // After the join, site/dist holds these same pages, and comparing them with themselves would prove nothing.
+  if (existsSync(join(OLD, '_next'))) {
+    console.error('compare: site/dist already has these pages joined in. Run npm run build:site first.');
+    process.exit(1);
+  }
   const pages = readdirSync(NEW, { recursive: true }).filter((f) => f.endsWith('/index.html') && !/^(404|_not-found)\//.test(f)).sort();
   let failed = 0;
   let headings = 0;

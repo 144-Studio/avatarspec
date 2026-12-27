@@ -1,5 +1,5 @@
 // Joins the pages from site/next/ into the site, with a policy header for each. Run after both builds.
-//   node site/join.mjs            into site/dist, once NEXT_LIVE in site/config.mjs is on; until then it changes nothing
+//   node site/join.mjs            into site/dist, while NEXT_LIVE in site/config.mjs is on; when it is off, this changes nothing
 //   node site/join.mjs --preview  into site/joined, a copy to look at and to check
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';

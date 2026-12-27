@@ -15,7 +15,15 @@ npm run check        # resolver vectors, component and site tests, conformance, 
 npm run build:site   # writes site/dist/ and checks links, policy and private strings
 ```
 
-CI runs both on every push and pull request. If you change `examples/stream-adapters/`, also run its tests, which `npm run check` does not cover:
+The document pages (the specification, docs and governance) are built by Next.js in `site/next/` and joined in afterwards:
+
+```sh
+npm ci --ignore-scripts --prefix site/next
+npm run build --prefix site/next
+npm run join:site    # puts them into site/dist/ and checks the whole site
+```
+
+CI runs all of these on every push and pull request. If you change `examples/stream-adapters/`, also run its tests, which `npm run check` does not cover:
 
 ```sh
 npm test --prefix examples/stream-adapters
@@ -36,7 +44,7 @@ npm test --prefix examples/stream-adapters
 | `packages/` | Sample packages, a git submodule with its own repository. Change them there, not here. |
 | `examples/` | Example manifests and stream adapters |
 | `demo/` | The gallery |
-| `site/` | The site builder. `site/dist/` is generated and never committed. |
+| `site/` | The site builder, with the document pages in `site/next/`. `site/dist/` is generated and never committed. |
 | `tools/` | The schema validator. The package converter lives with the packages. |
 
 ## Changing the specification
@@ -53,7 +61,8 @@ npm test --prefix examples/stream-adapters
 ## Changing the site
 
 - **Every published address keeps working**, including `#fragments`. Schema and package addresses are used by software, not only by readers.
-- **No inline scripts, styles or event handlers.** The content security policy allows none, and the build fails on them. Do not loosen the policy to make something work.
+- **Pages in `site/next/` are listed one by one** in `NEXT_PAGES` (`site/config.mjs`). Adding one needs a maintainer's agreement first.
+- **No inline scripts, styles or event handlers.** The build fails on them. The only exceptions are the ones Next.js writes into its own pages: the join lists each by its hash in that page's policy. Do not loosen a policy to make something work.
 
 ## Pull requests
 

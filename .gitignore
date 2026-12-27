@@ -15,20 +15,10 @@ tools/voice/say/vendor/
 # Written by tools/worlds/copy-vendor.mjs from node_modules; only the notice is committed
 demo/worlds/vendor/*
 !demo/worlds/vendor/THIRD-PARTY.md
-# Bodies from the character build; their sizes are listed, the files are not committed yet
+# Bodies are committed packed, as .vrm.gz
 demo/worlds/bodies/*.vrm
-demo/worlds/bodies/*.vrm.gz
 # A live run saved by tools/worlds/bridge.mjs
 demo/worlds/performances/live.ndjson
-# Speech for the recordings, made by tools/worlds/voices.mjs; sizes are listed, the files are not committed yet
-demo/worlds/performances/lever/
-demo/worlds/performances/corner/
 # The lever scene with its minds switched off part way (tools/worlds/record.mjs --unplug)
 demo/worlds/performances/unplugged.ndjson
 demo/worlds/performances/live/
-# The realistic people, made by tools/worlds/pack-people.mjs: listed in people/files.json, not committed yet
-demo/worlds/people/**/*.gz
-demo/worlds/people/**/*.jpg
-demo/worlds/people/**/*.webp
-# The street's four scanned surfaces, 3.6 MB; listed in demo/worlds/stages/city/SOURCES.md, not committed yet
-demo/worlds/stages/city/textures/

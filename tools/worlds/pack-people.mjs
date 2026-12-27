@@ -1,6 +1,6 @@
 // Gets the realistic people ready for the page: unpacks the mesh compression, because its decoder needs WebAssembly and
 // the site's policy does not allow that, keeps the clips the page plays, and gzips. The files go to demo/worlds/people/,
-// with Microsoft's licence beside them; they are not committed yet. Then run stills.mjs and list-people.mjs.
+// with Microsoft's licence beside them. Then run stills.mjs and list-people.mjs.
 //
 //   node tools/worlds/pack-people.mjs <folder with dana/, sam/, walter/, robin/ and clips-*.glb>
 

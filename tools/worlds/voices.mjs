@@ -16,6 +16,13 @@ const here = dirname(fileURLToPath(import.meta.url));
 const out = join(here, '..', '..', 'demo', 'worlds', 'performances', name);
 const { voices, lines } = JSON.parse(readFileSync(join(here, 'scripts', `${name}-lines.json`), 'utf8'));
 
+/** The converter signs each file with its maker's name. The same number of letters goes in its place; the sound is untouched. */
+function unbrand(file) {
+  const bytes = readFileSync(file);
+  const at = bytes.subarray(0, 8192).indexOf('Apple');
+  if (at > 0) { bytes.write('voice', at, 'latin1'); writeFileSync(file, bytes); }
+}
+
 mkdirSync(out, { recursive: true });
 const made = {};
 Object.entries(lines).forEach(([id, { agent, text, gaps }], i) => {
@@ -23,6 +30,7 @@ Object.entries(lines).forEach(([id, { agent, text, gaps }], i) => {
   const { samples, rate, ms, cues } = line(readFileSync(`${from}.wav`), JSON.parse(readFileSync(`${from}.json`, 'utf8')), gaps);
   writeFileSync(`${from}-cut.wav`, asWav(samples, rate));
   execFileSync('/usr/bin/afconvert', ['-f', 'flac', '-d', 'flac', `${from}-cut.wav`, join(out, `${id}.flac`)]);
+  unbrand(join(out, `${id}.flac`));
   made[id] = { agent, text, audio: `${name}/${id}.flac`, ms, cues };
 });
 writeFileSync(join(here, 'scripts', `${name}-voices.json`), `{\n${Object.entries(made).map(([id, v]) => `  ${JSON.stringify(id)}: ${JSON.stringify(v)}`).join(',\n')}\n}\n`);

@@ -82,11 +82,14 @@ export async function createToy(canvas, url) {
     life.at = now;
     life.clock += dt;
     const c = life.clock, u = s.utterance, cut = s.ended?.reason === 'interrupted' ? s.ended : null;
-    let plan = u && plans.get(u);
-    if (u && !plan) plans.set(u, plan = planSpeech(u));
+    // In a live talk a line's cues and words arrive while it is being said: plan it again when there are more.
+    const size = u ? u.cues.length + u.words.length : 0;
+    if (u && plans.get(u)?.size !== size) plans.set(u, { size, plan: planSpeech(u) });
+    const plan = u && plans.get(u).plan;
     // After a cut the line stands still; only the time since then runs on.
     const since = s.ended ? (t - s.ended.at) / 1000 : 0, second = s.position / 1000 + since;
     const talk = plan ? plan(second, cut ? cut.heard / 1000 : null) : { weights: {}, jaw: 0, nod: 0, brow: 0, tilt: 0, hand: 0 };
+    if (s.talking && !s.playing) Object.assign(talk, { weights: {}, jaw: 0 }); // the sound has stalled: the mouth waits, shut
     const wants = (cut && since > 0.5) || (!cut && s.userSpeaking) || s.state === 'listening' ? 1 : 0;
     life.listen += (wants - life.listen) * (1 - Math.exp(-dt * 7));
     const ear = life.listen, calm = reduced ? 0 : smoothstep(0, 1.2, c), /* it starts from the still picture, so taking over from that never jumps */ breath = Math.sin(c * 1.6) * calm;

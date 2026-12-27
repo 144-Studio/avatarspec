@@ -202,6 +202,32 @@ test('left alone a face looks around the same way every time, off the middle lin
   assert.deepEqual(glanceAt('nova', 600_000 * 7 + 5000), glanceAt('nova', 5000));
 });
 
+test('no eye jumps in any face, whatever room it has, and every eye still travels on an arc', () => {
+  const dir = new URL('../../demo/voice/faces/', import.meta.url), loop = [];
+  // Round the face both ways, so that the look crosses its middle up, down and across.
+  for (const s of [1, -1]) {
+    for (let i = 0; i <= 90; i++) loop.push([s * (-0.95 + (1.9 * i) / 90), -0.75 * s]);
+    for (let i = 0; i <= 30; i++) loop.push([0.95 * s, s * (-0.75 + (1.5 * i) / 30)]);
+  }
+  const look = new Look(), seen = [...loop, ...loop, ...loop.toReversed()].map((g, i) => look.at((i * 1000) / 60, g)).slice(60);
+  let checked = 0;
+  for (const name of readdirSync(dir).filter((f) => f !== 'index.json')) {
+    const { face, parts } = JSON.parse(readFileSync(new URL(name, dir), 'utf8')).turn;
+    if (face.grid) continue; // whole pixels are meant to jump
+    for (const p of parts.filter((q) => q.kind === 'pupil' || q.kind === 'eye')) {
+      const biggest = (q) => { const at = seen.map((l) => place(q, face, l.eyes, l.head)); return Math.max(...at.slice(1).map((a, i) => Math.hypot(a.x - at[i].x, a.y - at[i].y))); };
+      const { room, ...free } = p;
+      assert.ok(biggest(p) <= biggest(free) * 1.2, `${name} ${JSON.stringify(p.box)} jumps ${biggest(p)}, against ${biggest(free)} with all the room it wants`);
+      for (const half of [-1, 1]) {
+        const [side, middle, far] = [-1, 0, 1].map((x) => { const a = aim(x, half * 0.6); return place(p, face, a, a).y * half; });
+        assert.ok(middle > side && middle > far, `${name} ${JSON.stringify(p.box)} bows away from the middle`);
+      }
+      checked++;
+    }
+  }
+  assert.ok(checked > 60);
+});
+
 test('every face is cut into parts that fit together, and a broken cut is refused', () => {
   const dir = new URL('../../demo/voice/faces/', import.meta.url);
   for (const name of readdirSync(dir).filter((f) => f !== 'index.json')) {
@@ -218,6 +244,7 @@ test('every face is cut into parts that fit together, and a broken cut is refuse
     broken((t) => { t.own = { ...t.own, id: '"><script>' }; });
     broken((t) => { t.face.reach = 'far'; });
     broken((t) => { t.face.gaze = 'far'; });
+    broken((t) => { t.parts[0].home = 'far'; });
     broken((t) => { t.parts = Array(1000).fill(t.parts[0]); });
   }
 });

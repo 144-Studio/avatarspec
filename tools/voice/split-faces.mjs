@@ -10,6 +10,7 @@ import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { flatten, splitPath, together } from './flatten.mjs';
+import { aim, place } from '../../voice/turn.js';
 
 const args = {};
 for (let i = 2; i < process.argv.length; i += 2) args[process.argv[i].replace(/^--/, '')] = process.argv[i + 1];
@@ -135,6 +136,20 @@ const compare = (page, jobs) => page.evaluate(async (jobs) => {
   return out;
 }, jobs);
 
+/** How much of a pupil is outside the whites of its eye, as a share of it, for each way of placing them. The first is at rest. */
+const outside = (page, job) => page.evaluate(async ({ pupil, whites, poses }) => {
+  const U = 10, N = 100 * U, solid = async ({ svg, box: [x, y, w, h] }) => {
+    const c = new OffscreenCanvas(N, N).getContext('2d', { willReadFrequently: true }), i = new Image(); i.src = `data:image/svg+xml,${encodeURIComponent(svg)}`; await i.decode();
+    c.drawImage(i, x * U, y * U, w * U, h * U); return c.getImageData(0, 0, N, N).data;
+  };
+  const dots = [], drawn = await solid(pupil), under = await Promise.all(whites.map(solid)), mid = (b) => (b[0] + b[2] / 2) * U;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (drawn[(y * N + x) * 4 + 3] > 128) dots.push([x, y]);
+  return poses.map(({ pupil: p, whites: w }) => dots.filter(([x, y]) => {
+    const X = mid(pupil.box) + (x - mid(pupil.box)) * p.wide + p.x * U, Y = y + p.y * U;
+    return !w.some((q, k) => under[k][(Math.round(Y - q.y * U) * N + Math.round(mid(whites[k].box) + (X - q.x * U - mid(whites[k].box)) / q.wide)) * 4 + 3] > 128);
+  }).length / dots.length);
+}, job);
+
 /** The size of one pixel in the styles drawn with them, in hundredths of the drawing. */
 const GRID = { 'pixel-art-neutral': 100 / 14, 'pixel-art': 100 / 16, pixelbot: 100 / 12, 'voxel-bot': 250 / 128 };
 /**
@@ -167,6 +182,36 @@ function roomIn(turn, pupil) {
   if (!home) return undefined;
   const [l, t, w, h] = home.box, [px, py, pw, ph] = pupil.box;
   return [px - l, l + w - px - pw, py - t, t + h - py - ph].map((v) => { const { grid } = turn.face, room = Math.max(0, v + (grid ? 0.6 : 0)); return round(grid ? Math.floor(room / grid) * grid : room * 0.85); });
+}
+
+/** Whites are round and their boxes are not, so this takes room away until no more than 4% of the pupil, a hair of its edge, is ever outside. */
+async function fit(page, turn, pupil, wrap) {
+  const look = Object.values(turn.looks).find((l) => l.includes(turn.parts.indexOf(pupil))), [x, y] = centre(pupil);
+  const whites = (look ?? []).map((i) => turn.parts[i]).filter((p) => p.kind === 'white' && x > p.box[0] && x < p.box[0] + p.box[2] && y > p.box[1] && y < p.box[1] + p.box[3]);
+  if (!whites.length) return;
+  const other = look.map((i) => turn.parts[i]).filter((p) => p.kind === 'pupil' && p !== pupil), before = pupil.room;
+  pupil.home = round(centre(whites[0])[0]);
+  const ways = [...Array(32)].map((_, i) => [Math.cos((i * Math.PI) / 16), Math.sin((i * Math.PI) / 16)]), still = { x: 0, y: 0, wide: 1 };
+  const worst = async (room) => {
+    const poses = ways.map((g) => { const a = aim(...g), to = (p) => place(p, turn.face, a, a); return { pupil: to({ ...pupil, room }), whites: whites.map(to) }; });
+    const [rest, ...out] = await outside(page, { pupil: wrap(pupil), whites: whites.map(wrap), poses: [{ pupil: still, whites: whites.map(() => still) }, ...poses] }), most = Math.max(...out);
+    return { off: most - rest, out, at: out.indexOf(most) };
+  };
+  for (let now = await worst(pupil.room), n = 0; now.off > 0.04 && n < 40; n++) {
+    const [gx, gy] = ways[now.at];
+    let best = null;
+    for (const less of [0.92, 0.8, 0.6]) { // a small step can be too small to see on the test picture
+      for (const side of [gx > 0 ? 1 : 0, gy > 0 ? 3 : 2]) {
+        const room = pupil.room.map((v, i) => (i === side ? round(v * less) : v)), got = { room, ...(await worst(room)) };
+        if (got.out[now.at] < (best ?? now).out[now.at]) best = got;
+      }
+      if (best) break;
+    }
+    if (!best) break; // the room is not what lets it out
+    pupil.room = best.room; now = best;
+  }
+  // A pair goes together, or the eyes would drift apart: both get the smaller room.
+  if (other.length === 1 && pupil.room !== before) other[0].room = pupil.room = pupil.room.map((v, i) => Math.min(v, other[0].room[i]));
 }
 
 const PAIRS = new Set(['eye', 'white', 'pupil', 'brow', 'cheek', 'lid', 'lash']);
@@ -204,6 +249,7 @@ export async function split(page, face, apart = false) {
   if (GAZE[face.style]) turn.face.gaze = GAZE[face.style];
   for (const p of turn.parts) if (p.kind === 'pupil' && !p.room) p.room = roomIn(turn, p);
   const wrap = (p) => ({ svg: around(own, [whole[0] + p.box[0] * unit, whole[1] + p.box[1] * unit, p.box[2] * unit, p.box[3] * unit], p.art), box: p.box });
+  if (!turn.face.grid) for (const p of turn.parts) if (p.kind === 'pupil') await fit(page, turn, p, wrap);
   // Shapes the packages draw as closed lids are only there for a blink.
   const off = await compare(page, Object.entries(pictures).map(([k, svg]) => ({ whole: sized(svg), parts: turn.looks[k].map((p) => turn.parts[p]).filter((p) => p.kind !== 'lid').map(wrap) })));
   return { turn, off: Object.fromEntries(Object.keys(pictures).map((k, i) => [k, off[i]])) };

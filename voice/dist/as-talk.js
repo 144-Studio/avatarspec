@@ -531,10 +531,15 @@ const DEPTH = { white: 1, eye: 1, pupil: 1, lid: 1, lash: 1, cheek: 1, brow: 1.1
 const TURN = 0.035, GAZE = 0.06;
 const NARROW = 0.14; // how much the eye on the far side closes up
 
+// Eases into a limit instead of stopping at it. Each way has its own: a shared one makes the pupil jump sideways as the look
+// crosses the middle of an eye with no room up or down. It is never steeper than 1, so a limit never makes a step longer.
+const within = (v, less, more) => { const most = v < 0 ? less : more; return most > 0 ? v / (1 + (v / most) ** 4) ** 0.25 : 0; };
+
 /**
  * Where a part goes, in hundredths of the drawing: { x, y, wide }.
- * part: { kind, box, depth?, room? }; face: { at: [x, y], width, reach?, gaze?, grid? }; eyes and head: two places on the ball.
+ * part: { kind, box, depth?, room?, home? }; face: { at: [x, y], width, reach?, gaze?, grid? }; eyes and head: two places on the ball.
  * reach is less than 1 where the drawing has little room: one share, or four for left, right, up and down.
+ * room is how far a pupil can go in its white, left, right, up and down, and home is the middle of that white, across.
  * gaze is the share of the pupils' own look, less than 1 where eyes with no whites would leave their brows behind.
  */
 function place(part, face, eyes, head) {
@@ -550,13 +555,14 @@ function place(part, face, eyes, head) {
   if (looks) {
     let gx = far(eyes[0], 0) * GAZE * gaze, gy = far(eyes[1], 1) * GAZE * gaze;
     if (part.room) { // a pupil stays inside the white of its eye, wherever in it the artist put it
-      const [l, r, u, d] = part.room, out = Math.hypot(gx / Math.max(0.01, gx < 0 ? l : r), gy / Math.max(0.01, gy < 0 ? u : d));
-      if (out > 1) { gx /= out; gy /= out; }
+      const [l, r, u, d] = part.room;
+      gx = within(gx, l, r); gy = within(gy, u, d);
     }
     x += gx; y += gy;
   }
-  const side = Math.max(-1, Math.min(1, (part.box[0] + part.box[2] / 2 - face.at[0]) / (width * 0.2)));
-  return { x, y, wide: ['mouth', 'nose', 'muzzle', 'glasses'].includes(part.kind) ? 1 : 1 - NARROW * Math.max(0, side * head[0]) };
+  const own = part.box[0] + part.box[2] / 2, middle = part.home ?? own, side = Math.max(-1, Math.min(1, (middle - face.at[0]) / (width * 0.2)));
+  const wide = ['mouth', 'nose', 'muzzle', 'glasses'].includes(part.kind) ? 1 : 1 - NARROW * Math.max(0, side * head[0]);
+  return { x: x + (own - middle) * (wide - 1), y, wide }; // a pupil closes up together with its white
 }
 
 const hash = (seed) => { let h = 2166136261; for (const c of String(seed)) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return () => { h = (Math.imul(h, 1664525) + 1013904223) >>> 0; return h / 4294967296; }; };
@@ -685,7 +691,7 @@ function partsSize({ turn, mouths }) {
   if (!names.every((n) => Array.isArray(looks[n]) && looks[n].every((p) => Number.isInteger(p) && p >= 0 && p < parts.length))) bad();
   let size = 0;
   for (const p of parts) {
-    if (!numbers(p?.box, 4) || p.box.some((v) => v < 0 || v > 100) || !p.box[2] || !p.box[3] || typeof p.art !== 'string' || (p.room && !numbers(p.room, 4)) || !Number.isFinite(p.depth ?? 0)) bad();
+    if (!numbers(p?.box, 4) || p.box.some((v) => v < 0 || v > 100) || !p.box[2] || !p.box[3] || typeof p.art !== 'string' || (p.room && !numbers(p.room, 4)) || ![p.depth ?? 0, p.home ?? 0].every(Number.isFinite)) bad();
     size += p.art.length;
   }
   return size;

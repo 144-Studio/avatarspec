@@ -73,7 +73,7 @@ function partsSize({ turn, mouths }) {
   if (!names.every((n) => Array.isArray(looks[n]) && looks[n].every((p) => Number.isInteger(p) && p >= 0 && p < parts.length))) bad();
   let size = 0;
   for (const p of parts) {
-    if (!numbers(p?.box, 4) || p.box.some((v) => v < 0 || v > 100) || !p.box[2] || !p.box[3] || typeof p.art !== 'string' || (p.room && !numbers(p.room, 4)) || !Number.isFinite(p.depth ?? 0)) bad();
+    if (!numbers(p?.box, 4) || p.box.some((v) => v < 0 || v > 100) || !p.box[2] || !p.box[3] || typeof p.art !== 'string' || (p.room && !numbers(p.room, 4)) || ![p.depth ?? 0, p.home ?? 0].every(Number.isFinite)) bad();
     size += p.art.length;
   }
   return size;

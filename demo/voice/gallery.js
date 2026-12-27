@@ -7,7 +7,7 @@ import { dress } from './look.js';
 import { middle, pointing } from './pointer.js';
 
 const $ = (id) => document.getElementById(id);
-const talk = $('talk'), wall = $('wall'), line = $('line'), status = $('status'), reduced = $('reduced'), small = $('small');
+const talk = $('talk'), wall = $('wall'), line = $('line'), status = $('status'), reduced = $('reduced'), small = $('small'), everyone = $('all');
 const system = matchMedia('(prefers-reduced-motion: reduce)');
 
 // The player in the site's look. Replaying and saving go down to the words about the file, once there is something to save.
@@ -24,7 +24,13 @@ const file = Performance.parse(await (await json('exchange.ndjson')).text());
 const source = [...file.utterances.values()].find((u) => u.id === 'u2');
 const names = await (await json('faces/index.json')).json();
 const faces = await Promise.all(names.map(async (n) => new Face(await (await json(`faces/${n}.json`)).json(), n)));
-for (const f of faces) { const li = document.createElement('li'); li.append(f.element, f.data.name); wall.append(li); }
+for (const f of faces) {
+  const li = document.createElement('li'), button = document.createElement('button');
+  button.type = 'button';
+  button.append(f.element, f.data.name);
+  li.append(button);
+  wall.append(li);
+}
 await Promise.all(faces.map((f) => f.ready));
 
 // The utterance on its own, starting at 0 and spoken by one shared agent.
@@ -36,7 +42,16 @@ function fresh() {
   tracks = new Tracks(p);
 }
 const still = new Performance({ type: 'performance', format: file.header.format });
-const time = () => (playing ? Math.max(0, (context.currentTime - playing.from - playing.late) * 1000) : 0);
+/** The speakers' delay in seconds. It changes while a line plays, for one when headphones connect. */
+const delay = () => context.outputLatency || context.baseLatency || 0;
+/** Milliseconds of the line heard so far. It follows a new delay within about a second, without a jump and never backwards. */
+function time() {
+  if (!playing) return 0;
+  const page = performance.now();
+  playing.late += (delay() - playing.late) * (1 - Math.exp((playing.read - page) / 500));
+  playing.read = page;
+  return playing.heard = Math.max(playing.heard, (context.currentTime - playing.from - playing.late) * 1000);
+}
 
 async function start() {
   sounding(start);
@@ -47,7 +62,7 @@ async function start() {
   const node = new AudioBufferSourceNode(context, { buffer: start.buffer }), from = context.currentTime + 0.05;
   node.connect(context.destination);
   node.start(from);
-  playing = { node, from, late: context.outputLatency || context.baseLatency || 0, length: start.buffer.duration * 1000 };
+  playing = { node, from, late: delay(), read: performance.now(), heard: 0, length: start.buffer.duration * 1000 };
   talk.textContent = 'Stop';
   $('hint').textContent = silentHint();
   $('hint').hidden = !$('hint').textContent;
@@ -65,12 +80,33 @@ function stop(reason) {
 }
 let last = null;
 
+/** The one face talking on its own, or null for all of them. It keeps its place in the list, so the keyboard does too. */
+let one = null;
+const tile = (f) => f.element.closest('li');
+function show(f) {
+  const before = one;
+  one = f;
+  if (before) { tile(before).className = ''; tile(before).firstChild.removeAttribute('aria-current'); }
+  if (f) { tile(f).className = 'one'; tile(f).firstChild.setAttribute('aria-current', 'true'); }
+  everyone.hidden = !f;
+  status.textContent = f ? `${f.data.name}, on its own.` : 'Everyone is back.';
+  tile(f ?? before).scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' });
+}
+function pick(f) {
+  const again = f === one;
+  if (!again) show(f);
+  if (playing) { stop('interrupted'); if (again) return; }
+  begin();
+}
+
 function caption(t) {
   const c = p?.caption('all', t);
   if (!c || c.now === words) return;
   words = c.now;
   line.replaceChildren(...c.words.flatMap((w, i) => { const e = document.createElement(i === c.now ? 'mark' : 'span'); e.textContent = w.word; return [e, ' ']; }));
 }
+
+const calm = () => reduced.checked || system.matches;
 
 /**
  * The faces near the pointer look at it; the others look around on their own, or the page would be thirty faces staring.
@@ -83,7 +119,7 @@ player.ready.then(() => { for (const [id, { face }] of player.faces) if (face) w
 function lookAround(now, calm) {
   const to = calm ? null : pointing(now), visible = [...watchers.values()].filter((w) => w.seen), at = to && visible.map((w) => middle(w.face.element)); // measured together, before anything moves
   visible.forEach((w, i) => {
-    if (calm) { w.look.reset(); w.face.look = null; return; }
+    if (calm || (one && w.face !== one && faces.includes(w.face))) { w.look.reset(); w.face.look = null; return; } // beside one that talks on its own, the others keep still
     let point = glanceAt(w.seed, now);
     if (to) {
       const [x, y, width] = at[i], dx = (to[0] - x) / width, dy = (to[1] - y) / width;
@@ -99,20 +135,25 @@ function frame() {
   const began = performance.now();
   if (playing && time() >= playing.length) stop('completed');
   const t = playing ? time() : last ? last.t + Math.min(1500, performance.now() - last.since) : 0;
-  const now = p ?? still, calm = reduced.checked || system.matches;
-  lookAround(began, calm);
-  for (const f of faces) f.draw(now.at('all', t), tracks, t, { reduced: calm });
+  const now = p ?? still;
+  lookAround(began, calm());
+  for (const f of faces) {
+    if (one && f !== one) f.draw(still.at('all', 0), tracks, 0, { reduced: true });
+    else f.draw(now.at('all', t), tracks, t, { reduced: calm() });
+  }
   caption(t);
   costs.push(performance.now() - began);
   if (costs.length > 2000) costs.shift();
 }
 let starting = false; // the sound is still loading: a second press must not start it twice
-talk.addEventListener('click', async () => {
-  if (playing) { stop('interrupted'); return; }
+async function begin() {
   if (starting) return;
   starting = true;
   try { await start(); } catch (e) { quiet(start); throw e; } finally { starting = false; }
-});
+}
+talk.addEventListener('click', () => (playing ? stop('interrupted') : begin()));
+for (const f of faces) tile(f).firstChild.addEventListener('click', () => pick(f));
+everyone.addEventListener('click', () => { const was = one; show(null); tile(was).firstChild.focus({ preventScroll: true }); });
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && playing) stop('interrupted'); });
 small.addEventListener('change', () => wall.classList.toggle('small', small.checked));
 status.textContent = `${faces.length} avatars ready.`;

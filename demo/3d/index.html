@@ -13,27 +13,49 @@
 <body>
   <header>
     <h1>An L3 avatar in 3D</h1>
-    <p>Polybot, a CC0 robot by Polygonal Mind, as an Avatar Spec <strong>L3 (rigged 3D)</strong> package, drawn with three.js and three-vrm. Each state is a pose with a cross-fade; moods show only while the state is idle.</p>
-    <p class="note">The model is a <strong>VRM 0.x</strong> file, not VRM 1.0. No VRM 1.0 model released under CC0 could be verified, and the specification recommends VRM 1.0 for L3 without requiring it (§6.1), so this sample uses a CC0 0.x file. It is not a VRM 1.0 sample.</p>
-    <p class="note">The card beside it is Disc, a flat L0 package. A 3D scene shows a 2D package as a card that faces the camera (§6.4).</p>
+    <p>Polybot, a CC0 robot by Polygonal Mind, as an Avatar Spec <strong>L3 (rigged 3D)</strong> package, drawn with three.js and three-vrm.</p>
   </header>
 
-  <div class="controls" id="controls" role="group" aria-label="3D demo controls">
-    <div class="group" role="group" aria-label="State" id="states"></div>
-    <div class="group" role="group" aria-label="Mood" id="moods"></div>
-    <div class="group" role="group" aria-label="Events">
-      <button type="button" data-event="greet">greet</button>
-      <button type="button" data-event="celebrate">celebrate</button>
-    </div>
-    <label class="check"><input type="checkbox" id="walk"> Walk in a circle</label>
-    <label class="check"><input type="checkbox" id="card" checked> 2D package beside it</label>
-    <label class="check"><input type="checkbox" id="reduced"> Reduced motion</label>
-  </div>
+  <main class="viewer">
+    <figure class="stage">
+      <div class="view">
+        <canvas id="stage" aria-hidden="true"></canvas>
+        <p id="status" role="status">Loading the model…</p>
+      </div>
+      <figcaption><span id="label">Polybot</span> <span class="note" id="stats">&nbsp;</span></figcaption>
+    </figure>
 
-  <figure class="stage">
-    <canvas id="stage" role="img" aria-label="Polybot"></canvas>
-    <figcaption><span id="label">Polybot</span> <span class="note" id="stats"></span></figcaption>
-  </figure>
-  <p class="note" id="status" role="status"></p>
+    <!-- Disabled as a whole until the model is ready; the script lifts it. -->
+    <fieldset class="controls" id="controls" aria-label="3D demo controls" disabled>
+      <div class="group" role="group" aria-label="State">
+        <button type="button" data-state="idle" aria-pressed="true">idle</button>
+        <button type="button" data-state="listening" aria-pressed="false">listening</button>
+        <button type="button" data-state="thinking" aria-pressed="false">thinking</button>
+        <button type="button" data-state="working" aria-pressed="false">working</button>
+        <button type="button" data-state="speaking" aria-pressed="false">speaking</button>
+        <button type="button" data-state="needs-you" aria-pressed="false">needs-you</button>
+        <button type="button" data-state="error" aria-pressed="false">error</button>
+        <button type="button" data-state="offline" aria-pressed="false">offline</button>
+      </div>
+      <div class="group" role="group" aria-label="Mood">
+        <button type="button" data-mood="glad" aria-pressed="false">glad</button>
+        <button type="button" data-mood="curious" aria-pressed="false">curious</button>
+        <button type="button" data-mood="sheepish" aria-pressed="false">sheepish</button>
+      </div>
+      <div class="group" role="group" aria-label="Events">
+        <button type="button" data-event="greet">greet</button>
+        <button type="button" data-event="celebrate">celebrate</button>
+      </div>
+      <label class="check"><input type="checkbox" id="walk"> Walk in a circle</label>
+      <label class="check"><input type="checkbox" id="card" checked> 2D package beside it</label>
+      <label class="check"><input type="checkbox" id="reduced"> Reduced motion</label>
+    </fieldset>
+  </main>
+
+  <section class="notes" aria-label="Notes">
+    <p class="note">Each state is a pose with a cross-fade. Moods show only while the state is idle, so choosing a mood sets the state to idle.</p>
+    <p class="note">The card beside it is Disc, a flat L0 package. A 3D scene shows a 2D package as a card that faces the camera (§6.4).</p>
+    <p class="note">The model is a <strong>VRM 0.x</strong> file, not VRM 1.0. No VRM 1.0 model released under CC0 could be verified, and the specification recommends VRM 1.0 for L3 without requiring it (§6.1), so this sample uses a CC0 0.x file. It is not a VRM 1.0 sample.</p>
+  </section>
 </body>
 </html>

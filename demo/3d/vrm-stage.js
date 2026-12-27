@@ -22,6 +22,8 @@ const LEGS = ['hips', 'leftUpperLeg', 'leftLowerLeg', 'rightUpperLeg', 'rightLow
 // with a gap between the start and stop thresholds so it cannot flicker.
 const WALK = { radius: 0.75, start: 0.2, stop: 0.1 };
 
+const CARD_FADE = 150; // ms to cross-fade the card between two faces (SPEC §8.2: at most 200, or 150 under reduced motion)
+
 // A soft round contact shadow, drawn once to a canvas (no image file, no network).
 function shadowTexture() {
   const c = document.createElement('canvas');
@@ -70,8 +72,8 @@ function roundedSquare(size, r) {
  * @param {string | null} opts.ground background colour, or null for a transparent one
  * @param {boolean} [opts.reducedMotion]
  * @param {boolean} [opts.dark]
- * @param {{ height: number, ground: string, src: (state: string, mood: string | null) => string }} [opts.card] a 2D package to
- *   show as a billboard (SPEC §6.4)
+ * @param {{ height: number, ground: string, src: (face: string) => string }} [opts.card] a 2D package to
+ *   show as a billboard (SPEC §6.4); a face is a state, or a mood while idle
  * @param {boolean} [opts.manual] no clock and no loop: the caller draws exact frames with drawAt()
  * @param {{ size: number, y: number }} [opts.framing] view size and centre, as fractions of the model's height
  */
@@ -241,8 +243,20 @@ export async function createStage(canvas, opts) {
   // ---------- 2D package as a card ----------
 
   let card = null, cardWanted = '';
+  const cardImages = new Map(); // face -> <img>: same origin, no script, no DOM
+  function cardImage(face) {
+    let img = cardImages.get(face);
+    if (!img) {
+      img = new Image();
+      img.src = opts.card.src(face);
+      cardImages.set(face, img);
+    }
+    return img;
+  }
+
   function showCard(on) {
     if (!opts.card) return;
+    const appearing = on && !card?.group.visible;
     if (!card) {
       const h = opts.card.height, px = 512;
       const face = document.createElement('canvas');
@@ -254,33 +268,55 @@ export async function createStage(canvas, opts) {
       const quad = new THREE.Mesh(new THREE.ShapeGeometry(roundedSquare(h, h * 0.12)), new THREE.MeshBasicMaterial({ map, toneMapped: false }));
       quad.position.set(-h / 2, 0.03, 0);
       const under = contactShadow(tex, h * 0.4, shadow.material.opacity);
-      card = { group: new THREE.Group(), face, map, under, images: new Map() };
+      card = { group: new THREE.Group(), face, map, under, before: document.createElement('canvas'), shown: null, fade: null };
+      card.before.width = card.before.height = px;
       card.group.add(quad, under);
       card.group.position.set(height * 0.56 + h * 0.5, 0, 0);
       scene.add(card.group);
     }
     card.group.visible = on;
+    if (appearing) card.shown = card.fade = null; // it comes up with the right face, not a fade from an old one
     paintCard();
   }
 
   function paintCard() {
     if (!card || !card.group.visible) return;
-    const url = opts.card.src(state, mood);
-    cardWanted = url;
-    let img = card.images.get(url);
-    if (!img) {
-      img = new Image();
-      img.src = url; // an image element: same origin, no script, no DOM
-      card.images.set(url, img);
-    }
+    const face = state === 'idle' && mood ? mood : state;
+    cardWanted = face;
+    const img = cardImage(face);
     img.decode().then(() => {
-      if (disposed || cardWanted !== url) return;
-      const c = card.face.getContext('2d'), n = card.face.width;
-      c.fillStyle = opts.card.ground;
-      c.fillRect(0, 0, n, n);
-      c.drawImage(img, n * 0.08, n * 0.08, n * 0.84, n * 0.84);
-      card.map.needsUpdate = true;
+      if (disposed || cardWanted !== face || card.shown === face) return;
+      if (card.shown === null) return drawCard(img, face, 1);
+      // Fade from exactly what is up now, so a change in the middle of a fade does not jump.
+      card.before.getContext('2d').drawImage(card.face, 0, 0);
+      card.fade = { img, start: performance.now() };
+      card.shown = face;
     }, () => {}); // a missing image leaves the last face up
+  }
+
+  // The new face at `k` of full strength over the one before it. Both are opaque, so the card never thins out.
+  function drawCard(img, face, k) {
+    const c = card.face.getContext('2d'), n = card.face.width;
+    if (k < 1) {
+      c.globalAlpha = 1;
+      c.drawImage(card.before, 0, 0);
+    }
+    card.next ||= Object.assign(document.createElement('canvas'), { width: n, height: n });
+    const x = card.next.getContext('2d');
+    x.fillStyle = opts.card.ground;
+    x.fillRect(0, 0, n, n);
+    x.drawImage(img, n * 0.08, n * 0.08, n * 0.84, n * 0.84);
+    c.globalAlpha = k;
+    c.drawImage(card.next, 0, 0);
+    card.map.needsUpdate = true;
+    card.shown = face;
+  }
+
+  function fadeCard(now) {
+    if (!card?.fade) return;
+    const k = Math.min(1, Math.max(0, (now - card.fade.start) / CARD_FADE));
+    drawCard(card.fade.img, card.shown, k);
+    if (k === 1) card.fade = null;
   }
 
   // ---------- camera and theme ----------
@@ -337,6 +373,7 @@ export async function createStage(canvas, opts) {
     apply(sample(), Math.exp(-dt / (reduced ? 0.03 : 0.045)));
     frame(reduced ? 1 : 1 - Math.exp(-dt / 0.25));
     vrm.update(dt);
+    fadeCard(t0);
     renderer.render(scene, camera);
     frameMs = frameMs * 0.9 + (performance.now() - t0) * 0.1;
   }
@@ -345,8 +382,13 @@ export async function createStage(canvas, opts) {
   return {
     presets,
     stats: () => ({ triangles: Math.round(triangles), skinnedMeshes: skinned, materials: materials.size, bones, height, speed, walking, frameMs }),
-    setState(s) { change(() => { state = clip(s) ? s : 'idle'; stateAt = clock; }); paintCard(); },
-    setMood(m) { change(() => { mood = m && clip(m) ? m : null; if (state === 'idle') stateAt = clock; }); paintCard(); },
+    /** A mood shows only while the state is idle. */
+    setState(s, m = null) {
+      change(() => { state = clip(s) ? s : 'idle'; mood = m && clip(m) ? m : null; stateAt = clock; });
+      paintCard();
+    },
+    /** Fetch and decode the card's faces ahead of use, so the first change to each is as quick as the next. */
+    preloadCard(faces) { if (opts.card) for (const f of faces) cardImage(f).decode().catch(() => {}); },
     play(e) { if (!reduced && clip(e)) change(() => { event = e; eventAt = clock; }); },
     setWalking(on) { wantWalk = !!on; },
     setCard: showCard,

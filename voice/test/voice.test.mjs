@@ -210,4 +210,7 @@ test('a caption that was cut off ends where the sound did', () => {
   assert.deepEqual([410, 700, 1000, 5000].map((t) => cut(line, t)), ['with five—', 'with five, bod—', 'with five, bodies—', 'with five, bodies—']);
   assert.equal(cut([{ t: 0, word: 'No word times here.' }], 10), 'No word times here—');
   assert.equal(cut([], 10), '');
+  const long = `${'.'.repeat(80_000)}x`, began = performance.now();
+  assert.equal(cut([{ t: 0, word: long }], 10), `${long}—`);
+  assert.ok(performance.now() - began < 500); // it took seconds when it grew with the square of the length
 });

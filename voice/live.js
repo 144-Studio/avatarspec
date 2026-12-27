@@ -110,11 +110,18 @@ export function captionPages(words, room = 74) {
   return pages.map(([a, b]) => words.slice(a, b).map((w, k) => [w, a + k]));
 }
 
+/** The letters of a word without the punctuation at its end. One step per letter: a pattern would take far longer on a long word. */
+function bare(word) {
+  const letters = [...word];
+  while (letters.length && /\p{P}/u.test(letters.at(-1))) letters.pop();
+  return letters;
+}
+
 /** The words of a line that was cut off after `heard` ms, ending where the sound did: "with five bodi—". */
 export function cutShort(words, heard) {
   const last = words.at(-1);
   if (!last) return [];
-  const letters = [...last.word.replace(/\p{P}+$/u, '')], part = letters.slice(0, last.d ? Math.round((letters.length * (heard - last.t)) / last.d) : letters.length).join('');
+  const letters = bare(last.word), part = letters.slice(0, last.d ? Math.round((letters.length * (heard - last.t)) / last.d) : letters.length).join('');
   const kept = part ? [...words.slice(0, -1), { ...last, word: part }] : words.slice(0, -1); // it had hardly begun
-  return kept.map((w, i) => (i < kept.length - 1 ? w : { ...w, word: `${w.word.replace(/\p{P}+$/u, '')}—` }));
+  return kept.map((w, i) => (i < kept.length - 1 ? w : { ...w, word: `${bare(w.word).join('')}—` }));
 }

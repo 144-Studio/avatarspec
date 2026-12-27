@@ -1,4 +1,4 @@
-{"type":"performance","format":"avatarspec-performance/0.1-draft","recorded":true,"ai":true,"id":"lever","place":"courtyard-machine","durationMs":34000,"cast":[{"agent":"nova","name":"Nova"},{"agent":"moss","name":"Moss"},{"agent":"scout","name":"Scout","form":"picture"}]}
+{"type":"performance","format":"avatarspec-performance/0.1-draft","id":"lever","place":"courtyard-machine","durationMs":34000,"made":"scripted","cast":{"nova":{"name":"Nova"},"moss":{"name":"Moss"},"scout":{"name":"Scout","form":"picture"}}}
 {"at":0,"type":"scene.object","data":{"object":"machine","angle":0,"wound":0}}
 {"at":0,"type":"scene.pose","agent":"nova","data":{"position":[1.29,0,-1.73],"velocity":[0,0,0],"facing":"s","yaw":0.22,"yawRate":0,"gaze":null}}
 {"at":0,"type":"scene.pose","agent":"moss","data":{"position":[5.1,0,-0.4],"velocity":[0,0,0],"facing":"w","yaw":-1.7,"yawRate":0,"gaze":null}}

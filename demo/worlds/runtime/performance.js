@@ -65,7 +65,7 @@ export function createRecorder({ header = {}, interval = 0.1 } = {}) {
     event: (frame) => frames.push(frame),
     toString: () => {
       const sorted = frames.map((f, i) => [f, i]).sort((a, b) => a[0].at - b[0].at || a[1] - b[1]).map(([f]) => f);
-      return `${[{ type: 'performance', format: FORMAT, recorded: true, ai: true, ...header }, ...sorted].map((f) => JSON.stringify(f)).join('\n')}\n`;
+      return `${[{ type: 'performance', format: FORMAT, ...header }, ...sorted].map((f) => JSON.stringify(f)).join('\n')}\n`;
     },
   };
 }

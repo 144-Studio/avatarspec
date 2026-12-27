@@ -1,4 +1,4 @@
-{"type":"performance","format":"avatarspec-performance/0.1-draft","recorded":true,"ai":true,"id":"corner","place":"corner","durationMs":40000,"cast":[{"agent":"nova","name":"Nova"},{"agent":"moss","name":"Moss"},{"agent":"juniper","name":"Juniper"},{"agent":"scout","name":"Scout"}]}
+{"type":"performance","format":"avatarspec-performance/0.1-draft","id":"corner","place":"corner","durationMs":40000,"made":"scripted","cast":{"nova":{"name":"Nova"},"moss":{"name":"Moss"},"juniper":{"name":"Juniper"},"scout":{"name":"Scout"}}}
 {"at":0,"type":"scene.pose","agent":"nova","data":{"position":[-0.56,0,-0.22],"velocity":[0,0,0],"facing":"s","yaw":0.34,"yawRate":0,"gaze":null}}
 {"at":0,"type":"scene.pose","agent":"moss","data":{"position":[0.42,0,-0.2],"velocity":[0,0,0],"facing":"s","yaw":-0.36,"yawRate":0,"gaze":null}}
 {"at":0,"type":"scene.pose","agent":"juniper","data":{"position":[1.26,0,0.66],"velocity":[0,0,0],"facing":"sw","yaw":-0.82,"yawRate":0,"gaze":null}}

@@ -97,7 +97,7 @@ test('pull the plug on every mind and the bodies carry on: walks end, turns stop
     const { text: left, world } = record(LEVER, lever, 'unplugged', undefined, { unplug });
     const rest = openPerformance(left);
     assert.ok(!rest.events.some((e) => e.type === 'act.intent' && e.at / 1000 > unplug + 0.02), 'nobody decides anything any more');
-    assert.equal(rest.header.cast.find((c) => c.agent === 'scout').form, 'picture', 'the file says who starts flat, even if they never get out');
+    assert.equal(rest.header.cast.scout.form, 'picture', 'the file says who starts flat, even if they never get out');
     for (const body of world.bodies.values()) {
       assert.equal(body.speech, null, `${body.id} never finished its line (unplugged at ${unplug} s)`);
       assert.equal(body.path, null, `${body.id} never got there`);

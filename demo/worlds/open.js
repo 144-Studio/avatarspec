@@ -13,7 +13,7 @@ const make = (tag, props = {}, ...children) => { const e = Object.assign(documen
 async function conversation() {
   const { openPerformance } = await import('./runtime/performance.js');
   const show = openPerformance(await fetch(new URL(`performances/${recording}.ndjson`, import.meta.url)).then((r) => r.text()));
-  const names = Object.fromEntries((show.header.cast || []).map((c) => [c.agent, c.name]));
+  const names = Object.fromEntries(Object.entries(show.header.cast || {}).map(([id, c]) => [id, c.name]));
   const notes = show.events.filter((e) => e.type === 'scene.note').map((e) => [e.at, null, e.data.text]);
   const lines = [...show.voice.utterances.values()].map((u) => [u.start, names[u.agent] || u.agent, u.end?.reason === 'interrupted' ? `${u.words.filter((w) => w.t < u.end.heard).map((w) => w.word).join(' ')}\u2060\u2014` : u.text]);
   return [...notes, ...lines].sort((a, b) => a[0] - b[0]).map(([, name, words]) => [name, words]);

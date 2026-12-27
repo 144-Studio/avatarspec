@@ -91,7 +91,7 @@ export const CORNER_UPRIGHT = [
  */
 export function followTalk(show, { hold = 4, quiet = 3, upright = false } = {}) {
   const lines = [...show.voice.utterances.values()].map((u) => ({ agent: u.agent, at: u.start / 1000, end: Math.min(u.end?.at / 1000 || Infinity, show.duration) })).sort((a, b) => a.at - b.at);
-  const picture = (id, t) => show.header.cast.find((c) => c.agent === id)?.form === 'picture' && !show.last('scene.form', id, t);
+  const picture = (id, t) => show.header.cast?.[id]?.form === 'picture' && !show.last('scene.form', id, t);
   const apart = (a, b, t) => Math.hypot(show.poseAt(a, t).x - show.poseAt(b, t).x, show.poseAt(a, t).z - show.poseAt(b, t).z);
   const room = upright ? 1.6 : 2.6;
   const people = (t) => show.agents.filter((id) => !picture(id, t));

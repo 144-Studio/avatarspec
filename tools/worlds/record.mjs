@@ -21,7 +21,7 @@ const OUT = join(ROOT, 'demo', 'worlds', 'performances');
 /** `unplug`: the second at which every mind goes silent. The world and the bodies carry on. */
 export function record(place, script, id, onStep = () => {}, { unplug = Infinity } = {}) {
   const lines = new Map(Object.values(script.VOICES || {}).map((v) => [`${v.agent} ${v.text}`, v]));
-  const recorder = createRecorder({ header: { id, place: place.id, durationMs: script.DURATION * 1000, ...(script.LOOPS ? { loops: true } : {}), cast: script.CAST.map(({ id: agent, name, form }) => ({ agent, name, ...(form ? { form } : {}) })) } });
+  const recorder = createRecorder({ header: { id, place: place.id, durationMs: script.DURATION * 1000, ...(script.LOOPS ? { loops: true } : {}), made: 'scripted', cast: Object.fromEntries(script.CAST.map(({ id: agent, name, form }) => [agent, { name, ...(form ? { form } : {}) }])) } });
   const world = createWorld(place, { onEvent: recorder.event, voice: (agent, text) => lines.get(`${agent} ${text}`) || null });
   for (const { id: agent, ...at } of script.CAST) world.addBody(agent, at);
   const minds = new Map(script.CAST.map(({ id: agent }) => [agent, scripted(script.MINDS[agent])]));

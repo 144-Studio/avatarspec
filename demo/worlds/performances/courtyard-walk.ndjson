@@ -1,4 +1,4 @@
-{"type":"performance","format":"avatarspec-performance/0.1-draft","recorded":true,"ai":true,"id":"courtyard-walk","place":"courtyard","durationMs":52000,"loops":true,"cast":[{"agent":"nova","name":"Nova"},{"agent":"echo","name":"Echo"},{"agent":"moss","name":"Moss"},{"agent":"scout","name":"Scout"},{"agent":"juniper","name":"Juniper"},{"agent":"quill","name":"Quill"}]}
+{"type":"performance","format":"avatarspec-performance/0.1-draft","id":"courtyard-walk","place":"courtyard","durationMs":52000,"loops":true,"made":"scripted","cast":{"nova":{"name":"Nova"},"echo":{"name":"Echo"},"moss":{"name":"Moss"},"scout":{"name":"Scout"},"juniper":{"name":"Juniper"},"quill":{"name":"Quill"}}}
 {"at":0,"type":"scene.pose","agent":"nova","data":{"position":[-0.74,0,0.85],"velocity":[0,0,0],"facing":"se","yaw":0.62,"yawRate":0,"gaze":null}}
 {"at":0,"type":"scene.pose","agent":"echo","data":{"position":[0.74,0,0.85],"velocity":[0,0,0],"facing":"sw","yaw":-0.62,"yawRate":0,"gaze":null}}
 {"at":0,"type":"scene.pose","agent":"moss","data":{"position":[-2.5,0,-1.5],"velocity":[0,0,0],"facing":"se","yaw":0.62,"yawRate":0,"gaze":null}}

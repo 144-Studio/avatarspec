@@ -49,7 +49,7 @@ function mailbox(clock) {
 
 export async function startBridge({ minds: driven, seconds = 60, port = 0, place = COURTYARD, script = walk, speak = null } = {}) {
   for (const id of driven) if (!script.CAST.some((c) => c.id === id)) throw new Error(`nobody is called ${id}; choose from ${script.CAST.map((c) => c.id).join(', ')}`);
-  const recorder = createRecorder({ header: { id: 'live', place: place.id, durationMs: seconds * 1000, cast: script.CAST.map(({ id: agent, name, form }) => ({ agent, name, ...(form ? { form } : {}) })) } });
+  const recorder = createRecorder({ header: { id: 'live', place: place.id, durationMs: seconds * 1000, made: 'recorded', cast: Object.fromEntries(script.CAST.map(({ id: agent, name, form }) => [agent, { name, ...(form ? { form } : {}) }])) } });
   const said = new Map(Object.values(script.VOICES || {}).map((v) => [`${v.agent} ${v.text}`, v])); // how each line sounds, once it has been spoken
   const world = createWorld(place, { onEvent: recorder.event, voice: (agent, text) => said.get(`${agent} ${text}`) || null });
   const now = () => Number(world.time.toFixed(1));

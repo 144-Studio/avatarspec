@@ -12,7 +12,7 @@ export function createPlayer(show, bodies, { objects = {}, spots = {} } = {}, gr
   const plans = new Map();
   const planOf = (u) => plans.get(u.id) || plans.set(u.id, planSpeech(u)).get(u.id);
   const tracks = new Map();
-  const flat = new Set((show.header.cast || []).filter((c) => c.form === 'picture').map((c) => c.agent)); // who starts as a picture
+  const flat = new Set(Object.entries(show.header.cast || {}).filter(([, c]) => c.form === 'picture').map(([id]) => id)); // who starts as a picture
 
   const wound = show.events.find((e) => e.type === 'scene.event' && e.data.name === 'wound');
   const woken = (t) => (wound ? smoothstep(wound.at / 1000 + 0.1, wound.at / 1000 + 0.6, t) : flat.size ? 0 : 1);

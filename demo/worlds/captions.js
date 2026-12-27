@@ -5,7 +5,7 @@ const LONG = 34; // characters in one phrase
 const STARTS = /^(and|but|if|it|that|because|when|who|which|so|or|i|i'm|i've|we|you)$/i;
 // Whose words they are, at a glance: each name in its owner's colour.
 const INK = { nova: '#8fb4ff', moss: '#ffd35c', scout: '#b9ea6a', juniper: '#ff9d86', echo: '#c9b8ff', quill: '#f2e3c4' };
-const names = (show) => Object.fromEntries((show.header.cast || []).map((c) => [c.agent, c.name]));
+const names = (show) => Object.fromEntries(Object.entries(show.header.cast || {}).map(([id, c]) => [id, c.name]));
 
 /** `cuts` gives the shots in use, so that no words stay up over a picture of somebody else; `ink` recolours names. */
 export function createCaptions(box, scene, show, { cuts = () => [], ink = INK } = {}) {

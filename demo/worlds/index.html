@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The courtyard · Avatar Spec</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="worlds.css">
+</head>
+<body data-scene="main" data-performance="lever" data-still="still.webp">
+<main>
+  <h1>The courtyard</h1>
+  <p class="about">Block characters with faces from the sample packages, playing a recording made by a script. One of them climbs out of a picture, and then you can choose who comes next.</p>
+  <section class="world" id="world" aria-label="The courtyard, a small 3D world. A recording made by a script.">
+    <img class="poster" src="poster.webp" alt="" width="2000" height="1000" fetchpriority="high">
+    <canvas id="view" aria-hidden="true"></canvas>
+    <p class="caption" id="caption" aria-live="polite"></p>
+    <p class="heard" id="scene" aria-live="polite"></p>
+    <section class="gallery" id="gallery" aria-label="Who's next?" hidden><div></div></section>
+    <div class="controls">
+      <button type="button" id="pause" disabled>Pause</button>
+      <button type="button" id="sound" aria-pressed="false" disabled>Sound off</button>
+      <button type="button" id="captions" aria-pressed="true" disabled>Captions on</button>
+    </div>
+  </section>
+</main>
+<script type="module" src="open.js"></script>
+</body>
+</html>

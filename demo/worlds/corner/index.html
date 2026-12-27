@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The street corner · Avatar Spec</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../worlds.css">
+</head>
+<body data-scene="corner" data-performance="corner" data-still="../people/still.webp" data-tall="../people/still-tall.webp">
+<main>
+  <h1>The street corner</h1>
+  <p class="about">Four people at night, and the same four in a blocky world by day. Both play one recording, made by a script. Drag the line to choose which world you see.</p>
+  <section class="world night" id="world" aria-label="A street corner at night, a small 3D world. A recording made by a script.">
+    <canvas id="view" aria-hidden="true"></canvas>
+    <div class="line" id="line" role="slider" tabindex="0" aria-label="The line between night and day" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><span></span></div>
+    <p class="caption" id="caption" aria-live="polite"></p>
+    <p class="heard" id="scene" aria-live="polite"></p>
+    <div class="controls">
+      <button type="button" id="pause" disabled>Pause</button>
+      <button type="button" id="sound" aria-pressed="false" disabled>Sound off</button>
+      <button type="button" id="captions" aria-pressed="true" disabled>Captions on</button>
+    </div>
+  </section>
+</main>
+<script type="module" src="../open.js"></script>
+</body>
+</html>

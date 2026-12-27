@@ -1,0 +1,90 @@
+{
+  "license": "MIT",
+  "copyright": "Copyright (c) 2020 Microsoft",
+  "files": {
+    "LICENSE.md": {
+      "bytes": 1066,
+      "sha256": "17474e386e0b9e1a700cc3d06b2b0882a2c376d9c6b49c7f8274409b8f8d2352"
+    },
+    "clips-female.glb.gz": {
+      "bytes": 2151746,
+      "sha256": "35779496345c7d7ec7f4b0adb3b75f554c277f3d823cc4162c0ab578f91e7626"
+    },
+    "clips-male.glb.gz": {
+      "bytes": 2587298,
+      "sha256": "0d8729b6785db7255472636ea96cde5b46db0230abe5557d9af85b95ab87b5de"
+    },
+    "dana/dana.glb.gz": {
+      "bytes": 991849,
+      "sha256": "fa78640ec7d1a9cb39427c3b5fbb642787cf4246a48449d95dd8a9274aa80086"
+    },
+    "dana/face-color.jpg": {
+      "bytes": 494980,
+      "sha256": "26c72849e1f5890e2d4431f3850d44fb0ca49f0db18bca91b8d89a9d427d01b1"
+    },
+    "dana/face-normal.jpg": {
+      "bytes": 837649,
+      "sha256": "bb765d9ed388812b3b3e52240d912cac0bdd4fb29a7d599a3b719db02676a7db"
+    },
+    "dana/face-shine.jpg": {
+      "bytes": 30591,
+      "sha256": "3f17ce5df685787041942830ca330209f9eb50836a425b4bf2e18e709d6635ca"
+    },
+    "robin/face-color.jpg": {
+      "bytes": 1353688,
+      "sha256": "bdde73f03a8ace137a5e4e851a03ccc5f98a55b6cc4e6aa5dcf9f0d1a87d6008"
+    },
+    "robin/face-normal.jpg": {
+      "bytes": 867962,
+      "sha256": "d24784dd58864f765f404d38e669d0522a510a4917c9ef03958574f317093925"
+    },
+    "robin/face-shine.jpg": {
+      "bytes": 766611,
+      "sha256": "1b9795145c178fb66f78a37fbe9de3afe5c442a948a09e7d5f8c046747cf42c2"
+    },
+    "robin/robin.glb.gz": {
+      "bytes": 1098672,
+      "sha256": "adf9c090735690f4d975f491be2f5f13f893c191dce92ca3f5c06647d4f0f977"
+    },
+    "sam/face-color.jpg": {
+      "bytes": 487932,
+      "sha256": "48180859a6559cd3c3e4fdea171589b98bd9c2f24290907bdb8f0ed32c73f8fb"
+    },
+    "sam/face-normal.jpg": {
+      "bytes": 451669,
+      "sha256": "027ddc19f6a1053eb77be7ebcc5d9b66885f8cf230c9e10b03010056ca69812d"
+    },
+    "sam/face-shine.jpg": {
+      "bytes": 46024,
+      "sha256": "795fef707b3b283cc8a573fba8bfc334fd49ecbbb0dcfd8a62f89063e5f39095"
+    },
+    "sam/sam.glb.gz": {
+      "bytes": 823033,
+      "sha256": "6d6bfe38358349dfc32930d8693fa28f8d411881457fe661f9915c58991283c2"
+    },
+    "still-tall.webp": {
+      "bytes": 51340,
+      "sha256": "2745b93391242628731c769317b7c32d7d2774219060432ae287445a983d851c"
+    },
+    "still.webp": {
+      "bytes": 69474,
+      "sha256": "a5f9a97f2ce84533d9e85ebf6df81324c5fe1994a8718df95b4eb782b0d8ae98"
+    },
+    "walter/face-color.jpg": {
+      "bytes": 664365,
+      "sha256": "a1894fcd1ff9df01cbedd3a72f7bf0f3dc07154ec757627676c44168cf72260d"
+    },
+    "walter/face-normal.jpg": {
+      "bytes": 1250229,
+      "sha256": "6df92a4676aed9ccb8f1fad9a88ee43ed350f46fc65401578d0cf02784b52669"
+    },
+    "walter/face-shine.jpg": {
+      "bytes": 34220,
+      "sha256": "19c1962afa46eaaa89b99d2343f05a334561f69e6dbc2c1b48533e47d26551b1"
+    },
+    "walter/walter.glb.gz": {
+      "bytes": 1271864,
+      "sha256": "3c8e07895f17c229d7c1cace26e519f0cc8d8f8b285fb9e425ae06ae49412e8c"
+    }
+  }
+}

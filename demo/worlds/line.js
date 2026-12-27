@@ -16,7 +16,7 @@ export function createLine(handle, moves, { names, change }) {
   function put(v) {
     value = Math.min(Math.max(v, 0), 1);
     const w = box.clientWidth;
-    handle.style.transform = `translateX(${Math.min(Math.max(value * w, 20), w - 20) - 22}px)`;
+    handle.style.transform = `translateX(${Math.min(Math.max(value * w, 26), w - 26) - 22}px)`; // the whole handle, 22 each way, stays inside
     handle.dataset.at = value >= 1 ? 'end' : value <= 0 ? 'start' : 'between';
     const share = Math.round((1 - value) * 100);
     if (Number(handle.getAttribute('aria-valuenow')) !== share || !handle.hasAttribute('aria-valuetext')) {

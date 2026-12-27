@@ -22,9 +22,13 @@ const sheet = (w = SIZE, h = SIZE) => {
   return { canvas, ctx: canvas.getContext('2d', { willReadFrequently: true }) };
 };
 
-/** Draws the parts of one drawing that `keep` names ('base' is everything that is not eyes or mouth). */
-async function layer(text, keep, hard, without = []) {
+/**
+ * Draws the parts of one drawing that `keep` names ('base' is everything that is not eyes or mouth). The lids are shut
+ * here, one by one: Safari's security policy refuses a style that is written into the text.
+ */
+async function layer({ text, lid }, keep, hard, without = []) {
   const svg = new DOMParser().parseFromString(text, 'image/svg+xml').documentElement;
+  if (lid) for (const n of svg.querySelectorAll('[data-lid]')) n.style.cssText = lid;
   svg.setAttribute('width', SIZE);
   svg.setAttribute('height', SIZE);
   for (const n of [...svg.querySelectorAll('[data-dicebear-component]')]) if (without.includes(n.getAttribute('data-dicebear-component'))) n.remove();
@@ -92,7 +96,10 @@ function around(canvas, box) {
   return [...counts.values()].sort((a, b) => b.n - a.n)[0]?.rgb || null;
 }
 
-const drawingOf = (data, shape, shut = false) => (data.pre + [data.mouths[shape]].flat().at(-1) + data.post).replaceAll(' data-lid', shut && data.lid ? ` style="${data.lid}"` : '');
+const drawingOf = (data, shape, shut = false) => ({
+  text: (data.pre + [data.mouths[shape]].flat().at(-1) + data.post).replaceAll(' data-lid', ' data-lid=""').replaceAll('style="mask-type:alpha"', 'mask-type="alpha"'),
+  lid: shut && data.lid,
+});
 async function read(url) {
   const response = await fetch(url);
   if (!response.ok) throw new Error(`${url}: ${response.status}`);
@@ -104,7 +111,7 @@ async function read(url) {
 /** The picture itself, mouth closed, for a tile on the page. */
 export async function portrait(url) {
   const data = await read(url);
-  return new Blob([drawingOf(data, Object.keys(data.mouths)[0])], { type: 'image/svg+xml' });
+  return new Blob([drawingOf(data, Object.keys(data.mouths)[0]).text], { type: 'image/svg+xml' });
 }
 
 /**
@@ -133,7 +140,7 @@ async function art(data, without) {
   const names = Object.keys(data.mouths);
   const drawing = (shape, shut) => drawingOf(data, shape, shut);
   // Some drawings keep the eyes and mouth inside a shape that is used from elsewhere. Those stay whole, one picture a mouth.
-  const whole = [...new DOMParser().parseFromString(drawing(names[0]), 'image/svg+xml').querySelectorAll('[data-dicebear-component]')].every((n) => !partOf(n) || n.closest('defs'));
+  const whole = [...new DOMParser().parseFromString(drawing(names[0]).text, 'image/svg+xml').querySelectorAll('[data-dicebear-component]')].every((n) => !partOf(n) || n.closest('defs'));
   const part = (shape, keep, shut) => layer(drawing(shape, shut), whole ? null : keep, hard, without);
   const [base, eyes, bare, ...mouths] = await Promise.all([part(names[0], 'base'), whole ? null : part(names[0], 'eyes'), layer(drawing(names[0]), null, hard, [...without, 'mouth']), ...names.map((s) => part(s, 'mouth'))]);
   const blinks = whole && data.lid ? await Promise.all(names.map((s) => part(s, null, true))) : [];

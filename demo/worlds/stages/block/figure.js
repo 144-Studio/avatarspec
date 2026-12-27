@@ -336,9 +336,9 @@ export async function createFigure(id, model, { colours = {}, face = null, slot 
     bone('neck').quaternion.copy(turn(0, life.headYaw.v * 0.35, 0));
     bone('head').quaternion.copy(turn(life.headPitch.v - life.lean.v * 0.75 - bend * 0.92 + (act?.nod || 0) * strength - think * 0.12 + talk.nod + (now.nod || 0) * 0.13 - startle * 0.1 - talk.jaw * 0.03, life.headYaw.v * 0.65 + twist * 0.6, tilt - life.bank.v * 0.6));
 
-    // Blinks: uneven, 2 to 6 seconds apart. Wide eyes do not blink.
+    // Blinks: uneven, 2 to 6 seconds apart. Wide eyes do not blink, and nor do eyes about to go wide.
     const awe = now.awe || 0;
-    if (life.time > life.blinkAt) { life.blink = 0; life.blinkAt = life.time + 2 + rand() * 4; }
+    if (life.time > life.blinkAt && !(now.soon > 0)) { life.blink = 0; life.blinkAt = life.time + 2 + rand() * 4; }
     if (startle > 0.05 || awe > 0.05) life.blink = -1;
     if (life.blink >= 0) { life.blink += dt; if (life.blink > 0.2) life.blink = -1; }
     const lid = life.blink < 0 ? 0 : life.blink < 0.07 ? life.blink / 0.07 : 1 - smoothstep(0.09, 0.2, life.blink);
@@ -354,8 +354,8 @@ export async function createFigure(id, model, { colours = {}, face = null, slot 
       }
       if (flat) flat.uniforms.awake.value = now.awake ?? 1;
     } else {
-      show('blink', lid * (1 - life.happy * 0.6));
-      show('happy', life.happy * (1 - talk.jaw * 0.5));
+      show('blink', Math.min(lid * 1.2, 1)); // shut for a few frames, not one
+      show('happy', life.happy * (1 - talk.jaw * 0.5) * (1 - lid)); // both at once leave the eyes a little open
       show('surprised', life.surprised);
       show('sad', life.sad * (1 - life.surprised));
       for (const [v, name] of Object.entries(EXPRESSION)) if (v !== 'sil') show(name, Math.max(talk.weights[v] || 0, v === 'oh' ? awe * 0.5 * (1 - Math.min(talk.jaw * 3, 1)) : 0)); // a small round mouth when taken aback
@@ -417,7 +417,7 @@ export async function createFigure(id, model, { colours = {}, face = null, slot 
       flat.uniforms.tile.value = picture.tile || 0;
       flat.uniforms.loose.value = climb?.loose ?? 0;
       flat.mesh.matrix.makeScale(picture.size, picture.size, 1).setPosition(picture.x, picture.up, picture.z + 0.035);
-      opening.set(Boolean(climb), life.rock);
+      opening.set(Boolean(climb), life.rock, !flat.mesh.visible);
     }
     if (!k) return;
     person.updateMatrixWorld(true);

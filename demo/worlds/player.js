@@ -56,7 +56,7 @@ export function createPlayer(show, bodies, { objects = {}, spots = {} } = {}, gr
   function nowOf(agent, body, t) {
     const at = t * 1000;
     const s = show.voice.at(agent, at);
-    const out = { state: s.state, time: t, calm, awe: awe(agent, t) };
+    const out = { state: s.state, time: t, calm, awe: awe(agent, t), soon: awe(agent, t + 0.6) };
     if (s.utterance && (!s.ended || at - s.ended.at < 1700)) {
       const cut = s.ended?.reason === 'interrupted' ? s.ended.heard / 1000 : null;
       const since = s.ended ? (at - s.ended.at) / 1000 : 0;

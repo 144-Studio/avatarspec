@@ -81,7 +81,7 @@ export const CORNER_UPRIGHT = [
   { at: 25.7, who: ['nova'], whole: true, match: 0.03, across: 1.3, glow: 1, from: from(9, 4, -0.7, 1.5, 1.2, 0.7), to: from(9, 3.9, -0.7, 1.5, 1.2, 0.7) }, // the line comes
   { at: 29.27, who: ['juniper'], ...one(-14, 1.89, -0.93) },
   { at: 32.4, who: ['scout'], light: 5, ...one(12, -3.92, 0.05) },
-  { at: 35, who: [], light: 2, across: 3.9, from: from(2, 7.6, -0.2, 0, 1.5, 0.9), to: from(3, 7.8, -0.2, 0, 1.5, 0.9) },
+  { at: 35, who: [], light: 2, across: 4.5, from: from(2, 8.6, -0.2, 0, 1.5, 0.9), to: from(3, 8.8, -0.2, 0, 1.5, 0.9) },
 ];
 
 /**

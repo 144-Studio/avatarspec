@@ -7,13 +7,19 @@
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="worlds.css">
 </head>
-<body data-scene="main" data-performance="lever" data-still="still.webp">
+<body data-scene="main" data-performance="lever" data-still="still.webp" data-tall="still-tall.webp">
 <main>
   <h1>The courtyard</h1>
-  <p class="about">Block characters with faces from the sample packages, playing a recording made by a script. One of them climbs out of a picture, and then you can choose who comes next.</p>
-  <section class="world" id="world" aria-label="The courtyard, a small 3D world. A recording made by a script.">
-    <img class="poster" src="poster.webp" alt="" width="2000" height="1000" fetchpriority="high">
+  <div class="about">
+    <p>Nova again, made of blocks this time. Nova and Moss find a machine that takes two, and Scout climbs out of a picture to join in. Then <b>pick a face</b>, and that one climbs out next. It plays a recording made by a script, with computer-made voices.</p>
+    <p>Next: <a href="corner/">the same cast as people, on a street at night</a></p>
+  </div>
+  <section class="world waiting" id="world" aria-label="The courtyard, a small 3D world. A recording made by a script.">
+    <picture class="poster"><source media="(max-aspect-ratio: 4/5)" srcset="still-tall.webp"><img src="still.webp" alt="" width="1600" height="900" fetchpriority="high"></picture>
     <canvas id="view" aria-hidden="true"></canvas>
+    <button type="button" class="start" id="start" hidden><b>Play the scene</b> <span>downloads about 2 MB</span></button>
+    <p class="loading" id="loading" role="status"></p>
+    <noscript><p class="loading">The scene needs JavaScript.</p></noscript>
     <p class="caption" id="caption" aria-live="polite"></p>
     <p class="heard" id="scene" aria-live="polite"></p>
     <section class="gallery" id="gallery" aria-label="Who's next?" hidden><div></div></section>

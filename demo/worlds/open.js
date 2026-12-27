@@ -1,4 +1,5 @@
-// Starts a scene. When it cannot start here, or runs too slowly to watch, the page shows a picture and what everybody
+// Starts a scene once somebody presses Play: until then there is a picture, and nothing heavy is loaded. ?play starts at
+// once, for checks and films. When it cannot start here, or runs too slowly to watch, the page shows a picture and what everybody
 // says instead, with a button to try the live scene anyway (?try, which also means: do not give up on slow frames).
 // This file loads nothing until it has to, so it still works where the scene's own code cannot be read.
 
@@ -6,6 +7,7 @@ const { scene, performance: recording, still, tall } = document.body.dataset; //
 const world = document.getElementById('world');
 const query = new URLSearchParams(location.search);
 let gone = false;
+let held = false; // whoever pressed Play did it from the keyboard, or is still there
 
 const make = (tag, props = {}, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children); return e; };
 
@@ -22,7 +24,7 @@ async function conversation() {
 async function instead(why, ask = 'Try the live scene') {
   if (gone) return;
   gone = true;
-  const lost = world.contains(document.activeElement);
+  const lost = held || world.contains(document.activeElement);
   const again = make('button', { type: 'button', textContent: ask });
   again.addEventListener('click', () => { query.set('try', ''); location.search = query; });
   const upright = tall && matchMedia('(max-aspect-ratio: 4/5)').matches;
@@ -54,6 +56,22 @@ function createWatch(patient = false) {
 }
 
 const slow = createWatch(query.has('try'));
-import(`./${scene}.js`)
-  .then(({ start }) => start({ slow, giveUp: () => instead('The live scene runs too slowly here. This is a picture from it, and what everybody says.') }))
-  .catch((error) => { console.error(error); instead('The live scene cannot start in this browser. This is a picture from it, and what everybody says.', 'Try again'); });
+function begin() {
+  const start = document.getElementById('start');
+  const status = document.getElementById('loading');
+  held = document.activeElement === start;
+  start.hidden = true;
+  world.classList.remove('waiting');
+  status.textContent = 'Loading the scene…';
+  import(`./${scene}.js`)
+    .then(({ start }) => start({ slow, giveUp: () => instead('The live scene runs too slowly here. This is a picture from it, and what everybody says.') }))
+    .then(() => { status.textContent = ''; if (held && !gone) document.getElementById('pause').focus(); held = false; })
+    .catch((error) => { console.error(error); instead('The live scene cannot start in this browser. This is a picture from it, and what everybody says.', 'Try again'); });
+}
+
+if (query.has('play') || query.has('try')) begin();
+else {
+  const start = document.getElementById('start');
+  start.hidden = false;
+  start.addEventListener('click', begin, { once: true });
+}

@@ -1,6 +1,6 @@
-// The pictures shown where the live scenes cannot run: one frame of each, 1600 by 900, and an upright one of the corner. Needs serve.mjs running,
+// The pictures shown where the live scenes cannot run: one frame of each, 1600 by 900 and upright. Needs serve.mjs running,
 // cwebp, and a playwright-core with Chromium. The corner's go into demo/worlds/people/, because they show them: they
-// travel with their licence and are not committed.
+// travel with their licence.
 //   node tools/worlds/stills.mjs --pw <path to playwright-core> [--only lever|corner]
 
 import { execFileSync } from 'node:child_process';
@@ -14,7 +14,7 @@ const out = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'demo', 'w
 const browser = await chromium.launch({ headless: true, channel: 'chromium', args: ['--enable-unsafe-webgpu', '--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
 try {
   // back: how many times further away the camera stands than in the scene, so that a less narrow picture still has the feet in it
-  for (const [name, page, at, file, size = [1600, 900], back = 1] of [['lever', '', 26, 'still.webp'], ['corner', 'corner/', 27.46, 'people/still.webp'], ['corner', 'corner/', 27.46, 'people/still-tall.webp', [1000, 1500], 1.14]]) {
+  for (const [name, page, at, file, size = [1600, 900], back = 1] of [['lever', '', 26, 'still.webp'], ['lever', '', 26, 'still-tall.webp', [1000, 1500]], ['corner', 'corner/', 27.46, 'people/still.webp'], ['corner', 'corner/', 27.46, 'people/still-tall.webp', [1000, 1500], 1.14]]) {
     if (arg('only') && arg('only') !== name) continue;
     const p = await browser.newPage({ viewport: { width: size[0], height: size[1] } });
     await p.goto(`http://127.0.0.1:8144/demo/worlds/${page}?ratio=2&quality=high&try`);

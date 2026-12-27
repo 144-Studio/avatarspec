@@ -107,6 +107,23 @@ function planFace(show, id, { seed, rest }, calm, reacting) {
   return { at: face.at, talking };
 }
 
+/** Taken aback, 0 to 1: brows up, eyes wide, no smile, and lips apart wherever the words leave them room. */
+function aback(shapes, k, soon) {
+  for (const n of ['AK_09_EyeBlinkLeft', 'AK_10_EyeBlinkRight']) shapes[n] = Math.min(shapes[n], 1 - 0.9 * soon) * (1 - k); // no blink on the way in
+  if (!k) return;
+  const said = Object.entries(shapes).reduce((sum, [n, v]) => sum + (n.startsWith('AA_VI_') ? v : 0), 0);
+  const free = k * (1 - Math.min(said * 1.6, 1)) * (1 - Math.min((shapes.AA_VI_01_PP || 0) * 2, 1));
+  const to = (n, v, by = k) => { shapes[n] = (shapes[n] || 0) + (v - (shapes[n] || 0)) * by; };
+  for (const n of ['AK_44_MouthSmileLeft', 'AK_45_MouthSmileRight', 'AK_28_MouthDimpleLeft', 'AK_29_MouthDimpleRight', 'AK_07_CheekSquintLeft', 'AK_08_CheekSquintRight', 'AK_19_EyeSquintLeft', 'AK_20_EyeSquintRight', 'AK_01_BrowDownLeft', 'AK_02_BrowDownRight', 'AK_36_MouthPressLeft', 'AK_37_MouthPressRight']) to(n, 0);
+  to('AK_03_BrowInnerUp', 0.8);
+  to('AK_04_BrowOuterUpLeft', 0.85);
+  to('AK_05_BrowOuterUpRight', 0.75);
+  to('AK_21_EyeWideLeft', 0.7);
+  to('AK_22_EyeWideRight', 0.65);
+  to('AK_25_JawOpen', 0.34, free);
+  to('AK_32_MouthFunnel', 0.5, free);
+}
+
 // ---------- the body, planned the same way ----------
 
 /** What the hands do with a sentence, or nothing. */
@@ -396,6 +413,7 @@ export async function createPerson(id, name, show, { base = 'people/', quality =
       turnBone(b.bone, new Q().setFromUnitVectors(is, wish));
     }
 
+    aback(f.shapes, now.awe || 0, now.soon || 0);
     for (const mesh of shaped) {
       mesh.morphTargetInfluences.fill(0);
       for (const [n, v] of Object.entries(f.shapes)) { const i = mesh.morphTargetDictionary[n]; if (i !== undefined) mesh.morphTargetInfluences[i] = v; }

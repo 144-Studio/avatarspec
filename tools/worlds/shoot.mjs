@@ -13,7 +13,7 @@ const out = arg('out', '.temp/shots');
 mkdirSync(out, { recursive: true });
 const [width, height] = arg('size', '1440x810').split('x').map(Number);
 const name = arg('name', 'shot');
-const url = `${arg('url', 'http://127.0.0.1:8144/demo/worlds/')}?${arg('query', '')}`;
+const url = `${arg('url', 'http://127.0.0.1:8144/demo/worlds/')}?play&${arg('query', '')}`;
 
 const browser = await chromium.launch({ headless: true, channel: 'chromium', args: ['--enable-unsafe-webgpu', '--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
 try {

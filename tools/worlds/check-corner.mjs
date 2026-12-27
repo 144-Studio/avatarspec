@@ -22,7 +22,7 @@ async function open(options = {}, query = '') {
   page.problems = [];
   page.on('console', (m) => { if (['error', 'warning'].includes(m.type())) page.problems.push(m.text()); });
   page.on('pageerror', (e) => page.problems.push(e.message));
-  await page.goto(`${url}?ratio=1&${query}`);
+  await page.goto(`${url}?play&ratio=1&${query}`);
   await page.waitForFunction(() => window.__world?.marks.first, null, { timeout: 60000 });
   return page;
 }
@@ -106,7 +106,7 @@ const inOrder = [
     // It cannot start: the drawing code never arrives.
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
     await page.route('**/three.webgpu.js', (r) => r.abort());
-    await page.goto(url);
+    await page.goto(`${url}?play`);
     await page.waitForSelector('.told p:nth-of-type(12)');
     const read = () => page.evaluate(() => ({ why: document.querySelector('.told [role=status]').textContent, said: [...document.querySelectorAll('.words p')].map((p) => p.textContent), wide: document.documentElement.scrollWidth <= innerWidth, picture: document.querySelector('.instead img')?.naturalWidth || 0, whole: (({ naturalWidth: a, naturalHeight: b, clientWidth: c, clientHeight: d }) => Math.abs(a / b - c / d) < 0.02 && b > a)(document.querySelector('.instead img')), controls: document.querySelectorAll('.controls, canvas').length }));
     const a = await read();
@@ -127,7 +127,7 @@ const inOrder = [
       const wrong = [];
       slow.on('pageerror', (e) => wrong.push(e.message));
       await slow.addInitScript(() => { const real = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (fn) => { setTimeout(() => real(fn), 230); return 0; }; });
-      await slow.goto(asked ? `${url}?try` : url);
+      await slow.goto(`${url}?${asked ? 'try' : 'play'}`);
       await slow.waitForFunction(() => window.__world?.marks.first, null, { timeout: 60000 });
       const t = Date.now();
       const left = await slow.waitForSelector('.told .words p', { timeout: asked ? 6000 : 15000 }).then(() => true, () => false);

@@ -10,7 +10,7 @@ const [width, height] = arg('size', '1280x720').split('x').map(Number);
 const browser = await chromium.launch({ headless: true, channel: 'chromium', args: ['--enable-unsafe-webgpu', '--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
 try {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: Number(arg('dpr', '1.5')) });
-  await page.goto(`http://127.0.0.1:8144/demo/worlds/?t=${arg('from', '4')}&${arg('query', '')}`);
+  await page.goto(`http://127.0.0.1:8144/demo/worlds/?play&t=${arg('from', '4')}&${arg('query', '')}`);
   await page.waitForFunction(() => window.__world?.marks.first, null, { timeout: 30000 });
   await page.click('#sound');
   await page.waitForTimeout(400);

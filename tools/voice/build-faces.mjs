@@ -3,7 +3,8 @@
 // Without --blockbuddies the Block Buddies faces are left as they are.
 // A face file is one drawing cut where the mouth changes: pre + mouth + post is a complete SVG. The eyes carry a
 // ` data-lid` mark; swapping it for a style attribute holding `lid` closes them, the way the style itself blinks.
-// Needs `npm ci --ignore-scripts` in packages/tools/convert.
+// Needs `npm ci --ignore-scripts` in packages/tools/convert. Afterwards run split-faces.mjs, which cuts them into parts that
+// can look around: a face built here has none, and stays flat until then.
 
 import { createRequire } from 'node:module';
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';

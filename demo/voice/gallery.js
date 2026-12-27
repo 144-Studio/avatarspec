@@ -2,7 +2,9 @@
 import { Performance } from '../../voice/performance.js';
 import { Face, Tracks } from '../../voice/face.js';
 import { quiet, silentHint, sounding } from '../../voice/sound.js';
+import { Look, glanceAt } from '../../voice/turn.js';
 import { dress } from './look.js';
+import { middle, pointing } from './pointer.js';
 
 const $ = (id) => document.getElementById(id);
 const talk = $('talk'), wall = $('wall'), line = $('line'), status = $('status'), reduced = $('reduced'), small = $('small');
@@ -70,14 +72,36 @@ function caption(t) {
   line.replaceChildren(...c.words.flatMap((w, i) => { const e = document.createElement(i === c.now ? 'mark' : 'span'); e.textContent = w.word; return [e, ' ']; }));
 }
 
+/**
+ * The faces near the pointer look at it; the others look around on their own, or the page would be thirty faces staring.
+ * The two in the player do the same.
+ */
+const watchers = new Map(), near = new IntersectionObserver((all) => { for (const e of all) watchers.get(e.target).seen = e.isIntersecting; });
+const watcher = (face, seed) => { watchers.set(face.element, { face, seed, look: new Look(), seen: false }); near.observe(face.element); };
+for (const f of faces) watcher(f, f.data.style);
+player.ready.then(() => { for (const [id, { face }] of player.faces) if (face) watcher(face, id); });
+function lookAround(now, calm) {
+  const to = calm ? null : pointing(now), visible = [...watchers.values()].filter((w) => w.seen), at = to && visible.map((w) => middle(w.face.element)); // measured together, before anything moves
+  visible.forEach((w, i) => {
+    if (calm) { w.look.reset(); w.face.look = null; return; }
+    let point = glanceAt(w.seed, now);
+    if (to) {
+      const [x, y, width] = at[i], dx = (to[0] - x) / width, dy = (to[1] - y) / width;
+      if (Math.hypot(dx, dy) < 2.5) point = [Math.tanh(dx * 1.2), Math.tanh(dy * 1.2)];
+    }
+    w.face.look = w.look.at(now, point);
+  });
+}
+
 export const costs = [];
 function frame() {
   requestAnimationFrame(frame);
   const began = performance.now();
   if (playing && time() >= playing.length) stop('completed');
   const t = playing ? time() : last ? last.t + Math.min(1500, performance.now() - last.since) : 0;
-  const now = p ?? still;
-  for (const f of faces) f.draw(now.at('all', t), tracks, t, { reduced: reduced.checked || system.matches });
+  const now = p ?? still, calm = reduced.checked || system.matches;
+  lookAround(began, calm);
+  for (const f of faces) f.draw(now.at('all', t), tracks, t, { reduced: calm });
   caption(t);
   costs.push(performance.now() - began);
   if (costs.length > 2000) costs.shift();

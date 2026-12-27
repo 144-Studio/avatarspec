@@ -2,6 +2,7 @@
 //   node tools/voice/wall.mjs check   --playwright <playwright-core folder> [--only laptop|phone|together|access] [--trace <dir for frame times>]
 //   node tools/voice/wall.mjs posters --playwright <...> --out demo/wall
 //   node tools/voice/wall.mjs film    --playwright <...> --out <dir>
+// Each takes --browser <executable> to use a Chromium other than Playwright's own.
 // The phone-size film is a desktop browser window at a phone's size, not a real phone.
 
 import { writeFileSync } from 'node:fs';
@@ -12,7 +13,7 @@ import { serve } from './serve.mjs';
 const args = {}, job = process.argv[2];
 for (let i = 3; i < process.argv.length; i += 2) args[process.argv[i].replace(/^--/, '')] = process.argv[i + 1];
 const { chromium } = createRequire(import.meta.url)(resolve(args.playwright));
-const server = await serve(), browser = await chromium.launch({ channel: 'chromium', args: ['--mute-audio', '--auto-accept-this-tab-capture'] });
+const server = await serve(), browser = await chromium.launch({ ...(args.browser ? { executablePath: args.browser } : { channel: 'chromium' }), args: ['--mute-audio', '--auto-accept-this-tab-capture'] });
 const DESK = { viewport: { width: 1280, height: 800 } }, PHONE = { viewport: { width: 390, height: 700 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 
 async function open(options, ready = true) {

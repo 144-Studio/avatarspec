@@ -1,11 +1,12 @@
 // Turns speech from HeadTTS (Kokoro, in the browser or in Node) into mouth cues and words. Draft. Pure.
 //
-// HeadTTS gives visemes and words with times. Two things are put right here: Kokoro reports a p or b when the lips
-// open, about 60 ms after they shut, so those start earlier; and each open shape gets a weight from how loud it is.
+// HeadTTS gives visemes and words with times. Two things are put right here: Kokoro reports the sounds made with the lips
+// (p, b, m, f, v) late, so those start 60 ms earlier and end 40 ms earlier; and each open shape gets a weight from how loud it is.
+// Over 700 spoken lines, the lips were open again about 40 to 80 ms before the end Kokoro gives.
 
 import { isShut, viseme } from './mouth.js';
 
-const LEAD = 60, PLOSIVE = new Set(['p', 'b']);
+const LEAD = 60, OPENS = 40, LIPS = new Set(['p', 'b', 'm', 'f', 'v']);
 
 /** How loud `samples` are between two times, 0 to 1 against the loudest 50 ms: 1 is the peak, 0 is 18 dB below it. */
 function loudness(samples, rate) {
@@ -20,10 +21,13 @@ function loudness(samples, rate) {
 /** @returns {{ cues: object[], text: string }} cues for one voice.cues message: shapes, then words */
 export function cuesFrom({ visemes, vtimes, vdurations, phonemes = [], words = [], wtimes = [], wdurations = [] }, samples, rate) {
   const loud = loudness(samples, rate), out = [];
+  let early = 0; // how much sooner the sound before this one ended
   visemes.forEach((name, i) => {
-    const v = viseme(name), end = vtimes[i] + vdurations[i], last = out[out.length - 1];
+    const v = viseme(name), last = out[out.length - 1], lips = last && LIPS.has(phonemes[i]);
     let t = vtimes[i];
-    if (v === 'PP' && last && PLOSIVE.has(phonemes[i])) t = Math.max(last.t + 20, t - LEAD);
+    if (lips || early) t = Math.max(last.t + 20, t - (lips ? LEAD : early));
+    const end = Math.max(t + 20, vtimes[i] + vdurations[i] - (lips ? OPENS : 0));
+    early = lips ? OPENS : 0;
     if (last && last.t + last.d > t) last.d = t - last.t;
     out.push({ t, d: end - t, viseme: v });
   });

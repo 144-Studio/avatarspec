@@ -49,6 +49,22 @@ test('drawn mouths hold for 80 ms and never lose a lip closure', () => {
   }
 });
 
+test('quick words between shut lips still open the mouth, and a short pause does not hold it shut', () => {
+  // "bubbles and people", as the gallery's voice says it: every sound but one is shorter than the hold.
+  let t = 0;
+  const line = [['PP', 98], ['aa', 40], ['PP', 111], ['E', 51], ['RR', 58], ['SS', 39], ['E', 32], ['nn', 25], ['DD', 13], ['PP', 105], ['ih', 74], ['PP', 111], ['E', 78], ['RR', 155]].map(([viseme, d]) => { const c = { t, d, viseme, weight: 1 }; t += d; return c; });
+  for (const set of Object.keys(SETS)) {
+    const drawn = drawnTrack(line, set, { end: t }), shut = [SETS[set].sil, SETS[set].PP];
+    const gaps = drawn.map((d, i) => (shut.includes(d.shape) ? (drawn[i + 1]?.t ?? t) - d.t : 0));
+    assert.ok(Math.max(...gaps) <= 200, `${set}: shut for ${Math.max(...gaps)} ms`);
+    assert.equal(gaps.filter((g) => g > 0).length, 4, `${set}: four closures`);
+  }
+  const pause = drawnTrack([{ t: 0, d: 200, viseme: 'aa' }, { t: 200, d: 40, viseme: 'sil', weight: 0 }, { t: 240, d: 200, viseme: 'aa' }], 'shapes-6', { end: 440 });
+  assert.deepEqual(pause.map((d) => d.shape), ['wide', 'closed']);
+  const f = drawnTrack([{ t: 0, d: 200, viseme: 'E' }, { t: 200, d: 50, viseme: 'FF' }, { t: 250, d: 200, viseme: 'oh' }], 'shapes-6', { end: 450 });
+  assert.deepEqual(f.map((d) => d.shape), ['open', 'teeth', 'round', 'closed'], 'a short f is seen');
+});
+
 test('only voice.end stops the mouth: the user speaking does not', () => {
   const p = build(start(0, 'u1'), cues(0, 'u1', [{ t: 0, viseme: 'aa' }]), { at: 500, type: 'voice.input', agent: 'scout', data: { speaking: true } });
   assert.deepEqual([p.at('scout', 600).viseme, p.at('scout', 600).userSpeaking], ['aa', true]);
@@ -100,7 +116,7 @@ test('bad files are refused, unknown frames are kept', () => {
 test('HeadTTS timings: a p or b shuts before its sound, and words keep their punctuation', () => {
   const samples = new Float32Array(24000).map((_, i) => (i < 12000 ? 0.5 : 0.05) * Math.sin(i / 10));
   const { cues, text } = cuesFrom({ visemes: ['aa', 'PP', 'O'], vtimes: [0, 400, 500], vdurations: [400, 100, 400], phonemes: ['a', 'b', 'o'], words: ['Ab', ', ', 'oh '], wtimes: [0, 480, 500], wdurations: [480, 20, 400] }, samples, 24000);
-  assert.deepEqual(cues.filter((c) => c.viseme).map((c) => [c.t, c.viseme]), [[0, 'aa'], [340, 'PP'], [500, 'oh']]);
+  assert.deepEqual(cues.filter((c) => c.viseme).map((c) => [c.t, c.viseme]), [[0, 'aa'], [340, 'PP'], [460, 'oh']]);
   assert.ok(cues[0].weight > cues[2].weight, 'louder opens wider');
   assert.equal(text, 'Ab, oh');
 });

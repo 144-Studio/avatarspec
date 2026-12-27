@@ -40,36 +40,41 @@ function cueAt(cues, t) {
 }
 
 /**
- * Drawn mouths for a set, each held for at least `hold` ms so 2D art does not flicker: 88 is five frames at 60 a second, and a little spare. Lip closures win: a short one is
- * lengthened, and other short shapes give way to their neighbours. Returns [{ t, shape, weight }], ending closed.
+ * Drawn mouths for a set, each held for at least `hold` ms so 2D art does not flicker: 88 is five frames at 60 a second, and a little spare.
+ * Lip closures win: a short one is lengthened, and so is a short f or v, whose teeth on the lip are easy to see. Other short shapes give their time to an open neighbour, never to shut lips, so
+ * the mouth is not left shut through a quick word like "bubbles"; one with shut lips on both sides is lengthened instead.
+ * Returns [{ t, shape, weight }], ending closed.
  */
 function drawnTrack(cues, set, { hold = 88, end = null } = {}) {
   const map = SETS[set], shut = map.PP, rest = map.sil, runs = [];
-  const add = (t, shape, weight, lips) => {
+  const add = (t, shape, weight, lips, bite = false) => {
     const last = runs[runs.length - 1];
-    if (last && last.shape === shape) last.weight = Math.max(last.weight, weight);
-    else runs.push({ t, shape, weight, lips });
+    if (last && last.shape === shape) { last.weight = Math.max(last.weight, weight); last.lips ||= lips; last.bite ||= bite; }
+    else runs.push({ t, shape, weight, lips, bite });
   };
   cues.forEach((c, i) => {
     const next = cues[i + 1]?.t ?? Infinity;
     const v = (c.weight ?? 1) > 0 ? viseme(c.viseme) : 'sil';
-    add(c.t, map[v], c.weight ?? 1, v === 'PP');
+    add(c.t, map[v], c.weight ?? 1, v === 'PP', v === 'FF' && map.FF !== map.aa);
     if (c.d != null && c.t + c.d < next) add(c.t + c.d, rest, 0, false);
   });
   if (end != null) { while (runs.length && runs[runs.length - 1].t >= end) runs.pop(); add(end, rest, 0, false); }
   // Runs are joined as a chain, so taking one out costs the same in a long line as in a short one.
   runs.forEach((r, i) => { r.before = runs[i - 1]; r.after = runs[i + 1]; });
+  const isClosed = (x) => !x || x.shape === shut || x.shape === rest;
   let first = runs[0], r = first;
   const drop = (x) => { if (x.before) x.before.after = x.after; else first = x.after; if (x.after) x.after.before = x.before; };
   while (r?.after) {
     const next = r.after;
     if (next.t - r.t >= hold) { r = next; continue; }
-    if (r.lips || r.shape === shut) { // keep a closure: borrow time from what follows
-      next.t = r.t + hold;
+    const between = !r.lips && isClosed(r.before) && isClosed(next) && r.shape !== rest;
+    if (r.lips || r.bite || between) { // keep it: borrow time from the closure before it if that has some to spare, then from what follows
+      if (between && r.before) r.t = Math.max(r.before.t + hold, Math.min(r.t, next.t - hold));
+      next.t = Math.max(next.t, r.t + hold);
       while (r.after.after && r.after.after.t <= r.after.t) { r.after.after.t = r.after.t; drop(r.after); }
       r = r.after;
     } else { // too short to read: the shape before it stays, or the next one starts early
-      if (!r.before) next.t = r.t;
+      if (!r.before || (isClosed(r.before) && !isClosed(next) && r.shape !== rest)) next.t = r.t;
       drop(r);
       r = next;
     }

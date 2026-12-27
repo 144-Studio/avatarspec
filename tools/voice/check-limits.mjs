@@ -17,6 +17,7 @@ const face = (which) => {
   const { turn, ...data } = JSON.parse(readFileSync(new URL('demo/voice/faces/moods.json', root), 'utf8')), [first] = Object.values(data.mouths);
   if (which === '/parts.json') return JSON.stringify({ ...data, turn: { ...turn, parts: [...turn.parts, ...Array.from({ length: 1000 }, () => turn.parts[0])] } });
   if (which === '/heavy.json') return JSON.stringify({ ...data, turn: { ...turn, parts: turn.parts.map((p) => ({ ...p, art: p.art + ' '.repeat(50_000) })) } });
+  if (which === '/own.json') return JSON.stringify({ ...data, turn: { ...turn, own: { class: 'a'.repeat(1_000_000) }, parts: Array.from({ length: 100 }, (_, i) => turn.parts[i] ?? turn.parts[0]) } });
   if (which === '/many.json') data.mouths = Object.fromEntries(Array.from({ length: 1000 }, (_, i) => [`m${i}`, first]));
   else if (which === '/blinks.json') { data.lid = 'a'.repeat(100_000); data.pre += '<!--data-lid-->'.repeat(1000); }
   else if (which === '/seam.json') { data.lid = 'a'.repeat(1_000_000); data.pre += '<g data-'; data.mouths = Object.fromEntries(Array.from({ length: 48 }, (_, i) => [`m${i}`, `lid></g>${first.replaceAll(' data-lid', '')}`])); }
@@ -33,7 +34,7 @@ const server = createServer((req, res) => {
   else if (req.url === '/short.wav') res.writeHead(200).end(wav(1));
   else if (/^\/long\d+\.wav$/.test(req.url)) res.writeHead(200).end(wav(800)); // 13 MB here, about 146 MB unpacked
   else if (req.url === '/dense.wav') res.writeHead(200).end(wav(100, 48000)); // 9 MB here, about 18 MB unpacked
-  else if (req.url === '/many.json' || req.url === '/blinks.json' || req.url === '/seam.json' || req.url === '/large.json' || req.url === '/parts.json' || req.url === '/heavy.json') res.writeHead(200).end(face(req.url));
+  else if (req.url === '/many.json' || req.url === '/blinks.json' || req.url === '/seam.json' || req.url === '/large.json' || req.url === '/parts.json' || req.url === '/heavy.json' || req.url === '/own.json') res.writeHead(200).end(face(req.url));
   else if (req.url === '/endless.wav' || req.url === '/endless.json') { res.writeHead(200); const chunk = Buffer.alloc(2 ** 20, 32), more = () => { while (!res.destroyed && res.write(chunk)); }; res.on('drain', more); more(); }
   else if (req.url === '/silent.wav') return; // never answers
   else res.writeHead(404).end();
@@ -110,7 +111,7 @@ ok('each use of a long sound counts towards what is unpacked', r.playing && r.us
 r = await reuse('dense.wav', 12, { save: true });
 ok('a saved session is never too big to open again', r.used === 12 && r.saved > 2 ** 20 && r.saved <= 64 * 2 ** 20, `${Math.round(r.saved / 2 ** 20)} MB`);
 for (const [name, faces] of [['too many drawings', { many: { name: 'A', face: 'many.json' } }], ['a blink that makes them huge', { blinks: { name: 'A', face: 'blinks.json' } }], ['a blink style that starts where two parts meet', { seam: { name: 'A', face: 'seam.json' } }], ['pictures that are too much together', Object.fromEntries(Array.from({ length: 64 }, (_, i) => [`g${i}`, { name: 'G', face: 'large.json' }]))],
-  ['too many parts', { parts: { name: 'A', face: 'parts.json' } }], ['parts that are too much together', Object.fromEntries(Array.from({ length: 60 }, (_, i) => [`h${i}`, { name: 'H', face: 'heavy.json' }]))]]) {
+  ['too many parts', { parts: { name: 'A', face: 'parts.json' } }], ['parts that are too much together', Object.fromEntries(Array.from({ length: 60 }, (_, i) => [`h${i}`, { name: 'H', face: 'heavy.json' }]))], ['a long style copied onto every part', { own: { name: 'A', face: 'own.json' } }]]) {
   r = await reuse('short.wav', 1, { faces });
   ok(`a face with ${name} is refused`, /too many (drawings|pictures)/.test(r.error ?? '') && r.worst < 1000, `longest wait for a frame ${r.worst} ms`);
 }

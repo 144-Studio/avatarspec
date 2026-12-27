@@ -686,13 +686,14 @@ function partsSize({ turn, mouths }) {
   if (!numbers(view, 4) || !Array.isArray(parts) || typeof looks !== 'object' || !looks || !numbers(face?.at, 2) || !Number.isFinite(face.width) || ![face.grid ?? 0, face.gaze ?? 1].every(Number.isFinite) || !(Number.isFinite(face.reach ?? 1) || numbers(face.reach, 4))) bad();
   if (!(view[2] > 0 && view[3] > view[2] / 10 && view[3] < view[2] * 10)) bad();
   if (parts.length > LIMITS.drawings) throw new Error('a face has too many drawings');
-  if (!Object.entries(own ?? {}).every(([k, v]) => /^[a-z-]+$/.test(k) && /^[^"<>&]*$/.test(v))) bad();
+  if (!Object.entries(own ?? {}).every(([k, v]) => typeof v === 'string' && /^[a-z-]+$/.test(k) && /^[^"<>&]*$/.test(v))) bad();
   const names = ['idle', 'listening', ...Object.entries(mouths).flatMap(([s, m]) => (Array.isArray(m) && m.length > 1 ? m.map((_, i) => `${s}.${i}`) : [s]))];
   if (!names.every((n) => Array.isArray(looks[n]) && looks[n].every((p) => Number.isInteger(p) && p >= 0 && p < parts.length))) bad();
+  const head = Object.entries(own ?? {}).reduce((n, [k, v]) => n + k.length + v.length + 4, 0); // written again on every part
   let size = 0;
   for (const p of parts) {
-    if (!numbers(p?.box, 4) || p.box.some((v) => v < 0 || v > 100) || !p.box[2] || !p.box[3] || typeof p.art !== 'string' || (p.room && !numbers(p.room, 4)) || ![p.depth ?? 0, p.home ?? 0].every(Number.isFinite)) bad();
-    size += p.art.length;
+    if (!numbers(p?.box, 4) || p.box.some((v) => v < 0 || v > 100) || !p.box[2] || !p.box[3] || typeof p.art !== 'string' || typeof p.kind !== 'string' || (p.room && !numbers(p.room, 4)) || ![p.depth ?? 0, p.home ?? 0].every(Number.isFinite)) bad();
+    size += p.art.length + head;
   }
   return size;
 }

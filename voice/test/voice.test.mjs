@@ -242,10 +242,16 @@ test('every face is cut into parts that fit together, and a broken cut is refuse
     broken((t) => { delete t.looks.listening; });
     broken((t) => { t.view[3] = 1e6 * t.view[2]; });
     broken((t) => { t.own = { ...t.own, id: '"><script>' }; });
+    broken((t) => { t.own = { ...t.own, class: ['long'] }; });
+    broken((t) => { t.parts[0].kind = { toString: 1 }; });
+    broken((t) => { delete t.parts[0].kind; });
     broken((t) => { t.face.reach = 'far'; });
     broken((t) => { t.face.gaze = 'far'; });
     broken((t) => { t.parts[0].home = 'far'; });
     broken((t) => { t.parts = Array(1000).fill(t.parts[0]); });
+    const long = structuredClone(face);
+    long.turn.own = { ...turn.own, class: 'a'.repeat(1000) };
+    assert.ok(pictureSize(long) - pictureSize(face) >= 1000 * turn.parts.length, `${name}: what every part repeats counts for every part`);
   }
 });
 

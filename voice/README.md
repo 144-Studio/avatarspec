@@ -54,7 +54,7 @@ const { face } = talk.faces.get('nova');
 face.look = look.at(performance.now(), [0.8, -0.5]); // on every frame: a point from -1 to 1 each way, or null for straight at you
 ```
 
-The player does not do this on its own. With reduced motion the face never turns, whatever `look` says. A face with no `turn` part ignores it. `node tools/voice/split-faces.mjs` cuts a face up, and checks that the parts put together give the same picture.
+The player does not do this on its own. With reduced motion the face never turns, whatever `look` says. A face with no `turn` part ignores it. If you show a `Face` yourself, put it in a box with `overflow: hidden`, as the player does: a wrong number in a face file can move a part outside the picture. `node tools/voice/split-faces.mjs` cuts a face up, and checks that the parts put together give the same picture.
 
 ## Check it
 

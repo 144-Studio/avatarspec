@@ -122,6 +122,17 @@ test('HeadTTS timings: a p or b shuts before its sound, and words keep their pun
   assert.equal(text, 'Ab, oh');
 });
 
+test('HeadTTS timings: a gliding vowel starts open, and a pause is not the last sound held', () => {
+  const samples = new Float32Array(24000).map((_, i) => (i < 12000 ? 0.5 * Math.sin(i / 10) : 0)); // half a second of voice, then silence
+  const { cues } = cuesFrom({ visemes: ['U', 'I', 'nn'], vtimes: [0, 60, 360], vdurations: [60, 300, 640], phonemes: ['w', 'I', 'n'] }, samples, 24000);
+  assert.deepEqual(cues.map((c) => [c.t, c.d, c.viseme]), [[0, 60, 'ou'], [60, 200, 'aa'], [260, 100, 'ih'], [360, 140, 'nn']]);
+  const nova = cuesFrom({ visemes: ['E'], vtimes: [450], vdurations: [550], phonemes: ['ə'] }, samples, 24000).cues;
+  assert.equal(nova[0].d, 130, 'a vowel that fades at once is still seen');
+  assert.deepEqual(drawnTrack(cues, 'shapes-6', { end: 1000 }).map((d) => d.shape).filter((s) => s !== 'pucker'), ['wide', 'open', 'closed']);
+  const my = cuesFrom({ visemes: ['I', 'PP'], vtimes: [0, 130], vdurations: [130, 80], phonemes: ['I', 'm'] }, samples, 24000).cues;
+  assert.deepEqual(my.map((c) => [c.t, c.d, c.viseme]), [[0, 70, 'aa'], [70, 100, 'PP']], 'a quick one is only its first shape, and the lips still shut in time');
+});
+
 test('blinks come at uneven gaps of 2 to 6 seconds', () => {
   for (const seed of ['nova', 'pip', 'scout']) {
     const at = [];

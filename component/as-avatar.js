@@ -112,6 +112,7 @@ const STRIP_RE = /[\u0000-\u001F\u007F-\u009F؜‎‏‪-‮⁦-⁩﻿]/g;
 
 /** A display name as plain text: control and bidi characters removed, at most 100 code points. */
 export function cleanName(s) {
+  if (typeof s === 'object') return ''; // null, an object or an array is not a name
   return Array.from(String(s ?? '').replace(STRIP_RE, '')).slice(0, 100).join('').trim();
 }
 
@@ -135,7 +136,7 @@ function pickLang(value, lang) {
 /** The accessible label for a resolved state: the package's template with `{name}` substituted once. */
 export function labelFor(manifest, state, core, name, lang) {
   const labels = (manifest && manifest.label) || {};
-  const ext = manifest && own(manifest.states, state) ? manifest.states[state].label : undefined;
+  const ext = manifest && own(manifest.states, state) ? manifest.states[state]?.label : undefined;
   const template = pickLang(own(labels, state) ? labels[state] : ext, lang)
     ?? pickLang(labels[core], lang) ?? pickLang(labels.idle, lang) ?? '{name}';
   return cleanName(substituteName(template, name || 'Agent')) || name || 'Agent';
@@ -179,7 +180,7 @@ export function badgeFor(expression, core, { trusted = false, hasAsset = true } 
 export function hostMovesFor(key, renderer) {
   const hm = renderer && renderer.hostMotion;
   if (own(hm, key)) return Array.isArray(hm[key]) ? hm[key].filter((n) => typeof n === 'string') : [];
-  return STANDARD_HOST_MOVES[key] ? [...STANDARD_HOST_MOVES[key]] : [];
+  return own(STANDARD_HOST_MOVES, key) ? [...STANDARD_HOST_MOVES[key]] : [];
 }
 
 /** `display.minPx` (SPEC.md §7.2): `normal` at or above it, else the package's `below` choice. */
@@ -271,7 +272,7 @@ export function claimsFromExpression(expr, at = Date.now(), renewedAt = null) {
   const state = { kind: 'state', value: expr.state, since, source: expr.source };
   for (const k of ['attention', 'cause', 'detail', 'fallback']) if (expr[k] !== undefined && expr[k] !== null) state[k] = expr[k];
   if (typeof expr.ttl === 'number' && !expr.mood) {
-    const sinceMs = typeof since === 'number' ? since : Date.parse(since);
+    const sinceMs = typeof since === 'string' ? Date.parse(since) : since; // the resolver drops any other type
     const extra = renewedAt && Number.isFinite(sinceMs) ? Math.max(0, (renewedAt - sinceMs) / 1000) : 0;
     state.ttl = expr.ttl + extra;
   }
@@ -953,7 +954,7 @@ export class AsAvatar extends Base {
     this._anims = [];
     if (!key || typeof this._stage.animate !== 'function') return;
     for (const name of hostMovesFor(key, renderer)) {
-      const def = HOST_MOVES[name];
+      const def = own(HOST_MOVES, name) ? HOST_MOVES[name] : null; // `still` is null: a move that does nothing
       if (!def) continue;
       if (def.loop && (reducedMotion || this._size < (def.minSize || 0))) continue;
       if (!def.hold && !def.loop && reducedMotion) continue; // one-shot moves are dropped; held poses stay

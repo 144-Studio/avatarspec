@@ -182,6 +182,23 @@ test('claims from an expression: TTLs lapse, a heartbeat renews, a resolved mood
   assert.equal(resolve(claimsFromExpression(mood, since), { now: since + 1000 }).expression.mood, 'glad');
 });
 
+test('invalid values: a claim or manifest value of the wrong type is ignored', () => {
+  const object = { toString: 1, valueOf: 1 };
+  const nested = JSON.parse('['.repeat(100_000) + ']'.repeat(100_000));
+  const now = Date.parse('2026-12-23T18:00:00Z');
+  const good = { kind: 'state', value: 'working', since: now };
+  const result = (claim) => resolve([claim, good], { now });
+  for (const claim of [{ ...good, kind: nested }, { ...good, value: nested }, { ...good, since: nested }, { ...good, session: object }]) {
+    assert.equal(result(claim).expression.state, 'working');
+    assert.equal(result(claim).warnings.length, 1);
+  }
+  assert.deepEqual(Object.keys(resolve([{ ...good, session: 7 }], { now }).sessions), ['7']);
+  assert.equal(resolve(claimsFromExpression({ state: 'error', since: object, ttl: 60 }, now), { now }).expression.state, 'idle');
+  assert.equal(labelFor({ label: { idle: '{name}', working: '{name}, working' }, states: { working: null } }, 'working', 'working', 'Scout'), 'Scout, working');
+  for (const name of [object, nested, ['Scout'], null]) assert.equal(cleanName(name), '');
+  assert.deepEqual(hostMovesFor('constructor', null), []);
+});
+
 test('integrity and sniffing helpers', async () => {
   assert.equal(sriToHex('sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU='), await sha256Hex(''));
   assert.equal(sriToHex('sha384-abc'), null);
@@ -300,6 +317,16 @@ const recordingURL = () => {
   };
   return { URL: Recording, made, revoked };
 };
+
+test('host moves: `still` and unknown names play nothing, and the moves beside them still play', () => {
+  const el = makeAvatar();
+  const played = [];
+  el._stage.animate = (frames) => { played.push(frames); return { cancel() {} }; };
+  el._applyMoves('working', { hostMotion: { working: ['still', 'constructor', 'no-such-move'] } }, false);
+  assert.equal(played.length, 0);
+  el._applyMoves('thinking', { hostMotion: { thinking: ['still', 'bob'] } }, false);
+  assert.deepEqual(played, [HOST_MOVES.bob.frames]);
+});
 
 test('image swap: two overlapping requests for one image leave it showing, not a blank tile', async () => {
   const el = makeAvatar();

@@ -29,6 +29,7 @@ export const SOURCES = ['runtime', 'agent', 'operator'];
 
 const EXT_RE = /^([a-z][a-z0-9-]*|[a-z0-9-]+(\.[a-z0-9-]+)+):[a-z][a-z0-9-]*$/;
 const CORE = { state: STATES, mood: MOODS, event: EVENTS };
+const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 
 // A JavaScript Date holds at most ±8.64e15 ms around the epoch; a `since` outside that is refused, never thrown on.
 const MAX_DATE_MS = 8.64e15;
@@ -50,6 +51,11 @@ function iso(ms) {
   return new Date(ms).toISOString();
 }
 
+/** A value for a warning: text is quoted, anything else is named by its type. */
+function shown(value) {
+  return typeof value === 'string' ? JSON.stringify(value) : `(${value === null ? 'null' : typeof value})`;
+}
+
 /** Free text for display: control and bidi characters removed, then cut to `max` code points (not UTF-16 units). */
 function cleanText(s, max) {
   return Array.from(s.replace(STRIP_RE, '')).slice(0, max).join('');
@@ -63,7 +69,7 @@ function ttlOf(raw, fallback, kind, warnings) {
   const t = raw.ttl;
   if (t === undefined || t === null) return fallback;
   if (typeof t === 'number' && Number.isFinite(t) && t >= 0) return Math.max(0, t); // Math.max turns -0 into 0
-  warnings.push(`invalid ttl on ${kind} ${JSON.stringify(raw.value)}; the default applies`);
+  warnings.push(`invalid ttl on ${kind} ${shown(raw.value)}; the default applies`);
   return fallback;
 }
 
@@ -110,16 +116,17 @@ export function resolve(claims, options = {}) {
   for (const raw of Array.isArray(claims) ? claims : []) {
     if (!raw || typeof raw !== 'object') { warnings.push('ignored: claim is not an object'); continue; }
     const kind = raw.kind;
-    if (!CORE[kind]) { warnings.push(`ignored: unknown claim kind ${JSON.stringify(kind)}`); continue; }
+    if (typeof kind !== 'string' || !own(CORE, kind)) { warnings.push(`ignored: unknown claim kind ${shown(kind)}`); continue; }
     const since = toMs(raw.since);
-    if (Number.isNaN(since)) { warnings.push(`ignored: ${kind} ${JSON.stringify(raw.value)} has no valid since`); continue; }
-    if (since > now + FUTURE_SKEW_MS) { warnings.push(`ignored: ${kind} ${JSON.stringify(raw.value)} has a since in the future`); continue; }
+    if (Number.isNaN(since)) { warnings.push(`ignored: ${kind} ${shown(raw.value)} has no valid since`); continue; }
+    if (since > now + FUTURE_SKEW_MS) { warnings.push(`ignored: ${kind} ${shown(raw.value)} has a since in the future`); continue; }
     const mapped = resolveValue(kind, raw.value, raw, options);
-    if (mapped === null) { warnings.push(`ignored: ${kind} ${JSON.stringify(raw.value)} has no declared core fallback`); continue; }
+    if (mapped === null) { warnings.push(`ignored: ${kind} ${shown(raw.value)} has no declared core fallback`); continue; }
     if (mapped.core === null) continue; // extension mood/event that falls back to nothing: silently dropped
     const source = SOURCES.includes(raw.source) ? raw.source : 'runtime';
 
     if (kind === 'state') {
+      if (raw.session !== null && typeof raw.session === 'object') { warnings.push(`ignored: state ${shown(raw.value)} has an invalid session`); continue; }
       const ttl = ttlOf(raw, DEFAULT_TTL[mapped.core], kind, warnings);
       if (ttl !== null && since + ttl * 1000 <= now) continue; // lapsed → falls to idle by absence
       const claim = { kind, render: mapped.render, core: mapped.core, since, ttl, source, session: raw.session === undefined ? null : String(raw.session) };

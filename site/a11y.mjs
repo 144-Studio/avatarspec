@@ -1,5 +1,5 @@
 // Runs axe-core on every page of a built site, in light and dark, under the headers its vercel.json gives each address.
-//   npm run build:site && npm run check:a11y
+//   npm run check:a11y                after the site is built and joined (site/README.md)
 //   node site/a11y.mjs site/joined    checks another build, such as the preview from site/join.mjs
 // It drives the Chrome already on the machine and downloads nothing. Set CHROME to use another Chromium.
 

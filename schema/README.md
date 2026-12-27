@@ -10,6 +10,8 @@ The JSON Schemas (draft 2020-12) for Avatar Spec 0.1. Each one's `$id` is its UR
 | `0.1/state-changed.json` | The stream frame `org.avatarspec.state.changed` (STREAM.md) |
 | `0.1/bridge.json` | The renderer bridge messages, `avatarspec-renderer/0.1` (SPEC.md §8.3) |
 
+The draft voice schemas are in `voice/0.1/`, with the voice companion's own version. They are not part of the npm package.
+
 ## From npm
 
 Not published yet: this command works once the package is on npm.

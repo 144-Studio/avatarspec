@@ -23,7 +23,7 @@ function loudness(samples, rate) {
   for (let i = 0; i + 5 <= energy.length; i++) peak = Math.max(peak, mean(i * 10, i * 10 + 50));
   return {
     loud: (a, b) => Math.max(0, Math.min(1, 1 + (10 * Math.log10(mean(a, b) / peak + 1e-9)) / 18)),
-    heard: (a, b) => { let t = b; while (t > a && mean(t - 10, t) < peak * FADED) t -= 10; return Math.max(a, t); },
+    heard: (a, b) => { let t = Math.min(b, energy.length * 10); while (t > a && mean(t - 10, t) < peak * FADED) t -= 10; return Math.max(a, t); },
   };
 }
 

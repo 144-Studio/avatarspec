@@ -170,6 +170,8 @@ test('HeadTTS timings: a gliding vowel starts open, and a pause is not the last 
   const nova = cuesFrom({ visemes: ['E'], vtimes: [450], vdurations: [550], phonemes: ['ə'] }, samples, 24000).cues;
   assert.equal(nova[0].d, 130, 'a vowel that fades at once is still seen');
   assert.deepEqual(drawnTrack(cues, 'shapes-6', { end: 1000 }).map((d) => d.shape).filter((s) => s !== 'pucker'), ['wide', 'open', 'closed']);
+  const endless = cuesFrom({ visemes: ['aa'], vtimes: [0], vdurations: [Infinity], phonemes: ['a'] }, samples, 24000).cues;
+  assert.equal(endless[0].d, 500, 'a sound said to last for ever ends with the voice');
   const my = cuesFrom({ visemes: ['I', 'PP'], vtimes: [0, 130], vdurations: [130, 80], phonemes: ['I', 'm'] }, samples, 24000).cues;
   assert.deepEqual(my.map((c) => [c.t, c.d, c.viseme]), [[0, 70, 'aa'], [70, 100, 'PP']], 'a quick one is only its first shape, and the lips still shut in time');
 });

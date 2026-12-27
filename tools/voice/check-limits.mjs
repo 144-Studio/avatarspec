@@ -145,6 +145,28 @@ r = await page.evaluate(async ({ url, cast }) => {
 }, { url, cast });
 ok('Stop right after Play holds', r === false);
 
+// A frame of an unknown type, with no data, beside a sound whose shapes have to be worked out.
+r = await page.evaluate(async ({ url, cast }) => {
+  const talk = document.querySelector('as-talk'), seen = [];
+  for (const extra of [{}, { data: null }]) {
+    await talk.load([{ type: 'performance', format: 'avatarspec-performance/0.1-draft', cast }, { at: 0, type: 'voice.start', agent: 'a', data: { utterance: 'u', audio: 'speech.flac' } }, { at: 1, type: 'x.note', ...extra }].map((l) => JSON.stringify(l)).join('\n'), url);
+    seen.push(await talk.play().then(() => talk.playing && talk.heard.has('u'), (e) => e.message));
+    talk.stop();
+  }
+  return seen;
+}, { url, cast });
+ok('a frame of an unknown type with no data does not stop a file from playing', r.every((x) => x === true), r.join());
+
+// A browser whose sound never starts, and then does.
+const mute = await browser.newPage();
+await mute.addInitScript(() => { const { resume } = AudioContext.prototype; window.stuck = true; AudioContext.prototype.resume = function () { return window.stuck ? new Promise(() => {}) : resume.call(this); }; });
+await mute.goto(url);
+await mute.waitForFunction(() => customElements.get('as-talk'));
+const first = await attempt(['short.wav'], cast, mute);
+await mute.evaluate(() => { window.stuck = false; });
+const second = await mute.evaluate(async () => { const talk = document.querySelector('as-talk'); await talk.play(); const r = { playing: talk.playing, note: talk.note.textContent }; talk.stop(); return r; });
+ok('if the sound never starts the player says so, and the next press tries again', first.ms < 5000 && /Press again/.test(first.note) && second.playing && second.note === '', `${first.ms} ms, ${first.note}`);
+
 r = await page.evaluate(async ({ url, cast }) => {
   const talk = document.querySelector('as-talk'), line = (at, type, agent, data) => JSON.stringify({ at, type, agent, data });
   await talk.load([JSON.stringify({ type: 'performance', format: 'avatarspec-performance/0.1-draft', cast, durationMs: 200_000 }), ...Array.from({ length: 500 }, (_, i) => line(0, 'voice.start', i ? `x${i}` : 'a', { utterance: `u${i}`, audio: 'short.wav' })), ...Array.from({ length: 98_000 }, () => line(1, 'state.changed', 'a', { state: 'idle' }))].join('\n'), url);

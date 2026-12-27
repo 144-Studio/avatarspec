@@ -1013,6 +1013,11 @@ class AsTalk extends HTMLElement {
     return this.context.resume();
   }
 
+  /** Whether the browser's sound is running. Now and then a browser never answers: then this gives up, so that the page can say so. */
+  #started() {
+    return Promise.race([this.#open().then(() => true, () => false), new Promise((r) => { setTimeout(r, 3000, false); })]);
+  }
+
   async #sound(u) {
     if (!u.audio) return null;
     const key = `${u.sha256 ?? ''} ${u.audio}`;
@@ -1048,7 +1053,13 @@ class AsTalk extends HTMLElement {
     if (this.playing || !this.script) return;
     const press = ++this.presses, wanted = () => press === this.presses;
     if (this.finished) this.#begin(this.script);
-    await this.#open();
+    if (!(await this.#started())) {
+      if (!wanted()) return;
+      if (!this.hearing) { this.context.close().catch(() => {}); this.context = null; } // the next press starts afresh
+      this.note.textContent = 'The sound did not start. Press again to retry.';
+      return;
+    }
+    if (this.note.textContent.startsWith('The sound did not start')) this.note.textContent = '';
     // One sound can be used many times, and each use costs as much as another sound: count uses, not names.
     const lines = [...this.script.utterances.values()].filter((u) => u.audio), list = lines.slice(0, LIMITS.sounds);
     let used = 0, missing = lines.length > list.length;
@@ -1095,7 +1106,7 @@ class AsTalk extends HTMLElement {
     if (!found.size) return;
     let started = false; // was one of them already taken?
     script.frames = script.frames.flatMap((f, i) => {
-      const { utterance } = f.data, cues = f.type === 'voice.start' && found.get(utterance);
+      const utterance = f.type === 'voice.start' && f.data.utterance, cues = utterance && found.get(utterance); // a frame of an unknown type may have no data
       if (!cues) return [f];
       started ||= i < this.next;
       this.heard.add(utterance);

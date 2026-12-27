@@ -4,6 +4,7 @@
 // ?split=0.5 holds the line.
 
 import * as THREE from './vendor/three.webgpu.js';
+import { asked } from './runtime/math.js';
 import { openPerformance } from './runtime/performance.js';
 import { COURTYARD } from './stages/block/place.js';
 import { createBlockStage } from './stages/block/stage.js';
@@ -55,11 +56,11 @@ export async function start({ slow, audio, giveUp }) {
   mark('built');
 
   const canvas = document.getElementById('view');
-  const view = await createView(canvas, [city, court], { webgl: query.has('webgl'), occlusion: query.get('ao') !== '0', ratio: query.has('ratio') ? Number(query.get('ratio')) : null });
+  const view = await createView(canvas, [city, court], { webgl: query.has('webgl'), occlusion: query.get('ao') !== '0', ratio: asked(query.get('ratio'), 0.5, 2) });
   mark('renderer');
   const worlds = bodies.map((b) => createPlayer(show, b, CORNER)); // the same clock twice, one for each cast
   const [player] = worlds;
-  for (const w of worlds) w.seek(Number(query.get('t')) || 0);
+  for (const w of worlds) w.seek(asked(query.get('t'), 0, show.duration) ?? 0);
 
   const camera = createCamera(CORNER_SHOTS, show.duration, CORNER_UPRIGHT);
   const calmly = matchMedia('(prefers-reduced-motion: reduce)');
@@ -134,8 +135,9 @@ export async function start({ slow, audio, giveUp }) {
     if (seen[1]) worlds[1].advance(dt);
     return steps;
   }
-  const fixed = query.has('split');
-  if (fixed) line.put(Number(query.get('split')));
+  const split = asked(query.get('split'), 0, 1);
+  const fixed = split !== null;
+  if (fixed) line.put(split);
 
   const update = (time) => { if (seen[0]) city.update(time); if (seen[1]) court.update(time); };
   window.__world = { backend: view.backend, quality, frames: [], cpu: [], marks, player, view, bodies: bodies[0], day: bodies[1], THREE, stage: { ...city, update }, aim, sound, captions, line, things() {}, choosing() { if (!fixed) line.follow(player.time, calmly.matches); }, advance, seek(t) { for (const w of worlds) w.seek(t); } };

@@ -2,6 +2,8 @@
 // forward is (sin yaw, cos yaw) and the body's left is (cos yaw, -sin yaw), both as (x, z).
 
 export const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+/** A plain number from the page's address, held between lo and hi; null for anything else, so a link cannot ask for a picture too big to draw. */
+export const asked = (text, lo, hi) => (/^\d+(\.\d+)?$/.test(text ?? '') ? clamp(Number(text), lo, hi) : null);
 export const lerp = (a, b, t) => a + (b - a) * t;
 export const smooth = (t) => { const x = clamp(t, 0, 1); return x * x * (3 - 2 * x); };
 export const smoothstep = (a, b, v) => smooth((v - a) / (b - a));

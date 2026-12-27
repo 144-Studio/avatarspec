@@ -4,7 +4,7 @@
 // ?face=cats puts another gallery avatar in the picture.
 
 import * as THREE from './vendor/three.webgpu.js';
-import { smoothstep } from './runtime/math.js';
+import { asked, smoothstep } from './runtime/math.js';
 import { rocking } from './stages/block/climb.js';
 import { openPerformance } from './runtime/performance.js';
 import { COURTYARD, LEVER } from './stages/block/place.js';
@@ -36,8 +36,8 @@ export async function start({ slow, audio, giveUp }) {
   const show = openPerformance(text);
   const place = show.header.place === LEVER.id ? LEVER : COURTYARD;
   const looks = structuredClone(place === LEVER ? LOOKS.lever : LOOKS.walk);
-  const asked = query.get('face');
-  if (place === LEVER && /^[a-z0-9-]{1,40}$/.test(asked || '')) looks.scout.face = asked;
+  const wish = query.get('face');
+  if (place === LEVER && /^[a-z0-9-]{1,40}$/.test(wish || '')) looks.scout.face = wish;
   const canvas = document.getElementById('view');
   const [faces, models] = await Promise.all([
     Promise.all(Object.values(looks).map((l) => l.face && loadFace(file(`faces/${l.face}.json`)))),
@@ -51,10 +51,10 @@ export async function start({ slow, audio, giveUp }) {
   for (const body of people) { bodies.set(body.id, body); stage.scene.add(body.group); }
   mark('built');
 
-  const view = await createView(canvas, [stage], { webgl: query.has('webgl'), occlusion: query.get('ao') !== '0', ratio: query.has('ratio') ? Number(query.get('ratio')) : null });
+  const view = await createView(canvas, [stage], { webgl: query.has('webgl'), occlusion: query.get('ao') !== '0', ratio: asked(query.get('ratio'), 0.5, 2) });
   mark('renderer');
   const player = createPlayer(show, bodies, place, (object, slot, state) => gripAt(place.machine, slot, state.angle));
-  player.seek(Number(query.get('t')) || 0);
+  player.seek(asked(query.get('t'), 0, show.duration) ?? 0);
 
   const wide = { lever: LEVER_SHOTS, unplugged: LEVER_SHOTS, walk: SHOTS, live: place === LEVER ? followTalk(show) : WIDE }[name];
   const tall = name === 'live' && place === LEVER ? followTalk(show, { upright: true }) : place === LEVER ? LEVER_UPRIGHT : null;

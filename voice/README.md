@@ -16,6 +16,7 @@ Paste that into an empty page and press Play. It uses our sample conversation. F
 | `mouth.js` | The shared mouth shapes: 15 visemes, and how each face reduces them to what it can draw |
 | `performance.js` | The performance file: one line per event, the same picture every time for the same moment. Also checks where sound may come from |
 | `face.js` | Draws one face from a face file |
+| `turn.js` | How a flat face looks around and seems to have depth |
 | `headtts.js` | Turns HeadTTS timings into mouth cues and caption words |
 | `listener.js`, `features.js`, `listener-model.js` | Works out mouth shapes from sound alone |
 | `live.js` | Runs the listener on a live track and delays the sound to match |
@@ -42,6 +43,18 @@ canvas.addEventListener('paint', () => { texture.needsUpdate = true; });
 ```
 
 `<as-talk>` can be hidden, but it must stay in the page. Without the element, `Face.draw()` then `Face.paint(canvas)` does the same.
+
+## A face that looks around
+
+A face file with a `turn` part holds the drawing cut into eyes, brows, nose, mouth and so on. Set `face.look` before it is drawn, and each part moves by its own share, so a flat drawing seems to turn. The eyes travel on a curve: an arch over the top half of the face, a cup over the bottom half.
+
+```js
+const look = new Look();
+const { face } = talk.faces.get('nova');
+face.look = look.at(performance.now(), [0.8, -0.5]); // on every frame: a point from -1 to 1 each way, or null for straight at you
+```
+
+The player does not do this on its own. With reduced motion the face never turns, whatever `look` says. A face with no `turn` part ignores it. `node tools/voice/split-faces.mjs` cuts a face up, and checks that the parts put together give the same picture.
 
 ## Check it
 

@@ -509,6 +509,105 @@ const MODEL = {"format":"avatarspec-listener/1","visemes":["sil","PP","FF","TH",
 
 return { MODEL };
 })();
+M['turn'] = (() => {
+// How a flat face looks around and seems to have depth. Draft. No dependencies, and nothing here touches the page.
+//
+// One rule moves everything. A face looks at a point in front of it; the direction to that point is a place on a ball.
+// Seen from the front, a straight sweep across the ball bows away from its middle: over the top half of the face the eyes
+// travel in an arch, over the bottom half in a cup. Each feature then goes its own share of that way, by how far it stands
+// out from the head. So always ease where the face is looking, and never where a feature is: eased positions go straight.
+
+const D = 0.6; // how far in front of the face the point is, against the farthest it can be to a side; less bows more
+/** The direction to a point (x and y from -1 to 1, right and down) as a place on the ball, seen from the front. */
+function aim(x, y) {
+  const far = Math.max(1, Math.hypot(x, y)), a = x / far, b = y / far, long = Math.hypot(a, b, D);
+  return [a / long, b / long];
+}
+
+// How far each feature stands out, against the eyes. Measured on MediaPipe's average face, from the side of the face, which
+// is what a head seems to turn around. What is not listed stays put: hair, ears and the outline.
+const DEPTH = { white: 1, eye: 1, pupil: 1, lid: 1, cheek: 1, brow: 1.1, glasses: 1.1, muzzle: 1.2, mouth: 1.3, nose: 1.7 };
+/** Shares of the width of the face: how far the eyes go when it turns all the way, and what the pupils add to that. */
+const TURN = 0.035, GAZE = 0.06;
+const NARROW = 0.14; // how much the eye on the far side closes up
+
+/**
+ * Where a part goes, in hundredths of the drawing: { x, y, wide }.
+ * part: { kind, box, depth?, room? }; face: { at: [x, y], width, reach?, grid? }; eyes and head: two places on the ball.
+ * reach is less than 1 where the drawing has little room: one share, or four for left, right, up and down.
+ */
+function place(part, face, eyes, head) {
+  const looks = part.kind === 'pupil' || part.kind === 'eye', { grid, width, reach = 1 } = face;
+  const far = (v, i) => v * width * (Array.isArray(reach) ? reach[i * 2 + (v > 0)] : reach);
+  if (grid) { // pixel art moves whole pixels, and only its eyes do
+    const step = (v) => (looks && Math.abs(v) > 0.45 ? Math.sign(v) * grid : 0), [l, r, u, d] = part.room ?? [grid, grid, grid, grid], x = step(eyes[0]), y = step(eyes[1]);
+    return { x: Math.max(-l, Math.min(r, x)), y: Math.max(-u, Math.min(d, y)), wide: 1 };
+  }
+  const depth = (part.depth ?? DEPTH[part.kind] ?? 0) * TURN;
+  if (!depth || !width) return { x: 0, y: 0, wide: 1 };
+  let x = far(head[0], 0) * depth, y = far(head[1], 1) * depth;
+  if (looks) {
+    let gx = far(eyes[0], 0) * GAZE, gy = far(eyes[1], 1) * GAZE;
+    if (part.room) { // a pupil stays inside the white of its eye, wherever in it the artist put it
+      const [l, r, u, d] = part.room, out = Math.hypot(gx / Math.max(0.01, gx < 0 ? l : r), gy / Math.max(0.01, gy < 0 ? u : d));
+      if (out > 1) { gx /= out; gy /= out; }
+    }
+    x += gx; y += gy;
+  }
+  const side = Math.max(-1, Math.min(1, (part.box[0] + part.box[2] / 2 - face.at[0]) / (width * 0.2)));
+  return { x, y, wide: ['mouth', 'nose', 'muzzle', 'glasses'].includes(part.kind) ? 1 : 1 - NARROW * Math.max(0, side * head[0]) };
+}
+
+const hash = (seed) => { let h = 2166136261; for (const c of String(seed)) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return () => { h = (Math.imul(h, 1664525) + 1013904223) >>> 0; return h / 4294967296; }; };
+
+/**
+ * Where an avatar looks when nobody has its attention, at `t` ms: a point, or null when it looks at you. The same every time
+ * for one seed. Two times in three something goes by, and its eyes follow it from one side to the other.
+ */
+function glanceAt(seed, t) {
+  const rnd = hash(`${seed} glances`), time = t % 600000; // the same ten minutes again, so that finding the place never gets slow
+  for (let at = 800 + rnd() * 2500; at <= time;) {
+    const passes = rnd() < 0.67, long = passes ? 1700 + rnd() * 900 : 700 + rnd() * 1300, side = rnd() < 0.5 ? -1 : 1;
+    // Above or below the middle of the face and never level with it, where the way across is a straight line.
+    const y = (rnd() < 0.5 ? -1 : 1) * (0.4 + rnd() * 0.4), from = side * (0.6 + rnd() * 0.35), to = -side * (0.6 + rnd() * 0.35), gap = 1500 + rnd() * 3500;
+    if (time < at + long) {
+      const k = passes ? Math.max(0, Math.min(1, (time - at - 350) / (long - 700))) : 0;
+      return [from + (to - from) * k * k * (3 - 2 * k), y];
+    }
+    at += long + gap;
+  }
+  return null;
+}
+
+/** What one face is looking at, eased: the eyes go first and the head follows. Give it the point on every frame. */
+class Look {
+  constructor() { this.reset(); }
+
+  reset() { this.eyes = [0, 0]; this.head = [0, 0]; this.goal = [0, 0]; this.speed = [0, 0]; this.target = [0, 0]; this.moved = 0; this.late = null; this.follows = false; this.now = null; }
+
+  /** @param {number} now ms @param {[number, number] | null} point -1 to 1 each way from the middle of the face, or null: straight at you */
+  at(now, point) {
+    const to = point ?? [0, 0], dt = this.now === null ? 0 : Math.min(100, now - this.now) / 1000;
+    this.now = now;
+    if (Math.hypot(to[0] - this.target[0], to[1] - this.target[1]) > 0.04) { this.target = [...to]; this.moved = now; }
+    // Small moves are for the eyes alone. The head comes along for a big one, a tenth of a second later, or once the eyes have stayed.
+    const waited = now - this.moved, apart = Math.hypot(to[0] - this.goal[0], to[1] - this.goal[1]);
+    if (apart > 0.33) { if ((this.late ??= now + 100) <= now) this.follows = true; } else this.late = null;
+    if (this.follows || waited > 400) this.goal = [...to];
+    if (waited > 100) this.follows = false; // what it followed has stopped
+    for (const i of [0, 1]) {
+      this.eyes[i] += (to[i] - this.eyes[i]) * (1 - Math.exp(-dt / 0.045));
+      // A critically damped spring, solved exactly for this frame: it starts softly, never overshoots, and any frame rate gives the same path.
+      const w = 14, off = this.head[i] - this.goal[i], k = this.speed[i] + w * off, e = Math.exp(-w * dt);
+      this.head[i] = this.goal[i] + (off + k * dt) * e;
+      this.speed[i] = (this.speed[i] - w * k * dt) * e;
+    }
+    return { eyes: aim(...this.eyes), head: aim(...this.head) };
+  }
+}
+
+return { aim, DEPTH, TURN, place, glanceAt, Look };
+})();
 M['face'] = (() => {
 // Draws one talking 2D face from a face file (tools/voice/build-faces.mjs). Draft. No dependencies.
 //
@@ -517,6 +616,7 @@ M['face'] = (() => {
 
 const { drawnTrack, viseme, SETS } = M['mouth'];
 const { CLOSE_MS, LIMITS } = M['performance'];
+const { place } = M['turn'];
 
 /** Blinks at uneven 2 to 6 second gaps, the same every time for one agent. */
 function blinksAt(seed, t, ms = 130) {
@@ -564,12 +664,33 @@ function pictureSize(data) {
   const { pre, post, rest, listening = rest, lid } = data, parts = Object.values(data.mouths).flat();
   if (!text(pre, post, rest, listening ?? rest, lid ?? '', ...parts)) throw new Error('not a face file');
   if (parts.length * (lid ? 2 : 1) + 2 > LIMITS.drawings) throw new Error('a face has too many drawings');
+  if (data.turn) return partsSize(data);
   let size = rest.length + (listening ?? rest).length;
   for (const part of parts) size += (pre.length + part.length + post.length) * (lid ? 2 : 1);
   if (!lid || size > LIMITS.pictures) return size;
   for (const part of parts) size += ((pre + part + post).split('data-lid').length - 1) * lid.length; // counted in the whole picture, as it is drawn
   return size;
 }
+
+/** The same for a face cut into parts, which turns them into pictures and not the whole drawings. Throws if they do not fit together. */
+function partsSize({ turn, mouths }) {
+  const { view, own, face, parts, looks } = turn, bad = () => { throw new Error('not a face file: its parts are wrong'); };
+  const numbers = (list, n) => Array.isArray(list) && list.length === n && list.every((v) => Number.isFinite(v) && Math.abs(v) < 1e5);
+  if (!numbers(view, 4) || !Array.isArray(parts) || typeof looks !== 'object' || !looks || !numbers(face?.at, 2) || !Number.isFinite(face.width) || !Number.isFinite(face.grid ?? 0) || !(Number.isFinite(face.reach ?? 1) || numbers(face.reach, 4))) bad();
+  if (!(view[2] > 0 && view[3] > view[2] / 10 && view[3] < view[2] * 10)) bad();
+  if (parts.length > LIMITS.drawings) throw new Error('a face has too many drawings');
+  if (!Object.entries(own ?? {}).every(([k, v]) => /^[a-z-]+$/.test(k) && /^[^"<>&]*$/.test(v))) bad();
+  const names = ['idle', 'listening', ...Object.entries(mouths).flatMap(([s, m]) => (Array.isArray(m) && m.length > 1 ? m.map((_, i) => `${s}.${i}`) : [s]))];
+  if (!names.every((n) => Array.isArray(looks[n]) && looks[n].every((p) => Number.isInteger(p) && p >= 0 && p < parts.length))) bad();
+  let size = 0;
+  for (const p of parts) {
+    if (!numbers(p?.box, 4) || p.box.some((v) => v < 0 || v > 100) || !p.box[2] || !p.box[3] || typeof p.art !== 'string' || (p.room && !numbers(p.room, 4)) || !Number.isFinite(p.depth ?? 0)) bad();
+    size += p.art.length;
+  }
+  return size;
+}
+
+const LOOK = { eyes: [0, 0], head: [0, 0] };
 
 class Face {
   /** @param {object} data a face file @param {string} [seed] sets the blink times */
@@ -583,6 +704,10 @@ class Face {
     this.now = null;
     this.pose = null;
     this.painted = new WeakMap();
+    /** Where it looks: what Look.at() returns, or null for straight at you. Only a face cut into parts can look around. */
+    this.look = null;
+    this.closed = SETS[data.set].sil;
+    if (data.turn) { this.#cut(data.turn); return; }
     const { pre, post, mouths, lid } = data;
     this.#add('idle', data.rest); // not 'rest': Block Buddies have a mouth of that name
     this.#add('listening', data.listening ?? data.rest);
@@ -593,7 +718,6 @@ class Face {
         if (lid) this.#add(`${id} blink`, svg, lid);
       });
     }
-    this.closed = SETS[data.set].sil;
     this.ready = Promise.all([...this.images.values()].map((i) => i.decode().catch(() => {})));
     this.#show('idle');
   }
@@ -611,8 +735,47 @@ class Face {
     this.element.append(img);
   }
 
+  /** One small picture for each part, all in place, and those of the present look visible. */
+  #cut({ view: [left, top, w, h], own, parts }) {
+    const head = Object.entries(own ?? {}).map(([k, v]) => ` ${k}="${v}"`).join('');
+    this.parts = parts.map((part) => {
+      const [x, y, wide, tall] = part.box, img = document.createElement('img'), px = [wide * w, tall * h].map((v) => Math.max(8, Math.round((v / 100) * (512 / w))));
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg"${head} viewBox="${[left + (x / 100) * w, top + (y / 100) * h, (wide / 100) * w, (tall / 100) * h].map((v) => +v.toFixed(4)).join(' ')}" width="${px[0]}" height="${px[1]}" preserveAspectRatio="none">${part.art}</svg>`;
+      img.alt = '';
+      img.draggable = false;
+      img.src = `data:image/svg+xml,${encodeURIComponent(svg)}`;
+      Object.assign(img.style, { inset: 'auto', left: `${x}%`, top: `${y}%`, width: `${wide}%`, height: `${tall}%`, visibility: 'hidden' });
+      this.element.append(img);
+      return { ...part, img, shown: false, moved: '' };
+    });
+    this.ready = Promise.all(this.parts.map((p) => p.img.decode().catch(() => {})));
+    this.#show('idle');
+    this.#turn();
+  }
+
+  /** Puts every visible part where the look takes it. */
+  #turn() {
+    const { turn, lid } = this.data, { eyes, head } = this.look ?? LOOK, blink = this.now.endsWith(' blink');
+    for (const p of this.parts) {
+      if (!p.shown || p.kind === 'back') continue;
+      const { x, y, wide } = place(p, turn.face, eyes, head), shut = blink && p.lid && /scale/.test(lid) ? 0.1 : 1;
+      p.at = { x, y, wide, shut };
+      const moved = x || y || wide !== 1 || shut !== 1 ? `translate(${((x / p.box[2]) * 100).toFixed(1)}%, ${((y / p.box[3]) * 100).toFixed(1)}%) scale(${wide.toFixed(3)}, ${shut})` : '';
+      if (moved !== p.moved) p.img.style.transform = p.moved = moved;
+    }
+  }
+
   #show(id) {
     if (id === this.now) return;
+    if (this.parts) {
+      const [name, blink] = id.split(' '), on = new Set(this.data.turn.looks[name]), hides = blink && !/scale|opacity:1/.test(this.data.lid);
+      this.parts.forEach((p, i) => {
+        const shown = on.has(i) && (p.kind === 'lid' ? !!blink : !(hides && p.lid));
+        if (shown !== p.shown) { p.shown = shown; p.img.style.visibility = shown ? 'visible' : 'hidden'; }
+      });
+      this.now = id;
+      return;
+    }
     if (this.now) this.images.get(this.now).style.visibility = 'hidden';
     this.images.get(id).style.visibility = 'visible';
     this.now = id;
@@ -635,6 +798,7 @@ class Face {
     else id = cut || s.userSpeaking || s.state === 'listening' ? 'listening' : 'idle';
     if (cut && since < 450) lean = Math.sin(Math.PI * Math.min(1, since / 450)); // a small start: it heard you
     this.#show(id);
+    if (this.parts) { if (reduced) this.look = null; this.#turn(); }
     // The body moves a little with the voice: eased here, never by a CSS transition, so a seek lands on the same picture.
     this.lift = reduced ? 0 : (this.lift ?? 0) + (lift - (this.lift ?? 0)) * 0.25;
     this.pose = reduced || (this.lift < 0.01 && !lean) ? null : { y: (-1.6 * this.lift + 1.2 * lean).toFixed(2), turn: (-2.5 * lean).toFixed(2), size: (1 - 0.03 * lean).toFixed(3) };
@@ -648,14 +812,20 @@ class Face {
    * @param {HTMLCanvasElement | OffscreenCanvas} canvas
    */
   paint(canvas, { move = false } = {}) {
-    const { width: w, height: h } = canvas, pose = move ? this.pose : null, key = `${this.now} ${w} ${h} ${pose ? Object.values(pose) : ''}`;
+    const { width: w, height: h } = canvas, pose = move ? this.pose : null, key = `${this.now} ${w} ${h} ${pose ? Object.values(pose) : ''} ${this.parts?.map((p) => p.shown && p.moved) ?? ''}`;
     if (this.painted.get(canvas) === key) return false;
     this.painted.set(canvas, key);
     const c = canvas.getContext('2d');
     c.clearRect(0, 0, w, h);
     c.save();
     if (pose) { c.translate(w / 2, h / 2 + (pose.y / 100) * h); c.rotate((pose.turn * Math.PI) / 180); c.scale(+pose.size, +pose.size); c.translate(-w / 2, -h / 2); }
-    c.drawImage(this.images.get(this.now), 0, 0, w, h);
+    if (this.parts) {
+      for (const p of this.parts) {
+        if (!p.shown) continue;
+        const [x, y, wide, tall] = p.box, at = p.kind === 'back' ? { x: 0, y: 0, wide: 1, shut: 1 } : p.at, dw = wide * at.wide, dh = tall * at.shut;
+        c.drawImage(p.img, ((x + at.x + (wide - dw) / 2) / 100) * w, ((y + at.y + (tall - dh) / 2) / 100) * h, (dw / 100) * w, (dh / 100) * h);
+      }
+    } else c.drawImage(this.images.get(this.now), 0, 0, w, h);
     c.restore();
     return true;
   }

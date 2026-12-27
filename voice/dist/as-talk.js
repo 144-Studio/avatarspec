@@ -831,7 +831,7 @@ figcaption span { text-decoration: none; }
 .caption b { color: #ffe08a; }
 .caption .later { color: #b9bac0; }
 .caption mark { background: none; color: #fff; text-decoration: underline; text-underline-offset: 4px; }
-.controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
 button { font: inherit; min-width: 44px; min-height: 44px; padding: 8px 16px; border: 1px solid currentColor; border-radius: 10px; background: none; color: inherit; cursor: pointer; }
 button:focus-visible { outline: 3px solid var(--as-accent, #2a50b8); outline-offset: 2px; }
 button[aria-pressed="true"]::before { content: "✓ "; }
@@ -857,7 +857,7 @@ class AsTalk extends HTMLElement {
     this.captions.setAttribute('aria-hidden', 'true'); // the transcript below says the same, once, for screen readers
     this.buttons = {
       play: el('button', { type: 'button', textContent: 'Play' }),
-      interrupt: el('button', { type: 'button', textContent: 'Interrupt', disabled: true }),
+      interrupt: el('button', { type: 'button', textContent: 'Cut in', disabled: true }),
       captions: el('button', { type: 'button', textContent: 'Captions' }),
       replay: el('button', { type: 'button', textContent: 'Replay this session', disabled: true }),
       save: el('button', { type: 'button', textContent: 'Save session', disabled: true }),
@@ -866,7 +866,7 @@ class AsTalk extends HTMLElement {
     this.note = el('p', { className: 'note' });
     this.log = el('div', { className: 'sr' });
     this.log.setAttribute('role', 'log');
-    root.append(this.stage, this.captions, el('div', { className: 'controls' }, ...Object.values(this.buttons)), this.note, this.log);
+    root.append(this.stage, el('div', { className: 'controls' }, ...Object.values(this.buttons)), this.captions, this.note, this.log); // the buttons stay beside the faces while no caption shows
     this.buttons.play.onclick = () => (this.playing ? this.pause() : this.play());
     this.buttons.interrupt.onclick = () => this.interrupt();
     this.buttons.replay.onclick = () => this.replay();

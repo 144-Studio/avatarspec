@@ -13,14 +13,12 @@
   <script type="module" src="wall.js"></script>
 </head>
 <body>
-  <header>
-    <h1>One voice, five bodies</h1>
-    <p>It’s all one agent. Cut in, and all five stop.</p>
-  </header>
-
   <main>
-    <div class="wall" id="wall">
+    <div class="lead">
+      <h1 id="wall-title"><b>One voice, five bodies.</b> <span>It’s all one agent. Cut in, and all five stop.</span></h1>
       <button type="button" class="act" id="act"><span>Hear Juno</span><kbd aria-hidden="true" hidden>space</kbd></button>
+    </div>
+    <div class="wall" id="wall">
       <figure class="toy"><div class="body"><picture><source media="(max-width: 720px)" srcset="poster-wide.webp"><img src="poster.webp" alt=""></picture><canvas aria-hidden="true"></canvas></div><figcaption>3D character</figcaption></figure>
       <figure class="line"><div class="body" aria-hidden="true"><p class="who"><span class="eyes">(<i>•‿•</i>)</span> <b>juno</b></p><p class="words"></p></div><figcaption>Line of text</figcaption></figure>
       <figure class="buddy"><div class="body"></div><figcaption>Block Buddy poster</figcaption></figure>
@@ -37,7 +35,7 @@
   </main>
 
   <footer>
-    <p>Both voices are computer-made, with Kokoro. Its makers don’t say where each voice comes from. Art: the sample packages and our own 3D character, CC0 1.0. Voices and code: Apache-2.0. <a href="THIRD-PARTY.md">Sources and licences</a></p>
+    <p>The voices are computer-made, with Kokoro. Its makers don’t say where each voice comes from. Art: the sample packages and our own 3D character, CC0 1.0. Voices and code: Apache-2.0. <a href="THIRD-PARTY.md">Sources and licences</a></p>
   </footer>
 </body>
 </html>

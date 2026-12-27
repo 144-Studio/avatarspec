@@ -1,11 +1,13 @@
 # Talking faces (draft)
 
-One script tag gives a page 2D avatars that talk, with captions, an interrupt button and a session you can save and replay. The rules it follows are in [VOICE.md](../VOICE.md) and [PERFORMANCE.md](../PERFORMANCE.md), also drafts.
+One script tag gives a page 2D avatars that talk, with captions, a Cut in button and a session you can save and replay. The rules it follows are in [VOICE.md](../VOICE.md) and [PERFORMANCE.md](../PERFORMANCE.md), also drafts.
 
 ```html
-<script type="module" src="as-talk.js"></script>
-<as-talk src="exchange.ndjson"></as-talk>
+<script type="module" src="https://avatarspec.org/voice/dist/as-talk.js"></script>
+<as-talk src="https://avatarspec.org/gallery/voice/exchange.ndjson"></as-talk>
 ```
+
+Paste that into an empty page and press Play. It uses our sample conversation. For your own site, download [`as-talk.js`](dist/as-talk.js) and serve it yourself: this is a draft, and our copy will change.
 
 `dist/as-talk.js` is the whole thing in one file: no dependencies, no network calls of its own, and it works under `script-src 'self'; style-src 'self'; img-src data:; connect-src 'self'`.
 

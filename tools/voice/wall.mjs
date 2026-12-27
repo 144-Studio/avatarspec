@@ -53,8 +53,8 @@ async function check(name, options) {
   ok(`${name}: silent until a press`, await page.evaluate(() => !window.wall.talk.context));
   ok(`${name}: captions are on`, await page.evaluate(() => !window.wall.talk.captions.hidden));
   ok(`${name}: nothing scrolls sideways`, await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-  const fits = await page.evaluate(() => Math.round(innerHeight - window.wall.talk.buttons.captions.getBoundingClientRect().bottom));
-  ok(`${name}: the wall, captions and buttons fit on one screen`, fits >= 0, `${fits} px spare`);
+  const fits = await page.evaluate(() => Math.round(innerHeight - window.wall.talk.captions.getBoundingClientRect().bottom));
+  ok(`${name}: the wall, buttons and captions fit on one screen`, fits >= 0, `${fits} px spare`);
 
   const a = await watch(page, { seconds: 22 }), end = await page.evaluate(() => { const u = window.wall.talk.script.utterances.get('w1'); return u.end.at; });
   const speed = spread(a.frames);
@@ -89,7 +89,7 @@ async function check(name, options) {
 async function together() {
   const { context, page } = await open(DESK), gaze = () => page.evaluate(() => Object.values(window.wall.last.gaze)), state = () => page.evaluate(() => ({ playing: window.wall.talk.playing, says: window.wall.act.innerText.trim(), sounds: window.wall.talk.live.frames.filter((f) => f.type === 'voice.end' && f.data.reason === 'interrupted').length }));
   await page.waitForTimeout(700);
-  ok('before anybody comes, they look at the button', (await gaze()).slice(1).every(([x]) => x < -0.2));
+  ok('before anybody comes, they look at the button', (await gaze()).every(([, y]) => y < -0.2));
   for (const [where, x, y, right] of [['right', 1270, 20, (g) => g[0] > 0.2], ['left', 5, 790, (g) => g[0] < -0.2 && g[1] > 0.2]]) {
     await page.mouse.move(x, y);
     await page.waitForTimeout(700);

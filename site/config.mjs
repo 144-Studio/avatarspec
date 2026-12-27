@@ -10,14 +10,15 @@ export const SITE = {
   description: 'An open specification for agent avatars that show what the agent is doing. Any agent, any host, any fidelity, with no code written for the pair.',
 };
 
-// Markdown files rendered as pages: repository path → site path, title for the tab and nav.
+// Markdown files rendered as pages: repository path → site path, title for the tab and nav. `next` is the page to read
+// after this one, as a link at the end.
 export const PAGES = [
   { file: 'SPEC.md', path: '/spec/', title: 'Specification', toc: 'full', nav: 'spec', section: 'spec' },
   { file: 'STREAM.md', path: '/stream/', title: 'Stream', toc: 'full', nav: 'spec', section: 'spec' },
   { file: 'SCENE.md', path: '/scene/', title: 'Scene', toc: 'full', nav: 'spec', section: 'spec' },
-  { file: 'VOICE.md', path: '/voice/', title: 'Voice', toc: 'full', nav: 'spec', section: 'spec' },
-  { file: 'PERFORMANCE.md', path: '/voice/performance/', title: 'Performance file', toc: 'full', nav: 'spec', section: 'spec' },
-  { file: 'VOICE-ADAPTERS.md', path: '/voice/services/', title: 'Voice services', subtitle: 'The VOICE-ADAPTERS.md notes (informative)', nav: 'spec', section: 'spec' },
+  { file: 'VOICE.md', path: '/voice/', title: 'Voice', toc: 'full', nav: 'spec', section: 'spec', next: ['/voice/performance/', 'the performance file'] },
+  { file: 'PERFORMANCE.md', path: '/voice/performance/', title: 'Performance file', toc: 'full', nav: 'spec', section: 'spec', next: ['/conformance/voice/', 'run the tests'] },
+  { file: 'VOICE-ADAPTERS.md', path: '/voice/services/', title: 'Voice services', subtitle: 'The VOICE-ADAPTERS.md notes (draft, informative)', nav: 'spec', section: 'spec', next: [`${SITE.source}/issues`, 'tell us what broke'] },
   { file: 'ADAPTERS.md', path: '/mappings/', title: 'Mappings', subtitle: 'The ADAPTERS.md annex (informative)', toc: 'full', nav: 'spec', section: 'spec' },
   { file: 'registry/REGISTRY.md', path: '/registry/', title: 'Registries', listing: 'registry', nav: 'spec', section: 'spec' },
   { file: 'registry/well-known.md', path: '/registry/well-known/', title: 'Well-known document', nav: 'spec', section: 'spec' },
@@ -25,7 +26,7 @@ export const PAGES = [
   { file: 'conformance/voice/README.md', path: '/conformance/voice/', title: 'Voice conformance', listing: 'conformance/voice', nav: 'spec', section: 'spec' },
   { file: 'packages/PACKAGES.md', path: '/packages/', title: 'Packages', nav: 'packages' },
   { file: 'component/README.md', path: '/docs/component/', title: 'The <as-avatar> component', nav: 'docs', section: 'docs' },
-  { file: 'voice/README.md', path: '/docs/talking/', title: 'The <as-talk> player', nav: 'docs', section: 'docs' },
+  { file: 'voice/README.md', path: '/docs/talking/', title: 'The <as-talk> player', nav: 'docs', section: 'docs', next: ['/voice/', 'the voice standard'] },
   { file: 'demo/voice/THIRD-PARTY.md', path: '/voice/sources/', title: 'Talking faces: sources', nav: 'gallery' },
   { file: 'demo/wall/THIRD-PARTY.md', path: '/voice/sources/five-bodies/', title: 'Five bodies: sources', nav: 'gallery' },
   { file: 'GOVERNANCE.md', path: '/governance/', title: 'Governance', section: 'project' },
@@ -59,10 +60,10 @@ export const DOCS_HUB = [
 // Section sidebars, in order. A path that is not built is left out, so a sidebar never links nowhere.
 export const SECTIONS = {
   spec: { label: 'Specification', items: [
-    ['/spec/', 'Spec'], ['/stream/', 'Stream'], ['/scene/', 'Scene'], ['/voice/', 'Voice (draft)'],
-    ['/voice/performance/', 'Performance file (draft)'], ['/voice/services/', 'Voice services'], ['/mappings/', 'Mappings'],
-    ['/schema/0.1', 'Schemas'], ['/schema/voice/0.1', 'Voice schemas'], ['/registry/', 'Registries'],
-    ['/conformance/', 'Conformance'], ['/conformance/voice/', 'Voice conformance'],
+    ['/spec/', 'Spec'], ['/stream/', 'Stream'], ['/scene/', 'Scene'], ['/mappings/', 'Mappings'],
+    ['/schema/0.1', 'Schemas'], ['/registry/', 'Registries'], ['/conformance/', 'Conformance'],
+    ['/voice/', 'Voice (draft)'], ['/voice/performance/', 'Performance file (draft)'], ['/voice/services/', 'Voice services (draft)'],
+    ['/schema/voice/0.1', 'Voice schemas (draft)'], ['/conformance/voice/', 'Voice tests (draft)'],
   ] },
   docs: { label: 'Docs', items: [
     ['/docs/', 'Overview'], ['/docs/hosts/', 'Hosts: render avatars'], ['/docs/authors/', 'Authors: make a package'],
@@ -128,6 +129,9 @@ export const folderUrl = (dir) => pageAddress(`/${dir}/`);
 
 // Folders that get a generated file listing at their own path (when no page sits there).
 export const LISTINGS = ['schema/0.1', 'schema/voice/0.1', 'resolver', 'examples', 'examples/module-demo', 'packages/moods-states', 'packages/lorelei-states', 'packages/open-peeps-states', 'packages/bears-states', 'packages/clay-states', 'packages/critters-states', 'packages/cutouts-states', 'packages/dogs-states', 'packages/initial-face-states', 'packages/jonna-states', 'packages/jonna-kids-states', 'packages/line-face-states', 'packages/lorelei-neutral-states', 'packages/notionists-states', 'packages/notionists-neutral-states', 'packages/pixel-art-states', 'packages/pixel-art-neutral-states', 'packages/pixelbot-states', 'packages/shape-face-states', 'packages/sprouts-states', 'packages/thumbs-states', 'packages/voxel-art-states', 'packages/voxel-bot-states', 'packages/cats-states', 'packages/marbles-states', 'packages/minimal-l0', 'packages/toon-adventurer', 'packages/blockbuddies', 'packages/blockbuddies/heavy-kakapo', 'packages/blockbuddies/gritty-sphinx', 'packages/blockbuddies/trench-trawler', 'packages/polybot-l3'];
+
+// A line above a listing.
+export const LISTING_NOTES = { 'schema/voice/0.1': 'Draft: these change with the voice companion until it is released.' };
 
 // Raw markdown served for llms.txt, at /<FILE>.md.
 export const RAW_MD = ['SPEC.md', 'STREAM.md', 'SCENE.md', 'VOICE.md', 'PERFORMANCE.md', 'VOICE-ADAPTERS.md', 'ADAPTERS.md', 'CHARTER.md', 'GOVERNANCE.md', 'VERSIONING.md', 'TRADEMARKS.md'];

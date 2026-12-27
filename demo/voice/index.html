@@ -14,7 +14,7 @@
 <body>
   <header class="wide">
     <h1>Talking avatars</h1>
-    <p>Two avatars talk. Interrupt them whenever you like. Sound starts when you press Play.</p>
+    <p>Two avatars talk. Cut in whenever you like. Sound starts when you press Play. The player and the rules behind it are a draft.</p>
   </header>
 
   <main class="wide">
@@ -22,7 +22,7 @@
 
     <section aria-labelledby="everyone">
       <h2 id="everyone">Every 2D avatar, one voice</h2>
-      <p>All of these follow the same mouth track. Each draws it in its own style.</p>
+      <p>All 30 follow the same mouth track, each in its own style: the 25 animated faces from the <a href="../">gallery</a>, and five more.</p>
       <div class="bar">
         <button type="button" id="talk">Talk</button>
         <label class="check"><input type="checkbox" id="small"> Show at 64 pixels</label>
@@ -33,16 +33,22 @@
       <p class="note" id="status" role="status"></p>
     </section>
 
-    <section aria-labelledby="use">
-      <h2 id="use">Put one on your page</h2>
-      <p>One script draws the faces, plays the sound, shows captions and lets people cut in. It has no dependencies. <a href="../../voice/README.md">How to use it</a></p>
-      <p>The rules behind it are a draft standard: <a href="../../VOICE.md">voice</a> and <a href="../../PERFORMANCE.md">the performance file</a>.</p>
+    <section aria-labelledby="file">
+      <h2 id="file">The file behind it</h2>
+      <p>One small file holds the words, the mouth timings and the moment you cut in, so a conversation plays the same way every time. It’s a draft format, <a href="../../PERFORMANCE.md">the performance file</a>. When you’ve played one here, you can replay it or save it.</p>
+      <div class="bar" id="session" hidden></div>
     </section>
 
     <section aria-labelledby="voices">
       <h2 id="voices">Where the voices come from</h2>
       <p>Every voice here is computer-made, with Kokoro. Its makers don’t say where each voice comes from, only that some of the audio came from commercial speech systems they don’t name. So we can’t confirm whether a voice is based on a real person. We made no clones, and we recorded nobody.</p>
       <p>The part that works out mouth shapes from sound was trained on Kokoro voices and three Piper voices. Two of those three don’t name the reader either. <a href="THIRD-PARTY.md">All sources and licences</a></p>
+    </section>
+
+    <section aria-labelledby="use">
+      <h2 id="use">Put one on your page</h2>
+      <p>One script draws the faces, plays the sound, shows captions and lets people cut in. It has no dependencies.</p>
+      <p class="next"><a href="../../voice/README.md">Next: put one on your page<span aria-hidden="true"> →</span></a></p>
     </section>
   </main>
 

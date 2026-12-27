@@ -11,7 +11,7 @@
 .tabs a[aria-current="page"] { color: var(--as-ink); background: var(--as-surface); box-shadow: inset 0 -2px 0 var(--as-signal); }
 @media (max-width: 900px) {
   /* One row that scrolls sideways: the tabs keep their order and never stack. */
-  .tabs { margin-left: calc(-1 * var(--pad)); margin-right: calc(-1 * var(--pad)); overflow-x: auto; scrollbar-width: none; }
+  .tabs { scroll-padding-inline: 72px; margin-left: calc(-1 * var(--pad)); margin-right: calc(-1 * var(--pad)); overflow-x: auto; scrollbar-width: none; }
   .tabs::-webkit-scrollbar { display: none; }
   .tabs ul { flex-wrap: nowrap; gap: 0; margin: 0; padding: 0 calc(var(--pad) - 8px); width: max-content; }
   .tabs a { min-height: 44px; padding: 0 8px; white-space: nowrap; }
@@ -45,6 +45,10 @@
 
 /* The talking avatars page brings a width of its own: here the shell's applies. */
 .is-demo .demo-body .wide { max-width: none; }
+
+/* Its controls, filled like the player's own, and big enough for a thumb. */
+.is-demo .demo-body .bar button { min-height: 44px; padding: 0 18px; border-radius: var(--as-radius); background: var(--as-surface); box-shadow: none; font-weight: 600; }
+.is-demo .demo-body .bar button:hover { background: var(--as-surface-2); }
 
 /* A demo's stylesheet was written for a page of its own: undo what its element selectors do to the shell. */
 body.is-demo { margin: 0; padding: 0; max-width: none; font: var(--as-text-md)/var(--as-leading-body) var(--as-font-sans); }

@@ -1,10 +1,20 @@
 // Every 2D avatar driven by one utterance: one position on one mouth track, thirty faces.
 import { Performance } from '../../voice/performance.js';
 import { Face, Tracks } from '../../voice/face.js';
+import { dress } from './look.js';
 
 const $ = (id) => document.getElementById(id);
 const talk = $('talk'), wall = $('wall'), line = $('line'), status = $('status'), reduced = $('reduced'), small = $('small');
 const system = matchMedia('(prefers-reduced-motion: reduce)');
+
+// The player in the site's look. Replaying and saving go down to the words about the file, once there is something to save.
+const player = document.querySelector('as-talk'), session = $('session'), { play, replay, save } = player.buttons;
+dress(player);
+play.className = 'main';
+session.append(replay, save);
+player.addEventListener('change', () => { if (!save.disabled) session.hidden = false; });
+replay.addEventListener('click', () => player.scrollIntoView({ block: 'center', behavior: system.matches ? 'auto' : 'smooth' }));
+
 const json = async (path) => { const r = await fetch(path); if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`); return r; };
 
 const file = Performance.parse(await (await json('exchange.ndjson')).text());
@@ -71,5 +81,6 @@ talk.addEventListener('click', () => (playing ? stop('interrupted') : start()));
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && playing) stop('interrupted'); });
 small.addEventListener('change', () => wall.classList.toggle('small', small.checked));
 status.textContent = `${faces.length} avatars ready.`;
+status.className = 'visually-hidden'; // said, and no longer in the way
 window.gallery = { faces, costs, time, get sound() { return playing?.node; } };
 requestAnimationFrame(frame);

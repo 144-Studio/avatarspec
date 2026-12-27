@@ -120,6 +120,7 @@
   "/gallery/voice/": [
    "content",
    "everyone",
+   "file",
    "use",
    "voices"
   ],

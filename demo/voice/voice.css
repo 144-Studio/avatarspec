@@ -3,7 +3,9 @@ header.wide, .x-header.wide { margin-bottom: 24px; }
 section + section { margin-top: 48px; }
 as-talk { margin-bottom: 56px; --as-accent: var(--accent); }
 .bar { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; margin: 12px 0; }
+.bar[hidden] { display: none; }
 .bar button { min-width: 96px; min-height: 44px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .check { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; }
 .line { min-height: 3em; font-size: 18px; }
 .line mark { background: none; color: inherit; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 4px; }

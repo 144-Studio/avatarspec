@@ -68,7 +68,7 @@ export async function createToy(canvas, url) {
     if (canvas.width === Math.round(w * ratio) && canvas.height === Math.round(h * ratio)) return;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    // Head and shoulders, so the mouth and eyes are easy to read. The button goes under the chin.
+    // Head and shoulders, so the mouth and eyes are easy to read.
     const [tall, middle] = w / h > 1.2 ? [0.9, 0.834] : [1.02, 0.86];
     const far = tall / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
     camera.position.set(Math.sin(0.2) * far, middle + 0.16, Math.cos(0.2) * far);

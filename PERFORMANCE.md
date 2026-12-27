@@ -1,12 +1,14 @@
 # Avatar Spec: the performance file (PERFORMANCE)
 
-Version 0.1.0-draft (2026-12-26). A companion to [Avatar Spec](SPEC.md) with its own version. Status: draft, not released; anything here may change.
+Version 0.1.0-draft (2026-12-26). A companion to [Avatar Spec](SPEC.md) with its own version. It is a separate draft, not part of Avatar Spec 0.1. Status: draft, not released; anything here may change.
 
 A **performance file** records a conversation so that it plays the same way every time: who spoke, what their mouths did, what was heard and where it was cut off. The voice messages in it are defined in [VOICE.md](VOICE.md). The file is a document of its own because it also holds state, and MAY hold any other event on the same clock.
 
 The key words MUST, MUST NOT, REQUIRED, SHOULD, SHOULD NOT, RECOMMENDED, MAY and OPTIONAL are to be interpreted as described in BCP 14 when, and only when, they appear in all capitals.
 
 ---
+
+To see a whole one, open [the file behind the five bodies on the site's home page](demo/wall/wall.ndjson).
 
 ## 1. Terms
 

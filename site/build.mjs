@@ -15,7 +15,7 @@ const DIST = join(SITE_DIR, 'dist.partial');
 for (const d of [OUT, DIST]) rmSync(d, { recursive: true, force: true });
 process.on('exit', (code) => { if (code) for (const d of [OUT, DIST]) rmSync(d, { recursive: true, force: true }); });
 
-const { SITE, PAGES, SECTIONS, MOUNTS, REDIRECTS, COPY, COPY_FILES, TEXT_FILES, HOLD, LISTINGS, folderUrl, RAW_MD, DOC_CONTENT, DOCS_HUB, CSP, HEADERS, ADDRESS_FILES } = await import('./config.mjs');
+const { SITE, PAGES, SECTIONS, MOUNTS, REDIRECTS, COPY, COPY_FILES, TEXT_FILES, HOLD, LISTINGS, LISTING_NOTES, folderUrl, RAW_MD, DOC_CONTENT, DOCS_HUB, CSP, HEADERS, ADDRESS_FILES } = await import('./config.mjs');
 const { checkSite, checkHeld } = await import('./check.mjs');
 const { checkAddresses, collect, count, merge } = await import('./addresses.mjs');
 const { checkSeo } = await import('./seo.mjs');
@@ -196,6 +196,9 @@ function docLayout({ section, path, h1, toc = '', inner }) {
 </main>`;
 }
 
+/** The link at the end of a page to the one to read after it. */
+const nextHtml = (href, label) => `<p class="next"><a href="${href}">Next: ${esc(label)}<span aria-hidden="true"> →</span></a></p>`;
+
 function buildDocPage(cfg) {
   const { html, headings, numbered, title } = renderMarkdown(read(cfg.file), cfg.file);
   const body = cfg.file === 'SPEC.md' ? linkSections(html, numbered) : html;
@@ -206,7 +209,8 @@ function buildDocPage(cfg) {
   const toc = wantToc ? tocHtml(headings) : '';
   const listing = cfg.listing ? `<h2 id="files">Files</h2>${listingHtml(cfg.listing)}` : '';
   const source = `<p class="doc-source">Source: <a href="${sourceHref(cfg.file)}" rel="noreferrer"><code>${esc(cfg.file)}</code></a>${RAW_MD.includes(cfg.file) ? ` · <a href="/${cfg.file}">Markdown</a>` : ''}</p>`;
-  const content = docLayout({ section: cfg.section, path: cfg.path, h1, toc, inner: `${body}\n${listing}\n${source}` });
+  const next = cfg.next ? nextHtml(...cfg.next) : '';
+  const content = docLayout({ section: cfg.section, path: cfg.path, h1, toc, inner: `${body}\n${listing}\n${next}\n${source}` });
   write(cfg.path, page({ path: cfg.path, title: cfg.title, nav: cfg.nav, body: content }));
 }
 
@@ -215,7 +219,7 @@ function buildListing(dir) {
   const path = folderUrl(dir);
   const section = dir.startsWith('schema') ? 'spec' : undefined;
   const nav = dir.startsWith('schema') ? 'spec' : dir.startsWith('packages') ? 'packages' : undefined;
-  const inner = `${listingHtml(dir)}
+  const inner = `${LISTING_NOTES[dir] ? `<p>${esc(LISTING_NOTES[dir])}</p>` : ''}${listingHtml(dir)}
     <p class="doc-source">Source: <a href="${sourceHref(dir)}" rel="noreferrer"><code>${esc(dir)}/</code></a></p>`;
   const content = docLayout({ section, path, h1: `<code>${esc(dir)}/</code>`, inner });
   write(`/${dir}/`, page({ path, title: `${dir}/`, nav, body: content }), path);
@@ -231,12 +235,12 @@ const HERO_ROWS = [
   { pkg: 'minimal-l0', seed: 'disc', name: 'Disc', label: 'Disc' },
 ];
 
-// The wall the home page opens with: the part of demo/wall/index.html from the wall to its player, with its addresses
-// made site paths. Its script finds everything else from its own address.
+// The wall the home page opens with: the part of demo/wall/index.html from its heading to its player, with its addresses
+// made site paths and its heading one level down. Its script finds everything else from its own address.
 function wallHtml() {
-  const file = 'demo/wall/index.html', part = /<div class="wall"[\s\S]*<\/as-talk>/.exec(read(file));
+  const file = 'demo/wall/index.html', part = /<div class="lead"[\s\S]*<\/as-talk>/.exec(read(file));
   if (!part) throw new Error(`${file}: no wall`);
-  return part[0].replace(/\s(src|srcset)="([^"]+)"/g, (all, attr, href) => ` ${attr}="${siteHref(href, file)}"`);
+  return part[0].replace(/\s(src|srcset)="([^"]+)"/g, (all, attr, href) => ` ${attr}="${siteHref(href, file)}"`).replace(/<(\/?)h1\b/g, '<$1h2');
 }
 
 function buildHome() {
@@ -249,32 +253,27 @@ function buildHome() {
     ['authors', 'Make an avatar', 'Ship a package: an avatar.json and art, from one still image to a rigged 3D body.', has('/docs/authors/') ? '/docs/authors/' : '/packages/', has('/docs/authors/') ? 'make a package' : 'see the packages'],
     ['producers', 'Emit state', 'Let your agent drive its avatar: six-field frames over Server-Sent Events.', has('/streams/') ? '/streams/' : '/stream/', has('/streams/') ? 'see the streams' : 'read the stream spec'],
   ].map(([k, h, d, href, cta]) => `<li class="path"><p class="path-kicker">${k}</p><h3>${h}</h3><p>${d}</p><a href="${href}">${cta}<span aria-hidden="true"> →</span></a></li>`).join('');
+  // In the order of the story: a still, then moving, then talking, then a body in space. A card needs its page.
   const levels = [
     ['L0', 'Still', 'One image per state.', '/gallery/'],
-    ['L1', 'Animated face', 'Blink, talk, marks; the 25 faces.', '/gallery/'],
+    ['L1', 'Animated face', '25 faces that blink and change mood.', '/gallery/'],
     ['L2', 'Sprite', 'A body that walks and gestures.', '/gallery/sprite/'],
+    ['draft', 'Talking', 'The same 25 faces and five more, with a voice.', '/gallery/voice/'],
     ['L3', '3D', 'A rigged model with poses.', '/gallery/3d/'],
-  ].map(([l, h, d, href]) => `<li><span class="level">${l}</span><span class="level-name">${has(href) ? `<a href="${href}">${h}</a>` : h}</span><span class="level-desc">${d}</span></li>`).join('');
+  ].filter(([,,, href]) => has(href)).map(([l, h, d, href]) => `<li><span class="level">${l}</span><span class="level-name"><a href="${href}">${h}</a></span><span class="level-desc">${d}</span></li>`).join('');
   const body = `<main id="content" class="home">
   <section class="intro" aria-labelledby="intro-title">
-    <div class="intro-text">
-      <h1 id="intro-title">Avatars that show what an agent is doing.</h1>
-      <p class="lede">An open specification: eight states, one package format, one host contract. Any agent, any host.</p>
-    </div>
-    <ul class="actions">
-      <li><a class="btn primary" href="${has('/docs/hosts/') ? '/docs/hosts/' : '/spec/'}">get started</a></li>
-      <li><a class="btn" href="/spec/">read the spec</a></li>
-    </ul>
+    <h1 id="intro-title">Avatars that show what an agent is doing.</h1>
+    <p class="lede">An open specification: eight states, one package format, one host contract. Any agent, any host.</p>
   </section>
+  <ul class="actions">
+    <li><a class="btn primary" href="${has('/docs/hosts/') ? '/docs/hosts/' : '/spec/'}">get started</a></li>
+    <li><a class="btn" href="/spec/">read the spec</a></li>
+  </ul>
   <section class="wall-sec" aria-labelledby="wall-title">
-    <h2 id="wall-title">One voice, five bodies. <span>It’s all one agent. Cut in, and all five stop.</span></h2>
     ${wallHtml()}
     <p class="caption">One small file holds the words, the mouth timings and the interruption, and each body draws what it can. <a href="/gallery/voice/">More talking avatars</a> · <a href="/voice/">The voice standard, a draft</a></p>
-    <p class="caption">Both voices are computer-made, with Kokoro. Its makers don’t say where each voice comes from. <a href="/voice/sources/five-bodies/">Sources and licences</a></p>
-  </section>
-  <section class="paths-sec" aria-labelledby="paths-title">
-    <h2 id="paths-title" class="sec-title">Three ways in</h2>
-    <ul class="paths">${paths}</ul>
+    <p class="caption">The voices are computer-made, with Kokoro. Its makers don’t say where each voice comes from. <a href="/voice/sources/five-bodies/">Sources and licences</a></p>
   </section>
   <section class="hero-gallery" aria-labelledby="gallery-title">
     <h2 id="gallery-title" class="sec-title">Eight states, every package</h2>
@@ -290,6 +289,11 @@ function buildHome() {
     <h2 id="levels-title" class="sec-title">Any fidelity</h2>
     <ul class="levels">${levels}</ul>
   </section>
+  <section class="paths-sec" aria-labelledby="paths-title">
+    <h2 id="paths-title" class="sec-title">Three ways in</h2>
+    <ul class="paths">${paths}</ul>
+  </section>
+  ${nextHtml('/gallery/voice/', 'more talking avatars')}
 </main>`;
   write('/', page({ path: '/', title: SITE.name, body, styles: ['/gallery/wall/wall.css'], scripts: ['/gallery/wall/wall.js', '/component/as-avatar.js'], bodyClass: 'is-home' }));
 }
@@ -463,6 +467,7 @@ function buildSitemap() {
   writeFileSync(join(DIST, 'robots.txt'), ['User-agent: *', 'Allow: /', '', `Sitemap: ${SITE.origin}/sitemap.xml`, ''].join('\n'));
 }
 
+const CORS = ['voice/dist', 'gallery/voice'];
 function buildHeaders() {
   const missing = TEXT_FILES.filter((f) => !existsSync(join(DIST, f)));
   if (missing.length) throw new Error(`TEXT_FILES in site/config.mjs names files that are not published: ${missing.join(', ')}`);
@@ -475,13 +480,15 @@ function buildHeaders() {
     headers: [
       { source: '/(.*)', headers },
       { source: '/schema/(.*)', headers: [{ key: 'Access-Control-Allow-Origin', value: '*' }] },
+      // The voice player and its sample conversation, so that the first example in its documentation works in any page.
+      ...CORS.map((dir) => ({ source: `/${dir}/(.*)`, headers: [{ key: 'Access-Control-Allow-Origin', value: '*' }] })),
       { source: '/(.*)\\.mjs', headers: [{ key: 'Content-Type', value: 'text/javascript; charset=utf-8' }] },
       // The host adds a slash to an address with no ending, so each rule covers both forms.
       ...TEXT_FILES.map((f) => ({ source: `/${f}(/?)`, headers: [{ key: 'Content-Type', value: 'text/plain; charset=utf-8' }] })),
     ],
   };
   writeFileSync(join(DIST, 'vercel.json'), `${JSON.stringify(vercel, null, 2)}\n`);
-  const twin = ['/*', ...Object.entries(HEADERS).map(([k, v]) => `  ${k}: ${v}`), '/schema/*', '  Access-Control-Allow-Origin: *', ''].join('\n');
+  const twin = ['/*', ...Object.entries(HEADERS).map(([k, v]) => `  ${k}: ${v}`), '/schema/*', '  Access-Control-Allow-Origin: *', ...CORS.flatMap((dir) => [`/${dir}/*`, '  Access-Control-Allow-Origin: *']), ''].join('\n');
   writeFileSync(join(DIST, '_headers'), twin);
 }
 

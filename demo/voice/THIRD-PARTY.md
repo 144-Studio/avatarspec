@@ -1,5 +1,7 @@
 # Third-party sources
 
+For the talking faces and their player, which are a draft.
+
 ## Committed here
 
 | What | Source | Licence |

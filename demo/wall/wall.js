@@ -3,6 +3,7 @@
 // them its own way.
 
 import '../../voice/as-talk.js';
+import { dress } from '../voice/look.js';
 import { captionPages, cutShort } from '../../voice/live.js';
 import { Face, blinksAt } from '../../voice/face.js';
 import { SETS } from '../../voice/mouth.js';
@@ -12,19 +13,10 @@ const AGENT = 'juno', ANSWER = 'w3', PAUSE = 500; // the line Juno says after a 
 const $ = (selector) => document.querySelector(selector);
 const wall = $('#wall'), act = $('#act'), talk = $('as-talk'), still = matchMedia('(prefers-reduced-motion: reduce)');
 
-// The big button on the wall starts, cuts in and starts again. The player keeps Pause and Captions, in the site's style.
+// The big button above the wall starts, cuts in and starts again. The player keeps Pause and Captions, in the site's style.
 const { play, interrupt, replay, save } = talk.buttons;
 interrupt.hidden = replay.hidden = save.hidden = true;
-const look = new CSSStyleSheet();
-look.replaceSync(`
-.caption { margin: 12px auto 10px; max-width: 44ch; background: #16181a; color: #f8f8f5; }
-.caption b { color: #aeb7ff; }
-button { border: 0; padding: 0 18px; border-radius: var(--as-radius); background: var(--as-surface); color: var(--as-ink); font: 600 var(--as-text-sm)/1 var(--as-font-mono); }
-button:hover { background: var(--as-surface-2); }
-button:focus-visible { outline: 2px solid var(--as-signal); }
-.note { color: var(--as-ink-soft); font-size: var(--as-text-sm); }
-`);
-talk.shadowRoot.adoptedStyleSheets.push(look);
+dress(talk);
 
 /* ---------- the bodies ---------- */
 
@@ -187,9 +179,9 @@ async function cutIn() {
   try { await talk.load(answer, base); talk.note.textContent = said; await talk.play(); } finally { waiting = false; }
 }
 
-/** On a small screen part of the wall can be out of view: bring in all five bodies and the captions. */
+/** On a small screen part of the wall can be out of view: bring in the button, all five bodies and the captions. */
 function show() {
-  if (talk.buttons.captions.getBoundingClientRect().bottom > innerHeight) wall.scrollIntoView({ block: 'start', behavior: still.matches ? 'auto' : 'smooth' });
+  if (talk.captions.getBoundingClientRect().bottom > innerHeight || act.getBoundingClientRect().top < 0) act.scrollIntoView({ block: 'start', behavior: still.matches ? 'auto' : 'smooth' });
 }
 
 async function press() {
@@ -201,8 +193,8 @@ async function press() {
   talk.play();
 }
 
-// One listener for the whole wall: the button is inside it, so a press on it arrives here once.
-wall.addEventListener('click', (e) => { if (talk.playing || !talk.finished || act.contains(e.target)) press(); });
+act.addEventListener('click', press);
+wall.addEventListener('click', () => { if (talk.playing || !talk.finished) press(); });
 // The space bar cuts in at once, on the way down. The button would also answer it on the way up: that one is dropped.
 let held = false;
 addEventListener('keydown', (e) => {

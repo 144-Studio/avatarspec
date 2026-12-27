@@ -1,8 +1,21 @@
 # Avatar Spec: voice companion (VOICE)
 
-Version 0.1.0-draft (2026-12-26). A companion to [Avatar Spec](SPEC.md) with its own version. Status: draft, not released; anything here may change.
+Version 0.1.0-draft (2026-12-26). A companion to [Avatar Spec](SPEC.md) with its own version. It is a separate draft, not part of Avatar Spec 0.1. Status: draft, not released; anything here may change.
 
 This document defines the **voice layer**: how an agent's speech drives a face. It covers five messages, a shared set of mouth shapes, the clock that keeps lips and sound together, what happens when a person cuts in, and captions. One adapter for a voice service then drives every kind of face, drawn or 3D, and the same messages can be recorded and played again ([PERFORMANCE.md](PERFORMANCE.md)). It is a companion rather than part of the core because most hosts never play speech, and because mouth timing runs on an audio clock that the state protocol ([STREAM.md](STREAM.md)) does not have.
+
+**The five messages in use.** Nova says hello, the sound stalls, and a person cuts in. Times are in milliseconds.
+
+```jsonc
+{ "at": 300, "type": "voice.start", "agent": "nova", "data": { "utterance": "u1", "audio": "u1.flac", "text": "Hi Bob." } }
+{ "at": 300, "type": "voice.cues",  "agent": "nova", "data": { "utterance": "u1", "cues": [
+    { "t": 80, "d": 90, "viseme": "kk", "weight": 0.4 },
+    { "t": 170, "d": 210, "viseme": "aa", "weight": 0.9 },
+    { "t": 80, "d": 300, "word": "Hi" } ] } }
+{ "at": 700, "type": "voice.clock", "agent": "nova", "data": { "utterance": "u1", "position": 400, "playing": false } }
+{ "at": 900, "type": "voice.input", "agent": "nova", "data": { "speaking": true } }
+{ "at": 950, "type": "voice.end",   "agent": "nova", "data": { "utterance": "u1", "reason": "interrupted", "heard": 400 } }
+```
 
 The key words MUST, MUST NOT, REQUIRED, SHOULD, SHOULD NOT, RECOMMENDED, MAY and OPTIONAL are to be interpreted as described in BCP 14 when, and only when, they appear in all capitals.
 
@@ -43,16 +56,7 @@ position(now) = anchor.position + (anchor.playing ? now - anchor.at : 0)
 
 Each message is one JSON object: `type`, `agent`, `data`, and `at` when it has been stamped by a player.
 
-```jsonc
-{ "at": 300, "type": "voice.start", "agent": "nova", "data": { "utterance": "u1", "audio": "u1.flac", "text": "Hi Bob." } }
-{ "at": 300, "type": "voice.cues",  "agent": "nova", "data": { "utterance": "u1", "cues": [
-    { "t": 80, "d": 90, "viseme": "kk", "weight": 0.4 },
-    { "t": 170, "d": 210, "viseme": "aa", "weight": 0.9 },
-    { "t": 80, "d": 300, "word": "Hi" } ] } }
-{ "at": 700, "type": "voice.clock", "agent": "nova", "data": { "utterance": "u1", "position": 400, "playing": false } }
-{ "at": 900, "type": "voice.input", "agent": "nova", "data": { "speaking": true } }
-{ "at": 950, "type": "voice.end",   "agent": "nova", "data": { "utterance": "u1", "reason": "interrupted", "heard": 400 } }
-```
+The example at the top of this document shows them in use.
 
 | Type | `data` | Meaning |
 |---|---|---|

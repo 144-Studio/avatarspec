@@ -17,6 +17,11 @@ export function FileTable({ files }: { files: FileRow[] }) {
   );
 }
 
+/** The link at the end of a page to the one to read after it. */
+export function NextPage({ href, label }: { href: string; label: string }) {
+  return <p className="next"><a href={href}>Next: {label}<span aria-hidden="true"> →</span></a></p>;
+}
+
 /** Where a page's words live in the repository. */
 export function Source({ href, name, raw }: { href: string; name: string; raw?: string | null }) {
   return (

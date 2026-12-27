@@ -59,6 +59,6 @@ Suggestions, for English, also from documents and not tried. They follow each se
 | `k` | `kk` | `a` | `aa` |
 | `l` | `nn` | `o`, `O` | `oh` |
 
-**Another trap:** some speech engines give the time of p and b as the moment the lips open. The lips shut earlier. In one engine (Kokoro, through HeadTTS) moving the start of p and b 60 ms earlier matched the sound; m needed no change.
+**Another trap:** some speech engines give the time of p and b as the moment the lips open. The lips shut earlier. In one engine (Kokoro, through HeadTTS) every sound made with the lips came late: p, b, m, f and v. Starting them 60 ms earlier and ending them 40 ms earlier came closer to the sound.
 
 The services named here do not endorse this document.

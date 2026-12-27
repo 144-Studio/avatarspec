@@ -30,7 +30,7 @@ Serve `site/dist` from its root: links are root-relative. `site/dist/` is not co
 | `component/as-avatar.js`, and the files of `voice/` named in `COPY_FILES` | the same paths |
 | `VOICE.md`, `PERFORMANCE.md`, `VOICE-ADAPTERS.md` | `/voice/`, `/voice/performance/`, `/voice/services/`, in the "spec" section |
 | `voice/README.md`, and the sources lists of `demo/voice/` and `demo/wall/` | `/docs/talking/`, `/voice/sources/` and `/voice/sources/five-bodies/` |
-| `demo/wall/` | the wall at the top of the home page. `demo/wall/index.html` is held back: the build takes the wall from it. Its files are at `/gallery/wall/`, and it shares three.js with the 3D demo, from `/gallery/3d/vendor/` |
+| `demo/wall/` | the wall at the top of the home page. `demo/wall/index.html` is held back: the build takes the wall from it. Its files are at `/gallery/wall/`, and it shares three.js with the 3D demo, from `/gallery/3d/vendor/`. `start.js` loads the wall: a file that does not load is tried once more, and then the big button offers to try again |
 | `demo/` (the gallery and every demo folder with an `index.html`) and `examples/stream-adapters/` | served at `/gallery/` and `/streams/` (`MOUNTS` in `config.mjs`); each `index.html` is set in the site's shell in its own folder, so paths it resolves against the page still work. Tabs list the demos that exist. |
 | `site/content/getting-started.md` | `/docs/hosts/`, under `/docs/` |
 | `site/brand/` | `/brand/` (the kit: tokens, mark, favicon, fonts) and the `/brand/` page from `BRAND.md` |
@@ -83,7 +83,7 @@ npm run join:site               # puts these pages into site/dist/, checked
 - A document may link to the web, to an email address or within the site. Any other kind of address fails the build, in both builders, and so does a page file that is a symbolic link.
 - Page addresses, headings and links come from the same files as the rest of the site: `config.mjs`, `headings.mjs` and `links.mjs`.
 - The header and footer are the same markup on every page, from `shell.mjs`. The stylesheet is kept in parts in `styles/`: the build joins them into `/assets/site.css`, and these pages use `shell.css`, `cards.css` and `prose.css`. `site/next/app/global.css` only puts the brand's tokens onto Fumadocs' own parts.
-- Search is on these pages only. Its code loads when the pointer or the focus reaches a search button, and its index when it opens. It holds plain text and shows plain text, and the build fails if a record would show as anything else.
+- Search is on these pages only. Its code loads when the pointer or the focus reaches a search button, and its index when it opens. Letters typed before its box is ready go into the box. It holds plain text and shows plain text, and the build fails if a record would show as anything else.
 - Versions are exact. No dependency needs an install script, and a new version waits about a week unless it fixes a security problem.
 - Two builds of one commit give the same files. `node site/changed.mjs <one build> <another>` lists any that differ, browser scripts first.
 

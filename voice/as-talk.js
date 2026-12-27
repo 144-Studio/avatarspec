@@ -17,7 +17,7 @@ import { Performance, FORMAT, CLOSE_MS, LIMITS, soundAddress } from './performan
 import { Face, Tracks, pictureSize } from './face.js';
 import { LiveCues, captionPages, cuesFromSound, cutShort } from './live.js';
 import { MODEL } from './listener-model.js';
-import { quiet, silentHint, sounding } from './sound.js';
+import { listening, quiet, silentHint, sounding } from './sound.js';
 
 const CSS = `
 :host { display: block; color: inherit; font: inherit; }
@@ -88,6 +88,7 @@ export class AsTalk extends HTMLElement {
     this.reducedQuery = matchMedia('(prefers-reduced-motion: reduce)');
     this.playing = false;
     this.presses = 0; // a play() still getting ready gives up when this changes: after stop(), or another play()
+    this.opening = 0; // how many listen() calls still wait for the browser's sound
     this.offset = 0;
     this.base = '';
     this.ready = Promise.resolve();
@@ -260,8 +261,7 @@ export class AsTalk extends HTMLElement {
     if (this.finished) this.#begin(this.script);
     if (!(await this.#started())) {
       if (!wanted()) return;
-      quiet(this);
-      if (!this.hearing) { this.context.close().catch(() => {}); this.context = null; } // the next press starts afresh
+      if (!this.hearing && !this.opening) { quiet(this); this.context.close().catch(() => {}); this.context = null; } // the next press starts afresh, unless a live voice needs the sound
       this.note.textContent = 'The sound did not start. Press again to retry.';
       return;
     }
@@ -401,11 +401,16 @@ export class AsTalk extends HTMLElement {
 
   /** Gives an agent a live voice: a MediaStream, an <audio> element or a Web Audio node. No timings needed. */
   async listen(agent, voice, { text, ...options } = {}) {
-    quiet(this, true); // the voice may be a microphone
-    await this.#open();
-    const c = this.context;
-    const node = voice instanceof MediaStream ? new MediaStreamAudioSourceNode(c, { mediaStream: voice })
-      : voice instanceof HTMLMediaElement ? new MediaElementAudioSourceNode(c, { mediaElement: voice }) : voice;
+    quiet(this, true);
+    if (voice instanceof HTMLMediaElement) sounding(this); else listening(this); // anything but an <audio> may be a microphone
+    let c, node;
+    this.opening++;
+    try {
+      await this.#open();
+      c = this.context;
+      node = voice instanceof MediaStream ? new MediaStreamAudioSourceNode(c, { mediaStream: voice })
+        : voice instanceof HTMLMediaElement ? new MediaElementAudioSourceNode(c, { mediaElement: voice }) : voice;
+    } catch (e) { quiet(this, true); throw e; } finally { this.opening--; }
     if (!this.live) { this.#begin(new Performance({ type: 'performance', format: FORMAT })); }
     this.offset = this.time;
     this.startedAt = c.currentTime;
@@ -459,7 +464,7 @@ export class AsTalk extends HTMLElement {
   }
 
   #buttons() {
-    if (!this.playing) quiet(this);
+    if (!this.playing && !this.hearing && !this.opening) quiet(this);
     const { play, interrupt, replay, save } = this.buttons;
     play.textContent = this.playing ? 'Pause' : this.finished ? 'Play again' : this.offset > 0 ? 'Carry on' : 'Play';
     interrupt.disabled = !this.playing;

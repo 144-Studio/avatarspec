@@ -30,6 +30,22 @@ h2:hover .anchor, h3:hover .anchor, h4:hover .anchor, .anchor:focus-visible { op
 
 .table-wrap { overflow-x: auto; border-radius: var(--as-radius); }
 .table-wrap:focus-visible { outline-offset: 0; }
+/* What scrolls sideways fades at an edge while there is more past it. Without scroll timelines, it has no fade. */
+@supports (animation-timeline: scroll()) {
+  :is(.table-wrap, .states-scroll):not(:focus-visible) {
+    mask-image: linear-gradient(to right, transparent, #000 var(--fade-left), #000 calc(100% - var(--fade-right)), transparent);
+    animation: edge-fade linear both;
+    animation-timeline: scroll(self inline);
+  }
+}
+@property --fade-left { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --fade-right { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@keyframes edge-fade {
+  0% { --fade-left: 0px; --fade-right: 24px; }
+  10% { --fade-left: 24px; }
+  90% { --fade-right: 24px; }
+  100% { --fade-left: 24px; --fade-right: 0px; }
+}
 .prose table { border-collapse: collapse; width: 100%; font-size: var(--as-text-sm); line-height: 1.45; }
 .prose th, .prose td { text-align: left; vertical-align: top; padding: 8px 12px; }
 .prose thead th { font: 600 var(--as-text-xs)/1.3 var(--as-font-mono); letter-spacing: var(--as-tracking-label); background: var(--as-surface); white-space: nowrap; }

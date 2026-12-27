@@ -8,12 +8,14 @@ import { middle, pointing } from '../voice/pointer.js';
 import { captionPages, cutShort } from '../../voice/live.js';
 import { Face, blinksAt } from '../../voice/face.js';
 import { SETS } from '../../voice/mouth.js';
-import { Performance } from '../../voice/performance.js';
+import { FORMAT, Performance } from '../../voice/performance.js';
 import { Look, glanceAt, place } from '../../voice/turn.js';
 
 const AGENT = 'juno', ANSWER = 'w3', PAUSE = 500; // the line Juno says after a cut, and the silence before it
 const $ = (selector) => document.querySelector(selector);
-const wall = $('#wall'), act = $('#act'), talk = $('as-talk'), still = matchMedia('(prefers-reduced-motion: reduce)');
+/** Loads something, and tries once more if that fails: one dropped connection should not cost a body or the conversation. */
+const twice = (load, first = load()) => first.catch(() => new Promise((r) => { setTimeout(r, 500); }).then(load));
+const wall = $('#wall'), act = $('#act'), actNote = $('#act-note'), talk = $('as-talk'), still = matchMedia('(prefers-reduced-motion: reduce)'), file = talk.getAttribute('src');
 
 // The big button above the wall starts, cuts in and starts again. The player keeps Pause and Captions, in the site's style.
 const { play, interrupt, replay, save } = talk.buttons;
@@ -113,7 +115,8 @@ async function sprite(canvas) {
 }
 
 const bodies = new Map([['line', textLine(wall.querySelector('.line'))]]);
-const add = (name, making) => making.then((draw) => bodies.set(name, draw));
+/** Adds a body when it is ready. One that does not load stays a plain tile, and the others carry on without it. */
+const add = (name, make) => twice(make).then((draw) => { bodies.set(name, draw); }, (e) => { console.warn(`${name} stays blank:`, e); });
 
 /* ---------- one mind: where to look, and when to blink ---------- */
 
@@ -157,12 +160,12 @@ function frame() {
 
 /* ---------- starting, and cutting in ---------- */
 
-let whole, answer, base, answered = false, waiting = false;
+let whole, answer, base, answered = false, waiting = false, trouble = false, trying = false; // trouble: the conversation did not load
 const [word, key] = act.children;
 function label(s) {
-  const cutting = talk.playing || waiting, text = cutting ? 'Cut in' : talk.finished ? 'Hear it again' : talk.offset > 0 ? 'Carry on' : 'Hear Juno';
+  const cutting = talk.playing || waiting, text = trying ? 'Loading' : trouble ? 'Try again' : cutting ? 'Cut in' : talk.finished ? 'Hear it again' : talk.offset > 0 ? 'Carry on' : 'Hear Juno';
   if (word.textContent !== text) { word.textContent = text; key.hidden = !cutting; }
-  const idle = String(startled && !waiting && !s.talking); // it has stopped already
+  const idle = String(trying || (startled && !waiting && !s.talking)); // it has stopped already, or is loading
   if (act.getAttribute('aria-disabled') !== idle) act.setAttribute('aria-disabled', idle);
   const pausable = started && talk.playing && !waiting; // whenever the big button starts the sound, it is the only one that does
   if (play.hidden === pausable) {
@@ -178,14 +181,21 @@ function answerFile(script) {
   return p.toString();
 }
 
+/** Loads another part of the same conversation. The sounds it has already unpacked stay, so Juno never waits for the network to answer. */
+async function swap(text) {
+  const kept = new Map();
+  await Promise.all([...talk.sounds].map(([name, sound]) => sound.then(() => kept.set(name, sound), () => {}))); // one that failed is tried again
+  await talk.load(text, base);
+  talk.sounds = kept;
+}
+
 async function cutIn() {
   const at = performance.now();
   if (!talk.interrupt() || answered) return;
   answered = waiting = true;
-  const { textContent: said } = talk.note, sound = talk.script.utterances.get(ANSWER)?.audio;
-  if (sound) fetch(new URL(sound, base), { referrerPolicy: 'no-referrer' }).catch(() => {}); // have it ready
+  const { textContent: said } = talk.note;
   await new Promise((r) => { setTimeout(r, PAUSE - 10 - (performance.now() - at)); }); // starting takes the player a moment
-  try { await talk.load(answer, base); talk.note.textContent = said; await talk.play(); } finally { waiting = false; }
+  try { await swap(answer); talk.note.textContent = said; await talk.play(); } finally { waiting = false; }
 }
 
 /** On a small screen part of the wall can be out of view: bring in the button, all five bodies and the captions. */
@@ -194,9 +204,15 @@ function show() {
 }
 
 async function press() {
+  if (trouble && !trying) {
+    trying = true;
+    actNote.textContent = 'Trying again.';
+    await converse(true);
+    trying = false;
+  }
   if (waiting || !whole) return;
   if (talk.playing) { cutIn(); return; }
-  if (talk.finished || (answered && !talk.offset)) { answered = false; await talk.load(whole, base); }
+  if (talk.finished || (answered && !talk.offset)) { answered = false; await swap(whole); }
   started = true;
   show();
   talk.play();
@@ -222,20 +238,40 @@ addEventListener('blur', () => { held = false; });
 
 /* ---------- starting up ---------- */
 
+const NOTHING = JSON.stringify({ type: 'performance', format: FORMAT, cast: { [AGENT]: { name: 'Juno' } } });
+/** Loads the conversation. Without it the bodies still come to life, silent, and the button offers to try again. */
+async function converse(again = false) {
+  const load = () => { talk.removeAttribute('src'); talk.setAttribute('src', file); return talk.ready; };
+  try {
+    await twice(load, again ? load() : talk.ready); // the player has already begun the first one
+    base = talk.base;
+    answer = answerFile(talk.script);
+    whole = talk.script.toString();
+    trouble = false;
+    actNote.textContent = '';
+  } catch (e) {
+    console.warn('the conversation did not load:', e);
+    trouble = true;
+    if (!talk.live) await talk.load(NOTHING);
+    talk.note.textContent = ''; // the big button says it, where it can be seen
+    actNote.textContent = 'The conversation did not load.';
+  }
+}
+
 const ready = Promise.all([
-  talk.ready.then(() => { base = talk.base; whole = talk.script.toString(); answer = answerFile(talk.script); }),
-  add('buddy', drawnFace('.buddy', 'gritty-sphinx', {
+  converse().then(frame),
+  add('buddy', () => drawnFace('.buddy', 'gritty-sphinx', {
     at: [[54.67, 33.33], [78.67, 33.33]], art: '<circle r="7.5" fill="#1d1721"/>', grow: 1.22,
   })),
-  add('drawn', drawnFace('.drawn', 'bears', {
+  add('drawn', () => drawnFace('.drawn', 'bears', {
     at: [[38, 44.1], [61.2, 43.1]],
     art: '<circle r="3.9" fill="#fff"/><circle r="3.2" fill="#2b201d"/><circle cx="-1.1" cy="-1.2" r="1.1" fill="#fff"/>',
     wideArt: '<circle r="5" fill="#fff"/><circle r="3.3" fill="#2b201d"/><circle cx="-1.1" cy="-1.2" r="1.1" fill="#fff"/>',
   })),
-  add('pixels', sprite(wall.querySelector('.pixels canvas'))),
-]).then(frame);
+  add('pixels', () => sprite(wall.querySelector('.pixels canvas'))),
+]);
 // The 3D body is the only heavy one, so the page never waits for it: a picture of its first frame stands in.
-const toy = ready.then(() => import('./toy.js')).then(({ createToy }) => createToy(wall.querySelector('.toy canvas'), new URL('understudy-stack.vrm', import.meta.url))).then((draw) => {
+const toy = ready.then(() => twice(() => import('./toy.js'))).then(({ createToy }) => twice(() => createToy(wall.querySelector('.toy canvas'), new URL('understudy-stack.vrm', import.meta.url)))).then((draw) => {
   bodies.set('toy', draw);
   requestAnimationFrame(() => requestAnimationFrame(() => wall.querySelector('.toy').classList.add('ready')));
 }, (e) => { console.warn('the 3D character stays a picture:', e); });

@@ -40,6 +40,13 @@ function cueAt(cues, t) {
 }
 
 /**
+ * The set to play a face with. A set this player does not know, such as one added later, falls back to the first here
+ * that the face has every picture for. null: none fits, so its mouth stays at rest.
+ * @param {string} name the set the face names @param {(shape: string) => boolean} has whether the face has that picture
+ */
+const setFor = (name, has) => (Object.hasOwn(SETS, name) ? name : ['shapes-6', 'open-close'].find((s) => Object.values(SETS[s]).every(has)) ?? null);
+
+/**
  * Drawn mouths for a set, each held for at least `hold` ms so 2D art does not flicker: 88 is five frames at 60 a second, and a little spare.
  * Lip closures win: a short one is lengthened, and so is a short f or v, whose teeth on the lip are easy to see. Other short shapes give their time to an open neighbour, never to shut lips, so
  * the mouth is not left shut through a quick word like "bubbles"; one with shut lips on both sides is lengthened instead.
@@ -85,7 +92,7 @@ function drawnTrack(cues, set, { hold = 88, end = null } = {}) {
   return track;
 }
 
-return { VISEMES, ALIASES, viseme, SETS, VRM5, isShut, cueAt, drawnTrack };
+return { VISEMES, ALIASES, viseme, SETS, VRM5, isShut, cueAt, setFor, drawnTrack };
 })();
 M['performance'] = (() => {
 // The performance file and what it means (PERFORMANCE.md, VOICE.md). Draft. Pure: no DOM, no clock, no dependencies.
@@ -621,7 +628,7 @@ M['face'] = (() => {
 // Every shape is a finished SVG shown through <img>, so package art never runs script and needs no inline styles. All
 // shapes are decoded before the first word; a change of mouth is one image shown and one hidden.
 
-const { drawnTrack, viseme, SETS } = M['mouth'];
+const { drawnTrack, setFor, viseme, SETS } = M['mouth'];
 const { CLOSE_MS, LIMITS } = M['performance'];
 const { place } = M['turn'];
 
@@ -661,13 +668,16 @@ class Tracks {
   }
 }
 
+/** The set a face file is played with, or null if its mouth stays at rest. */
+const playedSet = ({ set, mouths }) => setFor(set, (shape) => Object.hasOwn(mouths, shape) && [mouths[shape]].flat().length > 0);
+
 /**
  * How many characters of picture a face file turns into, worked out before any is made: each mouth is drawn on a copy of
  * the whole face, and again for a blink. Throws if it is not a face file or has too many drawings.
  */
 function pictureSize(data) {
   const text = (...list) => list.every((x) => typeof x === 'string');
-  if (data?.format !== 'avatarspec-face/0.1-draft' || !SETS[data.set] || !data.mouths) throw new Error('not a face file');
+  if (data?.format !== 'avatarspec-face/0.1-draft' || typeof data.set !== 'string' || !data.mouths) throw new Error('not a face file');
   const { pre, post, rest, listening = rest, lid } = data, parts = Object.values(data.mouths).flat();
   if (!text(pre, post, rest, listening ?? rest, lid ?? '', ...parts)) throw new Error('not a face file');
   if (parts.length * (lid ? 2 : 1) + 2 > LIMITS.drawings) throw new Error('a face has too many drawings');
@@ -714,7 +724,8 @@ class Face {
     this.painted = new WeakMap();
     /** Where it looks: what Look.at() returns, or null for straight at you. Only a face cut into parts can look around. */
     this.look = null;
-    this.closed = SETS[data.set].sil;
+    this.set = playedSet(data);
+    this.closed = this.set ? SETS[this.set].sil : 'idle';
     if (data.turn) { this.#cut(data.turn); return; }
     const { pre, post, mouths, lid } = data;
     this.#add('idle', data.rest); // not 'rest': Block Buddies have a mouth of that name
@@ -798,10 +809,10 @@ class Face {
     const since = s.ended ? at - s.ended.at : Infinity, cut = s.ended?.reason === 'interrupted';
     let id, lift = 0, lean = 0;
     if (s.talking) {
-      const m = s.playing ? tracks.shape(this.data.set, s.utterance, s.position) : { shape: this.closed, weight: 0 }; // a stalled sound shuts the mouth
+      const m = s.playing && this.set ? tracks.shape(this.set, s.utterance, s.position) : { shape: this.closed, weight: 0 }; // a stalled sound shuts the mouth
       id = drawing(this.data, m.shape, m.weight);
       lift = m.shape === this.closed ? 0 : m.weight;
-      if (this.data.lid && !reduced && blinksAt(this.seed, at)) id += ' blink';
+      if (this.data.lid && this.set && !reduced && blinksAt(this.seed, at)) id += ' blink';
     } else if (cut && since < CLOSE_MS) id = this.closed; // shut at once, then turn to the person
     else id = cut || s.userSpeaking || s.state === 'listening' ? 'listening' : 'idle';
     if (cut && since < 450) lean = Math.sin(Math.PI * Math.min(1, since / 450)); // a small start: it heard you
@@ -841,8 +852,8 @@ class Face {
   remove() { this.element.remove(); }
 }
 
-/** The viseme a face is told to draw, for callers without a performance. */
-const shapeOf = (face, name) => SETS[face.set][viseme(name)];
+/** The shape a face file draws for a viseme, for callers without a performance. null if its mouth stays at rest. */
+const shapeOf = (data, name) => { const set = playedSet(data); return set && SETS[set][viseme(name)]; };
 
 return { blinksAt, drawing, Tracks, pictureSize, Face, shapeOf };
 })();

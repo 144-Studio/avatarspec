@@ -1791,5 +1791,12 @@
         "ou": 1
       }
     }
-  }
+  },
+  "unknown": [
+    { "id": "more-than-six", "set": "made-up-9", "pictures": ["closed", "teeth", "open", "wide", "round", "pucker", "tongue"], "played": "shapes-6" },
+    { "id": "one-of-six-missing", "set": "made-up-5", "pictures": ["closed", "teeth", "open", "wide", "round"], "played": "open-close" },
+    { "id": "open-and-closed", "set": "made-up-2", "pictures": ["open", "closed"], "played": "open-close" },
+    { "id": "no-closed-picture", "set": "made-up-3", "pictures": ["open", "wide", "smile"], "played": null },
+    { "id": "a-name-from-the-language", "set": "constructor", "pictures": ["closed", "teeth", "open", "wide", "round", "pucker"], "played": "shapes-6" }
+  ]
 }

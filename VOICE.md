@@ -179,6 +179,8 @@ What to draw for `shapes-6`:
 
 A face MAY use a set of its own. Whatever the set, `sil` and `PP` MUST both show closed lips if the face can close its mouth at all. A mouth that misses the p in "map" looks wrong to everyone, more than any other mistake.
 
+A player MUST NOT refuse a drawn face because it does not know the name of the face's set. It MUST use `shapes-6` if the face has all six of its pictures, and otherwise `open-close` if it has both of its. If neither fits, the mouth MUST stay at rest, and the player shows the `speaking` state as in §5.1, step 4. So that this works, a face with a set of its own SHOULD use the shape names above only for the pictures described there. This rule is for faces made of pictures, not for 3D models.
+
 ## 7. Drawing
 
 These rules are for faces and players together. A machine cannot check them from messages alone.

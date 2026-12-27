@@ -37,6 +37,13 @@ export function cueAt(cues, t) {
 }
 
 /**
+ * The set to play a face with. A set this player does not know, such as one added later, falls back to the first here
+ * that the face has every picture for. null: none fits, so its mouth stays at rest.
+ * @param {string} name the set the face names @param {(shape: string) => boolean} has whether the face has that picture
+ */
+export const setFor = (name, has) => (Object.hasOwn(SETS, name) ? name : ['shapes-6', 'open-close'].find((s) => Object.values(SETS[s]).every(has)) ?? null);
+
+/**
  * Drawn mouths for a set, each held for at least `hold` ms so 2D art does not flicker: 88 is five frames at 60 a second, and a little spare.
  * Lip closures win: a short one is lengthened, and so is a short f or v, whose teeth on the lip are easy to see. Other short shapes give their time to an open neighbour, never to shut lips, so
  * the mouth is not left shut through a quick word like "bubbles"; one with shut lips on both sides is lengthened instead.

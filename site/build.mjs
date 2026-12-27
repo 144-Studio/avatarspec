@@ -253,13 +253,13 @@ function buildHome() {
     ['authors', 'Make an avatar', 'Ship a package: an avatar.json and art, from one still image to a rigged 3D body.', has('/docs/authors/') ? '/docs/authors/' : '/packages/', has('/docs/authors/') ? 'make a package' : 'see the packages'],
     ['producers', 'Emit state', 'Let your agent drive its avatar: six-field frames over Server-Sent Events.', has('/streams/') ? '/streams/' : '/stream/', has('/streams/') ? 'see the streams' : 'read the stream spec'],
   ].map(([k, h, d, href, cta]) => `<li class="path"><p class="path-kicker">${k}</p><h3>${h}</h3><p>${d}</p><a href="${href}">${cta}<span aria-hidden="true"> →</span></a></li>`).join('');
-  // In the order of the story: a still, then moving, then talking, then a body in space. A card needs its page.
+  // The four levels in order, then talking, which is not a level. A card needs its page.
   const levels = [
     ['L0', 'Still', 'One image per state.', '/gallery/'],
     ['L1', 'Animated face', '25 faces that blink and change mood.', '/gallery/'],
     ['L2', 'Sprite', 'A body that walks and gestures.', '/gallery/sprite/'],
-    ['draft', 'Talking', 'The same 25 faces and five more, with a voice.', '/gallery/voice/'],
     ['L3', '3D', 'A rigged model with poses.', '/gallery/3d/'],
+    ['draft', 'Talking', 'The same 25 faces and five more, with a voice.', '/gallery/voice/'],
   ].filter(([,,, href]) => has(href)).map(([l, h, d, href]) => `<li><span class="level">${l}</span><span class="level-name"><a href="${href}">${h}</a></span><span class="level-desc">${d}</span></li>`).join('');
   const body = `<main id="content" class="home">
   <section class="intro" aria-labelledby="intro-title">

@@ -10,10 +10,10 @@
 .tabs a:hover { color: var(--as-ink); background: var(--as-surface); }
 .tabs a[aria-current="page"] { color: var(--as-ink); background: var(--as-surface); box-shadow: inset 0 -2px 0 var(--as-signal); }
 @media (max-width: 900px) {
-  /* One row that scrolls sideways: the tabs keep their order and never stack. */
-  .tabs { scroll-padding-inline: 72px; margin-left: calc(-1 * var(--pad)); margin-right: calc(-1 * var(--pad)); overflow-x: auto; scrollbar-width: none; }
+  /* One row that scrolls sideways: the tabs keep their order and never stack. The gap cuts one off mid-letter at the edge, a sign of more. */
+  .tabs { scroll-padding-inline: 96px; margin-left: calc(-1 * var(--pad)); margin-right: calc(-1 * var(--pad)); overflow-x: auto; scrollbar-width: none; }
   .tabs::-webkit-scrollbar { display: none; }
-  .tabs ul { flex-wrap: nowrap; gap: 0; margin: 0; padding: 0 calc(var(--pad) - 8px); width: max-content; }
+  .tabs ul { flex-wrap: nowrap; gap: 25px; margin: 0; padding: 0 calc(var(--pad) - 8px); width: max-content; }
   .tabs a { min-height: 44px; padding: 0 8px; white-space: nowrap; }
   .tabs a[aria-current="page"] { scroll-initial-target: nearest; } /* where supported, the row opens on the current tab */
 }

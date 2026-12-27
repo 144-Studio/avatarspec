@@ -1755,6 +1755,23 @@
       "oh": "round",
       "ou": "pucker"
     },
+    "shapes-7": {
+      "sil": "closed",
+      "PP": "closed",
+      "FF": "bite",
+      "TH": "teeth",
+      "DD": "teeth",
+      "kk": "open",
+      "CH": "teeth",
+      "SS": "teeth",
+      "nn": "open",
+      "RR": "round",
+      "aa": "wide",
+      "E": "open",
+      "ih": "open",
+      "oh": "round",
+      "ou": "pucker"
+    },
     "open-close": {
       "sil": "closed",
       "PP": "closed",

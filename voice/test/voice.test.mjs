@@ -51,6 +51,20 @@ test('a face whose set is not known still plays, with the best set it has the pi
   } finally { globalThis.document = before; }
 });
 
+test('shapes-7 is shapes-6 with its own f and v, and a short one is still seen', () => {
+  for (const v of VISEMES) assert.equal(SETS['shapes-7'][v], v === 'FF' ? 'bite' : SETS['shapes-6'][v], v);
+  const drawn = drawnTrack([{ t: 0, d: 200, viseme: 'E' }, { t: 200, d: 50, viseme: 'FF' }, { t: 250, d: 150, viseme: 'SS' }, { t: 400, d: 200, viseme: 'oh' }], 'shapes-7', { end: 600 });
+  assert.deepEqual(drawn.map((d) => d.shape), ['open', 'bite', 'teeth', 'round', 'closed']);
+});
+
+test('a face file without a mouth its set needs is refused, not drawn with a hole', () => {
+  const mouths = Object.fromEntries(['closed', 'teeth', 'open', 'wide', 'round', 'pucker'].map((s) => [s, '<g/>']));
+  const face = { format: 'avatarspec-face/0.1-draft', set: 'shapes-6', pre: '<svg>', post: '</svg>', rest: '<svg></svg>', mouths };
+  assert.ok(pictureSize(face) > 0);
+  assert.throws(() => pictureSize({ ...face, set: 'shapes-7' }), /missing a mouth/);
+  assert.ok(pictureSize({ ...face, set: 'shapes-7', mouths: { ...mouths, bite: '<g/>' } }) > 0);
+});
+
 test('a cue lasts for d, or until the next one', () => {
   const list = [{ t: 0, d: 50, viseme: 'aa' }, { t: 100, viseme: 'oh' }, { t: 200, viseme: 'sil' }];
   assert.equal(cueAt(list, 20).viseme, 'aa');

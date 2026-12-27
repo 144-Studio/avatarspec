@@ -43,8 +43,9 @@ export class Tracks {
   }
 }
 
+const hasPicture = (mouths, shape) => Object.hasOwn(mouths, shape) && [mouths[shape]].flat().length > 0;
 /** The set a face file is played with, or null if its mouth stays at rest. */
-const playedSet = ({ set, mouths }) => setFor(set, (shape) => Object.hasOwn(mouths, shape) && [mouths[shape]].flat().length > 0);
+const playedSet = ({ set, mouths }) => setFor(set, (shape) => hasPicture(mouths, shape));
 
 /**
  * How many characters of picture a face file turns into, worked out before any is made: each mouth is drawn on a copy of
@@ -53,6 +54,7 @@ const playedSet = ({ set, mouths }) => setFor(set, (shape) => Object.hasOwn(mout
 export function pictureSize(data) {
   const text = (...list) => list.every((x) => typeof x === 'string');
   if (data?.format !== 'avatarspec-face/0.1-draft' || typeof data.set !== 'string' || !data.mouths) throw new Error('not a face file');
+  if (Object.hasOwn(SETS, data.set) && !Object.values(SETS[data.set]).every((shape) => hasPicture(data.mouths, shape))) throw new Error('a face is missing a mouth its set needs');
   const { pre, post, rest, listening = rest, lid } = data, parts = Object.values(data.mouths).flat();
   if (!text(pre, post, rest, listening ?? rest, lid ?? '', ...parts)) throw new Error('not a face file');
   if (parts.length * (lid ? 2 : 1) + 2 > LIMITS.drawings) throw new Error('a face has too many drawings');

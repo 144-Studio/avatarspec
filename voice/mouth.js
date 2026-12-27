@@ -1,7 +1,7 @@
 // The shared mouth vocabulary and its reductions. Draft. Pure: no DOM, no clock, no dependencies.
 //
 // The wire set is the 15 OpenXR visemes. A face draws what it can and the host reduces: 15 shapes, VRM's five, six
-// drawn shapes, the seven Block Buddies shapes, or open and closed.
+// or seven drawn shapes, the seven Block Buddies shapes, or open and closed.
 
 export const VISEMES = ['sil', 'PP', 'FF', 'TH', 'DD', 'kk', 'CH', 'SS', 'nn', 'RR', 'aa', 'E', 'ih', 'oh', 'ou'];
 /** Other spellings of the same shapes, as TalkingHead, HeadTTS, HeadAudio and wawa-lipsync write them. */
@@ -17,6 +17,8 @@ const table = (text) => Object.fromEntries(text.split(' ').flatMap((g) => { cons
 export const SETS = {
   /** closed: lips together. teeth: lips apart, teeth together. open: a little open. wide: the jaw dropped. round, pucker: o, oo. */
   'shapes-6': table('closed:sil,PP teeth:FF,TH,CH,SS,DD open:kk,nn,E,ih wide:aa round:oh,RR pucker:ou'),
+  /** The same, with f and v drawn on their own. bite: the top teeth on the lower lip. */
+  'shapes-7': table('closed:sil,PP bite:FF teeth:TH,CH,SS,DD open:kk,nn,E,ih wide:aa round:oh,RR pucker:ou'),
   'open-close': table('closed:sil,PP open:FF,TH,DD,kk,CH,SS,nn,RR,aa,E,ih,oh,ou'),
   'blockbuddies-7': table('rest:sil mbp:PP fv:FF small:TH,DD,CH,SS,nn,kk aa:aa ee:E,ih oo:oh,ou,RR'),
 };

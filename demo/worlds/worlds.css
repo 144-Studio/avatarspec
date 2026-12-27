@@ -13,18 +13,18 @@ body:not(.is-demo) h1, #world .heard { position: absolute; width: 1px; height: 1
 
 #world { position: relative; height: 100%; min-height: 320px; overflow: hidden; background: #cfe2ee; }
 #world canvas, #world .poster img { position: absolute; inset: 0; width: 100%; height: 100%; }
-/* Before the scene: a picture from it and one button. The scene's own controls come with the scene. */
+/* Before the scene: a picture from it, and a press to start it. The scene's own controls come with the scene. */
 #world .poster img { object-fit: cover; }
 #world.waiting .controls { visibility: hidden; }
-#world .start {
-  position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); display: grid; gap: 6px; justify-items: center; min-height: 64px; padding: 14px 28px;
-  border: 0; border-radius: 12px; cursor: pointer; background: #f8f8f5; color: var(--w-ink); white-space: nowrap; font: 500 14px/1 "Atkinson Hyperlegible Next", system-ui, sans-serif;
-}
+#world .start { position: absolute; left: 0; right: 0; bottom: 24px; display: grid; gap: 8px; justify-items: center; }
 #world .start[hidden] { display: none; }
-#world .start b { font: 700 18px/1 "Atkinson Hyperlegible Mono", ui-monospace, Menlo, monospace; }
-#world .start:hover { background: #fff; }
-#world .start:focus-visible { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 8px var(--w-signal); }
-#world .loading { position: absolute; left: 50%; bottom: 76px; transform: translateX(-50%); margin: 0; padding: 8px 16px; border-radius: 10px; background: rgb(22 24 26 / 0.88); color: #fff; }
+#world .start button { min-height: 44px; padding: 0 20px; border: 0; border-radius: 10px; cursor: pointer; background: rgb(22 24 26 / 0.88); color: #fff; font: 600 14px/1 "Atkinson Hyperlegible Mono", ui-monospace, Menlo, monospace; }
+#world .start button:hover { background: var(--w-ink); }
+#world .start #play { min-height: 56px; padding: 0 28px; border-radius: 12px; background: #f8f8f5; color: var(--w-ink); font-size: 18px; font-weight: 700; }
+#world .start #play:hover { background: #fff; }
+#world .start button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 8px var(--w-signal); }
+#world .start p { margin: 0; padding: 4px 12px; border-radius: 8px; background: rgb(22 24 26 / 0.88); color: #fff; font-size: 14px; line-height: 1.4; }
+#world .loading { position: absolute; left: 50%; bottom: 76px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); margin: 0; text-align: center; padding: 8px 16px; border-radius: 10px; background: rgb(22 24 26 / 0.88); color: #fff; }
 #world .loading:empty, #world.live .loading { display: none; }
 #world canvas { opacity: 0; }
 #world.live canvas { opacity: 1; }
@@ -57,7 +57,6 @@ body:not(.is-demo) h1, #world .heard { position: absolute; width: 1px; height: 1
   background: rgb(248 248 245 / 0.94); color: var(--w-ink); font: 600 14px/1 "Atkinson Hyperlegible Mono", ui-monospace, Menlo, monospace;
 }
 #world .controls button:hover { background: #fff; }
-#world .controls button[aria-pressed="true"] { background: var(--w-ink); color: #fff; }
 #world .controls button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 8px var(--w-signal); }
 
 /* Where the live scene cannot run: a picture, and the conversation to read. */

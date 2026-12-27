@@ -37,7 +37,7 @@ async function pick() {
 }
 
 /** slow(ms, scale): is it too slow to watch? Then giveUp(). See open.js. */
-export async function start({ slow, giveUp }) {
+export async function start({ slow, audio, giveUp }) {
   const show = openPerformance(await fetch(file('performances/corner.ndjson')).then((r) => r.text()));
   const quality = await pick();
   const looks = LOOKS.corner;
@@ -95,10 +95,11 @@ export async function start({ slow, giveUp }) {
   const setCalm = () => { for (const w of worlds) w.setCalm(calmly.matches); };
   setCalm();
 
-  const sound = createSound({ drips: [{ x: -3, z: -1.4 }, { x: -5.5, z: -1.4 }, { x: 0.8, z: -2.2 }, { x: 3.2, z: 0.4 }] });
+  const sound = createSound({ drips: [{ x: -3, z: -1.4 }, { x: -5.5, z: -1.4 }, { x: 0.8, z: -2.2 }, { x: 3.2, z: 0.4 }], audio });
   const lines = [...show.voice.utterances.values()].filter((u) => u.audio);
-  Promise.all(lines.map(async (u) => [u.audio, await (await fetch(file(`performances/${u.audio}`))).arrayBuffer()]))
-    .then((files) => sound.setVoices(show, new Map(files), (agent) => bodies[0].get(agent).eyes()));
+  const voiced = Promise.all(lines.map(async (u) => [u.audio, await (await fetch(file(`performances/${u.audio}`))).arrayBuffer()]))
+    .then((files) => sound.setVoices(show, new Map(files), (agent) => bodies[0].get(agent).eyes()))
+    .catch(console.error); // it still plays, with captions
   const captions = createCaptions(words,document.getElementById('scene'), show, { cuts: shots, ink: INK });
 
   // The line comes when Moss says so, and rests on Nova, who says half a sentence on each side of it. It goes back once
@@ -148,6 +149,7 @@ export async function start({ slow, giveUp }) {
   captions.at(player.time);
   aim(player.time);
   await view.compile();
+  if (audio) await voiced; // the first word is said at once
   mark('compiled');
   handle.hidden = false;
   line.put(line.value);
@@ -184,21 +186,24 @@ export async function start({ slow, giveUp }) {
   });
   new ResizeObserver(() => view.resize()).observe(canvas.parentElement);
 
-  let wanted = false;
-  const say = (id, words, on) => { const b = document.getElementById(id); b.textContent = words; b.setAttribute('aria-pressed', String(on)); };
-  function label() {
+  let wanted = Boolean(audio); // sound, while nothing is paused
+  function label() { // each button says what pressing it does
     document.getElementById('pause').textContent = over ? 'Play again' : paused ? 'Play' : 'Pause';
-    say('sound', wanted ? 'Sound on' : 'Sound off', wanted);
-    say('captions', captions.shown ? 'Captions on' : 'Captions off', captions.shown);
+    document.getElementById('sound').textContent = wanted ? 'Mute' : 'Unmute';
+    document.getElementById('captions').textContent = captions.shown ? 'Hide captions' : 'Show captions';
   }
   const button = (id, press) => { const b = document.getElementById(id); b.disabled = false; b.addEventListener('click', press); };
+  /** Sound on or off. Where the browser does not start it, the button offers it again. */
+  async function hear(on) {
+    label();
+    if (!await sound.set(on) && wanted) { wanted = false; sound.set(false); label(); }
+  }
   button('pause', () => {
     if (over) { over = false; line.release(); for (const w of worlds) w.seek(0); } else paused = !paused;
-    if (wanted) sound.set(!paused);
-    label();
+    if (wanted) hear(!paused); else label();
   });
-  button('sound', () => { wanted = !wanted; sound.set(wanted && !paused); label(); });
+  button('sound', () => { wanted = !wanted; hear(wanted && !paused); });
   button('captions', () => { captions.shown = !captions.shown; label(); });
-  document.addEventListener('visibilitychange', () => { was = null; if (wanted) sound.set(!document.hidden && !paused); });
-  label();
+  document.addEventListener('visibilitychange', () => { was = null; if (wanted) hear(!document.hidden && !paused); });
+  if (audio) hear(true); else label();
 }

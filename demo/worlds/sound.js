@@ -1,11 +1,14 @@
 // The world's sound, made in the browser: no files, and no sound until somebody asks for it. Steps, a gate of birds
 // and the machine's slow tick each come from where they are. The street has drips off the awning instead.
 
+import { quiet, sounding } from '../../voice/sound.js';
 import { random } from './runtime/math.js';
 
 const VOICE = 0.55; // speech, against everything else
+const PATIENCE = 3000; // ms a browser gets to start its sound
 
-export function createSound({ machine = null, drips = null } = {}) {
+/** `audio` is an AudioContext opened in the press that started the scene, if that asked for sound. */
+export function createSound({ machine = null, drips = null, audio = null } = {}) {
   let ctx = null;
   let master = null;
   let noise = null;
@@ -18,7 +21,7 @@ export function createSound({ machine = null, drips = null } = {}) {
   let voices = null; // { show, where(agent), bytes: name -> file }
 
   function open() {
-    ctx = new AudioContext({ latencyHint: 'interactive' });
+    ctx = audio || new AudioContext({ latencyHint: 'interactive' });
     master = ctx.createGain();
     master.gain.value = 0;
     const soft = ctx.createDynamicsCompressor();
@@ -46,7 +49,7 @@ export function createSound({ machine = null, drips = null } = {}) {
     swell.start();
   }
 
-  const decode = () => Promise.all([...voices.bytes].map(async ([name, b]) => { if (!files.has(name)) files.set(name, await ctx.decodeAudioData(b.slice(0))); }));
+  const decode = () => Promise.all([...voices.bytes].map(async ([name, b]) => { if (!files.has(name)) try { files.set(name, await ctx.decodeAudioData(b.slice(0))); } catch (error) { console.error(name, error); } })); // without one line, the others still speak
 
   function place(x, y, z, reach = 3) {
     const p = new PannerNode(ctx, { panningModel: 'HRTF', distanceModel: 'inverse', refDistance: reach, rolloffFactor: 1.1, positionX: x, positionY: y, positionZ: z });
@@ -128,6 +131,7 @@ export function createSound({ machine = null, drips = null } = {}) {
     /** Speech for a recording: files is a map of audio name to its bytes, where(agent) the place a voice comes from. */
     async setVoices(show, bytes, where) {
       voices = { show, where, bytes };
+      if (audio && !ctx) open();
       if (ctx) await decode();
     },
     /** What the machine does: turned by this much, this fast, with a click for every notch passed. */
@@ -152,18 +156,26 @@ export function createSound({ machine = null, drips = null } = {}) {
     get context() { return ctx; },
     get output() { return master; },
 
-    /** Call from a tap or a key press: browsers allow sound only then. */
+    /** Call from a tap or a key press: browsers allow sound only then. False when it did not start. */
     async set(want) {
       on = want;
-      if (want && !ctx) { open(); if (voices) await decode(); }
-      if (!ctx) return;
-      if (want) await ctx.resume();
+      if (want && !ctx) open();
+      if (!ctx) return true;
+      if (want) { // asked for in the press itself, before anything that takes time
+        sounding(ctx);
+        const started = ctx.resume().catch(() => {});
+        if (voices) await decode();
+        await Promise.race([started, new Promise((done) => { setTimeout(done, PATIENCE); })]);
+        if (!on) return true; // turned off again meanwhile
+        if (ctx.state !== 'running') return false;
+      }
       const now = ctx.currentTime;
       master.gain.cancelScheduledValues(now);
       master.gain.setValueAtTime(master.gain.value, now);
       master.gain.linearRampToValueAtTime(want ? 2 : 0, now + (want ? 0.25 : 0.06)); // silent soon, without a click
       if (!want) for (const id of [...playing.keys()]) hush(id);
-      if (!want) setTimeout(() => { if (!on) ctx.suspend(); }, 120);
+      if (!want) { quiet(ctx); setTimeout(() => { if (!on) ctx.suspend(); }, 120); }
+      return true;
     },
 
     /** Feet that touched the ground this frame: { x, z, speed }. */
@@ -183,7 +195,7 @@ export function createSound({ machine = null, drips = null } = {}) {
     update(camera, dt, time) {
       if (!on) return;
       if (voices) speak(time);
-      const quiet = playing.size ? 0.3 : 1; // the birds let people talk
+      const under = playing.size ? 0.3 : 1; // the birds let people talk
       const { listener } = ctx;
       const e = camera.matrixWorld.elements;
       const set = (param, value) => param?.setTargetAtTime(value, ctx.currentTime, 0.03);
@@ -194,7 +206,7 @@ export function createSound({ machine = null, drips = null } = {}) {
       next.drip -= dt;
       if (drips && next.drip <= 0) {
         next.drip = 0.25 + rand() ** 2 * 2.2;
-        if (day < 0.5) { const at = drips[Math.floor(rand() * drips.length)]; const f = 1500 + rand() * 1500; tone(place(at.x, 0.1, at.z, 3), { from: f, to: f * 1.5, level: 0.03 * quiet, length: 0.05 }); }
+        if (day < 0.5) { const at = drips[Math.floor(rand() * drips.length)]; const f = 1500 + rand() * 1500; tone(place(at.x, 0.1, at.z, 3), { from: f, to: f * 1.5, level: 0.03 * under, length: 0.05 }); }
       }
       if (machine && next.tick <= 0) {
         next.tick += 1;
@@ -206,7 +218,7 @@ export function createSound({ machine = null, drips = null } = {}) {
         const out = place(-8 + rand() * 18, 3, -7 - rand() * 4, 7);
         const base = 2300 + rand() * 1300;
         const notes = 2 + Math.floor(rand() * 3);
-        for (let i = 0; i < notes; i += 1) tone(out, { at: ctx.currentTime + i * 0.13, from: base * (1 + rand() * 0.2), to: base * (1.15 + rand() * 0.35), level: 0.035 * quiet, length: 0.09 });
+        for (let i = 0; i < notes; i += 1) tone(out, { at: ctx.currentTime + i * 0.13, from: base * (1 + rand() * 0.2), to: base * (1.15 + rand() * 0.35), level: 0.035 * under, length: 0.09 });
       }
     },
   };

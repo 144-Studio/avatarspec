@@ -29,7 +29,7 @@ const mark = (name) => { marks[name] = Math.round(performance.now()); };
 const WIDE = [{ at: 0, across: 8, from: [[0, 1.6, 11.5], [0, 0.9, -0.3]], to: [[0, 1.6, 11.5], [0, 0.9, -0.3]] }];
 
 /** slow(ms, scale): is it too slow to watch? Then giveUp(). See open.js. */
-export async function start({ slow, giveUp }) {
+export async function start({ slow, audio, giveUp }) {
   const want = query.get('show');
   const name = ['walk', 'live', 'unplugged'].includes(want) ? want : 'lever';
   const text = await fetch(file(`performances/${name === 'walk' ? 'courtyard-walk' : name}.ndjson`)).then((r) => r.text());
@@ -65,10 +65,11 @@ export async function start({ slow, giveUp }) {
   const setCalm = () => player.setCalm(calmly.matches);
   setCalm();
 
-  const sound = createSound({ machine: place.machine || { x: 2.75, z: -2.7 } });
+  const sound = createSound({ machine: place.machine || { x: 2.75, z: -2.7 }, audio });
   const lines = [...show.voice.utterances.values()].filter((u) => u.audio);
-  Promise.all(lines.map(async (u) => [u.audio, await (await fetch(file(`performances/${u.audio}`))).arrayBuffer()]))
-    .then((files) => sound.setVoices(show, new Map(files), (agent) => bodies.get(agent).eyes()));
+  const voiced = Promise.all(lines.map(async (u) => [u.audio, await (await fetch(file(`performances/${u.audio}`))).arrayBuffer()]))
+    .then((files) => sound.setVoices(show, new Map(files), (agent) => bodies.get(agent).eyes()))
+    .catch(console.error); // it still plays, with captions
   const captions = createCaptions(document.getElementById('caption'), document.getElementById('scene'), show, { cuts: () => (tall && view.camera.aspect < 0.8 ? tall : wide) });
   player.on((e) => {
     if (e.type === 'scene.event') sound.event(e.data.name);
@@ -131,8 +132,7 @@ export async function start({ slow, giveUp }) {
     over = false;
     aim(player.time);
     gallery.lend(face);
-    if (wanted) sound.set(true);
-    label();
+    if (wanted) hear(true); else label();
   });
   const leave = () => { world.classList.remove('choosing'); if (gallery.hide()) document.getElementById('pause').focus(); };
   function choosing() {
@@ -153,6 +153,7 @@ export async function start({ slow, giveUp }) {
   captions.at(player.time);
   aim(player.time);
   await view.compile();
+  if (audio) await voiced; // the first word is said at once
   mark('compiled');
   let unseen = 2; // pictures nobody sees, with everything in them: whoever climbs out later has been drawn before
 
@@ -188,21 +189,24 @@ export async function start({ slow, giveUp }) {
     b.disabled = false;
     b.addEventListener('click', () => press(b));
   };
-  let wanted = false; // sound, while nothing is paused
-  const say = (id, words, on) => { const b = document.getElementById(id); b.textContent = words; b.setAttribute('aria-pressed', String(on)); };
-  function label() {
+  let wanted = Boolean(audio); // sound, while nothing is paused
+  function label() { // each button says what pressing it does
     document.getElementById('pause').textContent = over ? 'Play again' : paused ? 'Play' : 'Pause';
-    say('sound', wanted ? 'Sound on' : 'Sound off', wanted);
-    say('captions', captions.shown ? 'Captions on' : 'Captions off', captions.shown);
+    document.getElementById('sound').textContent = wanted ? 'Mute' : 'Unmute';
+    document.getElementById('captions').textContent = captions.shown ? 'Hide captions' : 'Show captions';
+  }
+  /** Sound on or off. Where the browser does not start it, the button offers it again. */
+  async function hear(on) {
+    label();
+    if (!await sound.set(on) && wanted) { wanted = false; sound.set(false); label(); }
   }
   button('pause', () => {
     if (over) { over = false; leave(); player.seek(0); } else paused = !paused;
-    if (wanted) sound.set(!paused);
-    label();
+    if (wanted) hear(!paused); else label();
   });
-  button('sound', () => { wanted = !wanted; sound.set(wanted && !paused); label(); });
+  button('sound', () => { wanted = !wanted; hear(wanted && !paused); });
   button('captions', () => { captions.shown = !captions.shown; label(); });
   // A hidden page stops drawing but not speaking, so it stops both.
-  document.addEventListener('visibilitychange', () => { was = null; if (wanted) sound.set(!document.hidden && !paused); });
-  label();
+  document.addEventListener('visibilitychange', () => { was = null; if (wanted) hear(!document.hidden && !paused); });
+  if (audio) hear(true); else label();
 }

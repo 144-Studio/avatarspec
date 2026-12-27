@@ -1,7 +1,9 @@
 // Starts a scene once somebody presses Play: until then there is a picture, and nothing heavy is loaded. ?play starts at
 // once, for checks and films. When it cannot start here, or runs too slowly to watch, the page shows a picture and what everybody
 // says instead, with a button to try the live scene anyway (?try, which also means: do not give up on slow frames).
-// This file loads nothing until it has to, so it still works where the scene's own code cannot be read.
+// This file loads next to nothing until it has to, so it still works where the scene's own code cannot be read.
+
+import { quiet, silentHint, sounding } from '../../voice/sound.js';
 
 const { scene, performance: recording, still, tall } = document.body.dataset; // tall: another picture, for a phone held upright
 const world = document.getElementById('world');
@@ -56,22 +58,25 @@ function createWatch(patient = false) {
 }
 
 const slow = createWatch(query.has('try'));
-function begin() {
+/** With `loud`, sound: it is opened here, in the press, and waits until the scene has loaded. */
+function begin(loud) {
+  let audio = null;
+  if (loud) try { audio = new AudioContext({ latencyHint: 'interactive' }); sounding(audio); audio.resume().catch(() => {}); } catch { /* then it plays without */ }
   const start = document.getElementById('start');
   const status = document.getElementById('loading');
-  held = document.activeElement === start;
+  held = start.contains(document.activeElement);
   start.hidden = true;
   world.classList.remove('waiting');
-  status.textContent = 'Loading the scene…';
+  status.textContent = `Loading the scene… ${audio ? silentHint() : ''}`.trim();
   import(`./${scene}.js`)
-    .then(({ start }) => start({ slow, giveUp: () => instead('The live scene runs too slowly here. This is a picture from it, and what everybody says.') }))
+    .then(({ start }) => start({ slow, audio, giveUp: () => instead('The live scene runs too slowly here. This is a picture from it, and what everybody says.') }))
     .then(() => { status.textContent = ''; if (held && !gone) document.getElementById('pause').focus(); held = false; })
-    .catch((error) => { console.error(error); instead('The live scene cannot start in this browser. This is a picture from it, and what everybody says.', 'Try again'); });
+    .catch((error) => { console.error(error); if (audio) { audio.close(); quiet(audio); } instead('The live scene cannot start in this browser. This is a picture from it, and what everybody says.', 'Try again'); });
 }
 
-if (query.has('play') || query.has('try')) begin();
+if (query.has('play') || query.has('try')) begin(false);
 else {
   const start = document.getElementById('start');
   start.hidden = false;
-  start.addEventListener('click', begin, { once: true });
+  for (const [id, loud] of [['play', true], ['quiet', false]]) document.getElementById(id).addEventListener('click', () => begin(loud));
 }

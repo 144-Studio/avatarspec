@@ -19,15 +19,19 @@
     <picture class="poster"><source media="(max-aspect-ratio: 4/5)" srcset="../people/still-tall.webp"><img src="../people/still.webp" alt="" width="1600" height="900" fetchpriority="high"></picture>
     <canvas id="view" aria-hidden="true"></canvas>
     <div class="line" id="line" role="slider" tabindex="0" aria-label="The line between night and day" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><span></span></div>
-    <button type="button" class="start" id="start" hidden><b>Play the scene</b> <span>downloads about 22 MB</span></button>
+    <div class="start" id="start" hidden>
+      <button type="button" id="play" aria-describedby="size">Play with sound</button>
+      <button type="button" id="quiet" aria-describedby="size">Play without sound</button>
+      <p id="size">downloads about 22 MB</p>
+    </div>
     <p class="loading" id="loading" role="status"></p>
     <noscript><p class="loading">The scene needs JavaScript.</p></noscript>
     <p class="caption" id="caption" aria-live="polite"></p>
     <p class="heard" id="scene" aria-live="polite"></p>
     <div class="controls">
       <button type="button" id="pause" disabled>Pause</button>
-      <button type="button" id="sound" aria-pressed="false" disabled>Sound off</button>
-      <button type="button" id="captions" aria-pressed="true" disabled>Captions on</button>
+      <button type="button" id="sound" disabled>Unmute</button>
+      <button type="button" id="captions" disabled>Hide captions</button>
     </div>
   </section>
 </main>

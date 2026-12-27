@@ -164,6 +164,9 @@ test('each part goes its own share: the nose most, then mouth, brows and eye soc
   assert.deepEqual(place(part('back'), FACE, a, a), { x: 0, y: 0, wide: 1 });
   assert.ok(place(part('eye', 65), FACE, a, a).wide < 1 && place(part('eye', 35), FACE, a, a).wide === 1, 'the far eye narrows');
   assert.ok(Math.abs(far('eye') - (TURN * DEPTH.eye + GAZE) * a[0] * FACE.width) < 1e-9);
+  const half = { ...FACE, gaze: 0.5 };
+  assert.ok(Math.abs(place(part('eye'), half, a, a).x - (TURN * DEPTH.eye + GAZE / 2) * a[0] * FACE.width) < 1e-9, 'a face can ask for less of that');
+  assert.equal(place(part('mouth'), half, a, a).x, far('mouth'));
 });
 
 test('a pupil stays in its white, and pixel art moves whole pixels', () => {
@@ -214,6 +217,7 @@ test('every face is cut into parts that fit together, and a broken cut is refuse
     broken((t) => { t.view[3] = 1e6 * t.view[2]; });
     broken((t) => { t.own = { ...t.own, id: '"><script>' }; });
     broken((t) => { t.face.reach = 'far'; });
+    broken((t) => { t.face.gaze = 'far'; });
     broken((t) => { t.parts = Array(1000).fill(t.parts[0]); });
   }
 });

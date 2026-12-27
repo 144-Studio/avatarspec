@@ -65,7 +65,7 @@ export function pictureSize(data) {
 function partsSize({ turn, mouths }) {
   const { view, own, face, parts, looks } = turn, bad = () => { throw new Error('not a face file: its parts are wrong'); };
   const numbers = (list, n) => Array.isArray(list) && list.length === n && list.every((v) => Number.isFinite(v) && Math.abs(v) < 1e5);
-  if (!numbers(view, 4) || !Array.isArray(parts) || typeof looks !== 'object' || !looks || !numbers(face?.at, 2) || !Number.isFinite(face.width) || !Number.isFinite(face.grid ?? 0) || !(Number.isFinite(face.reach ?? 1) || numbers(face.reach, 4))) bad();
+  if (!numbers(view, 4) || !Array.isArray(parts) || typeof looks !== 'object' || !looks || !numbers(face?.at, 2) || !Number.isFinite(face.width) || ![face.grid ?? 0, face.gaze ?? 1].every(Number.isFinite) || !(Number.isFinite(face.reach ?? 1) || numbers(face.reach, 4))) bad();
   if (!(view[2] > 0 && view[3] > view[2] / 10 && view[3] < view[2] * 10)) bad();
   if (parts.length > LIMITS.drawings) throw new Error('a face has too many drawings');
   if (!Object.entries(own ?? {}).every(([k, v]) => /^[a-z-]+$/.test(k) && /^[^"<>&]*$/.test(v))) bad();

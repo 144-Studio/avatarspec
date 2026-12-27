@@ -533,11 +533,12 @@ const NARROW = 0.14; // how much the eye on the far side closes up
 
 /**
  * Where a part goes, in hundredths of the drawing: { x, y, wide }.
- * part: { kind, box, depth?, room? }; face: { at: [x, y], width, reach?, grid? }; eyes and head: two places on the ball.
+ * part: { kind, box, depth?, room? }; face: { at: [x, y], width, reach?, gaze?, grid? }; eyes and head: two places on the ball.
  * reach is less than 1 where the drawing has little room: one share, or four for left, right, up and down.
+ * gaze is the share of the pupils' own look, less than 1 where eyes with no whites would leave their brows behind.
  */
 function place(part, face, eyes, head) {
-  const looks = part.kind === 'pupil' || part.kind === 'eye', { grid, width, reach = 1 } = face;
+  const looks = part.kind === 'pupil' || part.kind === 'eye', { grid, width, reach = 1, gaze = 1 } = face;
   const far = (v, i) => v * width * (Array.isArray(reach) ? reach[i * 2 + (v > 0)] : reach);
   if (grid) { // pixel art moves whole pixels, and only its eyes do
     const step = (v) => (looks && Math.abs(v) > 0.45 ? Math.sign(v) * grid : 0), [l, r, u, d] = part.room ?? [grid, grid, grid, grid], x = step(eyes[0]), y = step(eyes[1]);
@@ -547,7 +548,7 @@ function place(part, face, eyes, head) {
   if (!depth || !width) return { x: 0, y: 0, wide: 1 };
   let x = far(head[0], 0) * depth, y = far(head[1], 1) * depth;
   if (looks) {
-    let gx = far(eyes[0], 0) * GAZE, gy = far(eyes[1], 1) * GAZE;
+    let gx = far(eyes[0], 0) * GAZE * gaze, gy = far(eyes[1], 1) * GAZE * gaze;
     if (part.room) { // a pupil stays inside the white of its eye, wherever in it the artist put it
       const [l, r, u, d] = part.room, out = Math.hypot(gx / Math.max(0.01, gx < 0 ? l : r), gy / Math.max(0.01, gy < 0 ? u : d));
       if (out > 1) { gx /= out; gy /= out; }
@@ -676,7 +677,7 @@ function pictureSize(data) {
 function partsSize({ turn, mouths }) {
   const { view, own, face, parts, looks } = turn, bad = () => { throw new Error('not a face file: its parts are wrong'); };
   const numbers = (list, n) => Array.isArray(list) && list.length === n && list.every((v) => Number.isFinite(v) && Math.abs(v) < 1e5);
-  if (!numbers(view, 4) || !Array.isArray(parts) || typeof looks !== 'object' || !looks || !numbers(face?.at, 2) || !Number.isFinite(face.width) || !Number.isFinite(face.grid ?? 0) || !(Number.isFinite(face.reach ?? 1) || numbers(face.reach, 4))) bad();
+  if (!numbers(view, 4) || !Array.isArray(parts) || typeof looks !== 'object' || !looks || !numbers(face?.at, 2) || !Number.isFinite(face.width) || ![face.grid ?? 0, face.gaze ?? 1].every(Number.isFinite) || !(Number.isFinite(face.reach ?? 1) || numbers(face.reach, 4))) bad();
   if (!(view[2] > 0 && view[3] > view[2] / 10 && view[3] < view[2] * 10)) bad();
   if (parts.length > LIMITS.drawings) throw new Error('a face has too many drawings');
   if (!Object.entries(own ?? {}).every(([k, v]) => /^[a-z-]+$/.test(k) && /^[^"<>&]*$/.test(v))) bad();

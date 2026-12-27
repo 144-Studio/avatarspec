@@ -82,7 +82,7 @@ A file can also name other files, or hold sound inside itself. A player MUST lim
 
 A player whose files can bring pictures, such as faces for the cast, MUST also limit how many there are and how large they are in all, counted as it will draw them. It MAY refuse a file that goes past such a limit.
 
-A file within a player's limits MUST NOT freeze it: while such a file loads and plays, the page or app still answers the person, and they can stop it.
+A file within a player's limits MUST NOT freeze it: while such a file loads and plays, the page or app still answers the person, and they can stop it. A picture's size does not show how slow it is to draw, so a player that opens files from strangers SHOULD use its own faces.
 
 ## 6. Privacy
 

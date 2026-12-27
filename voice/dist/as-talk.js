@@ -559,8 +559,11 @@ function pictureSize(data) {
   const { pre, post, rest, listening = rest, lid } = data, parts = Object.values(data.mouths).flat();
   if (!text(pre, post, rest, listening ?? rest, lid ?? '', ...parts)) throw new Error('not a face file');
   if (parts.length * (lid ? 2 : 1) + 2 > LIMITS.drawings) throw new Error('a face has too many drawings');
-  const blinking = (s) => s.length + (s.split('data-lid').length - 1) * lid.length, around = pre.length + post.length, aroundBlink = lid ? blinking(pre) + blinking(post) : 0;
-  return parts.reduce((n, p) => n + around + p.length + (lid ? aroundBlink + blinking(p) : 0), rest.length + (listening ?? rest).length);
+  let size = rest.length + (listening ?? rest).length;
+  for (const part of parts) size += (pre.length + part.length + post.length) * (lid ? 2 : 1);
+  if (!lid || size > LIMITS.pictures) return size;
+  for (const part of parts) size += ((pre + part + post).split('data-lid').length - 1) * lid.length; // counted in the whole picture, as it is drawn
+  return size;
 }
 
 class Face {
@@ -684,12 +687,13 @@ const changes = (onCue) => {
   };
 };
 
-/** Cues for a whole sound that came without any. It rests between seconds of sound, so the page stays awake. */
-const cuesFromSound = async (samples, rate, model) => {
+/** Cues for a whole sound that came without any. It rests now and then, so the page stays awake, and gives up with null once `wanted` says no. */
+const cuesFromSound = async (samples, rate, model, wanted = () => true) => {
   const cues = [], listener = new Listener(rate, model), hear = changes((cue) => cues.push(cue));
   for (let i = 0; i < samples.length; i += rate) {
     listener.push(samples.subarray(i, i + rate), hear);
     if (i % (10 * rate) === 0) await new Promise((ok) => { setTimeout(ok); });
+    if (!wanted()) return null;
   }
   cues.push({ t: Math.round((samples.length / rate) * 1000), viseme: 'sil', weight: 0 });
   return cues;
@@ -861,6 +865,7 @@ class AsTalk extends HTMLElement {
     this.canvases = new Map();
     this.reducedQuery = matchMedia('(prefers-reduced-motion: reduce)');
     this.playing = false;
+    this.presses = 0; // a play() still getting ready gives up when this changes: after stop(), or another play()
     this.offset = 0;
     this.base = '';
     this.ready = Promise.resolve();
@@ -896,7 +901,8 @@ class AsTalk extends HTMLElement {
     const data = await Promise.all(missing.map(async ([, c]) => {
       return JSON.parse(new TextDecoder().decode(await this.#fetch(c.face, LIMITS.face)));
     }));
-    if (data.reduce((n, d) => n + pictureSize(d), 0) > LIMITS.pictures) throw new Error('its faces have too many pictures');
+    let size = 0;
+    for (const d of data) if ((size += pictureSize(d)) > LIMITS.pictures) throw new Error('its faces have too many pictures');
     missing.forEach(([id, c], i) => this.addFace(id, data[i], c.name)); // in cast order, whichever file came first
     await Promise.all([...this.faces.values()].map((f) => f.face.ready));
     this.#begin(this.script);
@@ -909,7 +915,7 @@ class AsTalk extends HTMLElement {
    */
   async #fetch(ref, most) {
     const url = soundAddress(ref, this.base || document.baseURI, (this.getAttribute('allow') ?? '').split(/\s+/));
-    if (!url) throw new Error('it names an address that is not allowed');
+    if (!url || /^data:/i.test(url)) throw new Error('it names an address that is not allowed'); // only sound may be held inside the file
     const res = await fetch(url, { credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(LIMITS.wait) });
     if (!res.ok) throw new Error(`${ref}: HTTP ${res.status}`);
     const parts = [];
@@ -1016,6 +1022,7 @@ class AsTalk extends HTMLElement {
   /** Starts, or carries on after a pause. Only call it from a tap or a key: browsers keep sound off until then. */
   async play() {
     if (this.playing || !this.script) return;
+    const press = ++this.presses, wanted = () => press === this.presses;
     if (this.finished) this.#begin(this.script);
     await this.#open();
     // One sound can be used many times, and each use costs as much as another sound: count uses, not names.
@@ -1027,9 +1034,10 @@ class AsTalk extends HTMLElement {
       missing = true;
       return null;
     });
+    if (!wanted()) return;
     if (missing) this.note.textContent = 'Some of the sound could not be played.'; // the mouths and captions still run
-    await this.#hear(list, buffers);
-    if (this.playing) return; // pressed twice while it was loading
+    await this.#hear(list, buffers, wanted);
+    if (this.playing || !wanted()) return; // stopped, or pressed twice, while it was loading
     const c = this.context, t0 = c.currentTime + 0.06;
     this.out = new GainNode(c);
     this.out.connect(c.destination);
@@ -1051,23 +1059,29 @@ class AsTalk extends HTMLElement {
   }
 
   /** Sound with no mouth shapes of its own: works them out, and puts them in the file as ordinary cues. */
-  async #hear(list, buffers) {
-    const { script } = this;
+  async #hear(list, buffers, wanted) {
+    const { script } = this, found = new Map();
     for (const [i, u] of list.entries()) {
       const sound = buffers[i]?.buffer;
       if (!sound || u.cues.length || this.heard.has(u.id)) continue;
-      this.heard.add(u.id);
-      buffers[i].cues ??= await cuesFromSound(sound.getChannelData(0), sound.sampleRate, MODEL); // once, however often it is used
-      const { cues } = buffers[i], { frames } = script;
-      if (this.script !== script) return;
-      const at = frames.findIndex((f) => f.type === 'voice.start' && f.data.utterance === u.id);
-      frames.splice(at + 1, 0, { at: u.start, type: 'voice.cues', agent: u.agent, data: { utterance: u.id, cues } });
-      if (this.next <= at) continue;
-      const { offset } = this; // the start has already been played: take it again, with its cues
-      this.#begin(script);
-      this.offset = offset;
-      this.#take(offset);
+      buffers[i].cues ??= await cuesFromSound(sound.getChannelData(0), sound.sampleRate, MODEL, wanted); // once, however often it is used
+      if (!wanted()) return;
+      found.set(u.id, buffers[i].cues);
     }
+    if (!found.size) return;
+    let started = false; // was one of them already taken?
+    script.frames = script.frames.flatMap((f, i) => {
+      const { utterance } = f.data, cues = f.type === 'voice.start' && found.get(utterance);
+      if (!cues) return [f];
+      started ||= i < this.next;
+      this.heard.add(utterance);
+      return [f, { at: f.at, type: 'voice.cues', agent: f.agent, data: { utterance, cues } }];
+    });
+    if (!started) return;
+    const { offset } = this; // take the start again, with its cues: once, however many there are
+    this.#begin(script);
+    this.offset = offset;
+    this.#take(offset);
   }
 
   #silence(fadeMs = 0) {
@@ -1112,6 +1126,7 @@ class AsTalk extends HTMLElement {
 
   /** Back to the start, silent. */
   stop() {
+    this.presses++;
     this.#silence(15);
     this.hearing?.stop(15);
     this.hearing = null;

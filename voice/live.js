@@ -21,12 +21,13 @@ const changes = (onCue) => {
   };
 };
 
-/** Cues for a whole sound that came without any. It rests between seconds of sound, so the page stays awake. */
-export const cuesFromSound = async (samples, rate, model) => {
+/** Cues for a whole sound that came without any. It rests now and then, so the page stays awake, and gives up with null once `wanted` says no. */
+export const cuesFromSound = async (samples, rate, model, wanted = () => true) => {
   const cues = [], listener = new Listener(rate, model), hear = changes((cue) => cues.push(cue));
   for (let i = 0; i < samples.length; i += rate) {
     listener.push(samples.subarray(i, i + rate), hear);
     if (i % (10 * rate) === 0) await new Promise((ok) => { setTimeout(ok); });
+    if (!wanted()) return null;
   }
   cues.push({ t: Math.round((samples.length / rate) * 1000), viseme: 'sil', weight: 0 });
   return cues;

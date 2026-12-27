@@ -52,8 +52,11 @@ export function pictureSize(data) {
   const { pre, post, rest, listening = rest, lid } = data, parts = Object.values(data.mouths).flat();
   if (!text(pre, post, rest, listening ?? rest, lid ?? '', ...parts)) throw new Error('not a face file');
   if (parts.length * (lid ? 2 : 1) + 2 > LIMITS.drawings) throw new Error('a face has too many drawings');
-  const blinking = (s) => s.length + (s.split('data-lid').length - 1) * lid.length, around = pre.length + post.length, aroundBlink = lid ? blinking(pre) + blinking(post) : 0;
-  return parts.reduce((n, p) => n + around + p.length + (lid ? aroundBlink + blinking(p) : 0), rest.length + (listening ?? rest).length);
+  let size = rest.length + (listening ?? rest).length;
+  for (const part of parts) size += (pre.length + part.length + post.length) * (lid ? 2 : 1);
+  if (!lid || size > LIMITS.pictures) return size;
+  for (const part of parts) size += ((pre + part + post).split('data-lid').length - 1) * lid.length; // counted in the whole picture, as it is drawn
+  return size;
 }
 
 export class Face {

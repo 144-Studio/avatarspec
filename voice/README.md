@@ -21,6 +21,8 @@ One script tag gives a page 2D avatars that talk, with captions, an interrupt bu
 
 A file can only name sound and faces in its own folder or below. To let it use another site, list it: `<as-talk src="…" allow="https://sounds.example">`. It asks for them without cookies and follows no redirects. A sound can be up to 16 MB and a face 4 MB, and there are limits on how many a file can use, how much sound it can unpack to and how many pictures its faces hold (`LIMITS` in `performance.js`). If the file gives a sound's `sha256`, the player checks it, but only on https pages and localhost: browsers don't offer hashing elsewhere.
 
+Only open performance and face files you trust: a small picture can still freeze the tab. If your page opens files from strangers, use your own faces instead of theirs. Give `load(text, base)` a `base` folder of your own, and leave out `allow`: the file can then only name faces that you put there.
+
 ## Three ways to move a mouth
 
 - **The voice comes with timings.** Use them. Send `voice.cues` with the sound. This is the most accurate way.

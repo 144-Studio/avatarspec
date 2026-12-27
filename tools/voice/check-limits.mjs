@@ -17,6 +17,7 @@ const face = (which) => {
   const data = JSON.parse(readFileSync(new URL('demo/voice/faces/moods.json', root), 'utf8')), [first] = Object.values(data.mouths);
   if (which === '/many.json') data.mouths = Object.fromEntries(Array.from({ length: 1000 }, (_, i) => [`m${i}`, first]));
   else if (which === '/blinks.json') { data.lid = 'a'.repeat(100_000); data.pre += '<!--data-lid-->'.repeat(1000); }
+  else if (which === '/seam.json') { data.lid = 'a'.repeat(1_000_000); data.pre += '<g data-'; data.mouths = Object.fromEntries(Array.from({ length: 48 }, (_, i) => [`m${i}`, `lid></g>${first.replaceAll(' data-lid', '')}`])); }
   else data.pre += ' '.repeat(100_000);
   return JSON.stringify(data);
 };
@@ -30,7 +31,7 @@ const server = createServer((req, res) => {
   else if (req.url === '/short.wav') res.writeHead(200).end(wav(1));
   else if (/^\/long\d+\.wav$/.test(req.url)) res.writeHead(200).end(wav(800)); // 13 MB here, about 146 MB unpacked
   else if (req.url === '/dense.wav') res.writeHead(200).end(wav(100, 48000)); // 9 MB here, about 18 MB unpacked
-  else if (req.url === '/many.json' || req.url === '/blinks.json' || req.url === '/large.json') res.writeHead(200).end(face(req.url));
+  else if (req.url === '/many.json' || req.url === '/blinks.json' || req.url === '/seam.json' || req.url === '/large.json') res.writeHead(200).end(face(req.url));
   else if (req.url === '/endless.wav' || req.url === '/endless.json') { res.writeHead(200); const chunk = Buffer.alloc(2 ** 20, 32), more = () => { while (!res.destroyed && res.write(chunk)); }; res.on('drain', more); more(); }
   else if (req.url === '/silent.wav') return; // never answers
   else res.writeHead(404).end();
@@ -106,10 +107,61 @@ r = await reuse('long1.wav', 20);
 ok('each use of a long sound counts towards what is unpacked', r.playing && r.used === 3 && /could not be played/.test(r.note), `${r.used} of 20, longest wait for a frame ${r.worst} ms`);
 r = await reuse('dense.wav', 12, { save: true });
 ok('a saved session is never too big to open again', r.used === 12 && r.saved > 2 ** 20 && r.saved <= 64 * 2 ** 20, `${Math.round(r.saved / 2 ** 20)} MB`);
-for (const [name, faces] of [['too many drawings', { many: { name: 'A', face: 'many.json' } }], ['a blink that makes them huge', { blinks: { name: 'A', face: 'blinks.json' } }], ['pictures that are too much together', Object.fromEntries(Array.from({ length: 64 }, (_, i) => [`g${i}`, { name: 'G', face: 'large.json' }]))]]) {
+for (const [name, faces] of [['too many drawings', { many: { name: 'A', face: 'many.json' } }], ['a blink that makes them huge', { blinks: { name: 'A', face: 'blinks.json' } }], ['a blink style that starts where two parts meet', { seam: { name: 'A', face: 'seam.json' } }], ['pictures that are too much together', Object.fromEntries(Array.from({ length: 64 }, (_, i) => [`g${i}`, { name: 'G', face: 'large.json' }]))]]) {
   r = await reuse('short.wav', 1, { faces });
   ok(`a face with ${name} is refused`, /too many (drawings|pictures)/.test(r.error ?? '') && r.worst < 1000, `longest wait for a frame ${r.worst} ms`);
 }
+
+/** Presses play on a long sound with no cues, and ends it (`how`) while its shapes are being worked out. Then plays it again. */
+const halfway = (how) => page.evaluate(async ({ how, url, cast }) => {
+  const talk = document.querySelector('as-talk'), home = talk.parentNode, pause = (ms) => new Promise((r) => { setTimeout(r, ms); });
+  await talk.load([{ type: 'performance', format: 'avatarspec-performance/0.1-draft', cast, durationMs: 800_000 }, { at: 0, type: 'voice.start', agent: 'a', data: { utterance: 'u', audio: 'long1.wav' } }].map((l) => JSON.stringify(l)).join('\n'), url);
+  const playing = talk.play();
+  while (!talk.unpacked) await pause(5);
+  await pause(100);
+  const early = talk.playing, began = performance.now();
+  if (how === 'stop') talk.stop(); else talk.remove();
+  await playing;
+  const ms = Math.round(performance.now() - began), started = talk.playing;
+  talk.stop();
+  if (how !== 'stop') { home.append(talk); return { early, ms, started }; }
+  await talk.play();
+  const again = talk.playing, cues = talk.script.frames.filter((f) => f.type === 'voice.cues').length;
+  talk.stop();
+  return { early, ms, started, again, cues };
+}, { how, url, cast });
+r = await halfway('stop');
+ok('Stop while the shapes are worked out ends the work, and no sound starts', !r.early && !r.started && r.ms < 500, `${r.ms} ms, sound ${r.started ? 'started' : 'did not start'}`);
+ok('and it plays with its shapes the next time', r.again && r.cues === 1);
+r = await halfway('remove');
+ok('taking the player off the page does the same', !r.early && !r.started && r.ms < 500, `${r.ms} ms, sound ${r.started ? 'started' : 'did not start'}`);
+r = await page.evaluate(async ({ url, cast }) => {
+  const talk = document.querySelector('as-talk');
+  await talk.load([{ type: 'performance', format: 'avatarspec-performance/0.1-draft', cast }, { at: 0, type: 'voice.start', agent: 'a', data: { utterance: 'u', audio: 'speech.flac' } }].map((l) => JSON.stringify(l)).join('\n'), url);
+  const playing = talk.play();
+  talk.stop();
+  await playing;
+  return talk.playing;
+}, { url, cast });
+ok('Stop right after Play holds', r === false);
+
+r = await page.evaluate(async ({ url, cast }) => {
+  const talk = document.querySelector('as-talk'), line = (at, type, agent, data) => JSON.stringify({ at, type, agent, data });
+  await talk.load([JSON.stringify({ type: 'performance', format: 'avatarspec-performance/0.1-draft', cast, durationMs: 200_000 }), ...Array.from({ length: 500 }, (_, i) => line(0, 'voice.start', i ? `x${i}` : 'a', { utterance: `u${i}`, audio: 'short.wav' })), ...Array.from({ length: 98_000 }, () => line(1, 'state.changed', 'a', { state: 'idle' }))].join('\n'), url);
+  talk.seek(100);
+  let worst = 0, last = performance.now(), on = true;
+  (async () => { while (on) { await new Promise(requestAnimationFrame); worst = Math.max(worst, performance.now() - last); last = performance.now(); } })();
+  await talk.play();
+  await new Promise((r) => { setTimeout(r, 200); });
+  on = false;
+  const r = { playing: talk.playing, worst: Math.round(worst), cues: talk.live.frames.filter((f) => f.type === 'voice.cues').length };
+  talk.stop();
+  return r;
+}, { url, cast });
+ok('playing on from the middle of a long file does not freeze the page', r.playing && r.cues === 500 && r.worst < 1000, `longest wait for a frame ${r.worst} ms`);
+
+r = await attempt([], { inside: { name: 'I', face: `data:audio/x;base64,${readFileSync(new URL('demo/voice/faces/moods.json', root)).toString('base64')}` } });
+ok('a face held inside the file is refused', /not allowed/.test(r.error ?? ''), r.error);
 
 /** Plays the real speech with no cues, named by this hash, and says which mouths were seen. */
 const speak = (sha256) => page.evaluate(async ({ sha256, url, cast }) => {

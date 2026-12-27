@@ -1,6 +1,7 @@
 // Every 2D avatar driven by one utterance: one position on one mouth track, thirty faces.
 import { Performance } from '../../voice/performance.js';
 import { Face, Tracks } from '../../voice/face.js';
+import { quiet, silentHint, sounding } from '../../voice/sound.js';
 import { dress } from './look.js';
 
 const $ = (id) => document.getElementById(id);
@@ -36,6 +37,7 @@ const still = new Performance({ type: 'performance', format: file.header.format 
 const time = () => (playing ? Math.max(0, (context.currentTime - playing.from - playing.late) * 1000) : 0);
 
 async function start() {
+  sounding(start);
   context ??= new AudioContext({ latencyHint: 'interactive' });
   await context.resume();
   start.buffer ??= await context.decodeAudioData(await (await json(source.audio)).arrayBuffer());
@@ -45,9 +47,12 @@ async function start() {
   node.start(from);
   playing = { node, from, late: context.outputLatency || context.baseLatency || 0, length: start.buffer.duration * 1000 };
   talk.textContent = 'Stop';
+  $('hint').textContent = silentHint();
+  $('hint').hidden = !$('hint').textContent;
 }
 function stop(reason) {
   const t = Math.round(time());
+  quiet(start);
   playing.node.stop();
   playing.ended = performance.now();
   p.add({ at: t, type: 'voice.end', agent: 'all', data: { utterance: 'u', reason } });
@@ -77,7 +82,13 @@ function frame() {
   costs.push(performance.now() - began);
   if (costs.length > 2000) costs.shift();
 }
-talk.addEventListener('click', () => (playing ? stop('interrupted') : start()));
+let starting = false; // the sound is still loading: a second press must not start it twice
+talk.addEventListener('click', async () => {
+  if (playing) { stop('interrupted'); return; }
+  if (starting) return;
+  starting = true;
+  try { await start(); } catch (e) { quiet(start); throw e; } finally { starting = false; }
+});
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && playing) stop('interrupted'); });
 small.addEventListener('change', () => wall.classList.toggle('small', small.checked));
 status.textContent = `${faces.length} avatars ready.`;

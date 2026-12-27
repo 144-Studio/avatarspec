@@ -8,6 +8,7 @@ import { cuesFrom } from '../headtts.js';
 import { Listener } from '../listener.js';
 import { captionPages, cuesFromSound, cutShort } from '../live.js';
 import { MODEL } from '../listener-model.js';
+import { quiet, silentHint, sounding } from '../sound.js';
 
 const header = { type: 'performance', format: FORMAT, recording: true };
 const start = (at, utterance, extra = {}) => ({ at, type: 'voice.start', agent: 'scout', data: { utterance, ...extra } });
@@ -213,4 +214,35 @@ test('a caption that was cut off ends where the sound did', () => {
   const long = `${'.'.repeat(80_000)}x`, began = performance.now();
   assert.equal(cut([{ t: 0, word: long }], 10), `${long}—`);
   assert.ok(performance.now() - began < 500); // it took seconds when it grew with the square of the length
+});
+
+test('the page says it plays media only while something plays', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const was = Object.getOwnPropertyDescriptor(globalThis, 'navigator'), on = (navigator) => Object.defineProperty(globalThis, 'navigator', { configurable: true, value: navigator });
+  t.after(() => { delete globalThis.ongesturestart; Object.defineProperty(globalThis, 'navigator', was); });
+  const audioSession = { type: 'auto' }, a = {}, b = {};
+  on({ audioSession, maxTouchPoints: 5 });
+  sounding(a); sounding(b);
+  assert.equal(audioSession.type, 'playback');
+  quiet(a); t.mock.timers.tick(2000);
+  assert.equal(audioSession.type, 'playback', 'another one still plays');
+  quiet(b); sounding(b); t.mock.timers.tick(2000);
+  assert.equal(audioSession.type, 'playback', 'it answered straight away');
+  quiet(b); t.mock.timers.tick(2000);
+  assert.equal(audioSession.type, 'auto');
+  sounding(a); quiet(a); quiet(a, true);
+  assert.equal(audioSession.type, 'auto', 'at once, for a microphone');
+  audioSession.type = 'playback';
+  sounding(a); quiet(a); t.mock.timers.tick(2000);
+  assert.equal(audioSession.type, 'playback', 'the page set it before we did');
+  audioSession.type = 'play-and-record';
+  sounding(a); quiet(a); t.mock.timers.tick(2000);
+  assert.equal(audioSession.type, 'play-and-record', 'the page chose it');
+  globalThis.ongesturestart = null;
+  assert.equal(silentHint(), '');
+  on({ maxTouchPoints: 5 });
+  assert.match(silentHint(), /silent switch/);
+  sounding(a); quiet(a); t.mock.timers.tick(2000); // nothing to set, and nothing breaks
+  on({ maxTouchPoints: 0 });
+  assert.equal(silentHint(), '', 'a desktop has no such switch');
 });

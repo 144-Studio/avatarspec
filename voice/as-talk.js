@@ -17,6 +17,7 @@ import { Performance, FORMAT, CLOSE_MS, LIMITS, soundAddress } from './performan
 import { Face, Tracks, pictureSize } from './face.js';
 import { LiveCues, captionPages, cuesFromSound, cutShort } from './live.js';
 import { MODEL } from './listener-model.js';
+import { quiet, silentHint, sounding } from './sound.js';
 
 const CSS = `
 :host { display: block; color: inherit; font: inherit; }
@@ -255,9 +256,11 @@ export class AsTalk extends HTMLElement {
   async play() {
     if (this.playing || !this.script) return;
     const press = ++this.presses, wanted = () => press === this.presses;
+    sounding(this);
     if (this.finished) this.#begin(this.script);
     if (!(await this.#started())) {
       if (!wanted()) return;
+      quiet(this);
       if (!this.hearing) { this.context.close().catch(() => {}); this.context = null; } // the next press starts afresh
       this.note.textContent = 'The sound did not start. Press again to retry.';
       return;
@@ -276,6 +279,7 @@ export class AsTalk extends HTMLElement {
     if (missing) this.note.textContent = 'Some of the sound could not be played.'; // the mouths and captions still run
     await this.#hear(list, buffers, wanted);
     if (this.playing || !wanted()) return; // stopped, or pressed twice, while it was loading
+    this.note.textContent ||= silentHint();
     const c = this.context, t0 = c.currentTime + 0.06;
     this.out = new GainNode(c);
     this.out.connect(c.destination);
@@ -397,6 +401,7 @@ export class AsTalk extends HTMLElement {
 
   /** Gives an agent a live voice: a MediaStream, an <audio> element or a Web Audio node. No timings needed. */
   async listen(agent, voice, { text, ...options } = {}) {
+    quiet(this, true); // the voice may be a microphone
     await this.#open();
     const c = this.context;
     const node = voice instanceof MediaStream ? new MediaStreamAudioSourceNode(c, { mediaStream: voice })
@@ -454,6 +459,7 @@ export class AsTalk extends HTMLElement {
   }
 
   #buttons() {
+    if (!this.playing) quiet(this);
     const { play, interrupt, replay, save } = this.buttons;
     play.textContent = this.playing ? 'Pause' : this.finished ? 'Play again' : this.offset > 0 ? 'Carry on' : 'Play';
     interrupt.disabled = !this.playing;

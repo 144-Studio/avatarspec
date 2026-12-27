@@ -6,6 +6,7 @@ All notable changes to Avatar Spec are listed here, newest first. Versions befor
 
 - Drawn faces open for quick words, and show every f and v. Short open shapes no longer give their time to shut lips, which had left mouths shut through phrases like "bubbles and people" (`VOICE.md` §7, `voice/mouth.js`).
 - Speech from HeadTTS: p, b, m, f and v now start 60 ms earlier and end 40 ms earlier, closer to the sound (`voice/headtts.js`). The recordings on the site are updated.
+- Speech from HeadTTS: the mouth opens wide for the vowels in "wide", "now" and "my", and no longer hangs open through the pause after a word (`voice/headtts.js`). The recordings on the site are updated.
 
 ## Voice companion 0.1.0-draft (2026-12-26)
 

@@ -251,8 +251,10 @@ for (const name of readdirSync(voiceDir).filter((n) => n.endsWith('.json')).sort
     line(false, show(join(voiceDir, name)), oneLine(error.message));
   }
 }
+/** Every problem with a performance file; `schema` holds those a schema found. */
 function performanceProblems(file) {
   const problems = [];
+  problems.schema = [];
   const lines = readFileSync(file, 'utf8').split('\n').map((text, i) => [text, i + 1]).filter(([text]) => text.trim());
   lines.forEach(([text, n], i) => {
     let value;
@@ -266,7 +268,11 @@ function performanceProblems(file) {
     if (i > 0 && !known) return;
     const validate = compiled(VOICE_BASE + (i === 0 ? 'performance-header' : type.replace('.', '-')) + '.json');
     if (!validate) problems.push(`line ${n}: no schema`);
-    else if (!validate(value)) problems.push(`line ${n}: ${summarize(validate.errors)}`);
+    else if (!validate(value)) {
+      const text = `line ${n}: ${summarize(validate.errors)}`;
+      problems.schema.push(text);
+      problems.push(text);
+    }
     else if (i > 0 && value.at === undefined) problems.push(`line ${n}: a frame in a file needs at`);
   });
   if (lines.length === 0) problems.push('empty');
@@ -281,7 +287,7 @@ for (const vector of voiceVectors.good) {
 for (const vector of voiceVectors.bad) {
   const file = join(root, 'conformance', 'voice', vector.file), problems = performanceProblems(file);
   if (vector.schema) line(problems.length > 0, show(file), problems.length > 0 ? 'refused, as expected' : 'the schemas accept it');
-  else line(true, show(file), 'broken in a way VOICE.md §9 or PERFORMANCE.md §5 names; the runner checks it');
+  else line(problems.schema.length === 0, show(file), problems.schema.length === 0 ? 'no schema refuses it, as expected: the voice runner does' : `vectors.json says no schema refuses it: ${problems.schema.join('; ')}`);
 }
 const exchange = join(root, 'demo', 'voice', 'exchange.ndjson'), exchangeProblems = performanceProblems(exchange);
 line(exchangeProblems.length === 0, show(exchange), exchangeProblems.join('; '));

@@ -6,7 +6,7 @@ import {
   deriveSeed, sha256Hex, pickCandidate, fnv1a, chooseLevel, pickSize, instanceAsset, sampleAsset,
   badgeFor, hostMovesFor, displayMode, isSafePath, substituteName, labelFor, modeFor, moveKeyFor,
   coreStateOf, rankLoops, claimsFromExpression, sriToHex, sniff, cleanName, STANDARD_HOST_MOVES, HOST_MOVES, MAX_LOOPS,
-  checkSameOrigin, loadPackage, AsAvatar,
+  checkSameOrigin, loadPackage, AsAvatar, EMOJI,
 } from '../as-avatar.js';
 import { resolve } from '../../resolver/resolver.mjs';
 import './dist.js'; // the npm single-file build's checks, so `node --test component/test/` runs them
@@ -115,6 +115,7 @@ test('badge: an unknown attention resolves to alert and draws !', () => {
 test('host moves: the standard set matches the registry, hostMotion overrides, an empty list switches off', () => {
   assert.deepEqual(STANDARD_HOST_MOVES, motion.standardHostMoves);
   for (const name of Object.keys(motion.hostMoves)) assert.ok(name in HOST_MOVES, `${name} is implemented`);
+  for (const [name, move] of Object.entries(motion.hostMoves)) assert.equal(HOST_MOVES[name]?.duration, move.duration, `${name} lasts as long as the registry says`);
   assert.deepEqual(hostMovesFor('thinking', null), ['tilt']);
   assert.deepEqual(hostMovesFor('curious', undefined), ['tilt-6']);
   assert.deepEqual(hostMovesFor('glad', {}), ['bob']);
@@ -124,6 +125,10 @@ test('host moves: the standard set matches the registry, hostMotion overrides, a
   assert.equal(HOST_MOVES.tilt.hold, true);
   assert.equal(HOST_MOVES.bob.hold, undefined);
   assert.equal(HOST_MOVES.bob.duration, 500);
+});
+
+test('emoji: the component draws the registry\'s fallback', () => {
+  assert.deepEqual(EMOJI, read('../../registry/expressions.json').emoji);
 });
 
 test('move key: a live event first, then a mood while idle, then the state', () => {

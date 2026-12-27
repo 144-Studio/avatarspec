@@ -26,6 +26,7 @@
 .line .who { padding-top: 10cqw; white-space: pre; }
 .line .eyes { color: #8f9bff; }
 .line .eyes i { display: inline-block; padding: 0 0.35ch; font-style: normal; }
+.line .eyes i span { display: inline-block; }
 .line b { font-weight: 600; }
 .line .words { margin-top: 3cqw; font-weight: 400; overflow-wrap: break-word; }
 .line .words::after { content: "▍"; color: #8f9bff; }

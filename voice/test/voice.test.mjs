@@ -3,7 +3,8 @@ import { test } from 'node:test';
 import { cueAt, drawnTrack, SETS, viseme, VISEMES, VRM5 } from '../mouth.js';
 import { readdirSync, readFileSync } from 'node:fs';
 import { FORMAT, Performance } from '../performance.js';
-import { blinksAt, drawing } from '../face.js';
+import { blinksAt, drawing, pictureSize } from '../face.js';
+import { aim, DEPTH, GAZE, glanceAt, Look, place, TURN } from '../turn.js';
 import { cuesFrom } from '../headtts.js';
 import { Listener } from '../listener.js';
 import { captionPages, cuesFromSound, cutShort } from '../live.js';
@@ -152,6 +153,116 @@ test('every face file has a drawing for every shape of its set, loud or quiet, a
     }
     assert.ok(!/<script|<foreignObject|\son\w+=|(?:href|src)=\\?["'](?!#|data:image)|url\(\\?["']?(?!#)|@import/i.test(text), name);
     assert.ok(face.licence, `${name} names its licence`);
+  }
+});
+
+const FACE = { at: [50, 50], width: 60 }, part = (kind, x = 50, y = 50, more) => ({ kind, box: [x - 5, y - 5, 10, 10], ...more });
+
+test('a straight sweep above the middle arches, and one below it cups', () => {
+  for (const kind of ['eye', 'pupil', 'brow', 'nose', 'mouth']) for (const half of [-1, 1]) {
+    const path = [-1, -0.5, 0, 0.5, 1].map((x) => { const a = aim(x, half * 0.5); return place(part(kind), FACE, a, a); });
+    assert.ok(path.every((p, i) => !i || p.x > path[i - 1].x), `${kind} goes across`);
+    assert.ok(path[2].y * half > path[1].y * half && path[1].y * half > path[0].y * half && path[0].y * half > 0, `${kind} bows away from the middle`);
+    assert.ok(Math.abs(path[0].y - path[4].y) < 1e-9, 'the same on both sides');
+  }
+  assert.equal(aim(1, 0)[1], 0);
+});
+
+test('each part goes its own share: the nose most, then mouth, brows and eye sockets, and nothing else moves', () => {
+  const a = aim(1, 0), far = (kind) => place(part(kind), FACE, a, a).x;
+  assert.ok(far('nose') > far('mouth') && far('mouth') > far('brow') && far('brow') > far('white') && far('white') > 0);
+  assert.ok(far('eye') > far('nose'), 'the pupils add their own look');
+  assert.deepEqual(place(part('back'), FACE, a, a), { x: 0, y: 0, wide: 1 });
+  assert.ok(place(part('eye', 65), FACE, a, a).wide < 1 && place(part('eye', 35), FACE, a, a).wide === 1, 'the far eye narrows');
+  assert.ok(Math.abs(far('eye') - (TURN * DEPTH.eye + GAZE) * a[0] * FACE.width) < 1e-9);
+  const half = { ...FACE, gaze: 0.5 };
+  assert.ok(Math.abs(place(part('eye'), half, a, a).x - (TURN * DEPTH.eye + GAZE / 2) * a[0] * FACE.width) < 1e-9, 'a face can ask for less of that');
+  assert.equal(place(part('mouth'), half, a, a).x, far('mouth'));
+});
+
+test('a pupil stays in its white, and pixel art moves whole pixels', () => {
+  const room = [1, 0.5, 0.4, 0.8];
+  for (let i = 0; i < 64; i++) {
+    const a = aim(Math.cos(i / 10), Math.sin(i / 10)), p = place(part('pupil', 50, 50, { room }), FACE, a, a), w = place(part('white'), FACE, a, a), x = p.x - w.x, y = p.y - w.y;
+    assert.ok(x >= -1.001 && x <= 0.501 && y >= -0.401 && y <= 0.801, `${x} ${y}`);
+    for (const kind of ['eye', 'mouth', 'nose']) { const g = place(part(kind), { ...FACE, grid: 6.25 }, a, a); assert.ok([g.x, g.y].every((v) => v % 6.25 === 0) && (kind === 'eye' || !(g.x || g.y))); }
+  }
+  const tight = { ...FACE, reach: [1, 0.25, 1, 1] }, l = aim(-1, 0), r = aim(1, 0);
+  assert.ok(Math.abs(place(part('nose'), tight, r, r).x * 4 + place(part('nose'), tight, l, l).x) < 1e-9);
+});
+
+test('the eyes go first and the head follows, neither overshoots, and the frame rate changes nothing', () => {
+  const run = (hz) => { const look = new Look(), out = []; look.at(0, null); for (let i = 1; i <= hz; i++) out.push(look.at((i * 1000) / hz, [1, -0.5])); return out; };
+  const a = run(60), b = run(120), to = aim(1, -0.5), when = (key) => a.findIndex((l) => l[key][0] > to[0] * 0.5);
+  assert.ok(when('eyes') + 4 < when('head'));
+  for (const key of ['eyes', 'head']) {
+    assert.ok(a.every((l) => l[key][0] <= to[0] + 1e-3), key);
+    assert.ok(Math.abs(a.at(-1)[key][0] - to[0]) < 0.01, `${key} arrives`);
+    assert.ok(Math.abs(a[20][key][0] - b[41][key][0]) < 0.03, key);
+  }
+  const small = new Look();
+  small.at(0, null);
+  for (let t = 16; t < 300; t += 16) assert.deepEqual(small.at(t, [0.2, 0]).head, [0, 0], 'a small look is for the eyes alone');
+});
+
+test('left alone a face looks around the same way every time, off the middle line, and back at you', () => {
+  const at = (seed) => Array.from({ length: 6000 }, (_, i) => glanceAt(seed, i * 10)), nova = at('nova');
+  assert.deepEqual(nova, at('nova'));
+  assert.notDeepEqual(nova, at('pip'));
+  assert.ok(nova.some((p) => !p) && nova.every((p) => !p || (Math.abs(p[1]) >= 0.4 && Math.hypot(...p) < 1.3)));
+  assert.deepEqual(glanceAt('nova', 600_000 * 7 + 5000), glanceAt('nova', 5000));
+});
+
+test('no eye jumps in any face, whatever room it has, and every eye still travels on an arc', () => {
+  const dir = new URL('../../demo/voice/faces/', import.meta.url), loop = [];
+  // Round the face both ways, so that the look crosses its middle up, down and across.
+  for (const s of [1, -1]) {
+    for (let i = 0; i <= 90; i++) loop.push([s * (-0.95 + (1.9 * i) / 90), -0.75 * s]);
+    for (let i = 0; i <= 30; i++) loop.push([0.95 * s, s * (-0.75 + (1.5 * i) / 30)]);
+  }
+  const look = new Look(), seen = [...loop, ...loop, ...loop.toReversed()].map((g, i) => look.at((i * 1000) / 60, g)).slice(60);
+  let checked = 0;
+  for (const name of readdirSync(dir).filter((f) => f !== 'index.json')) {
+    const { face, parts } = JSON.parse(readFileSync(new URL(name, dir), 'utf8')).turn;
+    if (face.grid) continue; // whole pixels are meant to jump
+    for (const p of parts.filter((q) => q.kind === 'pupil' || q.kind === 'eye')) {
+      const biggest = (q) => { const at = seen.map((l) => place(q, face, l.eyes, l.head)); return Math.max(...at.slice(1).map((a, i) => Math.hypot(a.x - at[i].x, a.y - at[i].y))); };
+      const { room, ...free } = p;
+      assert.ok(biggest(p) <= biggest(free) * 1.2, `${name} ${JSON.stringify(p.box)} jumps ${biggest(p)}, against ${biggest(free)} with all the room it wants`);
+      for (const half of [-1, 1]) {
+        const [side, middle, far] = [-1, 0, 1].map((x) => { const a = aim(x, half * 0.6); return place(p, face, a, a).y * half; });
+        assert.ok(middle > side && middle > far, `${name} ${JSON.stringify(p.box)} bows away from the middle`);
+      }
+      checked++;
+    }
+  }
+  assert.ok(checked > 60);
+});
+
+test('every face is cut into parts that fit together, and a broken cut is refused', () => {
+  const dir = new URL('../../demo/voice/faces/', import.meta.url);
+  for (const name of readdirSync(dir).filter((f) => f !== 'index.json')) {
+    const face = JSON.parse(readFileSync(new URL(name, dir), 'utf8')), { turn } = face;
+    assert.ok(pictureSize(face) > 0 && turn.face.width > 0, name);
+    const kinds = new Set(turn.looks.idle.map((p) => turn.parts[p].kind));
+    assert.ok(kinds.has('pupil') || kinds.has('eye'), `${name} has eyes`);
+    const broken = (change) => { const copy = structuredClone(face); change(copy.turn); assert.throws(() => pictureSize(copy), /parts are wrong|too many/, `${name} ${change}`); };
+    broken((t) => { t.parts[0].box[2] = 1e9; });
+    broken((t) => { t.parts[1].box = [0, 0, 10]; });
+    broken((t) => { t.looks.idle = [999]; });
+    broken((t) => { delete t.looks.listening; });
+    broken((t) => { t.view[3] = 1e6 * t.view[2]; });
+    broken((t) => { t.own = { ...t.own, id: '"><script>' }; });
+    broken((t) => { t.own = { ...t.own, class: ['long'] }; });
+    broken((t) => { t.parts[0].kind = { toString: 1 }; });
+    broken((t) => { delete t.parts[0].kind; });
+    broken((t) => { t.face.reach = 'far'; });
+    broken((t) => { t.face.gaze = 'far'; });
+    broken((t) => { t.parts[0].home = 'far'; });
+    broken((t) => { t.parts = Array(1000).fill(t.parts[0]); });
+    const long = structuredClone(face);
+    long.turn.own = { ...turn.own, class: 'a'.repeat(1000) };
+    assert.ok(pictureSize(long) - pictureSize(face) >= 1000 * turn.parts.length, `${name}: what every part repeats counts for every part`);
   }
 });
 

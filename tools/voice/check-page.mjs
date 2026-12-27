@@ -1,5 +1,5 @@
 // Checks the talking-faces page in Chromium: plays, interrupts, saves, replays offline, keyboard, captions, phone size.
-//   node tools/voice/check-page.mjs --playwright <playwright-core folder> [--shots <dir>] [--only exchange,wall,phone,live,canvas]
+//   node tools/voice/check-page.mjs --playwright <playwright-core folder> [--browser <executable>] [--shots <dir>] [--only exchange,wall,phone,live,canvas]
 // Exits 1 if any check fails.
 
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -14,7 +14,7 @@ const { chromium } = createRequire(import.meta.url)(resolve(args.playwright));
 const shots = args.shots && resolve(args.shots);
 if (shots) mkdirSync(shots, { recursive: true });
 const server = await serve(), url = `${server.url}/demo/voice/`;
-const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--mute-audio'] });
+const browser = await chromium.launch({ executablePath: args.browser, args: ['--autoplay-policy=no-user-gesture-required', '--mute-audio'] });
 let failed = 0;
 const check = (name, ok, detail = '') => { if (!ok) failed++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail === '' ? '' : `: ${detail}`}`); };
 const errors = [];

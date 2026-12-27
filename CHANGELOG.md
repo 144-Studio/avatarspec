@@ -16,6 +16,7 @@ A first draft with its own version. The core specification is unchanged.
 - `PERFORMANCE.md`: a file that records a conversation and plays it the same way every time.
 - Schemas in `schema/voice/0.1/`, and tests any player can run in `conformance/voice/`.
 - `<as-talk>` in `voice/`: a reference player with no dependencies. It can also work out mouth shapes from sound alone.
+- Flat faces look around with depth: eyes travel on a curve, and nose, mouth and brows each move by their own share (`voice/turn.js`, and an optional `turn` in a face file). Not part of the standard.
 - `VOICE-ADAPTERS.md`: notes on voice services, from their documents and not tried.
 
 ## 0.1.0 (2026-12-24)

@@ -1,0 +1,5 @@
+{"type":"performance","format":"avatarspec-performance/0.1-draft","made":"scripted","consent":"Nobody was recorded. The guest's voice is made by a computer.","cast":{"nova":{"name":"Nova","kind":"agent","voice":"Example voice 1","voiceLicense":"CC0-1.0"},"guest":{"name":"Guest","kind":"person","voice":"Example voice 2","voiceLicense":"https://voices.example/licence"},"pip":{"kind":"agent"}}}
+{"at":0,"type":"voice.start","agent":"nova","data":{"utterance":"u1","audio":"u1.flac","sha256":"0000000000000000000000000000000000000000000000000000000000000000","text":"Hello."}}
+{"at":300,"type":"voice.end","agent":"nova","data":{"utterance":"u1","reason":"interrupted"}}
+{"at":300,"type":"voice.start","agent":"guest","data":{"utterance":"u2","text":"Wait."}}
+{"at":600,"type":"voice.end","agent":"guest","data":{"utterance":"u2","reason":"completed"}}

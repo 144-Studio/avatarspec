@@ -1,0 +1,9 @@
+{"type":"performance","format":"avatarspec-performance/0.1-draft","durationMs":2000}
+{"at":0,"type":"voice.start","agent":"nova","data":{"utterance":"u1","text":"One two three four"}}
+{"at":0,"type":"voice.cues","agent":"nova","data":{"utterance":"u1","cues":[{"t":0,"viseme":"aa"},{"t":0,"d":250,"word":"One"},{"t":300,"d":250,"word":"two"},{"t":600,"d":250,"word":"three"},{"t":900,"d":250,"word":"four"}]}}
+{"at":500,"type":"voice.input","agent":"nova","data":{"speaking":true}}
+{"at":700,"type":"voice.end","agent":"nova","data":{"utterance":"u1","reason":"interrupted","heard":600}}
+{"at":710,"type":"voice.cues","agent":"nova","data":{"utterance":"u1","cues":[{"t":0,"viseme":"oh"},{"t":100,"d":50,"word":"late"}]}}
+{"at":720,"type":"voice.clock","agent":"nova","data":{"utterance":"u1","position":900,"playing":true}}
+{"at":730,"type":"voice.end","agent":"nova","data":{"utterance":"u1","reason":"completed","heard":1500}}
+{"at":1500,"type":"voice.input","agent":"nova","data":{"speaking":false}}

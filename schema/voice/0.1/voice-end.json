@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://avatarspec.org/schema/voice/0.1/voice-end.json",
+  "title": "Avatar Spec voice message: voice.end",
+  "description": "An utterance is over. See VOICE.md §8. Draft.",
+  "type": "object",
+  "required": [
+    "type",
+    "agent",
+    "data"
+  ],
+  "properties": {
+    "type": {
+      "enum": [
+        "voice.end",
+        "org.avatarspec.voice.end"
+      ],
+      "description": "A performance file uses the short form. A player reads both the same (PERFORMANCE.md §2)"
+    },
+    "at": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Milliseconds on the player's clock. REQUIRED in a performance file. A voice source leaves it out and the player adds it (VOICE.md §3)"
+    },
+    "agent": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Opaque agent id"
+    },
+    "data": {
+      "type": "object",
+      "required": [
+        "utterance",
+        "reason"
+      ],
+      "properties": {
+        "utterance": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "The utterance's id, never used twice"
+        },
+        "reason": {
+          "enum": [
+            "completed",
+            "interrupted",
+            "error"
+          ],
+          "description": "A voice source writes only these. A player treats any other string as error (VOICE.md §4)"
+        },
+        "heard": {
+          "type": "number",
+          "minimum": 0,
+          "description": "The position when it stopped. Without it, worked out from the clock"
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": true
+}

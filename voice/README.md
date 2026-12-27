@@ -1,0 +1,54 @@
+# Talking faces (draft)
+
+One script tag gives a page 2D avatars that talk, with captions, a Cut in button and a session you can save and replay. The rules it follows are in [VOICE.md](../VOICE.md) and [PERFORMANCE.md](../PERFORMANCE.md), also drafts.
+
+```html
+<script type="module" src="https://avatarspec.org/voice/dist/as-talk.js"></script>
+<as-talk src="https://avatarspec.org/gallery/voice/exchange.ndjson"></as-talk>
+```
+
+Paste that into an empty page and press Play. It uses our sample conversation. For your own site, download [`as-talk.js`](dist/as-talk.js) and serve it yourself: this is a draft, and our copy will change.
+
+`dist/as-talk.js` is the whole thing in one file: no dependencies, no network calls of its own, and it works under `script-src 'self'; style-src 'self'; img-src data:; connect-src 'self'`.
+
+| File | What it does |
+|---|---|
+| `mouth.js` | The shared mouth shapes: 15 visemes, and how each face reduces them to what it can draw |
+| `performance.js` | The performance file: one line per event, the same picture every time for the same moment. Also checks where sound may come from |
+| `face.js` | Draws one face from a face file |
+| `headtts.js` | Turns HeadTTS timings into mouth cues and caption words |
+| `listener.js`, `features.js`, `listener-model.js` | Works out mouth shapes from sound alone |
+| `live.js` | Runs the listener on a live track and delays the sound to match |
+| `as-talk.js` | The `<as-talk>` element |
+
+A file can only name sound and faces in its own folder or below. To let it use another site, list it: `<as-talk src="…" allow="https://sounds.example">`. It asks for them without cookies and follows no redirects. A sound can be up to 16 MB and a face 4 MB, and there are limits on how many a file can use, how much sound it can unpack to and how many pictures its faces hold (`LIMITS` in `performance.js`). If the file gives a sound's `sha256`, the player checks it, but only on https pages and localhost: browsers don't offer hashing elsewhere.
+
+Only open performance and face files you trust: a small picture can still freeze the tab. If your page opens files from strangers, use your own faces instead of theirs. Give `load(text, base)` a `base` folder of your own, and leave out `allow`: the file can then only name faces that you put there.
+
+## Three ways to move a mouth
+
+- **The voice comes with timings.** Use them. Send `voice.cues` with the sound. This is the most accurate way.
+- **A sound file with no timings.** Name it in `voice.start` and leave out the cues. The player works the shapes out when you press play, and writes them into the saved session.
+- **The voice is only sound**, such as a call or a stream. `talk.listen('nova', stream)` works out the shapes in the page. The sound plays about 110 ms late so lips and sound stay together. In our test it put 87% of lip closures within 80 ms, on voices it had not heard before. It was not a blind first try: an earlier version failed, and this one was scored again after small fixes. That test used clean, synthetic English speech. It has not been tested on people, other languages or noisy rooms.
+
+## A face on something else
+
+`talk.canvas('nova', { size: 512 })` gives a canvas that always shows that agent's face, for a texture in a 3D scene. It fires `paint` only when the picture changes:
+
+```js
+const canvas = talk.canvas('nova'), texture = new THREE.CanvasTexture(canvas);
+canvas.addEventListener('paint', () => { texture.needsUpdate = true; });
+```
+
+`<as-talk>` can be hidden, but it must stay in the page. Without the element, `Face.draw()` then `Face.paint(canvas)` does the same.
+
+## Check it
+
+```sh
+npm run test:voice
+npm run conformance:voice
+npm run build:voice
+node tools/voice/check-page.mjs --playwright <playwright-core folder>
+```
+
+`dist/as-talk.js` and `listener-model.js` are built files. Sources and licences are in [`demo/voice/THIRD-PARTY.md`](../demo/voice/THIRD-PARTY.md).

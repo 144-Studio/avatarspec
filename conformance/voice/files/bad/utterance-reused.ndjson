@@ -1,0 +1,4 @@
+{"type":"performance","format":"avatarspec-performance/0.1-draft"}
+{"at":0,"type":"voice.start","agent":"nova","data":{"utterance":"u1"}}
+{"at":100,"type":"voice.end","agent":"nova","data":{"utterance":"u1","reason":"completed"}}
+{"at":200,"type":"voice.start","agent":"pip","data":{"utterance":"u1"}}

@@ -20,24 +20,34 @@ as-avatar { --as-bg: var(--as-surface); --as-radius: var(--as-radius-tile); }
 
 /* ---------- home ---------- */
 
-.home { padding-top: clamp(32px, 6vw, 80px); }
-.intro { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: var(--as-space-7) var(--as-space-8); align-items: center; }
+.home { padding-top: clamp(16px, 2.4vw, 32px); display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--as-space-7); }
+.home > * { grid-column: 1 / -1; min-width: 0; }
+.home > .intro { grid-column: 1; }
+.home > .actions { grid-column: 2; align-self: end; }
 .intro h1 {
-  margin: 0 0 var(--as-space-5); font: 600 var(--as-text-4xl)/1.06 var(--as-font-mono);
+  margin: 0 0 var(--as-space-2); font: 600 clamp(26px, 2.4vw, 32px)/1.15 var(--as-font-mono);
   letter-spacing: var(--as-tracking-mono-display); text-wrap: balance;
 }
-.lede { margin: 0 0 var(--as-space-6); max-width: 52ch; color: var(--as-ink-soft); font-size: var(--as-text-lg); line-height: 1.55; text-wrap: pretty; }
+.lede { margin: 0; color: var(--as-ink-soft); font-size: var(--as-text-lg); line-height: 1.45; text-wrap: pretty; }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; list-style: none; margin: 0; padding: 0; }
-.crowd { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--as-space-5) var(--as-space-4); list-style: none; margin: 0; padding: 0; }
-.crowd li { display: grid; justify-items: center; gap: var(--as-space-2); }
-.crowd as-avatar { --as-radius: var(--as-radius-tile); }
-@media (max-width: 960px) {
-  .intro { grid-template-columns: 1fr; }
-  .crowd { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 520px; }
+@media (max-width: 960px) { .home > .intro, .home > .actions { grid-column: 1 / -1; } .home > .actions { margin-top: var(--as-space-4); } }
+
+/* The wall's own styles are demo/wall/wall.css. Here it takes its place on the page, and gives way on low screens so
+   that its captions and buttons stay in view. */
+.wall-sec { margin-top: var(--as-space-5); }
+.wall-sec as-talk { margin-bottom: 0; }
+.wall-sec .caption { margin: var(--as-space-3) auto 0; text-align: center; text-wrap: balance; }
+.wall-sec .caption + .caption { margin-top: 4px; }
+@media (min-width: 721px) { .wall-sec :is(.lead, .wall) { margin-inline: auto; max-width: clamp(560px, 200svh - 890px, 1120px); } }
+/* On a phone the five bodies come first, and the two links after them. Pressing the button puts it at the top of the screen. */
+@media (max-width: 720px) {
+  .wall-sec { margin-top: var(--as-space-4); }
+  .lede { font-size: 15px; }
+  .home > .actions { order: 1; margin-top: var(--as-space-5); }
+  .home > :is(.hero-gallery, .levels-sec, .paths-sec, .next) { order: 2; }
+  html:has(.is-home) { scroll-padding-top: 8px; }
 }
-/* The component fixes its own pixel size, so a narrow screen scales the tiles to fit four across. */
-@media (max-width: 560px) { .crowd { gap: var(--as-space-4) var(--as-space-2); } .crowd as-avatar { zoom: 0.78; } }
-@media (max-width: 400px) { .crowd as-avatar { zoom: 0.7; } }
+.next { margin: var(--as-space-7) 0 0; font: 600 var(--as-text-lg)/1.4 var(--as-font-mono); letter-spacing: -0.02em; }
 
 .paths-sec, .hero-gallery, .levels-sec { margin-top: clamp(64px, 9vw, 120px); }
 .states-scroll { overflow-x: auto; padding-bottom: 8px; }
@@ -46,8 +56,8 @@ as-avatar { --as-bg: var(--as-surface); --as-radius: var(--as-radius-tile); }
 .state-cells { display: grid; gap: 12px; list-style: none; margin: 0; padding: 0; }
 .state-cells li { line-height: 0; }
 
-.levels { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--as-space-4); list-style: none; margin: var(--as-space-5) 0 0; padding: 0; }
-.levels li { display: grid; gap: 4px; padding: var(--as-space-5); border-radius: var(--as-radius); background: var(--as-surface); }
+.levels { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--as-space-4); list-style: none; margin: var(--as-space-5) 0 0; padding: 0; }
+.levels li { display: grid; align-content: start; gap: 4px; padding: var(--as-space-5); border-radius: var(--as-radius); background: var(--as-surface); }
 .level { font: 600 var(--as-text-xs) var(--as-font-mono); color: var(--as-signal); }
 .level-name { font: 600 var(--as-text-lg) var(--as-font-mono); letter-spacing: -0.02em; }
 .level-name a { color: var(--as-ink); text-decoration: none; }

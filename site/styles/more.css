@@ -10,10 +10,10 @@
 .tabs a:hover { color: var(--as-ink); background: var(--as-surface); }
 .tabs a[aria-current="page"] { color: var(--as-ink); background: var(--as-surface); box-shadow: inset 0 -2px 0 var(--as-signal); }
 @media (max-width: 900px) {
-  /* One row that scrolls sideways: the tabs keep their order and never stack. */
-  .tabs { margin-left: calc(-1 * var(--pad)); margin-right: calc(-1 * var(--pad)); overflow-x: auto; scrollbar-width: none; }
+  /* One row that scrolls sideways: the tabs keep their order and never stack. The gap cuts one off mid-letter at the edge, a sign of more. */
+  .tabs { scroll-padding-inline: 96px; margin-left: calc(-1 * var(--pad)); margin-right: calc(-1 * var(--pad)); overflow-x: auto; scrollbar-width: none; }
   .tabs::-webkit-scrollbar { display: none; }
-  .tabs ul { flex-wrap: nowrap; gap: 0; margin: 0; padding: 0 calc(var(--pad) - 8px); width: max-content; }
+  .tabs ul { flex-wrap: nowrap; gap: 25px; margin: 0; padding: 0 calc(var(--pad) - 8px); width: max-content; }
   .tabs a { min-height: 44px; padding: 0 8px; white-space: nowrap; }
   .tabs a[aria-current="page"] { scroll-initial-target: nearest; } /* where supported, the row opens on the current tab */
 }
@@ -42,6 +42,13 @@
 .is-demo .demo-body label { font: 500 var(--as-text-sm) var(--as-font-mono); }
 .is-demo .demo-body input[type="checkbox"], .is-demo .demo-body input[type="range"] { accent-color: var(--as-signal); }
 .is-demo .demo-body .note, .is-demo .demo-body .foot { color: var(--as-ink-faint); font-size: var(--as-text-sm); }
+
+/* The talking avatars page brings a width of its own: here the shell's applies. */
+.is-demo .demo-body .wide { max-width: none; }
+
+/* Its controls, filled like the player's own, and big enough for a thumb. */
+.is-demo .demo-body .bar button { min-height: 44px; padding: 0 18px; border-radius: var(--as-radius); background: var(--as-surface); box-shadow: none; font-weight: 600; }
+.is-demo .demo-body .bar button:hover { background: var(--as-surface-2); }
 
 /* A demo's stylesheet was written for a page of its own: undo what its element selectors do to the shell. */
 body.is-demo { margin: 0; padding: 0; max-width: none; font: var(--as-text-md)/var(--as-leading-body) var(--as-font-sans); }

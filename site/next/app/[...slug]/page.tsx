@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { DocsBody, DocsPage } from 'fumadocs-ui/layouts/docs/page';
-import { FileTable, Source } from '@/components/own-pages';
+import { FileTable, NextPage, Source } from '@/components/own-pages';
 import { loadPage, paths } from '@/lib/pages';
 import { SITE } from '../../../config.mjs';
 
@@ -50,6 +50,7 @@ export default async function Page({ params }: Props) {
             <FileTable files={page.files} />
           </>
         ) : null}
+        {page.next ? <NextPage href={page.next[0]} label={page.next[1]} /> : null}
         {page.source ? <Source {...page.source} /> : null}
       </DocsBody>
     </DocsPage>

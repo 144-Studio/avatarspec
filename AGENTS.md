@@ -34,6 +34,7 @@ npm test --prefix examples/stream-adapters
 | Path | What it is |
 |---|---|
 | `SPEC.md`, `STREAM.md` | The specification and the state protocol. Normative. |
+| `VOICE.md`, `PERFORMANCE.md` | The voice companion and its file format. Drafts with their own version. `VOICE-ADAPTERS.md` is informative. |
 | `SCENE.md` | The companion for bodies and scenes, with its own version number |
 | `ADAPTERS.md` | How agent runtimes map onto the vocabulary. Informative. |
 | `schema/0.1/` | JSON Schemas, published at the same path on the site |

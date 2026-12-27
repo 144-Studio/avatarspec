@@ -1,0 +1,9 @@
+{"type":"performance","format":"avatarspec-performance/0.1-draft","durationMs":3000}
+{"at":0,"type":"state.changed","agent":"nova","data":{"state":"example:humming","mood":null}}
+{"at":0,"type":"voice.start","agent":"nova","data":{"utterance":"u1","text":"The whole line."}}
+{"at":200,"type":"voice.cues","agent":"nova","data":{"utterance":"u1","cues":[{"t":400,"word":"Late"},{"t":0,"viseme":"aa"}]}}
+{"at":210,"type":"voice.cues","agent":"nova","data":{"utterance":"u1","cues":[{"t":300,"d":0,"viseme":"FF"}]}}
+{"at":500,"type":"voice.end","agent":"nova","data":{"utterance":"u1","reason":"interrupted","heard":350}}
+{"at":1000,"type":"voice.start","agent":"nova","data":{"utterance":"u2","text":""}}
+{"at":1500,"type":"org.avatarspec.voice.end","agent":"nova","data":{"utterance":"u2","reason":"completed"}}
+{"at":2000,"type":"voice.end","agent":"nova","data":{"utterance":"u2","reason":"completed"}}

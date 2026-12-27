@@ -1,0 +1,32 @@
+{
+  "cast": {
+    "nova": {
+      "name": "Nova",
+      "face": "faces/moods.json",
+      "voice": "af_heart"
+    },
+    "pip": {
+      "name": "Pip",
+      "face": "faces/cats.json",
+      "voice": "am_puck"
+    }
+  },
+  "lines": [
+    {
+      "agent": "nova",
+      "text": "Hi, I'm Nova. My mouth follows my voice, sound by sound."
+    },
+    {
+      "agent": "pip",
+      "text": "And I'm Pip. My lips shut for maps, bubbles and people. Then they open wide for a yawn."
+    },
+    {
+      "agent": "nova",
+      "text": "Press interrupt while one of us is talking. We stop, and we remember how much you heard."
+    },
+    {
+      "agent": "pip",
+      "text": "After that, save the session. It plays back the same way, even with no network."
+    }
+  ]
+}

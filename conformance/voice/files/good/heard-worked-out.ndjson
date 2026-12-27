@@ -1,0 +1,9 @@
+{"type":"performance","format":"avatarspec-performance/0.1-draft","durationMs":2000}
+{"at":100,"type":"voice.start","agent":"nova","data":{"utterance":"u1","text":"A line with no word times."}}
+{"at":400,"type":"voice.clock","agent":"nova","data":{"utterance":"u1","position":300,"playing":false}}
+{"at":600,"type":"voice.clock","agent":"nova","data":{"utterance":"u1","position":300,"playing":true}}
+{"at":700,"type":"voice.end","agent":"nova","data":{"utterance":"u1","reason":"interrupted"}}
+{"at":1000,"type":"voice.start","agent":"nova","data":{"utterance":"u2","text":"Never heard."}}
+{"at":1000,"type":"voice.end","agent":"nova","data":{"utterance":"u2","reason":"interrupted"}}
+{"at":1200,"type":"voice.start","agent":"nova","data":{"utterance":"u3"}}
+{"at":1300,"type":"voice.end","agent":"nova","data":{"utterance":"u3","reason":"error"}}

@@ -2,6 +2,16 @@
 
 All notable changes to Avatar Spec are listed here, newest first. Versions before 1.0 are drafts.
 
+## Voice companion 0.1.0-draft (2026-12-26)
+
+A first draft with its own version. The core specification is unchanged.
+
+- `VOICE.md`: how an agent's speech drives a face. Five messages, 15 mouth shapes, one clock, interruptions and captions.
+- `PERFORMANCE.md`: a file that records a conversation and plays it the same way every time.
+- Schemas in `schema/voice/0.1/`, and tests any player can run in `conformance/voice/`.
+- `<as-talk>` in `voice/`: a reference player with no dependencies. It can also work out mouth shapes from sound alone.
+- `VOICE-ADAPTERS.md`: notes on voice services, from their documents and not tried.
+
 ## 0.1.0 (2026-12-24)
 
 - Two security reviews of the host contract are applied (§7.4, §7.9, §8.3, §11): a module gets only the public profile, runs in an opaque-origin frame that is killed if it navigates, loads from hash-pinned bytes sent over the port, and returns data, never DOM.

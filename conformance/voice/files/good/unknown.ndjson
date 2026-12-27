@@ -1,0 +1,11 @@
+{"type":"performance","format":"avatarspec-performance/0.1-draft","maker":{"x":1}}
+
+{"at":0,"type":"scene.pose","agent":"nova","data":{"position":[0,0,0]}}
+{"at":0,"type":"voice.sparkle","agent":"nova","data":null}
+{"at":0,"type":"com.example.tick"}
+{"at":0,"type":"voice.start","agent":"nova","data":{"utterance":"u1","mood":"happy"}}
+   
+{"at":50,"type":"voice.cues","agent":"nova","data":{"utterance":"u1","cues":[{"t":0,"viseme":"aa","tongue":0.3},{"t":0,"shape":"x"}]}}
+{"at":60,"type":"voice.input","agent":"nova","data":{"speaking":true,"level":0.4},"extra":[]}
+{"at":70,"type":"voice.cues","agent":"nova","data":{"utterance":"nobody","cues":[{"t":0,"viseme":"oh"}]}}
+{"at":300,"type":"voice.end","agent":"nova","data":{"utterance":"u1","reason":"completed"}}

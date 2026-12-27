@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { cache } from 'react';
 import type { ReactNode } from 'react';
 import type { Node, Root } from 'fumadocs-core/page-tree';
-import { DOC_CONTENT, DOCS_HUB, NAV, PAGES, RAW_MD, SECTIONS } from '../../config.mjs';
+import { DOC_CONTENT, DOCS_HUB, LISTING_NOTES, NAV, PAGES, RAW_MD, SECTIONS } from '../../config.mjs';
 import { createLinks, readDocument } from '../../links.mjs';
 import { createShell } from '../../shell.mjs';
 import { components } from '@/components/markdown';
@@ -15,19 +15,24 @@ export const links = createLinks(ROOT);
 export const shell = createShell(ROOT);
 
 type Page = {
-  path: string; file?: string; title?: string; subtitle?: string; listing?: string; nav?: string; guide?: boolean;
+  path: string; file?: string; title?: string; subtitle?: string; listing?: string; nav?: string; guide?: boolean; next?: string[];
   /** Set on a page this project writes itself: what goes around its Markdown, if it has any, and what search finds. */
   own?: { heading?: ReactNode; before: ReactNode; after?: ReactNode; search?: string[] };
 };
 const guides: Page[] = [['getting-started.md', '/docs/hosts/'], ...DOC_CONTENT].map(([name, path, title]) => ({ file: `site/content/${name}`, path, title, nav: 'docs', guide: true }));
-const schemas = links.listFolder('schema/0.1');
+const notes: Record<string, string> = LISTING_NOTES;
+/** The listing of a schema folder, at its own address. */
+const schemaPage = (dir: string): Page => {
+  const files = links.listFolder(dir);
+  return { path: `/${dir}`, title: `${dir}/`, nav: 'spec', own: {
+    heading: <code>{dir}/</code>,
+    before: <>{notes[dir] ? <p>{notes[dir]}</p> : null}<FileTable files={files} /><Source href={links.sourceHref(dir)} name={`${dir}/`} /></>,
+    search: [`Schemas: ${files.map((f) => f.name).join(', ')}`],
+  } };
+};
 const own: Page[] = [
   { path: '/docs/', title: 'Docs', nav: 'docs', own: { before: <DocsHub has={shell.has} />, search: DOCS_HUB.map((c) => `${c.title}. ${c.text}`) } },
-  { path: '/schema/0.1', title: 'schema/0.1/', nav: 'spec', own: {
-    heading: <code>schema/0.1/</code>,
-    before: <><FileTable files={schemas} /><Source href={links.sourceHref('schema/0.1')} name="schema/0.1/" /></>,
-    search: [`Schemas: ${schemas.map((f) => f.name).join(', ')}`],
-  } },
+  schemaPage('schema/0.1'), schemaPage('schema/voice/0.1'),
   { path: '/brand/', title: 'Brand', file: 'site/brand/BRAND.md', own: { before: <BrandMarks />, after: <BrandFiles /> } },
   { path: '/license/', title: 'Licence', own: { before: <Licence text={readDocument(ROOT, 'LICENSE')} />, search: ['Apache License 2.0 for the specification text, schemas, code and tests. CC0 1.0 for the sample art and fixtures.'] } },
 ];

@@ -1,0 +1,2 @@
+{"type":"performance","format":"avatarspec-performance/0.1-draft","cast":{"nova":"Nova"}}
+{"at":0,"type":"voice.start","agent":"nova","data":{"utterance":"u1"}}

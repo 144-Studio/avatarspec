@@ -1,0 +1,4 @@
+{"type":"performance","format":"avatarspec-performance/0.1-draft"}
+{"at":0,"type":"voice.start","agent":"nova","data":{"utterance":"u1"}}
+{"at":0,"type":"voice.cues","agent":"nova","data":{"utterance":"u1","cues":[{"t":0,"viseme":"I"},{"t":100,"viseme":"O"},{"t":200,"viseme":"U"},{"t":300,"viseme":"viseme_PP"},{"t":400,"viseme":"viseme_O"},{"t":500,"viseme":"pp"},{"t":600,"viseme":"aa"},{"t":700,"viseme":"jawOpen"},{"t":800,"viseme":"SS"}]}}
+{"at":900,"type":"voice.end","agent":"nova","data":{"utterance":"u1","reason":"completed"}}

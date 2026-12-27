@@ -9,6 +9,7 @@ Version 0.1.0 (2026-12-24). Status: **draft series (0.x), published for review**
 | File | What |
 |---|---|
 | [SPEC.md](SPEC.md) | The core: layers, the eight-state vocabulary with precedence and TTLs, moods and events, the expression record, the extension rule, fidelity levels L0–L3, the avatar package and `avatar.json`, the host contract (resolve, render, sandbox, budgets, accessibility, privacy), conformance, versioning |
+| [VOICE.md](VOICE.md), [PERFORMANCE.md](PERFORMANCE.md) | Draft companions with their own version: how an agent's speech drives any face, and the file that records a conversation. [VOICE-ADAPTERS.md](VOICE-ADAPTERS.md) has notes on voice services, from their documents and not tried |
 | [STREAM.md](STREAM.md) | The state protocol: the six-field frame, event types, ordering and resume, liveness and coalescing, the Server-Sent Events binding (required), WebSocket, polling and webhooks (optional), the CloudEvents binding |
 | [SCENE.md](SCENE.md) | Companion: the body state struct, pose and path events, facing and gaze, locomotion, the five-step avatar-to-avatar handshake |
 | [ADAPTERS.md](ADAPTERS.md) | Informative: how DorkOS, Claude Code, A2A, Linear, MCP, AG-UI, the model streaming APIs, LangChain, OpenAI Agents, CrewAI, Slack, Copilot, Devin, OpenHands and Codex pets map onto the vocabulary |
@@ -18,6 +19,7 @@ Version 0.1.0 (2026-12-24). Status: **draft series (0.x), published for review**
 | [`examples/`](examples/) | Example manifests: a DiceBear style with states (Lorelei, large-size only), a module renderer demo with a real integrity hash (`module-demo/`), a minimal L0 instance manifest, and a Server-Sent Events transcript |
 | [`conformance/`](conformance/) | The conformance suite: 1,000 test seeds, machine-readable cases per class, and `run.mjs`, the runner |
 | [`packages/`](packages/) | The sample packages: the CC0 DiceBear face styles with states, a minimal L0 instance and an L2 sprite, each with checked samples. A submodule: clone with `--recurse-submodules`, or run `git submodule update --init` |
+| [`voice/`](voice/) | `<as-talk>`, the reference player for talking avatars (draft, zero dependencies) |
 | [`component/`](component/) | `as-avatar.js`, the reference web component (zero dependencies), its tests and its reference |
 | [`adapters/`](adapters/) | Stream adapters (zero dependencies) that turn the Claude Agent SDK, Claude Code hooks, Anthropic Messages, OpenAI Chat, Responses and Agents, and Vercel AI SDK streams into states, and `producer.mjs`, a minimal producer; demos in `examples/stream-adapters/` |
 | [`demo/`](demo/) | The gallery: every sample package in the eight core states and three moods, drawn by the component |

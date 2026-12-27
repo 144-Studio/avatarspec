@@ -1,6 +1,6 @@
 # The Avatar Spec site
 
-A static site generated at build time from this repository's own files, in two parts. Next.js builds the document pages (`site/next/`). `site/build.mjs` builds everything else as plain HTML and one stylesheet, where the only scripts are the `<as-avatar>` component, the theme switch (`assets/theme.js`) and the demos' own scripts. `site/join.mjs` puts the two together.
+A static site generated at build time from this repository's own files, in two parts. Next.js builds the document pages (`site/next/`). `site/build.mjs` builds everything else as plain HTML and one stylesheet, where the only scripts are the `<as-avatar>` component, the wall on the home page with its voice player, the theme switch (`assets/theme.js`) and the demos' own scripts. `site/join.mjs` puts the two together.
 
 ```sh
 npm ci --ignore-scripts
@@ -27,11 +27,14 @@ Serve `site/dist` from its root: links are root-relative. `site/dist/` is not co
 | `CONTRIBUTING.md`, `SECURITY.md`, `CHANGELOG.md`, `LICENSE` | `/contributing/`, `/security/`, `/changelog/`, `/license/` |
 | `registry/`, `component/`, `conformance/` READMEs, and `packages/PACKAGES.md` | `/registry/`, `/docs/component/`, `/conformance/`, and `/packages/` |
 | `schema/`, `packages/`, `registry/`, `examples/`, `resolver/`, `conformance/`, `LICENSES/` | copied as they are, at the same paths, so `$schema` references and package `urls` resolve |
-| `component/as-avatar.js` | `/component/as-avatar.js` |
+| `component/as-avatar.js`, and the files of `voice/` named in `COPY_FILES` | the same paths |
+| `VOICE.md`, `PERFORMANCE.md`, `VOICE-ADAPTERS.md` | `/voice/`, `/voice/performance/`, `/voice/services/`, in the "spec" section |
+| `voice/README.md`, and the sources lists of `demo/voice/` and `demo/wall/` | `/docs/talking/`, `/voice/sources/` and `/voice/sources/five-bodies/` |
+| `demo/wall/` | the wall at the top of the home page. `demo/wall/index.html` is held back: the build takes the wall from it. Its files are at `/gallery/wall/`, and it shares three.js with the 3D demo, from `/gallery/3d/vendor/` |
 | `demo/` (the gallery and every demo folder with an `index.html`) and `examples/stream-adapters/` | served at `/gallery/` and `/streams/` (`MOUNTS` in `config.mjs`); each `index.html` is set in the site's shell in its own folder, so paths it resolves against the page still work. Tabs list the demos that exist. |
 | `site/content/getting-started.md` | `/docs/hosts/`, under `/docs/` |
 | `site/brand/` | `/brand/` (the kit: tokens, mark, favicon, fonts) and the `/brand/` page from `BRAND.md` |
-| The four spec documents and four governance documents | raw at `/<NAME>.md`, listed in `/llms.txt` |
+| The seven spec documents and four governance documents | raw at `/<NAME>.md`, listed in `/llms.txt` |
 | every page written | `/sitemap.xml`, named in `/robots.txt`, which allows all |
 | `site/config.mjs` `HEADERS` | `/vercel.json` and a `/_headers` twin |
 

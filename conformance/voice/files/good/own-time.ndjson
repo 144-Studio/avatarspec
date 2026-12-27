@@ -1,0 +1,4 @@
+{"type":"performance","format":"avatarspec-performance/0.1-draft","durationMs":3000}
+{"at":0,"type":"state.changed","agent":"nova","data":{"state":"thinking"}}
+{"at":1000,"type":"state.changed","agent":"nova","data":{"state":"speaking","at":10}}
+{"at":2000,"type":"voice.input","agent":"nova","data":{"speaking":true,"at":10}}

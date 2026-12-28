@@ -88,7 +88,11 @@ export class AsTalk extends HTMLElement {
     this.reducedQuery = matchMedia('(prefers-reduced-motion: reduce)');
     this.playing = false;
     this.presses = 0; // a play() still getting ready gives up when this changes: after stop(), or another play()
-    this.opening = 0; // how many listen() calls still wait for the browser's sound
+    this.opening = []; // the listen() calls that still wait for the browser's sound, each as how it counts: `listening` or `sounding`
+    this.counts = null; // the same for the live voice it hears
+    this.asked = 0; // listen() calls so far
+    this.turn = 0; // the last of them that was heard, or was asked before a stop(): earlier ones come too late
+    this.elements = new WeakMap(); // <audio> elements it has heard, and their nodes: a browser gives each only one
     this.offset = 0;
     this.base = '';
     this.ready = Promise.resolve();
@@ -261,7 +265,7 @@ export class AsTalk extends HTMLElement {
     if (this.finished) this.#begin(this.script);
     if (!(await this.#started())) {
       if (!wanted()) return;
-      if (!this.hearing && !this.opening) { quiet(this); this.context.close().catch(() => {}); this.context = null; } // the next press starts afresh, unless a live voice needs the sound
+      if (!this.hearing && !this.opening.length) { quiet(this); this.context.close().catch(() => {}); this.context = null; } // the next press starts afresh, unless a live voice needs the sound
       this.note.textContent = 'The sound did not start. Press again to retry.';
       return;
     }
@@ -369,6 +373,7 @@ export class AsTalk extends HTMLElement {
   /** Back to the start, silent. */
   stop() {
     this.presses++;
+    this.turn = this.asked;
     this.#silence(15);
     this.hearing?.stop(15);
     this.hearing = null;
@@ -399,34 +404,83 @@ export class AsTalk extends HTMLElement {
     if (was) this.play();
   }
 
-  /** Gives an agent a live voice: a MediaStream, an <audio> element or a Web Audio node. No timings needed. */
-  async listen(agent, voice, { text, ...options } = {}) {
+  /** Tells the page what this player does now. One voice that may be a microphone outweighs the rest. */
+  #count() {
+    const voices = this.hearing ? [...this.opening, this.counts] : this.opening;
+    if (voices.includes(listening)) { listening(this); return; }
     quiet(this, true);
-    if (voice instanceof HTMLMediaElement) sounding(this); else listening(this); // anything but an <audio> may be a microphone
-    let c, node;
-    this.opening++;
+    if (voices.length || this.playing) sounding(this);
+  }
+
+  #node(voice) {
+    const c = this.context;
+    if (voice instanceof MediaStream) return new MediaStreamAudioSourceNode(c, { mediaStream: voice });
+    if (!(voice instanceof HTMLMediaElement)) return voice;
+    let node = this.elements.get(voice);
+    if (node?.context !== c) {
+      try { node = new MediaElementAudioSourceNode(c, { mediaElement: voice }); } catch (cause) { throw new Error('this <audio> element is already used by other sound code, and a browser allows only one', { cause }); }
+      this.elements.set(voice, node);
+    }
+    return node;
+  }
+
+  /** The live voice has been heard to its end, as far as this player goes. The page's own stream or <audio> stays as it is. */
+  #endLive() {
+    if (!this.hearing) return;
+    const { agent, utterance } = this.hearing.voice;
+    this.#add({ at: this.time, type: 'voice.end', agent, data: { utterance, reason: 'completed' } });
+    this.hearing.stop();
+    this.hearing = null;
+  }
+
+  /**
+   * Gives an agent a live voice: a MediaStream, an <audio> element or a Web Audio node. No timings needed. A player hears
+   * one at a time, so this ends the one before, but only once the new one is ready. If it fails, the one before goes on.
+   * Rejects with an AbortError if stop() or a later voice came first.
+   */
+  async listen(agent, voice, { text, ...options } = {}) {
+    const turn = ++this.asked, counts = voice instanceof HTMLMediaElement ? sounding : listening; // anything but an <audio> may be a microphone
+    const utterance = `live-${crypto.randomUUID()}`;
+    let hearing;
+    this.opening.push(counts);
+    this.#count();
     try {
       await this.#open();
-      c = this.context;
-      node = voice instanceof MediaStream ? new MediaStreamAudioSourceNode(c, { mediaStream: voice })
-        : voice instanceof HTMLMediaElement ? new MediaElementAudioSourceNode(c, { mediaElement: voice }) : voice;
-    } catch (e) { quiet(this, true); throw e; } finally { this.opening--; }
+      if (turn <= this.turn) throw new DOMException('stop() or a later voice came first', 'AbortError');
+      hearing = new LiveCues(this.context, this.#node(voice), MODEL, (cue) => this.#add({ at: Math.max(this.live.frames.at(-1)?.at ?? 0, this.time), type: 'voice.cues', agent, data: { utterance, cues: [cue] } }), options);
+      this.counts = this.opening.includes(listening) || (this.hearing && this.counts === listening) ? listening : counts; // a microphone of the voice before may still be open: only the page can close it
+    } finally {
+      this.opening.splice(this.opening.indexOf(counts), 1);
+      if (!hearing) this.#count(); // whatever else it hears or plays goes on
+    }
+    const c = this.context, lateness = () => (c.outputLatency || c.baseLatency || 0) * 1000;
+    this.turn = turn;
     if (!this.live) { this.#begin(new Performance({ type: 'performance', format: FORMAT })); }
+    this.#endLive();
     this.offset = this.time;
     this.startedAt = c.currentTime;
     this.latest = this.offset;
     this.ahead = NaN;
     this.playing = true;
-    const utterance = `live-${crypto.randomUUID()}`, lateness = () => (c.outputLatency || c.baseLatency || 0) * 1000;
-    this.hearing = new LiveCues(c, node, MODEL, (cue) => this.#add({ at: Math.max(this.live.frames.at(-1)?.at ?? 0, this.time), type: 'voice.cues', agent, data: { utterance, cues: [cue] } }), options);
-    this.hearing.start();
+    this.hearing = Object.assign(hearing, { voice: { agent, utterance } });
+    hearing.start();
     // The sound is late on purpose, so the utterance starts that much later on the clock the listener hears.
     const at = this.time;
     this.#add({ at, type: 'voice.start', agent, data: { utterance, ...(text && { text }) } });
     this.#add({ at, type: 'voice.clock', agent, data: { utterance, position: 0, playing: false } });
-    this.hearing.began = { at: at + this.hearing.delayMs + lateness(), agent, utterance };
+    hearing.began = { at: at + hearing.delayMs + lateness(), agent, utterance };
     this.#buttons();
-    return { utterance, end: () => { const s = this.live.speech(agent, this.time); if (s && !s.ended) this.#add({ at: this.time, type: 'voice.end', agent, data: { utterance, reason: 'completed' } }); this.hearing?.stop(); this.hearing = null; this.playing = false; this.finished = true; this.#buttons(); } };
+    return {
+      utterance,
+      end: () => {
+        if (this.hearing !== hearing) return; // it has ended already
+        this.#endLive();
+        this.offset = this.time;
+        this.playing = false;
+        this.finished = true;
+        this.#buttons();
+      },
+    };
   }
 
   /** The session as a performance file, with its sound inside, so it plays again with no network: as much of it as a file may hold. */
@@ -464,7 +518,7 @@ export class AsTalk extends HTMLElement {
   }
 
   #buttons() {
-    if (!this.playing && !this.hearing && !this.opening) quiet(this);
+    if (!this.playing && !this.hearing && !this.opening.length) quiet(this);
     const { play, interrupt, replay, save } = this.buttons;
     play.textContent = this.playing ? 'Pause' : this.finished ? 'Play again' : this.offset > 0 ? 'Carry on' : 'Play';
     interrupt.disabled = !this.playing;

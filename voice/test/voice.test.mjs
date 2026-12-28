@@ -494,21 +494,37 @@ test('a page that already runs an older copy of the player can still play and li
   assert.equal(audioSession.type, 'playback', 'the older copy still plays');
 });
 
-test('a player that listens stays one while its own sound fails to start, or is stopped', async (t) => {
-  t.mock.timers.enable({ apis: ['setTimeout'] });
-  const real = Object.getOwnPropertyDescriptor(globalThis, 'navigator'), added = [], audioSession = { type: 'auto' }, asked = [];
+/** A stand-in for the browser, to run <as-talk> here. `asked` holds what each new AudioContext waits for, so a test answers for the browser. */
+async function browser(t) {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  const real = Object.getOwnPropertyDescriptor(globalThis, 'navigator'), added = [], audioSession = { type: 'auto' }, asked = [], taken = new WeakSet();
   const put = (o) => { for (const [k, v] of Object.entries(o)) { if (!(k in globalThis)) added.push(k); globalThis[k] = v; } };
   t.after(() => { for (const k of added) delete globalThis[k]; Object.defineProperty(globalThis, 'navigator', real); });
   Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { audioSession } });
   class El { constructor() { this.textContent = ''; } append() {} replaceChildren() {} setAttribute() {} getAttribute() { return null; } hasAttribute() { return false; } addEventListener() {} dispatchEvent() {} attachShadow() { return new El(); } }
+  class Node {
+    gain = { value: 1, setValueAtTime() {}, linearRampToValueAtTime(to) { this.value = to; } };
+    connect(to) { if (this.foreign) throw new Error('another context'); return to; }
+    disconnect() {}
+    getFloatTimeDomainData() {}
+  }
   put({
     HTMLElement: El, HTMLMediaElement: class {}, MediaStream: class {}, customElements: { define() {} }, CSSStyleSheet: class { replaceSync() {} },
     document: { createElement: () => new El(), baseURI: 'https://example.org/' }, matchMedia: () => ({ matches: false }),
-    AudioContext: class { closed = false; resume() { return new Promise((yes, no) => { asked.push({ yes, no }); }); } async close() { this.closed = true; } }, // the test answers for the browser
+    AudioContext: class { closed = false; currentTime = 0; sampleRate = 48000; destination = new Node(); resume() { return new Promise((yes, no) => { asked.push({ yes, no }); }); } async close() { this.closed = true; } },
+    AnalyserNode: Node, DelayNode: Node, GainNode: Node, MediaStreamAudioSourceNode: Node,
+    MediaElementAudioSourceNode: class extends Node { constructor(context, { mediaElement }) { super(); this.context = context; if (taken.has(mediaElement)) throw new DOMException('already connected', 'InvalidStateError'); taken.add(mediaElement); } }, // as browsers do
   });
   const { AsTalk } = await import('../as-talk.js'), other = {};
-  const player = async () => { audioSession.type = 'auto'; asked.length = 0; const p = new AsTalk(); await p.load(JSON.stringify({ type: 'performance', format: 'avatarspec-performance/0.1-draft' })); return p; };
+  const player = async () => { audioSession.type = 'auto'; asked.length = 0; const p = new AsTalk(); await p.load(JSON.stringify({ type: 'performance', format: FORMAT })); return p; };
   const typeWith = () => { sounding(other); const { type } = audioSession; quiet(other, true); return type; }; // what the page says once another player plays
+  /** listen(), with the browser's sound running at once. */
+  const hear = (p, agent, voice) => { const heard = p.listen(agent, voice); asked.at(-1).yes(); return heard; };
+  return { audioSession, asked, player, typeWith, hear, Node };
+}
+
+test('a player that listens stays one while its own sound fails to start, or is stopped', async (t) => {
+  const { audioSession, asked, player, typeWith } = await browser(t);
 
   let p = await player(), pressed = p.play();
   const opening = p.listen('a', new MediaStream()).catch(() => {}), { context } = p;
@@ -531,4 +547,82 @@ test('a player that listens stays one while its own sound fails to start, or is 
   asked[0].no(); await pressed;
   assert.equal(audioSession.type, 'playback', 'an <audio> voice counts as playing');
   asked[1].no();
+});
+
+test('a player hears one live voice at a time: the next one ends it', async (t) => {
+  const { player, hear } = await browser(t);
+  for (const next of ['a', 'b']) { // the same agent, and another
+    const p = await player(), first = await hear(p, 'a', new MediaStream()), was = p.hearing;
+    p.context.currentTime = 1;
+    const second = await hear(p, next, new MediaStream());
+    assert.equal(was.gain.gain.value, 0, 'its sound stops');
+    assert.equal(p.live.utterances.get(first.utterance).end?.reason, 'completed');
+    assert.equal(p.live.at('a', p.time).talking, next === 'a', 'and its mouth shuts');
+    assert.equal(p.live.utterances.get(second.utterance).end, null);
+    first.end();
+    assert.ok(p.hearing && p.playing, 'ending the first again leaves the second alone');
+    p.context.currentTime = 2;
+    second.end();
+    assert.equal(p.hearing, null);
+    assert.ok(p.time >= p.live.last, 'the clock stays where the voice ended');
+    p.context.currentTime = 3;
+    const third = await hear(p, 'a', new MediaStream());
+    third.end();
+    const saved = Performance.parse(await p.save());
+    assert.deepEqual([...saved.utterances.keys()], [first, second, third].map((x) => x.utterance));
+    assert.deepEqual(saved.frames.filter((f) => f.type === 'voice.end').map((f) => f.data.reason), ['completed', 'completed', 'completed']);
+  }
+});
+
+test('a live voice that fails changes nothing for the one before', async (t) => {
+  const { audioSession, player, hear, typeWith, Node } = await browser(t);
+  const foreign = Object.assign(new Node(), { foreign: true }); // a Web Audio node of another context
+  let p = await player(), first = await hear(p, 'a', new MediaStream());
+  const was = p.hearing;
+  await assert.rejects(hear(p, 'b', foreign), /another context/);
+  assert.ok(p.hearing === was && p.playing && was.gain.gain.value === 1);
+  assert.equal(p.live.utterances.get(first.utterance).end, null);
+  assert.equal(typeWith(), 'auto', 'the microphone is still open');
+  await hear(p, 'b', new HTMLMediaElement());
+  assert.equal(typeWith(), 'auto', 'the page may still use its microphone after an <audio> takes over');
+  p.stop(); t.mock.timers.tick(1000);
+
+  p = await player(); await hear(p, 'a', new HTMLMediaElement());
+  await assert.rejects(hear(p, 'b', foreign), /another context/);
+  assert.equal(audioSession.type, 'playback', 'the <audio> still plays, and no microphone opened');
+  p.stop(); t.mock.timers.tick(1000);
+  assert.equal(audioSession.type, 'auto');
+});
+
+test('of two live voices the later call wins, and stop() ends those still opening', async (t) => {
+  const { asked, player, typeWith } = await browser(t), late = { name: 'AbortError' };
+  let p = await player(), first = p.listen('a', new MediaStream()), second = p.listen('b', new MediaStream());
+  asked[1].yes(); const { utterance } = await second;
+  asked[0].yes(); await assert.rejects(first, late);
+  assert.deepEqual([...p.live.utterances.keys()], [utterance], 'the earlier call opened last');
+  p.stop();
+
+  p = await player(); first = p.listen('a', new MediaStream()); second = p.listen('b', new MediaStream());
+  asked[1].no(new Error('refused')); await assert.rejects(second, /refused/);
+  asked[0].yes(); await first;
+  assert.ok(p.hearing, 'the later call failed, so the earlier one is heard');
+  p.stop();
+
+  p = await player(); first = p.listen('a', new MediaStream());
+  p.stop();
+  asked[0].yes(); await assert.rejects(first, late);
+  assert.ok(!p.hearing && !p.playing && !p.live.utterances.size, 'nothing starts after stop()');
+  t.mock.timers.tick(1000);
+  assert.equal(typeWith(), 'playback', 'and it no longer counts as listening');
+});
+
+test('an <audio> element can be heard again by the same player, and by another one gives a clear error', async (t) => {
+  const { player, hear } = await browser(t), voice = new HTMLMediaElement(), p = await player();
+  await hear(p, 'a', voice);
+  await hear(p, 'b', voice);
+  assert.equal(p.live.at('b', p.time).talking, true);
+  p.stop();
+  await hear(p, 'a', voice);
+  await assert.rejects(hear(await player(), 'a', voice), /<audio>.*only one/);
+  p.stop();
 });

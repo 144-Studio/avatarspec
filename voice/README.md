@@ -33,6 +33,8 @@ Only open performance and face files you trust: a small picture can still freeze
 - **A sound file with no timings.** Name it in `voice.start` and leave out the cues. The player works the shapes out when you press play, and writes them into the saved session.
 - **The voice is only sound**, such as a call or a stream. `talk.listen('nova', stream)` works out the shapes in the page. The sound plays about 110 ms late so lips and sound stay together. In our test it put 87% of lip closures within 80 ms, on voices it had not heard before. It was not a blind first try: an earlier version failed, and this one was scored again after small fixes. That test used clean, synthetic English speech. It has not been tested on people, other languages or noisy rooms.
 
+A player hears one live voice at a time. A second `listen()` ends the first as soon as the second is ready, so use one player for each agent that talks live. If the second fails, the first goes on. If `stop()` or a later `listen()` comes first, `listen()` rejects with an `AbortError`. The player never closes a microphone: the stream is yours, so stop its tracks yourself when you are done.
+
 ## A face on something else
 
 `talk.canvas('nova', { size: 512 })` gives a canvas that always shows that agent's face, for a texture in a 3D scene. It fires `paint` only when the picture changes:

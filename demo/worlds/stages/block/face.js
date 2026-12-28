@@ -100,6 +100,12 @@ const drawingOf = (data, shape, shut = false) => ({
   text: (data.pre + [data.mouths[shape]].flat().at(-1) + data.post).replaceAll(' data-lid', ' data-lid=""').replaceAll('style="mask-type:alpha"', 'mask-type="alpha"'),
   lid: shut && data.lid,
 });
+const files = new Map(); // address to what is in it: a file that has come once is never asked for again
+/** Loads one face file, or hands back the copy it kept. */
+export function readFace(url) {
+  if (!files.has(url)) files.set(url, read(url).catch((e) => { files.delete(url); throw e; }));
+  return files.get(url);
+}
 async function read(url) {
   const response = await fetch(url);
   if (!response.ok) throw new Error(`${url}: ${response.status}`);
@@ -110,7 +116,7 @@ async function read(url) {
 
 /** The picture itself, mouth closed, for a tile on the page. */
 export async function portrait(url) {
-  const data = await read(url);
+  const data = await readFace(url);
   return new Blob([drawingOf(data, Object.keys(data.mouths)[0]).text], { type: 'image/svg+xml' });
 }
 
@@ -171,7 +177,7 @@ async function art(data, without) {
  * and `worn` the same drawing as a head wears it.
  */
 export async function loadFace(url) {
-  const data = await read(url);
+  const data = await readFace(url);
   const style = url.match(/([a-z0-9-]+)\.json/)?.[1];
   const [all, worn] = await Promise.all([art(data, []), art(data, LEFT_BEHIND[style] || [])]);
   return { ...all, style, name: data.name, set: data.set, worn };

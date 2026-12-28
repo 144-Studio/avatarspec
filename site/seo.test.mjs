@@ -37,6 +37,7 @@ test('each missing or wrong tag is reported', (t) => {
   assert.match(broken(' lang="en"', '')[0], /no lang/);
   assert.match(broken('<title>Home</title>', '')[0], /<title>/);
   assert.match(broken('<title>Home<', '<title>Version<')[0], /same <title>/);
+  assert.match(broken('<title>Home<', '<title>Home · X · X<')[0], /name twice/);
   assert.match(broken('<h1>', '<h1>One</h1><h1>')[0], /2 <h1>/);
   assert.match(broken(`rel="canonical" href="${O}/"`, `rel="canonical" href="${O}/home/"`)[0], /canonical/);
   assert.match(broken('<meta name="description" content="About">', '')[0], /description/);

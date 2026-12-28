@@ -17,7 +17,7 @@ import { loadFace } from './stages/block/face.js';
 import { createPlayer } from './player.js';
 import { LEVER_SHOTS, LEVER_UPRIGHT, SHOTS, followTalk } from './cuts.js';
 import { createCaptions } from './captions.js';
-import { createGallery } from './gallery.js';
+import { createGallery, loadTiles } from './gallery.js';
 import { createCamera } from './shots.js';
 import { createSound } from './sound.js';
 import { createView } from './view.js';
@@ -40,9 +40,10 @@ export async function start({ slow, audio, giveUp }) {
   const wish = query.get('face');
   if (place === LEVER && /^[a-z0-9-]{1,40}$/.test(wish || '')) looks.scout.face = wish;
   const canvas = document.getElementById('view');
-  const [faces, models] = await Promise.all([
+  const [faces, models, tiles] = await Promise.all([
     Promise.all(Object.values(looks).map((l) => l.face && loadFace(file(`faces/${l.face}.json`)))),
     Promise.all(Object.keys(SLOT).map(async (s) => [s, Object.values(looks).some((l) => l.shape === s) && await loadModel(file(`bodies/understudy-${s}.vrm.gz`))])).then(Object.fromEntries),
+    place === LEVER ? loadTiles() : [],
   ]);
   mark('loaded');
   const stage = createBlockStage(place, faces[Object.keys(looks).indexOf('scout')]);
@@ -114,7 +115,7 @@ export async function start({ slow, audio, giveUp }) {
     Object.assign(spot, { x: go(p.x, home.x), up: go(p.y, home.up) + Math.sin(k * Math.PI) * 0.12, z: go(p.z - 0.035, home.z), size: go((r.width / box.height) * tall, home.size), tile: 1 - k });
     if (k === 1) leave();
   };
-  const gallery = createGallery(document.getElementById('gallery'), async (face) => {
+  const gallery = createGallery(document.getElementById('gallery'), tiles, async (face) => {
     const next = { ...place.picture, tile: 1 };
     const drawn = await loadFace(file(`faces/${face}.json`));
     const body = await make('scout', looks.scout, drawn, next);
@@ -138,7 +139,7 @@ export async function start({ slow, audio, giveUp }) {
   });
   const leave = () => { world.classList.remove('choosing'); if (gallery.hide()) document.getElementById('pause').focus(); };
   function choosing() {
-    if (Number.isNaN(asks) || asks === undefined) return;
+    if (Number.isNaN(asks) || asks === undefined || !tiles.length) return;
     if (gallery.place()) hang(); else if (player.time >= asks && !gallery.shown && !dismissed) { world.classList.add('choosing'); gallery.show(); }
     if (player.time < asks) dismissed = false;
   }

@@ -231,6 +231,39 @@ try {
   });
   await row.close();
 
+  for (const [name, viewport] of [['desktop', { width: 1280, height: 720 }], ['phone', { width: 390, height: 844 }], ['small phone', { width: 375, height: 667 }]]) {
+    const page = await open({ viewport }, 't=29');
+    await check(`${name}: once it plays, the row and a press need nothing from the network, and no words lie on it`, async () => {
+      await page.waitForLoadState('networkidle');
+      const asked = [];
+      await page.route(/^http/, (r) => { asked.push(r.request().url()); return r.abort(); });
+      await page.waitForSelector('#gallery:not([hidden])', { timeout: 15000 });
+      await page.waitForTimeout(300);
+      const r = await page.evaluate(() => { const box = (e) => e.getBoundingClientRect(); const words = document.getElementById('caption'); return { pictures: [...document.querySelectorAll('#gallery img')].map((i) => i.complete && i.naturalWidth > 0), said: words.textContent, gap: Math.min(...[...document.querySelectorAll('#gallery button')].map((b) => box(b).top)) - box(words).bottom }; });
+      assert.deepEqual(r.pictures, Array(6).fill(true), 'a tile is empty');
+      assert.match(r.said, /next/i);
+      assert.ok(r.gap >= 8, `the words are ${r.gap.toFixed(0)} px from the tiles`);
+      await page.click('#gallery button:nth-child(4)');
+      await page.waitForFunction(() => window.__world.player.time < 25, null, { timeout: 5000 });
+      assert.deepEqual(asked, []);
+      assert.deepEqual(page.problems, []);
+      return `${r.gap.toFixed(0)} px between words and tiles`;
+    });
+    await page.close();
+  }
+  await check('a face that does not load gets no tile, and the rest still work', async () => {
+    for (const [what, left] of [['cats', 5], ['*', 0]]) {
+      const page = await browser.newPage({ viewport: { width: 1000, height: 600 } });
+      await page.route(`**/faces/${what}.json`, (r) => (what === '*' && /line-face/.test(r.request().url()) ? r.continue() : r.abort()));
+      await page.goto(`${url}?play&ratio=1&t=30.1&face=line-face`);
+      await page.waitForFunction(() => window.__world?.player.time > 32, null, { timeout: 30000 });
+      assert.equal(await page.locator('#gallery button').count(), left);
+      assert.equal(await page.isVisible('#gallery'), left > 0);
+      assert.equal(await page.evaluate(() => document.getElementById('world').classList.contains('choosing')), left > 0);
+      await page.close();
+    }
+  });
+
   for (const [name, viewport] of [['desktop', { width: 1280, height: 720 }], ['phone', { width: 390, height: 844 }]]) {
     const page = await open({ viewport });
     await check(`${name}: words never cover the face of whoever talks`, async () => {

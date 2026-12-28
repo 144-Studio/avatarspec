@@ -6,9 +6,9 @@ import { createHash } from 'node:crypto';
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { options } from './cli.mjs';
 
-const args = {};
-for (let i = 2; i < process.argv.length; i += 2) args[process.argv[i].replace(/^--/, '')] = process.argv[i + 1];
+const args = options(['headtts', 'model']);
 const h = resolve(args.headtts), here = dirname(fileURLToPath(import.meta.url)), out = join(here, 'say/vendor');
 const HF = 'node_modules/@huggingface/transformers', MODEL = 'met4citizen/Kokoro-82M-v1.0-ONNX-HeadTTS', cache = `${HF}/.cache/${MODEL}`;
 const FILES = [
@@ -22,7 +22,7 @@ const FILES = [
 ];
 const pins = join(here, 'copy-voice.sha256.json'), sha = (f) => createHash('sha256').update(readFileSync(f)).digest('hex');
 let known = null;
-try { known = JSON.parse(readFileSync(pins, 'utf8')); } catch { if (!process.argv.includes('--pin')) throw new Error('no pinned hashes; run once with "--pin yes" and review them'); }
+try { known = JSON.parse(readFileSync(pins, 'utf8')); } catch { if (!args.pin) throw new Error('no pinned hashes; run once with --pin and review them'); }
 const found = Object.fromEntries(FILES.map(([from, to]) => [to, sha(from)]));
 if (known) for (const [to, s] of Object.entries(found)) if (known[to] !== s) throw new Error(`${to} does not match its pinned sha256`);
 if (!known) writeFileSync(pins, JSON.stringify(found, null, 2) + '\n');

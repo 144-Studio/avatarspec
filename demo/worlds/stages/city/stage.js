@@ -131,8 +131,8 @@ export async function createCityStage(place, { quality = 'high' } = {}) {
     }
   };
 
-  /** Photographs the street once, for the glass and for the soft light everything gets from all sides. */
-  function environment(renderer) {
+  /** Photographs the street once, for the glass and for the soft light everything gets from all sides. `rehearse`: see view.js. */
+  async function environment(renderer, rehearse) {
     const others = scene.children.filter((o) => o.visible && !o.isLight && o !== set);
     for (const o of others) o.visible = false;
     const stand = new THREE.Mesh(new THREE.PlaneGeometry(60, 80).rotateX(-Math.PI / 2).translate(0, -0.05, -27), new THREE.MeshStandardNodeMaterial({ color: '#17181a', roughness: 0.5 }));
@@ -145,9 +145,12 @@ export async function createCityStage(place, { quality = 'high' } = {}) {
     scene.add(eye);
     const tone = renderer.toneMapping;
     renderer.toneMapping = THREE.NoToneMapping;
-    eye.update(renderer, scene);
     const pmrem = new THREE.PMREMGenerator(renderer);
-    scene.environment = pmrem.fromCubemap(around.texture).texture;
+    let soft = null;
+    const photograph = () => { eye.update(renderer, scene); soft = pmrem.fromCubemap(around.texture, soft); };
+    await rehearse(photograph);
+    photograph();
+    scene.environment = soft.texture;
     scene.environmentIntensity = 1.15;
     pmrem.dispose();
     renderer.toneMapping = tone;

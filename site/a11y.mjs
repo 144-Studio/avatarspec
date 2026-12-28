@@ -33,6 +33,26 @@ export async function serve(dist) {
   return { origin: `http://127.0.0.1:${server.address().port}`, close: () => server.close() };
 }
 
+/** One scan of a page whose avatars all have names. An avatar has none until its package is read, which a slow machine can
+ *  still be doing when the network is idle, and a page can add avatars late. So when one is added during a scan, the
+ *  result is thrown away and the page is scanned again. */
+export async function scan(page, axe, within = NAMED_WITHIN) {
+  await page.evaluate(axe);
+  await page.evaluate(() => {
+    globalThis.avatarsAdded = 0;
+    new MutationObserver((changes) => {
+      for (const { addedNodes } of changes) for (const n of addedNodes) if (n.nodeType === 1 && (n.localName === 'as-avatar' || n.querySelector('as-avatar'))) globalThis.avatarsAdded++;
+    }).observe(document, { childList: true, subtree: true });
+  });
+  for (const until = Date.now() + within; ;) {
+    const { unnamed, added } = await page.evaluate(() => ({ unnamed: document.querySelectorAll('as-avatar:not([aria-label])').length, added: globalThis.avatarsAdded }));
+    const late = Date.now() > until;
+    if (unnamed && !late) { await page.waitForTimeout(50); continue; }
+    const { violations } = await page.evaluate((runOnly) => globalThis.axe.run(document, { runOnly, resultTypes: ['violations'] }), RULES);
+    if (late || (await page.evaluate(() => globalThis.avatarsAdded)) === added) return { violations, unnamed };
+  }
+}
+
 /** Every problem axe-core finds, and how many page runs it took. `known` maps a rule to the pages already known to
  *  break it ('*' for all): those are not reported, and an entry that no longer happens is, so the list only shrinks. */
 export async function checkA11y(dist, { known = {}, parallel = 4, launch = {} } = {}) {
@@ -56,11 +76,8 @@ export async function checkA11y(dist, { known = {}, parallel = 4, launch = {} } 
         const blocked = [];
         page.on('console', (m) => { if (/Content Security Policy/i.test(m.text())) blocked.push(m.text()); });
         await page.goto(site.origin + path, { waitUntil: 'networkidle' });
-        // An avatar has no name until its package is read, which a slow machine can still be doing when the network is idle.
-        const unnamed = page.locator('as-avatar:not([aria-label])');
-        try { await unnamed.first().waitFor({ state: 'detached', timeout: NAMED_WITHIN }); } catch { problems.push(`${path} (${scheme}): ${await unnamed.count()} avatar(s) still have no name after ${NAMED_WITHIN / 1000} seconds`); }
-        await page.evaluate(axe);
-        const { violations } = await page.evaluate((runOnly) => globalThis.axe.run(document, { runOnly, resultTypes: ['violations'] }), RULES);
+        const { violations, unnamed } = await scan(page, axe);
+        if (unnamed) problems.push(`${path} (${scheme}): ${unnamed} avatar(s) still have no name after ${NAMED_WITHIN / 1000} seconds`);
         for (const v of violations) {
           const entry = [path, '*'].find((p) => known[v.id]?.includes(p));
           if (entry) { seen.add(`${v.id} ${entry}`); continue; }

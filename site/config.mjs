@@ -177,6 +177,9 @@ export const HEADERS = {
 export const ADDRESS_FILES = (p) => !/^\/(assets|gallery|streams)\/|^\/(vercel\.json|_headers|404\.html|voice\/[^/]+\.js)$/.test(p)
   && (!p.startsWith('/packages/') || p.endsWith('/avatar.json'));
 
+// Link targets that will go away, so are never listed: the changelog's "Unreleased" heading, which a release renames.
+export const PASSING_IDS = (page, id) => page === '/changelog/' && id === 'unreleased';
+
 // Accessibility problems the site is known to have, by axe-core rule and page ('*' is every page). None today. `npm run check:a11y`
 // reports anything else, and any entry here that no longer happens. Do not add to the list.
 export const A11Y_KNOWN = {};

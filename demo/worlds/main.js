@@ -29,8 +29,8 @@ const mark = (name) => { marks[name] = Math.round(performance.now()); };
 
 const WIDE = [{ at: 0, across: 8, from: [[0, 1.6, 11.5], [0, 0.9, -0.3]], to: [[0, 1.6, 11.5], [0, 0.9, -0.3]] }];
 
-/** slow(ms, scale): is it too slow to watch? Then giveUp(). See open.js. */
-export async function start({ slow, audio, giveUp }) {
+/** slow(ms, scale): is it too slow to watch? Then giveUp(). `webgl`: do not try WebGPU. See open.js. */
+export async function start({ slow, audio, giveUp, webgl = query.has('webgl') }) {
   const want = query.get('show');
   const name = ['walk', 'live', 'unplugged'].includes(want) ? want : 'lever';
   const text = await fetch(file(`performances/${name === 'walk' ? 'courtyard-walk' : name}.ndjson`)).then((r) => r.text());
@@ -53,7 +53,7 @@ export async function start({ slow, audio, giveUp }) {
   for (const body of people) { bodies.set(body.id, body); stage.scene.add(body.group); }
   mark('built');
 
-  const view = await createView(canvas, [stage], { webgl: query.has('webgl'), occlusion: query.get('ao') !== '0', ratio: asked(query.get('ratio'), 0.5, 2) });
+  const view = await createView(canvas, [stage], { webgl, occlusion: query.get('ao') !== '0', ratio: asked(query.get('ratio'), 0.5, 2) });
   mark('renderer');
   const player = createPlayer(show, bodies, place, (object, slot, state) => gripAt(place.machine, slot, state.angle));
   player.seek(asked(query.get('t'), 0, show.duration) ?? 0);

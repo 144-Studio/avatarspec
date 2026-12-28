@@ -32,16 +32,16 @@ const GLOW = 24; // candela
 const PEOPLE = { nova: 'robin', moss: 'walter', juniper: 'dana', scout: 'sam' };
 
 /** The full picture needs WebGPU and a computer; everything else gets the lighter one. */
-async function pick() {
+async function pick(webgl) {
   if (query.has('quality')) return query.get('quality') === 'low' ? 'low' : 'high';
-  if (query.has('webgl') || matchMedia('(pointer: coarse)').matches) return 'low';
+  if (webgl || matchMedia('(pointer: coarse)').matches) return 'low';
   return await navigator.gpu?.requestAdapter().catch(() => null) ? 'high' : 'low';
 }
 
-/** slow(ms, scale): is it too slow to watch? Then giveUp(). See open.js. */
-export async function start({ slow, audio, giveUp }) {
+/** slow(ms, scale): is it too slow to watch? Then giveUp(). `webgl`: do not try WebGPU. See open.js. */
+export async function start({ slow, audio, giveUp, webgl = query.has('webgl') }) {
   const show = openPerformance(await fetch(file('performances/corner.ndjson')).then((r) => r.text()));
-  const quality = await pick();
+  const quality = await pick(webgl);
   const looks = LOOKS.corner;
   const shapes = [...new Set(Object.values(looks).map((l) => l.shape))];
   const [city, night, models, faces] = await Promise.all([
@@ -57,7 +57,7 @@ export async function start({ slow, audio, giveUp }) {
   mark('built');
 
   const canvas = document.getElementById('view');
-  const view = await createView(canvas, [city, court], { webgl: query.has('webgl'), occlusion: query.get('ao') !== '0', ratio: asked(query.get('ratio'), 0.5, 2) });
+  const view = await createView(canvas, [city, court], { webgl, occlusion: query.get('ao') !== '0', ratio: asked(query.get('ratio'), 0.5, 2) });
   mark('renderer');
   const worlds = bodies.map((b) => createPlayer(show, b, CORNER)); // the same clock twice, one for each cast
   const [player] = worlds;

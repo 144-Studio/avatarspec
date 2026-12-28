@@ -15,6 +15,7 @@ All notable changes to Avatar Spec are listed here, newest first. Versions befor
 - A face file may list one or two drawings for a mouth, not only three (`voice/face.js`).
 - The talking gallery: new mouths for 16 of the 30 faces, easier to tell apart when small. Six of them have the new shape for f and v (`tools/voice/mouths.mjs`).
 - Faces that only open and close no longer look stuck in a long phrase: at a quiet consonant the open mouth is drawn small for a moment (`voice/mouth.js`).
+- Drawn faces with more than one open shape no longer keep one of them for half a second or more while several short sounds go by: the strongest of those sounds is drawn too. One long sound stays as it is (`voice/mouth.js`).
 - `<as-talk>` on an iPhone: a player that listens to a live voice now comes before one that plays (`voice/sound.js`).
 
 ## Voice companion 0.1.0-draft (2026-12-26)

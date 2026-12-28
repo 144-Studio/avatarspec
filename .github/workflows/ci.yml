@@ -72,30 +72,16 @@ jobs:
         with:
           node-version: 24
 
-      - name: Install the site's dependencies, without running their scripts
-        working-directory: site/next
-        run: npm ci --ignore-scripts
+      - name: Install the dependencies, without running their scripts
+        run: node site/publish.mjs install
 
-      - name: Check the packages' signatures
-        working-directory: site/next
-        run: npm audit signatures
+      # The same script the host runs: signatures, both builds, the comparison and the join, then the recorded hash.
+      - name: Build the site, and check that it is the one this commit records
+        run: node site/publish.mjs build
 
       - name: Markdown rules
         working-directory: site/next
         run: npm test
-
-      - name: Build
-        working-directory: site/next
-        run: npm run build
-
-      - name: Compare with the site builder's own version of the pages
-        run: |
-          npm ci --ignore-scripts
-          npm run build:site
-          npm run compare --prefix site/next
-
-      - name: Join both into the site, and check its links, addresses and policies
-        run: npm run join:site
 
       - name: Accessibility, in the runner's own Chrome
         run: npm run check:a11y

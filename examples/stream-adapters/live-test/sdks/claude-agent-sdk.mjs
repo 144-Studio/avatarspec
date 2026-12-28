@@ -17,7 +17,6 @@ export const name = 'claude-agent-sdk';
 // permission leg is covered by the demo's hand-written fixture. The CLI emits `session_state_changed: running` before
 // `system/init`, hence the opening thinking → idle.
 export const expected = ['thinking', 'idle', 'thinking', 'working', 'thinking', 'speaking', 'idle'];
-export const needs = ['@anthropic-ai/claude-agent-sdk', 'zod'];
 
 const ALLOWED_TOOL = 'mcp__fake__get_weather';
 const BUILTIN_TOOLS = ['Agent', 'Bash', 'Edit', 'Glob', 'Grep', 'Read', 'Write', 'NotebookEdit', 'WebFetch', 'WebSearch', 'Skill', 'TodoWrite', 'Task', 'KillShell', 'BashOutput', 'ExitPlanMode', 'EnterPlanMode', 'ListMcpResourcesTool', 'ReadMcpResourceTool', 'CronCreate', 'CronDelete', 'CronList', 'SendMessage', 'ToolSearch', 'Workflow', 'EnterWorktree', 'ExitWorktree', 'ScheduleWakeup', 'TaskStop', 'ReportFindings'];

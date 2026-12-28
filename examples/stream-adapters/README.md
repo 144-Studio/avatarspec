@@ -36,14 +36,14 @@ test/              shared helpers and the producer's schema test
 
 A claim is `{ state, attention?, cause?, detail?, ttl? }`, `{ mood, reason, ttl? }` or `{ event, target? }`; the producer applies precedence, TTLs and the one-frame-per-250-ms rule. The mapping tables live in [ADAPTERS.md](../../ADAPTERS.md).
 
-**Privacy.** `detail` (tool names) and a mood's `reason` are private by default (STREAM.md §8). The demos' producer keeps them because everything stays on one machine; construct it with `publicProfile: true` for any stream that leaves your own machine, and it strips both from every frame. The demo server itself binds `127.0.0.1` only, refuses any other `Host`, and serves only `examples/`, `component/`, `packages/`, `resolver/`, `registry/`, `schema/` and the root documents, never dotfiles or `node_modules`.
+**Privacy.** `detail` (tool names) and a mood's `reason` are private by default (STREAM.md §8). The demos' producer keeps them because everything stays on one machine; construct it with `publicProfile: true` for any stream that leaves your own machine, and it strips both from every frame. The demo server itself binds `127.0.0.1` only, refuses any other `Host`, and serves only `examples/`, `adapters/`, `component/`, `packages/`, `resolver/`, `registry/`, `schema/` and the root documents, never dotfiles or `node_modules`.
 
 ## Tests
 
 From the repository root:
 
 ```sh
-node --test examples/stream-adapters/*/test.mjs examples/stream-adapters/test/
+npm test --prefix examples/stream-adapters
 ```
 
 Each fixture has an expected sequence of states; the producer test validates every frame against `schema/0.1`. No test touches the network.

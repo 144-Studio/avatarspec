@@ -181,12 +181,11 @@ export function bind(producer, agentId, createAdapter, opts) {
  * Replay a fixture (one JSON value per line) through an adapter bound to the producer, forever unless
  * `loop: false`. Lines `{"__wait": ms}` pause; `{"__host": "...", ...}` call the adapter's host-side methods.
  */
-export async function replayFixture({ text, producer, agentId, createAdapter, broadcastSource, intervalMs = 350, loop = true, signal }) {
+export async function replayFixture({ text, producer, agentId, createAdapter, broadcastSource, intervalMs = 350, loop = true }) {
   const lines = text.split('\n').filter((l) => l.trim()).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
   do {
     const adapter = bind(producer, agentId, createAdapter);
     for (const ev of lines) {
-      if (signal?.aborted) return;
       if ('__wait' in ev) { await sleep(Number(ev.__wait)); continue; }
       if ('__host' in ev) { hostCall(adapter, ev); broadcastSource?.(summarise(ev)); await sleep(intervalMs); continue; }
       broadcastSource?.(summarise(ev));
@@ -194,7 +193,7 @@ export async function replayFixture({ text, producer, agentId, createAdapter, br
       await sleep(intervalMs);
     }
     if (loop) { await sleep(3000); producer.claim(agentId, { state: 'idle' }); await sleep(2000); }
-  } while (loop && !signal?.aborted);
+  } while (loop);
 }
 
 /** Parse flags like --port 8471 --live into an object. */

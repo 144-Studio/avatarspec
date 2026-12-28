@@ -35,6 +35,9 @@ jobs:
       - name: 3D demo model download tests
         run: node --test tools/3d/test/
 
+      - name: Scene demo tests
+        run: node --test tools/scene/test/
+
       - name: Conformance cases
         run: node conformance/run.mjs
 

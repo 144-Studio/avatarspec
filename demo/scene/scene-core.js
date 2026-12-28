@@ -550,11 +550,6 @@ export function rosterOf(rec) {
   return snap ? (snap.data.agents ?? []).map((a) => ({ agent: a.agent, name: a.name ?? a.agent, package: a.package ?? null })) : [];
 }
 
-/** Semantic one-shot events (`event` frames) that fired in (t - window, t]. */
-export function eventsBetween(rec, from, to) {
-  return rec.frames.filter((f) => f.t > from && f.t <= to && short(f.type) === 'event');
-}
-
 // ---------------------------------------------------------------------------------------------------------
 // Describing frames for the event log (plain text, never markup)
 

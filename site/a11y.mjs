@@ -1,15 +1,15 @@
 // Runs axe-core on every page of a built site, in light and dark, under the headers its vercel.json gives each address.
-//   npm run build:site && npm run check:a11y
+//   npm run check:a11y                after the site is built and joined (site/README.md)
 //   node site/a11y.mjs site/joined    checks another build, such as the preview from site/join.mjs
 // It drives the Chrome already on the machine and downloads nothing. Set CHROME to use another Chromium.
 
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
-import { dirname, extname, join, normalize, relative, resolve } from 'node:path';
+import { dirname, extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
-import { pageAddress, walk } from './paths.mjs';
+import { pagesIn } from './paths.mjs';
 import { sourcePattern } from './policy.mjs';
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.apng': 'image/apng', '.webp': 'image/webp', '.woff2': 'font/woff2' };
@@ -41,7 +41,7 @@ export async function checkA11y(dist, { known = {}, parallel = 4, launch = {} } 
   const site = await serve(dist);
   const problems = [];
   const seen = new Set();
-  const pages = walk(dist).filter((f) => f.endsWith('index.html')).map((f) => pageAddress(`/${relative(dist, f).split('\\').join('/').slice(0, -'index.html'.length)}`));
+  const pages = pagesIn(dist).map(([path]) => path);
   const jobs = [...pages, '/no-such-page/'].flatMap((path) => ['light', 'dark'].map((scheme) => ({ path, scheme })));
   const runs = jobs.length;
   try {

@@ -2,13 +2,14 @@
 // hashes, and draws the body from the atlas on one canvas (SPEC.md §6.1, §7.6, §8.4; SCENE.md §3, §5).
 // No inline script or style (strict CSP), no network beyond same-origin package files, no package code.
 
-import { cleanName, substituteName } from '../../component/as-avatar.js';
+import { badgeFor, cleanName, substituteName } from '../../component/as-avatar.js';
+import { LIMITS, checkTexturePacker, pngSize } from './atlas.js';
 
 const PACKAGE = new URL('../../packages/toon-adventurer/avatar.json', import.meta.url);
 const NAME = 'Wren'; // a made-up agent name for the demo
 const STATES = ['idle', 'listening', 'thinking', 'working', 'speaking', 'needs-you', 'error', 'offline'];
 const MOODS = ['glad'];
-const LIMITS = { json: 256 * 1024, image: 2 * 1024 * 1024, side: 2048, frame: 256, frames: 1024, animation: 256, clips: 24, runThreshold: 10, timeout: 10_000 };
+const TIMEOUT = 10_000; // ms
 const SCALE = 0.5; // atlas px → CSS px: the 192×256 frames draw at 96×128
 const PX_PER_M = 64; // CSS px per metre on the ground line
 const WALK = 1.2; // m/s
@@ -18,7 +19,6 @@ const FACING_ON = 0.25; // m/s: facing turns only once velocity passes this the 
 const FACING_HOLD = 150; // ms between two turns at least
 const FADE = 150; // ms cross-fade between clips (SPEC.md §8.2 allows up to 200); none under reduced motion
 const STEP_M = 0.5; // m: position steps under reduced motion
-const BAD = new Error('package refused');
 
 // ---------- fetching, same-origin only, every file but the manifest checked against its hash ----------
 
@@ -35,7 +35,7 @@ function resolve(path) {
 // A same-origin fetch with a timeout, read as a stream and stopped as soon as it passes `max` bytes.
 async function fetchBytes(url, max) {
   const abort = new AbortController();
-  const timer = setTimeout(() => abort.abort(), LIMITS.timeout);
+  const timer = setTimeout(() => abort.abort(), TIMEOUT);
   try {
     const res = await fetch(url, { credentials: 'same-origin', mode: 'same-origin', redirect: 'error', referrerPolicy: 'no-referrer', cache: 'no-cache', signal: abort.signal });
     if (!res.ok || !res.body) throw new Error(`${url.pathname}: HTTP ${res.status}`);
@@ -56,15 +56,6 @@ async function fetchBytes(url, max) {
   }
 }
 
-// Width and height from a PNG's IHDR, so an oversized image is refused before it is decoded.
-function pngSize(bytes) {
-  const b = new Uint8Array(bytes);
-  const sig = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
-  if (b.length < 24 || sig.some((v, i) => b[i] !== v) || String.fromCharCode(b[12], b[13], b[14], b[15]) !== 'IHDR') throw new Error('atlas image is not a PNG');
-  const dv = new DataView(bytes);
-  return { w: dv.getUint32(16), h: dv.getUint32(20) };
-}
-
 function base64(bytes) {
   let s = '';
   const view = new Uint8Array(bytes);
@@ -83,7 +74,6 @@ async function verified(manifest, path, max) {
 }
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
-const isInt = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
 
 // ---------- loading and checking the package ----------
 
@@ -97,62 +87,25 @@ async function load() {
   const atlas = JSON.parse(new TextDecoder().decode(await verified(manifest, body.atlas.data, LIMITS.json)));
   const imageBytes = await verified(manifest, body.atlas.image, LIMITS.image);
   const declared = pngSize(imageBytes);
+  if (!declared) throw new Error('atlas image is not a PNG');
   if (declared.w < 1 || declared.h < 1 || declared.w > LIMITS.side || declared.h > LIMITS.side) throw new Error('atlas larger than 2048²');
   const bitmap = await createImageBitmap(new Blob([imageBytes], { type: 'image/png' }));
   if (bitmap.width !== declared.w || bitmap.height !== declared.h) throw new Error('atlas image size changed on decode');
 
-  const frames = checkAtlas(atlas, bitmap, body.atlas.image);
-  const anims = atlas.animations;
+  const { frames, anims } = checkTexturePacker(atlas, bitmap, body.atlas.image);
   if (Object.keys(body.clips).length > LIMITS.clips) throw new Error('more than 24 clips');
   const clips = new Map();
   for (const [clip, candidates] of Object.entries(body.clips)) {
     const name = Array.isArray(candidates) ? candidates[0] : candidates;
-    const list = typeof name === 'string' && Object.hasOwn(anims, name) ? anims[name] : null;
-    if (!Array.isArray(list) || !list.length || list.length > LIMITS.animation || !list.every((n) => frames.has(n))) throw new Error(`clip ${clip.slice(0, 64)} has no usable animation`);
-    clips.set(clip, list.map((n) => frames.get(n)));
+    const list = anims.get(name);
+    if (!list) throw new Error(`clip ${clip.slice(0, 64)} has no usable animation`);
+    clips.set(clip, list.map((i) => frames[i].frame));
   }
   if (!clips.has('locomotion.idle') || !clips.has('locomotion.walk')) throw new Error('no locomotion clips');
 
   const fps = typeof body.fps === 'number' && body.fps > 0 && body.fps <= 60 ? body.fps : 8;
   const runThreshold = typeof body.runThreshold === 'number' && body.runThreshold > 0 && body.runThreshold <= LIMITS.runThreshold ? body.runThreshold : 2.5;
   return { manifest, bitmap, clips, fps, runThreshold, mirror: body.mirror === 'horizontal' };
-}
-
-// The atlas, checked by hand against demo/sprite/atlas.schema.json before anything is drawn: the same members,
-// types and limits, plus what a schema cannot say (frames inside the decoded image, the image named and sized
-// as the manifest and the bitmap say, animations naming only known frames). Any failure refuses the package.
-const FRAME_NAME = /^[A-Za-z][A-Za-z0-9_-]{0,63}$/;
-const IMAGE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
-const keysAre = (o, required, optional = []) => isObj(o) && required.every((k) => Object.hasOwn(o, k)) && Object.keys(o).every((k) => required.includes(k) || optional.includes(k));
-function checkAtlas(atlas, bitmap, imagePath) {
-  const fail = (why) => { throw new Error(`atlas refused: ${why}`); };
-  if (!keysAre(atlas, ['frames', 'animations', 'meta'])) fail('members');
-  const meta = atlas.meta;
-  if (!isObj(meta) || !['image', 'size', 'scale'].every((k) => Object.hasOwn(meta, k))) fail('meta');
-  if (typeof meta.image !== 'string' || !IMAGE_NAME.test(meta.image) || meta.image !== imagePath.split('/').pop()) fail('meta.image');
-  if (!keysAre(meta.size, ['w', 'h']) || meta.size.w !== bitmap.width || meta.size.h !== bitmap.height) fail('meta.size');
-  if (meta.scale !== '1' || (Object.hasOwn(meta, 'format') && meta.format !== 'RGBA8888')) fail('meta.scale or meta.format');
-  for (const [k, cap] of [['app', 200], ['version', 40]]) if (Object.hasOwn(meta, k) && (typeof meta[k] !== 'string' || meta[k].length > cap)) fail(`meta.${k}`);
-  if (!Array.isArray(atlas.frames) || atlas.frames.length < 1 || atlas.frames.length > LIMITS.frames) fail('frames');
-  const frames = new Map();
-  for (const f of atlas.frames) {
-    if (!keysAre(f, ['filename', 'frame', 'rotated', 'trimmed', 'spriteSourceSize', 'sourceSize'])) fail('frame members');
-    if (typeof f.filename !== 'string' || !FRAME_NAME.test(f.filename) || frames.has(f.filename)) fail('frame name');
-    const r = f.frame;
-    const s = f.spriteSourceSize;
-    const z = f.sourceSize;
-    if (f.rotated !== false || f.trimmed !== false || !keysAre(r, ['x', 'y', 'w', 'h']) || !keysAre(s, ['x', 'y', 'w', 'h']) || !keysAre(z, ['w', 'h'])) fail(`frame ${f.filename}`);
-    if (!isInt(r.w, 1, LIMITS.frame) || !isInt(r.h, 1, LIMITS.frame) || !isInt(r.x, 0, bitmap.width - r.w) || !isInt(r.y, 0, bitmap.height - r.h)) fail(`frame ${f.filename} bounds`);
-    if (s.x !== 0 || s.y !== 0 || s.w !== r.w || s.h !== r.h || z.w !== r.w || z.h !== r.h) fail(`frame ${f.filename} sizes`);
-    frames.set(f.filename, { x: r.x, y: r.y, w: r.w, h: r.h });
-  }
-  const anims = atlas.animations;
-  if (!isObj(anims) || Object.keys(anims).length < 1 || Object.keys(anims).length > 64) fail('animations');
-  for (const [name, list] of Object.entries(anims)) {
-    if (!FRAME_NAME.test(name) || !Array.isArray(list) || list.length < 1 || list.length > LIMITS.animation) fail(`animation ${name.slice(0, 64)}`);
-    if (!list.every((n) => typeof n === 'string' && frames.has(n))) fail(`animation ${name} names an unknown frame`);
-  }
-  return frames;
 }
 
 // A label as plain text (SPEC.md §8.2): {name} replaced once, literally; control and bidi characters and
@@ -317,15 +270,8 @@ function draw(now) {
 }
 
 // The standard attention badge at the bottom-right of the avatar's box (SPEC.md §8.2), drawn by the page.
-const GLYPH = { approval: '?', input: '?', select: '?', auth: '!', alert: '!' };
-function badgeState() {
-  if (sim.mode === 'needs-you') return { glyph: GLYPH[sim.attention] || '?', kind: 'attention' };
-  if (sim.mode === 'error') return { glyph: '!', kind: 'error' };
-  if (sim.mode === 'offline') return { glyph: 'z', kind: 'offline' };
-  return null;
-}
 function placeBadge(right, bottom) {
-  const b = badgeState();
+  const b = badgeFor({ attention: sim.attention }, sim.mode);
   badge.hidden = !b;
   if (!b) return;
   if (badge.textContent !== b.glyph) badge.textContent = b.glyph;
@@ -407,7 +353,7 @@ try {
 } catch (e) {
   const out = $('error');
   out.hidden = false;
-  out.textContent = `The package could not be shown: ${e && e.message ? e.message : BAD.message}`;
+  out.textContent = `The package could not be shown: ${e && e.message ? e.message : 'package refused'}`;
   $('status').textContent = '';
   canvas.setAttribute('aria-label', 'The sprite could not be loaded');
 }

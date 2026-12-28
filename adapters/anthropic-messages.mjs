@@ -13,7 +13,6 @@
 
 export function createAnthropicMessagesAdapter(emit, opts = {}) {
   const endOfTurn = opts.endOfTurn ?? 'idle';
-  const blocks = new Map(); // index -> block type
   let stopReason = null;
 
   return {
@@ -21,13 +20,11 @@ export function createAnthropicMessagesAdapter(emit, opts = {}) {
       if (!ev || typeof ev !== 'object') return;
       switch (ev.type) {
         case 'message_start':
-          blocks.clear();
           stopReason = null;
           emit({ state: 'thinking' });
           return;
         case 'content_block_start': {
           const b = ev.content_block ?? {};
-          blocks.set(ev.index, b.type);
           if (b.type === 'thinking' || b.type === 'redacted_thinking') emit({ state: 'thinking' });
           else if (b.type === 'text') emit({ state: 'speaking' });
           else if (b.type === 'tool_use' || b.type === 'mcp_tool_use') emit({ state: 'working', detail: b.name });
@@ -43,9 +40,6 @@ export function createAnthropicMessagesAdapter(emit, opts = {}) {
           else if (d.type === 'input_json_delta') emit({ state: 'working' }); // same state again only renews (STREAM.md §5)
           return;
         }
-        case 'content_block_stop':
-          blocks.delete(ev.index);
-          return;
         case 'message_delta':
           stopReason = ev.delta?.stop_reason ?? null;
           return;
@@ -75,19 +69,18 @@ export function createAnthropicMessagesAdapter(emit, opts = {}) {
           }
           return;
         case 'error': // raw SSE error event (the SDK throws it as APIError instead)
-          emit({ state: 'error', cause: ev.error?.type === 'overloaded_error' ? 'failed' : 'failed' });
+          emit({ state: 'error', cause: 'failed' });
           return;
         default:
-          // ping and unknown events: nothing
+          // content_block_stop, ping and unknown events: nothing
       }
     },
   };
 }
 
-function serverToolLabel(name) {
-  return ({
-    web_search: 'Searching the web', web_fetch: 'Fetching a page', code_execution: 'Running code',
-    bash_code_execution: 'Running code', text_editor_code_execution: 'Editing a file',
-    tool_search_tool_regex: 'Finding tools', tool_search_tool_bm25: 'Finding tools', advisor: 'Consulting',
-  })[name] ?? name;
-}
+const SERVER_TOOLS = {
+  web_search: 'Searching the web', web_fetch: 'Fetching a page', code_execution: 'Running code',
+  bash_code_execution: 'Running code', text_editor_code_execution: 'Editing a file',
+  tool_search_tool_regex: 'Finding tools', tool_search_tool_bm25: 'Finding tools', advisor: 'Consulting',
+};
+const serverToolLabel = (name) => (Object.hasOwn(SERVER_TOOLS, name) ? SERVER_TOOLS[name] : name);

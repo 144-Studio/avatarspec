@@ -24,7 +24,7 @@ const port = Number(args.port ?? 8473);
 const AGENT = 'scout';
 
 const producer = new AvatarProducer({ producer: 'urn:avatarspec:example:vercel-ai-chat' });
-producer.addAgent(AGENT, { name: 'Assistant', package: { id: 'urn:avatarspec:sample:open-peeps-states', level: 'L1' } });
+producer.addAgent(AGENT, { name: 'Assistant', package: { id: 'urn:avatarspec:generator:dicebear-open-peeps-states', level: 'L1' } });
 const { broadcastSource, close } = await startServer({ producer, port, open: '/examples/stream-adapters/vercel-ai-chat/' });
 
 if (args.live === 'true') await live(); else await fixture();

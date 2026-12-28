@@ -2,7 +2,7 @@
   "name": "avatarspec-stream-adapters-examples",
   "version": "0.1.0",
   "private": true,
-  "description": "Adapters and demos that drive an Avatar Spec avatar from the popular AI SDK streams",
+  "description": "Demos of the stream adapters in adapters/, which drive an Avatar Spec avatar from the popular AI SDK streams",
   "license": "Apache-2.0",
   "type": "module",
   "engines": { "node": ">=22" },

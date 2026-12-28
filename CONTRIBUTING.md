@@ -8,7 +8,7 @@ Thank you for helping. This repository holds the specification, its JSON Schemas
 2. **Typos, clarifications, examples and registry entries can go straight to a pull request.**
 3. **Add one line to `CHANGELOG.md`** under the next version. Say what changed and where, in plain words.
 4. **Schema and resolver changes come with vectors.** A resolver change adds or updates cases in `resolver/vectors.json`. A schema change comes with an example under `examples/` or `packages/` that exercises it, and the conformance runner and the validator must stay green. A change without its vectors will not be merged.
-5. **Run `npm run check` before you push.** It runs the resolver vectors, the conformance cases and the schema validator, the same three steps CI runs. Run `npm ci` first. You need Node 22 or newer.
+5. **Run `npm run check` before you push.** It runs the resolver vectors, the component, voice and site tests, the conformance cases and the schema validator. CI runs these and a few more, which [AGENTS.md](AGENTS.md#build-and-test) lists. Run `npm ci` first. You need Node 22 or newer.
 
 Keep each pull request to one idea. Small changes are reviewed faster. Maintainers decide by rough consensus, as [GOVERNANCE.md](GOVERNANCE.md) describes.
 

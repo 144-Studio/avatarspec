@@ -4,6 +4,7 @@ All notable changes to Avatar Spec are listed here, newest first. Versions befor
 
 ## Unreleased
 
+- `<as-avatar>`: removing the `expression` attribute gives control back to the stream when one is set, as changing `state` already did (`component/as-avatar.js`).
 - The reference resolver and `<as-avatar>` ignore claims with an unknown kind or an invalid session, and other claim and manifest values of the wrong type. Two new test vectors (`resolver/vectors.json`).
 - Drawn faces open for quick words, and show every f and v. Short open shapes no longer give their time to shut lips, which had left mouths shut through phrases like "bubbles and people" (`VOICE.md` §7, `voice/mouth.js`).
 - Speech from HeadTTS: p, b, m, f and v now start 60 ms earlier and end 40 ms earlier, closer to the sound (`voice/headtts.js`). The recordings on the site are updated.

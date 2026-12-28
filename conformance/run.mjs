@@ -7,7 +7,7 @@
 import { createHash } from 'node:crypto';
 import { closeSync, lstatSync, openSync, readdirSync, readFileSync, readSync, statSync } from 'node:fs';
 import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
-import { resolve as resolveClaims } from '../resolver/resolver.mjs';
+import { vectorProblems } from '../resolver/test.mjs';
 import { seedsText } from './tools/make-seeds.mjs';
 
 const here = import.meta.dirname; // conformance/
@@ -137,7 +137,7 @@ function seedChecks() {
 const CASE_MEMBERS = ['id', 'title', 'level', 'class', 'requirement', 'procedure', 'pass'];
 const LEVELS = ['L0', 'L1', 'L2', 'L3'];
 const CLASSES = ['package', 'host', 'generator', 'producer'];
-const DOCS = ['SPEC.md', 'STREAM.md'];
+const DOCS = ['SPEC.md', 'STREAM.md', 'VOICE.md', 'PERFORMANCE.md'];
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** Section numbers that have a heading: "## 3. The core vocabulary" gives "3", "### 3.3 Time to live" gives "3.3". */
@@ -156,7 +156,7 @@ function citationProblems(requirement, sections) {
   for (const part of requirement.split(';').map((s) => s.trim())) {
     const m = /^(\S+) (§\d+(?:\.\d+)*(?:, §\d+(?:\.\d+)*)*)$/.exec(part);
     if (!m || !DOCS.includes(m[1])) {
-      problems.push(`requirement "${part}" is not of the form "SPEC.md §n, §n" or "STREAM.md §n"`);
+      problems.push(`requirement "${part}" is not of the form "SPEC.md §n, §n", with one of ${DOCS.join(', ')}`);
       continue;
     }
     for (const s of m[2].split(', ')) if (!sections[m[1]].has(s.slice(1))) problems.push(`requirement cites ${m[1]} ${s}, which has no such section`);
@@ -164,8 +164,7 @@ function citationProblems(requirement, sections) {
   return problems;
 }
 
-function caseFileProblems(file, doc, sections, seen) {
-  const stem = basename(file, '.json');
+function caseFileProblems(file, doc, sections, seen, { stem = basename(file, '.json'), members = CASE_MEMBERS } = {}) {
   const idPattern = new RegExp(`^${escapeRe(stem)}/[a-z0-9]+(?:-[a-z0-9]+)*$`);
   if (!isObj(doc)) return ['the file is not a JSON object'];
   const problems = [];
@@ -178,8 +177,8 @@ function caseFileProblems(file, doc, sections, seen) {
       problems.push(`${at} is not an object`);
       return;
     }
-    for (const k of CASE_MEMBERS) if (typeof c[k] !== 'string' || c[k].trim() === '') problems.push(`${at}: ${k} is missing or empty`);
-    for (const k of Object.keys(c)) if (!CASE_MEMBERS.includes(k)) problems.push(`${at}: unexpected member "${k}"`);
+    for (const k of members) if (typeof c[k] !== 'string' || c[k].trim() === '') problems.push(`${at}: ${k} is missing or empty`);
+    for (const k of Object.keys(c)) if (!members.includes(k)) problems.push(`${at}: unexpected member "${k}"`);
     if (typeof c.id === 'string') {
       if (!idPattern.test(c.id)) problems.push(`${at}: id is not "${stem}/<kebab-case slug>"`);
       if (seen.has(c.id)) problems.push(`${at}: id already used in ${seen.get(c.id)}`);
@@ -193,7 +192,7 @@ function caseFileProblems(file, doc, sections, seen) {
 }
 
 function caseChecks() {
-  const sections = load('SPEC.md and STREAM.md headings', () => Object.fromEntries(DOCS.map((d) => [d, sectionNumbers(d)])));
+  const sections = load('the headings of the cited documents', () => Object.fromEntries(DOCS.map((d) => [d, sectionNumbers(d)])));
   if (!sections) return;
   const casesDir = join(here, 'cases');
   const files = isDir(casesDir) ? readdirSync(casesDir).filter((f) => f.endsWith('.json')).sort(byCodeUnit) : [];
@@ -211,6 +210,16 @@ function caseChecks() {
     const n = isObj(doc) && Array.isArray(doc.cases) ? doc.cases.length : 0;
     total += n;
     check(`cases/${file}: ${count(n, 'case')}, shape and cited sections`, () => caseFileProblems(file, doc, sections, seen));
+  }
+  // The stream and voice suites keep their cases beside their own runners. A voice case has no level.
+  for (const [file, options] of [['streams/cases.json', { stem: 'stream-adapter' }], ['voice/cases.json', { stem: 'voice-player', members: CASE_MEMBERS.filter((k) => k !== 'level') }]]) {
+    if (!isFile(join(here, file))) { skip(file, 'not in this checkout'); continue; }
+    const doc = load(file, () => readJson(join(here, file)));
+    if (!doc) continue;
+    const n = Array.isArray(doc.cases) ? doc.cases.length : 0;
+    total += n;
+    files.push(file);
+    check(`${file}: ${count(n, 'case')}, shape and cited sections`, () => caseFileProblems(file, doc, sections, seen, options));
   }
   console.log(`      ${count(total, 'case')} in ${count(files.length, 'file')}, ${count(seen.size, 'distinct id')}`);
 }
@@ -555,49 +564,11 @@ function selfChecks() {
 
 // ------------------------------------------------------------------------------------------------ 4. resolver vectors
 
-// deepEqual and subsetMatch are the matcher of resolver/test.mjs, unchanged; importing test.mjs would run it and exit.
-function deepEqual(a, b) {
-  if (a === b) return true;
-  if (typeof a !== typeof b || a === null || b === null) return false;
-  if (typeof a !== 'object') return false;
-  const ka = Object.keys(a).sort();
-  const kb = Object.keys(b).sort();
-  if (ka.length !== kb.length || ka.some((k, i) => k !== kb[i])) return false;
-  return ka.every((k) => deepEqual(a[k], b[k]));
-}
-
-function subsetMatch(expected, actual, path, problems) {
-  for (const key of Object.keys(expected)) {
-    const want = expected[key];
-    // Own properties only: a key that is merely reachable through the prototype (e.g. "__proto__") must not match.
-    const got = actual !== undefined && actual !== null && Object.prototype.hasOwnProperty.call(actual, key) ? actual[key] : undefined;
-    if (want !== null && typeof want === 'object' && !Array.isArray(want)) {
-      if (got === undefined || got === null || typeof got !== 'object') { problems.push(`${path}${key}: expected object, got ${JSON.stringify(got)}`); continue; }
-      if (!deepEqual(want, got)) problems.push(`${path}${key}: expected ${JSON.stringify(want)}, got ${JSON.stringify(got)}`);
-    } else if (!deepEqual(want, got)) {
-      problems.push(`${path}${key}: expected ${JSON.stringify(want)}, got ${JSON.stringify(got)}`);
-    }
-  }
-}
-
 function vectorChecks() {
   const file = load('resolver/vectors.json', () => readJson(join(root, 'resolver', 'vectors.json')));
   if (!file) return;
   for (const v of file.vectors) {
-    check(`vector: ${v.name}`, () => {
-      const problems = [];
-      const result = resolveClaims(v.claims, { now: v.now, ...(v.options || {}) });
-      subsetMatch(v.expect.expression || {}, result.expression, 'expression.', problems);
-      if (v.expect.suppressedMood) subsetMatch(v.expect.suppressedMood, result.suppressedMood, 'suppressedMood.', problems);
-      if (v.expect.sessions) subsetMatch(v.expect.sessions, result.sessions, 'sessions.', problems);
-      if (typeof v.expect.warnings === 'number' && result.warnings.length !== v.expect.warnings) {
-        problems.push(`warnings: expected ${v.expect.warnings}, got ${result.warnings.length} (${result.warnings.join('; ')})`);
-      }
-      for (const key of v.expect.absent || []) {
-        if (Object.prototype.hasOwnProperty.call(result.expression, key)) problems.push(`expression.${key}: expected absent, got ${JSON.stringify(result.expression[key])}`);
-      }
-      return problems;
-    });
+    check(`vector: ${v.name}`, () => vectorProblems(v));
   }
 }
 
@@ -1422,6 +1393,7 @@ function sweepChecks() {
   if (!schema) return;
   const packages = join(root, 'packages');
   if (!isDir(packages)) { skip('package sweep', 'no packages/ folder'); return; }
+  if (readdirSync(packages).length === 0) { skip('package sweep', 'packages/ is empty, so no package was checked: run git submodule update --init'); return; }
   const coreStates = new Set(schema.$defs.coreState.enum);
   const coreEvents = new Set(schema.$defs.coreEvent.enum);
   // No symbolic link anywhere under packages/, node_modules and dist included: git ships links, and a host that

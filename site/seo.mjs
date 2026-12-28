@@ -2,10 +2,9 @@
 // Nothing here is particular to this site: the address comes from the caller.
 
 import { existsSync, readFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
-import { pageAddress, walk } from './paths.mjs';
+import { join } from 'node:path';
+import { decode, pagesIn } from './paths.mjs';
 
-const decode = (s) => s.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 const attrs = (tag) => Object.fromEntries([...tag.matchAll(/\s([a-z:-]+)="([^"]*)"/gi)].map((m) => [m[1].toLowerCase(), decode(m[2])]));
 
 /** The tags of one page's head that search engines and link previews use. */
@@ -26,7 +25,7 @@ export function readTags(html) {
 export function checkSeo(dist, origin) {
   const problems = [];
   const titles = new Map();
-  const pages = walk(dist).filter((f) => f.endsWith('index.html')).map((f) => [pageAddress(`/${relative(dist, f).split('\\').join('/').slice(0, -'index.html'.length)}`), f]);
+  const pages = pagesIn(dist);
   for (const [path, file] of pages) {
     const { lang, titles: title, canonical, h1, meta } = readTags(readFileSync(file, 'utf8'));
     const say = (text) => problems.push(`${path}: ${text}`);

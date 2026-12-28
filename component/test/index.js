@@ -1,4 +1,4 @@
-// Tests for the pure parts of <as-avatar>, and for its image swap without a browser. Run from the draft root: node --test component/test/
+// Tests for the pure parts of <as-avatar>, and for its image swap without a browser. Run from the repository root: node --test component/test/
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -6,7 +6,7 @@ import {
   deriveSeed, sha256Hex, pickCandidate, fnv1a, chooseLevel, pickSize, instanceAsset, sampleAsset,
   badgeFor, hostMovesFor, displayMode, isSafePath, substituteName, labelFor, modeFor, moveKeyFor,
   coreStateOf, rankLoops, claimsFromExpression, sriToHex, sniff, cleanName, STANDARD_HOST_MOVES, HOST_MOVES, MAX_LOOPS,
-  checkSameOrigin, loadPackage, AsAvatar,
+  checkSameOrigin, loadPackage, AsAvatar, EMOJI,
 } from '../as-avatar.js';
 import { resolve } from '../../resolver/resolver.mjs';
 import './dist.js'; // the npm single-file build's checks, so `node --test component/test/` runs them
@@ -115,6 +115,7 @@ test('badge: an unknown attention resolves to alert and draws !', () => {
 test('host moves: the standard set matches the registry, hostMotion overrides, an empty list switches off', () => {
   assert.deepEqual(STANDARD_HOST_MOVES, motion.standardHostMoves);
   for (const name of Object.keys(motion.hostMoves)) assert.ok(name in HOST_MOVES, `${name} is implemented`);
+  for (const [name, move] of Object.entries(motion.hostMoves)) assert.equal(HOST_MOVES[name]?.duration, move.duration, `${name} lasts as long as the registry says`);
   assert.deepEqual(hostMovesFor('thinking', null), ['tilt']);
   assert.deepEqual(hostMovesFor('curious', undefined), ['tilt-6']);
   assert.deepEqual(hostMovesFor('glad', {}), ['bob']);
@@ -124,6 +125,10 @@ test('host moves: the standard set matches the registry, hostMotion overrides, a
   assert.equal(HOST_MOVES.tilt.hold, true);
   assert.equal(HOST_MOVES.bob.hold, undefined);
   assert.equal(HOST_MOVES.bob.duration, 500);
+});
+
+test('emoji: the component draws the registry\'s fallback', () => {
+  assert.deepEqual(EMOJI, read('../../registry/expressions.json').emoji);
 });
 
 test('move key: a live event first, then a mood while idle, then the state', () => {
@@ -326,6 +331,55 @@ test('host moves: `still` and unknown names play nothing, and the moves beside t
   assert.equal(played.length, 0);
   el._applyMoves('thinking', { hostMotion: { thinking: ['still', 'bob'] } }, false);
   assert.deepEqual(played, [HOST_MOVES.bob.frames]);
+});
+
+// --- Which input drives the avatar (README.md, Attributes) -----------------------------------------------------
+
+/** Runs `fn` with one avatar and a stream that says `working` for the agent `scout`. */
+const withStream = (fn) => {
+  class FakeSource {
+    addEventListener(type, on) {
+      if (type === 'org.avatarspec.snapshot') on({ data: JSON.stringify({ type, seq: 1, data: { agents: [{ agent: 'scout', expression: { state: 'working', since: Date.now() } }] } }) });
+    }
+    close() {}
+  }
+  const el = makeAvatar();
+  const set = (name, value) => {
+    const old = el.getAttribute(name);
+    if (value === null) el.attrs?.delete(name); else el.setAttribute(name, value);
+    el.attributeChangedCallback(name, old, value);
+  };
+  const connect = () => { set('agent', 'scout'); set('stream', '/stream'); };
+  return withGlobals({ document: { baseURI: 'https://host.example/' }, location: { origin: 'https://host.example' }, EventSource: FakeSource },
+    () => { try { fn({ el, set, connect, state: () => el._resolve(null).state }); } finally { el._disconnectStream(); } });
+};
+
+test('inputs: a stream keeps control when state is set after it or before it', () => {
+  withStream(({ set, connect, state }) => { connect(); set('state', 'error'); assert.equal(state(), 'working'); });
+  withStream(({ set, connect, state }) => { set('state', 'error'); assert.equal(state(), 'error'); connect(); assert.equal(state(), 'working'); });
+});
+
+test('inputs: removing the stream hands control to the state attribute', () => {
+  withStream(({ set, connect, state }) => { set('state', 'error'); connect(); set('stream', null); assert.equal(state(), 'error'); });
+});
+
+test('inputs: setExpression, setClaims and expression take over from a stream until state changes or the stream is set again', () => {
+  const now = Date.now();
+  const takeovers = [
+    ({ el }) => el.setExpression({ state: 'speaking', since: now }),
+    ({ el }) => el.setClaims([{ kind: 'state', value: 'speaking', since: now }]),
+    ({ set }) => set('expression', JSON.stringify({ state: 'speaking', since: now })),
+  ];
+  for (const take of takeovers) {
+    withStream((t) => { t.connect(); take(t); assert.equal(t.state(), 'speaking'); t.set('state', 'error'); assert.equal(t.state(), 'working'); });
+    withStream((t) => { t.connect(); take(t); t.set('stream', '/stream?again'); assert.equal(t.state(), 'working'); });
+    withStream((t) => { take(t); t.set('state', 'error'); assert.equal(t.state(), 'error'); });
+  }
+});
+
+test('inputs: removing expression hands control back to the stream, or to the state attribute without one', () => {
+  withStream(({ set, connect, state }) => { set('state', 'error'); connect(); set('expression', '{"state":"speaking"}'); assert.equal(state(), 'speaking'); set('expression', null); assert.equal(state(), 'working'); });
+  withStream(({ set, state }) => { set('state', 'error'); set('expression', '{"state":"speaking"}'); set('expression', null); assert.equal(state(), 'error'); });
 });
 
 test('image swap: two overlapping requests for one image leave it showing, not a blank tile', async () => {

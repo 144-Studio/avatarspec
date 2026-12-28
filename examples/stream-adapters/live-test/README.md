@@ -38,7 +38,7 @@ Then pass that directory with `--deps`. Models default to the cheapest tool-capa
 
 ```sh
 node fake-openrouter.mjs --port 8599 &
-OPENROUTER_API_KEY=sk-or-v1-anyFakeValueAAAA node run-live.mjs --base-url http://127.0.0.1:8599/api/v1 --only openai-chat,openai-responses,anthropic-messages --out ../../../.temp/live-dry
+OPENROUTER_API_KEY=sk-or-v1-anyFakeValueAAAA node run-live.mjs --base-url http://127.0.0.1:8599/api/v1 --max-total 10 --only openai-chat,openai-responses,anthropic-messages --out ../../../.temp/live-dry
 ```
 
 The fake serves the demos' fixtures and grows the key's usage by a fixed step per call; `--poison` makes one route echo the key in an error body, `--shrink` makes usage go down. `node --test test.mjs` runs all of it: the three fetch SDKs end to end, the scrubbing, the planted-key leak check, both spend stops, the shrinking-usage stop, and every argument refusal.

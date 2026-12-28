@@ -4,7 +4,7 @@
 
 import {
   parseRecording, lintRecording, localPackagePath, bodilessOf, MAX_RECORDING_BYTES, buildTracks, motionAt, facingAt, gazeAt, conversationAt, interactionsAt,
-  expressionsAt, rosterOf, describe, partOf, roleClip, locomotionClip, rolesFor, at, dist, COMPASS,
+  expressionsAt, rosterOf, describe, partOf, roleClip, locomotionClip, rolesFor, at, dist, COMPASS, isLive, CONVERSATION_DISTANCE,
 } from './scene-core.js';
 import { loadBody, spriteFrame, readCapped } from './bodies.js';
 import { cleanName, labelFor } from '../../component/as-avatar.js';
@@ -502,7 +502,7 @@ function render() {
     if (!a || !b) continue;
     if (overlayOn() && ix.phase === 'accepted') for (const w of [a, b]) if (w.m.path && !w.m.arrived) cellOutline(fctx, w.m.path.waypoints[w.m.path.waypoints.length - 1]);
     if (overlayOn()) {
-      if (['proposed', 'accepted', 'anchored', 'scheduled', 'playing'].includes(ix.phase)) link(octx, a.xy, b.xy, ix.phase === 'scheduled' || ix.phase === 'playing' ? 'anchored' : ix.phase);
+      if (isLive(ix)) link(octx, a.xy, b.xy, ix.phase === 'scheduled' || ix.phase === 'playing' ? 'anchored' : ix.phase);
       else if (ix.phase === 'timed-out' || ix.phase === 'declined') {
         const left = failedAlpha(t - ix.beats[ix.beats.length - 1].t, rm);
         if (left > 0) link(octx, a.xy, b.xy, 'proposed', left);
@@ -510,7 +510,7 @@ function render() {
     }
     const ca = conversationAt(tracks.get(ix.from), t);
     const cb = conversationAt(tracks.get(ix.to), t);
-    if (ca?.status === 'participating' && cb?.status === 'participating' && ca.id === cb.id && dist(a.p, b.p) <= 1.3 + 1e-6) ring(fctx, a.xy, b.xy);
+    if (ca?.status === 'participating' && cb?.status === 'participating' && ca.id === cb.id && dist(a.p, b.p) <= CONVERSATION_DISTANCE + 1e-6) ring(fctx, a.xy, b.xy);
   }
 
   for (const [id, b] of bodies) {
@@ -637,7 +637,7 @@ function render() {
   updateLog();
   scrub.value = String(t);
   clock.value = `${t.toFixed(1)} / ${rec.duration.toFixed(1)} s`;
-  const live = [...ixs.values()].filter((ix) => ['proposed', 'accepted', 'anchored', 'scheduled', 'playing'].includes(ix.phase));
+  const live = [...ixs.values()].filter(isLive);
   say(live.length
     ? live.map((ix) => `${nameOf(ix.from)} → ${nameOf(ix.to)}: ${plain(ix.verb)}, ${ix.phase}`).join(' · ')
     : playing ? 'Playing.' : 'Paused.');

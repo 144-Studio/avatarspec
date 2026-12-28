@@ -25,7 +25,7 @@ const port = Number(args.port ?? 8474);
 const AGENT = 'scout';
 
 const producer = new AvatarProducer({ producer: 'urn:avatarspec:example:openai-compatible-gateway' });
-producer.addAgent(AGENT, { name: 'Gateway', package: { id: 'urn:avatarspec:sample:minimal-l0', level: 'L0' } });
+producer.addAgent(AGENT, { name: 'Gateway', package: { id: 'urn:avatarspec:example:minimal-l0', level: 'L0' } });
 const { broadcastSource, close } = await startServer({ producer, port, open: '/examples/stream-adapters/openai-compatible-gateway/' });
 
 if (args.live === 'true') await live(); else await fixture();

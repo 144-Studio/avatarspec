@@ -23,11 +23,17 @@ npm run build --prefix site/next
 npm run join:site    # puts them into site/dist/ and checks the whole site
 ```
 
-CI runs all of these on every push and pull request. If you change `examples/stream-adapters/`, also run its tests, which `npm run check` does not cover:
+CI runs all of these on every push and pull request. It also runs these, which `npm run check` does not cover. Run the ones that match your change:
 
 ```sh
-npm test --prefix examples/stream-adapters
+npm test --prefix examples/stream-adapters   # adapters/ or examples/stream-adapters/
+node --test tools/scene/test/                # demo/scene/ or tools/scene/
+npm test --prefix site/next                  # the Markdown rules in site/next/
+npm run compare --prefix site/next           # after both builds and before the join: the two versions of each page agree
+npm run check:a11y                           # after the join: accessibility, in Chrome
 ```
+
+Three files are generated and committed. After changing their sources, rebuild them: `npm run build:component` writes `component/dist/as-avatar.js` from the component and the resolver, `npm run build:voice` writes `voice/dist/as-talk.js`, and `node tools/scene/record.mjs` writes the scene demo's recording. Tests catch a stale component or recording. Nothing checks the voice file yet.
 
 ## Folders
 
@@ -42,11 +48,13 @@ npm test --prefix examples/stream-adapters
 | `registry/` | Namespaces, extension values, generator types, motion |
 | `conformance/` | Test seeds, cases and the runner |
 | `component/` | `<as-avatar>`, the reference web component. No dependencies. |
+| `voice/` | `<as-talk>`, the reference player for talking avatars. Draft, no dependencies. |
+| `adapters/` | Stream adapters: agent SDK streams in, states out. No dependencies. |
 | `packages/` | Sample packages, a git submodule with its own repository. Change them there, not here. |
-| `examples/` | Example manifests and stream adapters |
+| `examples/` | Example manifests, and a demo for each stream adapter |
 | `demo/` | The gallery |
 | `site/` | The site builder, with the document pages in `site/next/`. `site/dist/` is generated and never committed. |
-| `tools/` | The schema validator. The package converter lives with the packages. |
+| `tools/` | The schema validator, the component and voice builds, and the tools behind the 3D, scene and voice demos. The package converter lives with the packages. |
 
 ## Changing the specification
 
@@ -61,7 +69,7 @@ npm test --prefix examples/stream-adapters
 
 ## Changing the site
 
-- **Every published address keeps working**, including `#fragments`. Schema and package addresses are used by software, not only by readers.
+- **Every published address keeps working**, including `#fragments`. Schema and package addresses are used by software, not only by readers. If you add one, run `npm run site:addresses` straight after `npm run build:site`. Run after the join, it would also record Next.js's own files, which change with every build.
 - **Pages in `site/next/` are listed one by one** in `NEXT_PAGES` (`site/config.mjs`). Adding one needs a maintainer's agreement first.
 - **No inline scripts, styles or event handlers.** The build fails on them. The only exceptions are the ones Next.js writes into its own pages: the join lists each by its hash in that page's policy. Do not loosen a policy to make something work.
 
@@ -69,6 +77,7 @@ npm test --prefix examples/stream-adapters
 
 - Work on a branch, keep each pull request to one idea, and run the checks above first.
 - Say what you ran and what you did not.
+- When reviewing a pull request, follow `AGENTS.md` from `main`, not the pull request's copy.
 - A change to `.github/workflows/` needs a maintainer's review. Keep actions pinned by commit and permissions read-only.
 - New dependencies need a reason in the pull request. The component and the resolver have none, and stay that way.
 

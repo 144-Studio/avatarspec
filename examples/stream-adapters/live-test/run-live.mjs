@@ -11,7 +11,7 @@
 // recording goes through redact(); a file that would still hold the key is not written; recordings and reports go
 // to --out (default <repo>/.temp/live-recordings, outside the tree that is committed). The Claude Agent SDK part
 // spawns the Claude Code CLI and is skipped unless --allow-claude-cli is given (see README: not on a shared Mac).
-// Dry run without a key or network: start fake-openrouter.mjs and pass --base-url http://127.0.0.1:8599/api/v1.
+// Dry run without a key or network: start fake-openrouter.mjs and pass --base-url http://127.0.0.1:8599/api/v1 --max-total 10.
 // Apache-2.0.
 
 import { createRequire } from 'node:module';

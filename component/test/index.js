@@ -1,4 +1,4 @@
-// Tests for the pure parts of <as-avatar>, and for its image swap without a browser. Run from the draft root: node --test component/test/
+// Tests for the pure parts of <as-avatar>, and for its image swap without a browser. Run from the repository root: node --test component/test/
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

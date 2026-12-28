@@ -1,6 +1,6 @@
 // Adapter: Claude Agent SDK (`@anthropic-ai/claude-agent-sdk` `query()`; also `claude -p --output-format
 // stream-json --verbose --include-partial-messages`) → Avatar Spec claims.
-// Verified against SDK 0.3.304 typings (sdk.d.ts) and a recorded stream (fixtures/). Apache-2.0.
+// Verified against SDK 0.3.304 typings (sdk.d.ts) and a recorded stream (examples/stream-adapters/claude-agent-sdk/fixtures/). Apache-2.0.
 //
 // The SDK yields `SDKMessage`s. Three layers carry state, from coarse to fine:
 //   1. `system/session_state_changed { state: idle | running | requires_action }` (needs env

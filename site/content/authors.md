@@ -53,7 +53,7 @@ Both are optional. The three core moods are `glad`, `curious` and `sheepish`; a 
 
 ## Generators
 
-A generator gives every name a face. Its `seed` block names the input, `name` or `id`, and the derivation, `sha256`; a raw agent id never reaches a renderer or a URL. Pre-rendered files are `urls` templates (`{hash}`, `{variant}`, `{mode}`, `{size}`) plus an `index` template, a per-avatar `index.json` with every file's `sha256`; a host fetches them through its own proxy, never the viewer's browser, and refuses a file the index does not list. For a DiceBear style, set `renderer.type` to `dicebear-definition/3` and let the converter in `tools/convert/` build the remix, stills, baked loops and samples from a style table under `styles/` and a remix under `inputs/`.
+A generator gives every name a face. Its `seed` block names the input, `name` or `id`, and the derivation, `sha256`; a raw agent id never reaches a renderer or a URL. Pre-rendered files are `urls` templates (`{hash}`, `{variant}`, `{mode}`, `{size}`) plus an `index` template, a per-avatar `index.json` with every file's `sha256`; a host fetches them through its own proxy, never the viewer's browser, and refuses a file the index does not list. For a DiceBear style, set `renderer.type` to `dicebear-definition/3` and let the converter in the [sample packages repository](https://github.com/144-Studio/avatarspec-packages) (`tools/convert/`) build the remix, stills, baked loops and samples from a style table under `styles/` and a remix under `inputs/`.
 
 ## Check it
 

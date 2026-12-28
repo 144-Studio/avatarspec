@@ -549,3 +549,61 @@ test('removal: a render still pending when the element is removed draws nothing,
   assert.deepEqual(levels(el), ['disc-idle.svg']);
   assert.deepEqual(errors(el), []);
 });
+
+// --- Errors and size -------------------------------------------------------------------------------------------
+
+/** One connected avatar showing the minimal package at 64 px, whose display.minPx is `minPx`. */
+const withPackage = async (folder, minPx, fn) => {
+  const el = makeAvatar();
+  const base = `https://host.example/${folder}/`;
+  const svg = readFileSync(new URL('../../packages/minimal-l0/disc-idle.svg', import.meta.url));
+  el.setAttribute('src', `${base}avatar.json`);
+  el.setAttribute('state', 'idle');
+  await withGlobals({
+    fetch: routed({
+      [`${base}avatar.json`]: () => new Response(JSON.stringify({ ...minimal, display: { minPx } }), { status: 200 }),
+      [`${base}disc-idle.svg`]: () => new Response(svg, { status: 200 }),
+    }),
+    document: { baseURI: 'https://host.example/app/' },
+    location: { origin: 'https://host.example' },
+  }, () => fn(el));
+};
+
+test('errors: an unexpected fault while rendering is reported once as internal, not lost', async () => {
+  await withPackage('fault', 16, async (el) => {
+    el._applySize();
+    el.closest = () => { throw new DOMException('no such luck', 'SyntaxError'); }; // its code is a number
+    await el._update();
+    await el._update();
+    assert.deepEqual(details(el, 'as-error'), [{ code: 'internal', message: 'no such luck' }]);
+  });
+});
+
+test('errors: a fault in the emoji fallback is reported too', async () => {
+  const el = makeAvatar();
+  el._renderEmoji = () => { throw new TypeError('fallback fault'); };
+  await el._update(); // no src, so the fallback renders
+  assert.deepEqual(errors(el), ['src-refused', 'internal']);
+});
+
+test('size: as-below-min fires each time the element becomes smaller than display.minPx', async () => {
+  await withPackage('small', 32, async (el) => {
+    for (const size of [24, 20, 64, 24]) {
+      el.setAttribute('size', size);
+      el._applySize();
+      await el._update();
+    }
+    assert.deepEqual(details(el, 'as-below-min'), [24, 24].map((size) => ({ size, minPx: 32, below: 'badge' })));
+  });
+});
+
+test('errors: a request that never gets an answer is reported as fetch', async () => {
+  const el = makeAvatar();
+  el.setAttribute('src', 'https://host.example/offline/avatar.json');
+  await withGlobals({
+    fetch: async () => { throw new TypeError('Failed to fetch'); },
+    document: { baseURI: 'https://host.example/app/' },
+    location: { origin: 'https://host.example' },
+  }, () => el._update());
+  assert.deepEqual(errors(el), ['fetch']);
+});

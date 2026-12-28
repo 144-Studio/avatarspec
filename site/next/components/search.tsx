@@ -27,7 +27,7 @@ export default function Search({ typed, ...props }: SharedProps & { typed: RefOb
             <span className="not-pointer-coarse:hidden">close</span>
           </SearchDialogClose>
         </SearchDialogHeader>
-        <SearchDialogList Item={(item) => <SearchResult {...item} />} />
+        <SearchDialogList Item={(item) => <SearchResult {...item} query={search.data?.query} />} />
       </SearchDialogContent>
     </SearchDialog>
   );

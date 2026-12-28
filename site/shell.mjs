@@ -61,7 +61,7 @@ export function createShell(root) {
     <div class="foot-cols">${foot}</div>
     <div class="foot-base">
       <a class="brand brand-sm" href="/" aria-label="avatarspec, home">${markSvg('mark-foot')}<span aria-hidden="true">avatarspec</span></a>
-      <p>${esc(VERSION)}. Text, schemas and code: <a href="/license/">Apache-2.0</a>. Sample art and fixtures: <a href="/LICENSES/CC0-1.0.txt">CC0 1.0</a>. The name and mark are not licensed: see <a href="/governance/trademarks/">Trademarks</a>.</p>
+      <p>${esc(VERSION)}. Text, schemas and code: <a href="/license/">Apache-2.0</a>. Sample art and fixtures: <a href="/LICENSES/CC0-1.0.txt">CC0 1.0</a>, except the street corner's people: <a href="/gallery/worlds/people/LICENSE.md">MIT</a>. The name and mark are not licensed: see <a href="/governance/trademarks/">Trademarks</a>.</p>
     </div>
   </div>
 </footer>`;

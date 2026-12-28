@@ -23,6 +23,7 @@ const { createLinks, readDocument, sizeLabel } = await import('./links.mjs');
 const { createShell, markSvg } = await import('./shell.mjs');
 const { headingIds, linkSections, plainText, sectionNumber } = await import('./headings.mjs');
 const { copyVendor } = await import('../tools/3d/copy-vendor.mjs');
+const { copyVendor: copyWorldsVendor } = await import('../tools/worlds/copy-vendor.mjs');
 const read = (p) => readDocument(ROOT, p);
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const built = new Set(); // every page written, for sitemap.xml
@@ -401,7 +402,7 @@ function buildLicense() {
   const content = `<main id="content" class="doc">
   <article class="prose">
     <h1>Licence</h1>
-    <p>The specification text, schemas, code and tests are under the Apache License 2.0, below. The sample art and fixtures are under <a href="/LICENSES/CC0-1.0.txt">CC0 1.0</a>. Neither licence covers the Avatar Spec name: see <a href="/governance/trademarks/">Trademarks</a>.</p>
+    <p>The specification text, schemas, code and tests are under the Apache License 2.0, below. The sample art and fixtures are under <a href="/LICENSES/CC0-1.0.txt">CC0 1.0</a>, except the four people in the <a href="/gallery/worlds/corner/">street corner</a>: they are Microsoft's, under the <a href="/gallery/worlds/people/LICENSE.md">MIT licence</a>. Neither licence covers the Avatar Spec name: see <a href="/governance/trademarks/">Trademarks</a>.</p>
     <pre class="license">${esc(read('LICENSE'))}</pre>
   </article>
 </main>`;
@@ -426,7 +427,7 @@ function buildLlms() {
     '',
     `> ${SITE.description}`,
     '',
-    `Version ${VERSION.replace(' · ', ', ')}. Specification text, schemas and code: Apache-2.0. Sample art: CC0 1.0.`,
+    `Version ${VERSION.replace(' · ', ', ')}. Specification text, schemas and code: Apache-2.0. Sample art: CC0 1.0, except the street corner's people: MIT, Microsoft.`,
     '',
     '## Specification',
     '',
@@ -553,6 +554,7 @@ buildLlms();
 buildSitemap();
 buildHeaders();
 copyVendor(DIST, urlFor('demo')); // the 3D demo's pinned libraries, from node_modules, checked in the folder that is served
+copyWorldsVendor(DIST, urlFor('demo')); // the same for the worlds
 
 // A step that writes into a mounted folder by its repository path (dist/demo/…) lands in the mount instead.
 for (const m of MOUNTS) {

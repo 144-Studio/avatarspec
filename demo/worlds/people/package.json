@@ -1,0 +1,8 @@
+{
+  "name": "avatarspec-street-people",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Four fictional adults from the Microsoft Rocketbox library, for the street corner demo.",
+  "license": "MIT",
+  "author": "Microsoft (https://github.com/microsoft/Microsoft-Rocketbox)"
+}

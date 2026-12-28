@@ -12,3 +12,13 @@ demo/3d/vendor/*
 !demo/3d/vendor/THIRD-PARTY.md
 # Written by tools/voice/copy-voice.mjs: about 120 MB of model and runtime
 tools/voice/say/vendor/
+# Written by tools/worlds/copy-vendor.mjs from node_modules; only the notice is committed
+demo/worlds/vendor/*
+!demo/worlds/vendor/THIRD-PARTY.md
+# Bodies are committed packed, as .vrm.gz
+demo/worlds/bodies/*.vrm
+# A live run saved by tools/worlds/bridge.mjs
+demo/worlds/performances/live.ndjson
+# The lever scene with its minds switched off part way (tools/worlds/record.mjs --unplug)
+demo/worlds/performances/unplugged.ndjson
+demo/worlds/performances/live/

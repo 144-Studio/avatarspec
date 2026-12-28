@@ -79,7 +79,8 @@ export function Licence({ text }: { text: string }) {
     <>
       <p>
         The specification text, schemas, code and tests are under the Apache License 2.0, below. The sample art and fixtures are
-        under <a href="/LICENSES/CC0-1.0.txt">CC0 1.0</a>. Neither licence covers the Avatar Spec name: see <SiteLink href="/governance/trademarks/">Trademarks</SiteLink>.
+        under <a href="/LICENSES/CC0-1.0.txt">CC0 1.0</a>, except the four people in the <a href="/gallery/worlds/corner/">street corner</a>: they are Microsoft's,
+        under the <a href="/gallery/worlds/people/LICENSE.md">MIT licence</a>. Neither licence covers the Avatar Spec name: see <SiteLink href="/governance/trademarks/">Trademarks</SiteLink>.
       </p>
       <pre className="license">{text}</pre>
     </>

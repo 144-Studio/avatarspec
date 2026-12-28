@@ -125,6 +125,12 @@
    "use",
    "voices"
   ],
+  "/gallery/worlds/": [
+   "content"
+  ],
+  "/gallery/worlds/corner/": [
+   "content"
+  ],
   "/governance/": [
    "code-of-conduct",
    "content",

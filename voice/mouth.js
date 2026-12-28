@@ -49,6 +49,37 @@ function pulse(track, cues, open, hold) {
   });
 }
 
+/**
+ * Several short sounds in a row all give their time to the shape before them, which can then look stuck. When a shape would stay for STUCK ms or more,
+ * the strongest of the sounds it covers is drawn after all. One long sound covers nothing, so it stays as it is.
+ */
+const STUCK = 500;
+function vary(track, cues, map, hold) {
+  const out = [], put = (x) => { const last = out[out.length - 1]; if (last?.shape === x.shape) last.weight = Math.max(last.weight, x.weight); else out.push({ ...x }); };
+  let i = 0; // the first cue not looked at yet
+  track.forEach((x, n) => {
+    const until = track[n + 1]?.t;
+    put(x);
+    if (until === undefined || x.shape === map.PP || x.shape === map.sil) return;
+    while (i < cues.length && cues[i].t < x.t) i++;
+    let since = x.t, best = null;
+    const draw = () => {
+      const end = Math.max(best.t + hold, Math.min(best.t + (best.d ?? 0), until));
+      put(best);
+      if (until - end >= hold) put({ ...x, t: end });
+      since = end; best = null;
+    };
+    for (; i < cues.length && cues[i].t < until; i++) {
+      const { t, d, weight = 1 } = cues[i], shape = map[viseme(cues[i].viseme)];
+      if (best && t - since >= STUCK) draw();
+      if (until - since < STUCK || t - since < STUCK / 2 || until - t < hold || !weight || [x.shape, map.PP, map.sil].includes(shape)) continue;
+      if (!best || weight > best.weight) best = { t, d, shape, weight };
+    }
+    if (best) draw();
+  });
+  return out.map(({ t, shape, weight }) => ({ t, shape, weight }));
+}
+
 /** The cue showing at `t` ms, or null. Cues are sorted by t; one without `d` lasts until the next. */
 export function cueAt(cues, t) {
   let lo = 0, hi = cues.length - 1, found = -1;
@@ -69,7 +100,7 @@ export const setFor = (name, has) => (Object.hasOwn(SETS, name) ? name : ['shape
  * Drawn mouths for a set, each held for at least `hold` ms so 2D art does not flicker: 88 is five frames at 60 a second, and a little spare.
  * Lip closures win: a short one is lengthened, and so is a short f or v, whose teeth on the lip are easy to see. Other short shapes give their time to an open neighbour, never to shut lips, so
  * the mouth is not left shut through a quick word like "bubbles"; one with shut lips on both sides is lengthened instead.
- * With `open-close`, a long open stretch is drawn small for a moment now and then.
+ * With `open-close`, a long open stretch is drawn small for a moment now and then. With the others, a shape that would stay long gives way for a moment to a sound it covers.
  * Returns [{ t, shape, weight }], ending closed.
  */
 export function drawnTrack(cues, set, { hold = 88, end = null } = {}) {
@@ -109,5 +140,5 @@ export function drawnTrack(cues, set, { hold = 88, end = null } = {}) {
   }
   const track = [];
   for (let x = first; x; x = x.after) track.push({ t: x.t, shape: x.shape, weight: x.weight });
-  return set === 'open-close' ? pulse(track, cues, map.aa, hold) : track;
+  return set === 'open-close' ? pulse(track, cues, map.aa, hold) : vary(track, cues, map, hold);
 }

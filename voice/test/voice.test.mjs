@@ -139,6 +139,15 @@ test('a mouth with one open shape is drawn small now and then in a long phrase, 
   assert.deepEqual(drawnTrack(cues.map((c) => ({ ...c, viseme: c.viseme === 'PP' ? 'PP' : 'aa' })), 'open-close').length, 2, 'one long vowel stays as it is');
 });
 
+test('a shape does not stay long while short sounds go by, and one long sound stays as it is', () => {
+  const line = (loud) => [{ t: 0, d: 100, viseme: 'oh', weight: 0.5 }, ...['nn', 'DD', 'kk', 'SS', 'ih', 'TH', 'nn', 'DD', 'kk'].map((v, i) => ({ t: 100 + i * 60, d: 60, viseme: v, weight: v === loud ? 0.9 : 0.5 })), { t: 640, d: 100, viseme: 'PP' }];
+  const track = drawnTrack(line('TH'), 'shapes-6'), next = (x, i) => track[i + 1]?.t ?? x.t + 88;
+  assert.deepEqual(track.map((x) => [x.t, x.shape]), [[0, 'round'], [400, 'teeth'], [488, 'round'], [640, 'closed']], 'the strongest sound it covers is drawn, on time');
+  assert.ok(track.every((x, i) => next(x, i) - x.t >= 88 && next(x, i) - x.t < 500), 'every picture is held, and none too long');
+  assert.equal(drawnTrack(line('ih'), 'shapes-6')[1].shape, 'open', 'another sound, another shape');
+  for (const set of ['shapes-6', 'shapes-7', 'blockbuddies-7']) assert.equal(drawnTrack([{ t: 0, d: 900, viseme: 'oh' }, { t: 900, d: 100, viseme: 'PP' }], set).filter((x) => x.t < 900).length, 1, 'a yawn is one long mouth');
+});
+
 test('only voice.end stops the mouth: the user speaking does not', () => {
   const p = build(start(0, 'u1'), cues(0, 'u1', [{ t: 0, viseme: 'aa' }]), { at: 500, type: 'voice.input', agent: 'scout', data: { speaking: true } });
   assert.deepEqual([p.at('scout', 600).viseme, p.at('scout', 600).userSpeaking], ['aa', true]);

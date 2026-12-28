@@ -235,6 +235,16 @@ const inOrder = [
       await page.mouse.up();
       const split = await page.evaluate(() => window.__world.view.split);
       assert.ok(Math.abs(split - 0.42) < 0.03, `it is at ${split}`);
+      // From one side to the other in one pull, holding the handle by either edge.
+      const area = await page.locator('#line').evaluate((e) => { const r = e.parentElement.getBoundingClientRect(); return [r.left, r.right]; });
+      for (const hold of [3, 41]) for (const [to, want] of [[area[1] - 1, 1], [area[0] + 1, 0], [area[1] - 1, 1]]) {
+        const h = await page.locator('#line').boundingBox();
+        await page.mouse.move(h.x + hold, h.y + 200);
+        await page.mouse.down();
+        await page.mouse.move(to, h.y + 200, { steps: 6 });
+        await page.mouse.up();
+        assert.equal(await page.evaluate(() => window.__world.view.split), want);
+      }
       await page.waitForTimeout(200);
       assert.deepEqual(page.problems, []);
     });

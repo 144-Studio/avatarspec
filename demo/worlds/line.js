@@ -13,10 +13,12 @@ export function createLine(handle, moves, { names, change }) {
   let held = false; // somebody has taken it: from then on it is theirs
   let grab = null;
 
+  const EDGE = 26; // the middle of the handle comes no closer to the side, so all of it, 22 each way, stays inside
+  const shown = () => Math.min(Math.max(value * box.clientWidth, EDGE), box.clientWidth - EDGE);
+
   function put(v) {
     value = Math.min(Math.max(v, 0), 1);
-    const w = box.clientWidth;
-    handle.style.transform = `translateX(${Math.min(Math.max(value * w, 26), w - 26) - 22}px)`; // the whole handle, 22 each way, stays inside
+    handle.style.transform = `translateX(${shown() - 22}px)`;
     handle.dataset.at = value >= 1 ? 'end' : value <= 0 ? 'start' : 'between';
     const share = Math.round((1 - value) * 100);
     if (Number(handle.getAttribute('aria-valuenow')) !== share || !handle.hasAttribute('aria-valuetext')) {
@@ -25,12 +27,14 @@ export function createLine(handle, moves, { names, change }) {
     }
     change(value);
   }
-  const at = (e) => (e.clientX - box.getBoundingClientRect().left) / box.clientWidth;
-  handle.addEventListener('pointerdown', (e) => { handle.setPointerCapture(e.pointerId); grab = at(e) - value; held = true; e.preventDefault(); handle.focus({ preventScroll: true }); });
+  const at = (e) => e.clientX - box.getBoundingClientRect().left;
+  handle.addEventListener('pointerdown', (e) => { handle.setPointerCapture(e.pointerId); grab = at(e) - shown(); held = true; e.preventDefault(); handle.focus({ preventScroll: true }); });
   handle.addEventListener('pointermove', (e) => {
     if (grab === null) return;
-    const v = at(e) - grab;
-    put(v > 0.985 ? 1 : v < 0.015 ? 0 : v);
+    const w = box.clientWidth;
+    const x = at(e) - grab;
+    const near = EDGE + w * 0.015; // as far as the handle goes, and a little before
+    put(x > w - near ? 1 : x < near ? 0 : x / w);
   });
   for (const type of ['pointerup', 'pointercancel']) handle.addEventListener(type, () => { grab = null; });
   handle.addEventListener('keydown', (e) => {

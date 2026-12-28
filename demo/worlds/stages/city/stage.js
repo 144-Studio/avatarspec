@@ -1,5 +1,5 @@
 // A street corner at night, just after rain. A stage is only a place and its light: who stands in it comes from
-// elsewhere. It is a set, built for the cameras in cuts.js; from anywhere else you would see where it ends.
+// elsewhere. It is a set, built for the cameras in ../../cuts.js; from anywhere else you would see where it ends.
 
 import * as THREE from '../../vendor/three.webgpu.js';
 import { attribute, context, faceDirection, lights as lit, mix, reflector, texture, uv, vec2, vec3 } from '../../vendor/three.tsl.js';
@@ -103,7 +103,7 @@ export async function createCityStage(place, { quality = 'high' } = {}) {
   // Another lamp across the junction lights the crossing and the houses to the east. It does not reach the people.
   const across = spot('#ffdcb4', 420, [13.5, 6, 6.5], [9, 0, -5], { angle: 0.62 });
   scene.add(fill, sky);
-  // Warm light as if from the shop window, on whoever stands at the kerb. A shot asks for it (cuts.js); otherwise it is off.
+  // Warm light as if from the shop window, on whoever stands at the kerb. A shot asks for it (../../cuts.js); otherwise it is off.
   const glow = spot('#ffbe82', 0, [-3.6, 2.1, 2.9], [-0.7, 0.75, 1.5], { angle: 0.32 });
   // From inside, the shop's light only grazes the edges of its own woodwork, thinner than its shadows can draw: that
   // would leave rows of bright dashes. So it does not light the shopfront, nor the leaves below it.

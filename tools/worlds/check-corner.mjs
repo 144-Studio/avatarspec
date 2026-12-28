@@ -111,6 +111,26 @@ const contrast = () => {
 
 const inOrder = [
   async () => {
+    await check('no shader keeps the others waiting: all are built at the same time', async () => {
+      const page = await browser.newPage({ viewport: { width: 1000, height: 600 } });
+      // One at a time is how a plain drawing builds what it has not seen: a long wait, but only on somebody's first visit, so nothing else here would notice.
+      await page.addInitScript(() => {
+        const [together, alone] = [new Set(), []];
+        window.__built = { together, alone };
+        const { createRenderPipeline: now, createRenderPipelineAsync: later } = GPUDevice.prototype;
+        GPUDevice.prototype.createRenderPipelineAsync = function (d) { together.add(d.label); return later.call(this, d); };
+        GPUDevice.prototype.createRenderPipeline = function (d) { if (!together.has(d.label)) alone.push(d.label); return now.call(this, d); };
+      });
+      await page.goto(`${url}?play&ratio=1`);
+      await page.waitForFunction(() => window.__world?.marks.first, null, { timeout: 60000 });
+      const { together, alone } = await page.evaluate(() => ({ together: window.__built.together.size, alone: window.__built.alone.filter((l) => !l.startsWith('mipmap-')) })); // those are three's own, and tiny
+      assert.deepEqual(alone, []);
+      assert.ok(together > 40, `only ${together}: this measured nothing`);
+      await page.close();
+      return `${together} kinds`;
+    });
+  },
+  async () => {
     await check('a shader WebGPU cannot build: it starts again in WebGL, and the line still works', async () => {
       const page = await browser.newPage({ viewport: { width: 1000, height: 600 } });
       const wrong = [];

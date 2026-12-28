@@ -1,21 +1,20 @@
 // Cuts every face file in demo/voice/faces/ into parts that can move on their own: the eyes, brows, nose, mouth and so on.
-//   node tools/voice/split-faces.mjs --playwright <playwright-core folder> [--browser <executable>] [--check yes]
+//   node tools/voice/split-faces.mjs --playwright <playwright-core folder> [--browser <executable>] [--check]
 // It adds `turn` to each face file and leaves the rest as it was, so a player that knows nothing about it draws what it
 // always drew. `turn.parts` are small drawings, each cropped to its own box; `turn.looks` lists, for every picture the
 // face can show, which parts make it up, back to front. Then it puts every picture back together and compares it with the
-// original: a face that comes out different is an error. --check compares without writing.
+// original: a face that comes out different is an error, and its file is left as it was. --check compares without writing.
 
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { options, playwright } from './cli.mjs';
 import { flatten, splitPath, together } from './flatten.mjs';
 import { aim, place } from '../../voice/turn.js';
 
-const args = {};
-for (let i = 2; i < process.argv.length; i += 2) args[process.argv[i].replace(/^--/, '')] = process.argv[i + 1];
+const args = options(['playwright']);
 const dir = join(dirname(fileURLToPath(import.meta.url)), '../../demo/voice/faces');
-const { chromium } = createRequire(import.meta.url)(resolve(args.playwright));
+const { chromium } = playwright(args);
 
 /* ---------- what each shape is ---------- */
 
@@ -265,7 +264,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const stale = args.check && JSON.stringify(was) !== JSON.stringify(turn), wrong = worst[1] > 0.002;
     if (wrong || stale) bad++;
     console.log(`${wrong ? 'DIFFERS' : stale ? 'STALE' : 'ok'} ${face.style.padEnd(20)} ${turn.parts.length} parts, +${(JSON.stringify(turn).length / 1024).toFixed(0)} KB, off ${(worst[1] * 100).toFixed(2)}% (${wrong ? Object.entries(off).map(([k, v]) => `${k} ${(v * 100).toFixed(1)}`).join() : worst[0]}); at rest ${Object.entries(count).map(([k, n]) => `${n} ${k}`).join(', ')}`);
-    if (!args.check) writeFileSync(path, `${JSON.stringify({ ...face, turn })}\n`);
+    if (!args.check && !wrong) writeFileSync(path, `${JSON.stringify({ ...face, turn })}\n`);
   }
   await browser.close();
   if (bad) { console.log(`${bad} faces are wrong`); process.exitCode = 1; }

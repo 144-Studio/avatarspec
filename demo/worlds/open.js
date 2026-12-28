@@ -68,8 +68,18 @@ function begin(loud) {
   start.hidden = true;
   world.classList.remove('waiting');
   status.textContent = `Loading the scene… ${audio ? silentHint() : ''}`.trim();
-  import(`./${scene}.js`)
-    .then(({ start }) => start({ slow, audio, giveUp: () => instead('The live scene runs too slowly here. This is a picture from it, and what everybody says.') }))
+  const parts = [...world.querySelectorAll('canvas, .line, .caption, .heard, .gallery, .controls')].map((part) => [part, part.cloneNode(true)]);
+  const load = async (more) => {
+    const { start } = await import(`./${scene}.js`);
+    try { await start({ slow, audio, giveUp: () => instead('The live scene runs too slowly here. This is a picture from it, and what everybody says.'), ...more }); } catch (error) {
+      if (error.name !== 'NoPipeline' || more) throw error;
+      // WebGPU is here but cannot build one of the shaders. WebGL can: once more from the start, on untouched parts,
+      // because a canvas keeps to the first kind it was used for.
+      for (const [used, fresh] of parts) used.replaceWith(fresh);
+      await load({ webgl: true });
+    }
+  };
+  load()
     .then(() => { status.textContent = ''; if (held && !gone) document.getElementById('pause').focus(); held = false; })
     .catch((error) => { console.error(error); if (audio) { audio.close(); quiet(audio); } instead('The live scene cannot start in this browser. This is a picture from it, and what everybody says.', 'Try again'); });
 }

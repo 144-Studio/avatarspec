@@ -18,11 +18,14 @@ export function blinksAt(seed, t, ms = 130) {
 }
 
 const SMALLER = { wide: 'open', round: 'pucker' };
-/** Which drawing a face shows for a shape at a loudness: loud words open wider than quiet ones. */
+/**
+ * Which drawing a face shows for a shape at a loudness: loud words open wider than quiet ones. A mouth may be a list of up
+ * to three drawings, from small to large. With two, the second is for every louder sound; one is the same as no list.
+ */
 export function drawing(face, shape, weight) {
-  const m = face.mouths[shape];
-  if (Array.isArray(m)) return `${shape}.${weight < 0.4 ? 0 : weight < 0.75 ? 1 : 2}`;
-  return weight < 0.4 && SMALLER[shape] ? SMALLER[shape] : shape;
+  const count = [face.mouths[shape]].flat().length;
+  if (count > 1) return `${shape}.${Math.min(weight < 0.4 ? 0 : weight < 0.75 ? 1 : 2, count - 1)}`;
+  return weight < 0.4 && SMALLER[shape] ? drawing(face, SMALLER[shape], weight) : shape;
 }
 
 /** The mouth track of one utterance for one face, worked out again only when something was added. */
@@ -190,7 +193,7 @@ export class Face {
       id = drawing(this.data, m.shape, m.weight);
       lift = m.shape === this.closed ? 0 : m.weight;
       if (this.data.lid && this.set && !reduced && blinksAt(this.seed, at)) id += ' blink';
-    } else if (cut && since < CLOSE_MS) id = this.closed; // shut at once, then turn to the person
+    } else if (cut && since < CLOSE_MS) id = drawing(this.data, this.closed, 0); // shut at once, then turn to the person
     else id = cut || s.userSpeaking || s.state === 'listening' ? 'listening' : 'idle';
     if (cut && since < 450) lean = Math.sin(Math.PI * Math.min(1, since / 450)); // a small start: it heard you
     this.#show(id);

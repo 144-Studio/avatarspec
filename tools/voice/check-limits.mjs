@@ -18,6 +18,7 @@ const face = (which) => {
   if (which === '/parts.json') return JSON.stringify({ ...data, turn: { ...turn, parts: [...turn.parts, ...Array.from({ length: 1000 }, () => turn.parts[0])] } });
   if (which === '/heavy.json') return JSON.stringify({ ...data, turn: { ...turn, parts: turn.parts.map((p) => ({ ...p, art: p.art + ' '.repeat(50_000) })) } });
   if (which === '/own.json') return JSON.stringify({ ...data, turn: { ...turn, own: { class: 'a'.repeat(1_000_000) }, parts: Array.from({ length: 100 }, (_, i) => turn.parts[i] ?? turn.parts[0]) } });
+  if (which === '/many.json' || which === '/seam.json') data.set = 'made-up'; // a known set is refused sooner, for the mouths these lack
   if (which === '/many.json') data.mouths = Object.fromEntries(Array.from({ length: 1000 }, (_, i) => [`m${i}`, first]));
   else if (which === '/blinks.json') { data.lid = 'a'.repeat(100_000); data.pre += '<!--data-lid-->'.repeat(1000); }
   else if (which === '/seam.json') { data.lid = 'a'.repeat(1_000_000); data.pre += '<g data-'; data.mouths = Object.fromEntries(Array.from({ length: 48 }, (_, i) => [`m${i}`, `lid></g>${first.replaceAll(' data-lid', '')}`])); }

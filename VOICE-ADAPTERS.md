@@ -59,6 +59,6 @@ Suggestions, for English, also from documents and not tried. They follow each se
 | `k` | `kk` | `a` | `aa` |
 | `l` | `nn` | `o`, `O` | `oh` |
 
-**Another trap:** some speech engines give the time of p and b as the moment the lips open. The lips shut earlier. In one engine (Kokoro, through HeadTTS) every sound made with the lips came late: p, b, m, f and v. Starting them 60 ms earlier and ending them 40 ms earlier came closer to the sound. It also named the vowel in "wide" only by how it ends, so the mouth never opened wide, and it counted the pause after a word as part of the last sound, so the mouth hung open. Give a gliding vowel both its shapes, and end a shape when the voice fades.
+**Another trap:** some speech engines give the time of p and b as the moment the lips open. The lips shut earlier. In one engine (Kokoro, through HeadTTS) every sound made with the lips came late: p, b, m, f and v. Starting them 60 ms earlier and ending them 40 ms earlier came closer to the sound. The same engine named the vowel in "wide" only by how it ends, so the mouth never opened wide. It also counted the pause after a word as part of the last sound, so the mouth hung open. Give a gliding vowel both its shapes, and end an open shape when the voice fades.
 
 The services named here do not endorse this document.

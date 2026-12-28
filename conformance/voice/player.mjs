@@ -1,6 +1,6 @@
 // This repository's own voice player, wrapped in the shape run.mjs calls. Copy this shape to test yours: README.md.
 import { Performance, FORMAT, soundAddress } from '../../voice/performance.js';
-import { SETS, VRM5 } from '../../voice/mouth.js';
+import { setFor, SETS, VRM5 } from '../../voice/mouth.js';
 
 const session = (p) => ({
   at(agent, ms) {
@@ -22,3 +22,5 @@ export function openLive() {
 export const address = (audio, file, allow) => soundAddress(audio, file, allow);
 
 export const reduce = (set, viseme) => (set === 'openxr-15' ? viseme : set === 'vrm-5' ? VRM5[viseme] : SETS[set][viseme]);
+
+export const played = (set, pictures) => setFor(set, (shape) => pictures.includes(shape));

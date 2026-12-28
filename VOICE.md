@@ -139,25 +139,29 @@ Names are case-sensitive. A voice source MUST write the 15 names above. A player
 
 ### 6.1 Reductions
 
-Few faces can draw 15 shapes. A face says which set it draws, and the player reduces. A face that names `shapes-6` or `open-close` MUST get exactly this grouping, because its pictures are drawn for it. The `vrm-5` weights are RECOMMENDED starting values. Three things about them are fixed: `sil` and `PP` give all zeros; each vowel gives its own expression at 1 (`E` gives `ee`); every value is multiplied by the cue's `weight`.
+Few faces can draw 15 shapes. A face says which set it draws, and the player reduces. A face that names `shapes-6`, `shapes-7` or `open-close` MUST get exactly this grouping, because its pictures are drawn for it. The `vrm-5` weights are RECOMMENDED starting values. Three things about them are fixed: `sil` and `PP` give all zeros; each vowel gives its own expression at 1 (`E` gives `ee`); every value is multiplied by the cue's `weight`.
 
 | Set | Shapes |
 |---|---|
 | `openxr-15` | the viseme itself |
 | `shapes-6` | `closed`: sil, PP · `teeth`: FF, TH, CH, SS, DD · `open`: kk, nn, E, ih · `wide`: aa · `round`: oh, RR · `pucker`: ou |
+| `shapes-7` | `closed`: sil, PP · `bite`: FF · `teeth`: TH, CH, SS, DD · `open`: kk, nn, E, ih · `wide`: aa · `round`: oh, RR · `pucker`: ou |
 | `open-close` | `closed`: sil, PP · `open`: all others |
 | `vrm-5` | the table below |
 
-What to draw for `shapes-6`:
+What to draw for `shapes-6` and `shapes-7`:
 
 | Shape | Picture |
 |---|---|
 | `closed` | lips together |
 | `teeth` | lips apart, teeth together |
+| `bite` | only in `shapes-7`: the top teeth on the lower lip, for f and v |
 | `open` | a little open |
 | `wide` | the jaw dropped, the biggest mouth. Not lips spread sideways |
 | `round` | lips rounded with an opening |
 | `pucker` | lips pushed forward, a small opening |
+
+Choose `shapes-7` only when people can see both the teeth and the lip in `bite` at the size the face is usually shown. As a guide, at that size the teeth and the lower lip should each be at least 1.5 pixels tall at their thickest point. On a smaller or blockier face, `shapes-6` reads better.
 
 `vrm-5` gives weights for the VRM 1.0 expressions. Expressions not listed are 0.
 
@@ -178,6 +182,8 @@ What to draw for `shapes-6`:
 **A trap:** VRM's `ee` is the vowel in "set". The vowel in "see" is VRM's `ih`.
 
 A face MAY use a set of its own. Whatever the set, `sil` and `PP` MUST both show closed lips if the face can close its mouth at all. A mouth that misses the p in "map" looks wrong to everyone, more than any other mistake.
+
+A player MUST NOT refuse a drawn face because it does not know the name of the face's set. It MUST use `shapes-6` if the face has all six of its pictures, and otherwise `open-close` if it has both of its. If neither fits, the mouth MUST stay at rest, and the player shows the `speaking` state as in §5.1, step 4. So that this works, a face with a set of its own SHOULD use the shape names above only for the pictures described there. This rule is for faces made of pictures, not for 3D models.
 
 ## 7. Drawing
 

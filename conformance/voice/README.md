@@ -30,6 +30,7 @@ Write a module that exports these. In another language, read `vectors.json` and 
 | `openLive()` | Returns an empty session that also has `take(message)`: the message already has its `at`. `true` for a message that is neither broken nor pointless (VOICE.md §9), `false` if it was ignored. It never throws |
 | `address(audio, file, allow)` | The full address to fetch, or `null` if refused. `file` is the performance file's address or `null`; `allow` is a list of origins such as `https://sounds.example` |
 | `reduce(set, viseme)` | The shape for one of the 15 visemes in a set. For `vrm-5`, an object of the weights that are not 0; only `sil`, `PP` and the five vowels are asked for, because the other weights are yours to tune. Only the sets in VOICE.md §6.1 are asked for |
+| `played(set, pictures)` | The name of the set you play a face with, when it names `set` and has these `pictures`. `null` if its mouth stays at rest |
 
 A session has `at(agent, ms)`, which says what is so at that time. It may be asked for any agent and any time, in any order. The vectors are short, so a player that forgets old cues (VOICE.md §11) still passes:
 
@@ -51,5 +52,6 @@ A session has `at(agent, ms)`, which says what is so at that time. It may be ask
 - `live`: give each `message` to `take` and compare the result with `used`, then run the checks.
 - `addresses`: `address(audio, file, allow)` must equal `result`.
 - `sets`: `reduce(set, viseme)` for each viseme listed.
+- `unknown`: `played(set, pictures)` must equal `played`. The set names are made up, so no player knows them.
 
 Drawing, sound, timing on a real screen and captions as people see them are in `cases.json`.

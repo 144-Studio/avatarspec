@@ -10,7 +10,7 @@ import { createRequire } from 'node:module';
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { DISC, MOUTHS, SHAPES, TOON } from './mouths.mjs';
+import { DISC, MOUTHS, shapesOf, TOON } from './mouths.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const packages = join(root, 'packages'), out = join(root, 'demo/voice/faces');
@@ -28,12 +28,14 @@ function withoutMouth(variant) {
   return [first, ...rest];
 }
 
+const setOf = (mouths) => (mouths.bite ? 'shapes-7' : 'shapes-6');
+
 export function buildFace(style, seed) {
   const dir = join(packages, `${style}-states`);
   const def = JSON.parse(readFileSync(join(dir, `${style}-states.definition.json`), 'utf8'));
   const { renderer, display, name } = JSON.parse(readFileSync(join(dir, 'avatar.json'), 'utf8'));
   const part = def.components.mouth ? 'mouth' : 'expression', variants = def.components[part].variants, spec = MOUTHS[style];
-  const use = {}, shapes = spec.simple ? ['closed', 'open.0', 'open.1', 'open.2'] : SHAPES;
+  const use = {}, shapes = spec.simple ? ['closed', 'open.0', 'open.1', 'open.2'] : shapesOf(spec);
   const drawn = (shape) => { const [s, step] = shape.split('.'); return step ? spec[s][step] : spec[s]; };
   for (const shape of shapes) {
     const m = drawn(shape);
@@ -67,12 +69,12 @@ export function buildFace(style, seed) {
     return { pre: list[0].slice(0, a), post: tail.slice(at), mouths: list.map((s) => s.slice(a, s.length - b)) };
   };
   const main = cut(shapes.map((s) => draw(speaking, { ...blinks, [`${part}Variant`]: use[s] })));
-  const own = SHAPES.filter((s) => spec[s] && [spec[s]].flat().every((m) => typeof m === 'string'));
+  const own = shapesOf(spec).filter((s) => spec[s] && [spec[s]].flat().every((m) => typeof m === 'string'));
   const rest = draw(idle), listening = draw(renderer.expressions.listening ?? idle);
   return {
-    format: 'avatarspec-face/0.1-draft', style, name: (name ?? style).replace(/ \(DiceBear\)| with states/g, ''), agent: seed, minPx: display?.minPx ?? 0, set: spec.simple ? 'open-close' : 'shapes-6', own,
+    format: 'avatarspec-face/0.1-draft', style, name: (name ?? style).replace(/ \(DiceBear\)| with states/g, ''), agent: seed, minPx: display?.minPx ?? 0, set: spec.simple ? 'open-close' : setOf(spec), own,
     creator: def.meta?.creator?.name ?? null, licence: 'CC0-1.0', rest, listening, pre: main.pre, post: main.post,
-    mouths: spec.simple ? { closed: main.mouths[0], open: main.mouths.slice(1) } : Object.fromEntries(SHAPES.map((s, i) => [s, main.mouths[i]])),
+    mouths: spec.simple ? { closed: main.mouths[0], open: main.mouths.slice(1) } : Object.fromEntries(shapes.map((s, i) => [s, main.mouths[i]])),
     lid,
   };
 }
@@ -92,7 +94,7 @@ export function buildDisc() {
 export function buildToon() {
   const svg = (file, more = '') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><image width="256" height="256" href="data:image/png;base64,${readFileSync(join(packages, 'toon-adventurer', file)).toString('base64')}"/>${more}`;
   const pre = svg('l0/idle.png', TOON.cover);
-  return face({ style: 'toon-adventurer', name: 'Toon Adventurer', agent: 'toon', minPx: 48, creator: 'Kenney', rest: svg('l0/idle.png') + '</svg>', listening: svg('l0/listening.png') + '</svg>', pre, post: `<g opacity="0" data-lid>${TOON.lids}</g></svg>`, mouths: TOON.mouths, lid: 'opacity:1' });
+  return face({ style: 'toon-adventurer', name: 'Toon Adventurer', agent: 'toon', minPx: 48, creator: 'Kenney', set: setOf(TOON.mouths), rest: svg('l0/idle.png') + '</svg>', listening: svg('l0/listening.png') + '</svg>', pre, post: `<g opacity="0" data-lid>${TOON.lids}</g></svg>`, mouths: TOON.mouths, lid: 'opacity:1' });
 }
 
 /** A Block Buddy: the published still, with the seven shapes its own package draws, at three loudness steps. */

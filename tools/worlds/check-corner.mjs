@@ -27,6 +27,16 @@ async function open(options = {}, query = '') {
   return page;
 }
 
+/** Makes the nth pipeline that `method` builds one that cannot be built, the way a browser's own fault does. */
+const breakPipeline = (page, method, nth) => page.addInitScript(([method, nth]) => {
+  const make = GPUDevice.prototype[method];
+  let n = 0;
+  GPUDevice.prototype[method] = function (d) {
+    n += 1;
+    return make.call(this, n === nth ? { ...d, label: d.label, layout: d.layout, primitive: d.primitive, vertex: { ...d.vertex, module: d.vertex.module, entryPoint: 'missing' } } : d);
+  };
+}, [method, nth]);
+
 /** Steps the whole scene and reads the drawn bones: feet, and the face of whoever talks. */
 const walkThrough = (page) => page.evaluate(() => {
   const w = window.__world;
@@ -100,6 +110,22 @@ const contrast = () => {
 };
 
 const inOrder = [
+  async () => {
+    await check('a shader WebGPU cannot build: it starts again in WebGL, and the line still works', async () => {
+      const page = await browser.newPage({ viewport: { width: 1000, height: 600 } });
+      const wrong = [];
+      page.on('pageerror', (e) => wrong.push(e.message));
+      await breakPipeline(page, 'createRenderPipelineAsync', 9);
+      await page.goto(`${url}?play&ratio=1`);
+      await page.waitForFunction(() => window.__world?.marks.first, null, { timeout: 60000 });
+      assert.deepEqual(await page.evaluate(() => [window.__world.backend, window.__world.quality]), ['WebGL 2', 'low']);
+      await page.focus('#line');
+      await page.keyboard.press('ArrowLeft');
+      assert.equal(await page.evaluate(() => window.__world.view.split), 0.95);
+      assert.deepEqual(wrong, []);
+      await page.close();
+    });
+  },
   async () => {
   await check('no live scene: a picture, the whole conversation and a way to try anyway', async () => {
     const notes = [];

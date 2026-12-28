@@ -38,6 +38,15 @@ const check = async (name, run) => {
   if (!only.test(name)) return;
   try { const note = await run(); console.log(`ok   ${name}${note ? `: ${note}` : ''}`); } catch (e) { failed += 1; console.log(`FAIL ${name}: ${e.message.split('\n')[0]}`); }
 };
+/** Makes the nth pipeline that `method` builds one that cannot be built, the way a browser's own fault does. */
+const breakPipeline = (page, method, nth) => page.addInitScript(([method, nth]) => {
+  const make = GPUDevice.prototype[method];
+  let n = 0;
+  GPUDevice.prototype[method] = function (d) {
+    n += 1;
+    return make.call(this, n === nth ? { ...d, label: d.label, layout: d.layout, primitive: d.primitive, vertex: { ...d.vertex, module: d.vertex.module, entryPoint: 'missing' } } : d);
+  };
+}, [method, nth]);
 async function open(options = {}, query = '') {
   const page = await browser.newPage({ viewport: { width: 1000, height: 600 }, ...options });
   page.problems = [];
@@ -331,6 +340,28 @@ try {
       await slow.close();
     }
     return notes.join();
+  });
+
+  await check('a shader WebGPU cannot build: it starts again in WebGL, once, with everything working', async () => {
+    for (const method of ['createRenderPipelineAsync', 'createRenderPipeline']) {
+      const page = await browser.newPage({ viewport: { width: 1000, height: 600 } });
+      const wrong = [];
+      page.on('pageerror', (e) => wrong.push(e.message));
+      await breakPipeline(page, method, 3);
+      await page.goto(`${url}?ratio=1&t=30.1`);
+      await page.click('#play');
+      await page.waitForFunction(() => window.__world?.marks.first, null, { timeout: 60000 });
+      assert.equal(await page.evaluate(() => window.__world.backend), 'WebGL 2', method);
+      await page.waitForSelector('#gallery:not([hidden])', { timeout: 15000 });
+      assert.equal(await page.locator('#gallery button').count(), 6);
+      assert.equal(await page.evaluate(() => [document.querySelectorAll('#world canvas').length, window.__world.sound.context.state].join()), '1,running');
+      await page.click('#pause');
+      const a = await page.evaluate(() => [document.getElementById('pause').textContent, window.__world.player.time]);
+      await page.waitForTimeout(200);
+      assert.deepEqual([a[0], await page.evaluate(() => window.__world.player.time)], ['Play', a[1]], 'one press of Pause did not pause it');
+      assert.deepEqual(wrong, []);
+      await page.close();
+    }
   });
 
   const phone = await open({ viewport: { width: 390, height: 760 } });

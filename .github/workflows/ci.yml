@@ -38,6 +38,12 @@ jobs:
       - name: Scene demo tests
         run: node --test tools/scene/test/
 
+      - name: 3D worlds tests
+        run: npm run --silent test:worlds
+
+      - name: 3D worlds recordings match their scripts
+        run: node tools/worlds/record.mjs --check
+
       - name: Conformance cases
         run: node conformance/run.mjs
 

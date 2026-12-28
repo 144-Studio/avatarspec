@@ -22,5 +22,6 @@ The page sets a strict Content Security Policy (`default-src 'none'; script-src 
 | `demo.js` | Builds the grid, mounts the avatars of the rows within one screen of the viewport (and removes them again), wires the controls; plays a short scripted session on the hero avatar through `setClaims()` |
 | `demo.css` | Page styles, light and dark |
 | `3d/` | The L3 demo: [`../packages/polybot-l3/`](../packages/polybot-l3/) in three.js, with a 2D package as a card. Run `npm ci --ignore-scripts` and `node tools/3d/copy-vendor.mjs` once first, to copy its pinned libraries into place |
+| `3d/understudy/` | What Understudy says at the top of that page. `tools/3d/hello.json` holds the words. Speak them with `tools/voice/synthesize.mjs`, then run `tools/3d/make-hello.mjs`. The voice is Kokoro-82M's stock voice `am_michael` (Apache-2.0), through HeadTTS (MIT). The character is `wall/understudy-stack.vrm`, our own, CC0 1.0 |
 | `worlds/` | Two small 3D worlds that play recordings: a courtyard (`worlds/`) and a street corner (`worlds/corner/`). Run `npm ci --ignore-scripts` and `node tools/worlds/copy-vendor.mjs` once, then `node tools/worlds/serve.mjs`. Sources and licences: [`worlds/THIRD-PARTY.md`](worlds/THIRD-PARTY.md) |
 | `screenshot.png` | A capture of the page, for the site and for review |

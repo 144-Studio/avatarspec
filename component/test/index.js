@@ -377,8 +377,9 @@ test('inputs: setExpression, setClaims and expression take over from a stream un
   }
 });
 
-test('inputs: removing expression hands control to the state attribute, even while a stream is set', () => {
-  withStream(({ set, connect, state }) => { set('state', 'error'); connect(); set('expression', '{"state":"speaking"}'); set('expression', null); assert.equal(state(), 'error'); });
+test('inputs: removing expression hands control back to the stream, or to the state attribute without one', () => {
+  withStream(({ set, connect, state }) => { set('state', 'error'); connect(); set('expression', '{"state":"speaking"}'); assert.equal(state(), 'speaking'); set('expression', null); assert.equal(state(), 'working'); });
+  withStream(({ set, state }) => { set('state', 'error'); set('expression', '{"state":"speaking"}'); set('expression', null); assert.equal(state(), 'error'); });
 });
 
 test('image swap: two overlapping requests for one image leave it showing, not a blank tile', async () => {

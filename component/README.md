@@ -42,8 +42,8 @@ The package is one file, `dist/as-avatar.js`, with no dependencies and no import
 One input drives the avatar at a time:
 
 - **A stream keeps control.** While `stream` and `agent` are set, changing `state`, `mood` or `attention` doesn't take over, whichever was set first.
-- **`expression`, `setExpression()` and `setClaims()` take over**, even from a running stream. Changing `state`, `mood` or `attention` ends that: control goes back to the stream if there is one, else to those attributes. So does setting `stream` or `agent` again.
-- **Removing `stream`** hands control to `state`, `mood` and `attention`. Removing `expression` does the same, even while a stream is set.
+- **`expression`, `setExpression()` and `setClaims()` take over**, even from a running stream. Changing `state`, `mood` or `attention`, or removing `expression`, ends that: control goes back to the stream if there is one, else to those attributes. So does setting `stream` or `agent` again.
+- **Removing `stream`** hands control to `state`, `mood` and `attention`.
 - **Adding the element to the page** connects its stream, which then has control.
 
 Set `agent` whenever you set `stream`: without it nothing connects, and the avatar may show `idle` instead of its `state`.

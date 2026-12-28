@@ -1,0 +1,15 @@
+{
+  "voices": { "nova": "af_heart", "moss": "am_michael", "scout": "am_puck" },
+  "lines": {
+    "stuck": { "agent": "nova", "text": "It won't turn! I've pushed it, I've pulled it, I said please, and I'm starting to think it just doesn't like me very much." },
+    "handle": { "agent": "moss", "text": "There's a handle on this side too." },
+    "oh": { "agent": "nova", "text": "Oh." },
+    "three": { "agent": "moss", "text": "On three?" },
+    "count": { "agent": "nova", "text": "One. Two. Three!", "gaps": { "One.": 260, "Two.": 260 } },
+    "hello": { "agent": "scout", "text": "Oh, hello! Stand back a bit. I've only ever been a picture, but if I lean out, and find my feet, I think I can. Ha! Feet!", "gaps": { "can.": 220 } },
+    "out": { "agent": "nova", "text": "You're out! How does it feel?" },
+    "deep": { "agent": "scout", "text": "Deep." },
+    "all": { "agent": "moss", "text": "They all say that." },
+    "next": { "agent": "scout", "text": "So, who's next?" }
+  }
+}

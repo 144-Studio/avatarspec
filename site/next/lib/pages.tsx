@@ -34,7 +34,7 @@ const own: Page[] = [
   { path: '/docs/', title: 'Docs', nav: 'docs', own: { before: <DocsHub has={shell.has} />, search: DOCS_HUB.map((c) => `${c.title}. ${c.text}`) } },
   schemaPage('schema/0.1'), schemaPage('schema/voice/0.1'),
   { path: '/brand/', title: 'Brand', file: 'site/brand/BRAND.md', own: { before: <BrandMarks />, after: <BrandFiles /> } },
-  { path: '/license/', title: 'Licence', own: { before: <Licence text={readDocument(ROOT, 'LICENSE')} />, search: ['Apache License 2.0 for the specification text, schemas, code and tests. CC0 1.0 for the sample art and fixtures.'] } },
+  { path: '/license/', title: 'Licence', own: { before: <Licence text={readDocument(ROOT, 'LICENSE')} />, search: ['Apache License 2.0 for the specification text, schemas, code and tests. CC0 1.0 for the sample art and fixtures, except the people on the street corner: MIT, Microsoft.'] } },
 ];
 export const pages: Page[] = [...PAGES, ...guides, ...own].filter((p) => shell.has(p.path));
 export const paths = pages.map((p) => p.path);

@@ -10,7 +10,18 @@
     else root.setAttribute('data-theme', mode);
   };
   apply(read());
+  // On a phone the row of tabs scrolls sideways. It opens on the current one: only the row moves, never the page.
+  // (site/styles/more.css asks for the same, but not every browser knows how.)
+  const showTab = () => {
+    const row = document.querySelector('.tabs');
+    const tab = row?.querySelector('[aria-current="page"]');
+    if (!tab) return;
+    const over = tab.getBoundingClientRect().right + 96 - row.getBoundingClientRect().right; // 96: some of the next one shows too
+    if (over > 0) row.scrollLeft += over;
+  };
+  window.addEventListener('load', showTab); // again, once the fonts have settled its width
   document.addEventListener('DOMContentLoaded', () => {
+    showTab();
     const btn = document.querySelector('.theme');
     if (!btn) return;
     const label = btn.querySelector('.theme-label');

@@ -1,0 +1,16 @@
+{
+  "voices": { "nova": "af_heart", "moss": "am_michael", "juniper": "af_bella", "scout": "am_puck" },
+  "lines": {
+    "before": { "agent": "nova", "text": "Is it me, or have we had this conversation before?" },
+    "every": { "agent": "moss", "text": "Every word of it. You were shorter.", "gaps": { "it.": 160 } },
+    "shorter": { "agent": "nova", "text": "Shorter?" },
+    "squarer": { "agent": "juniper", "text": "And squarer. We all were. And the sun was out." },
+    "late": { "agent": "scout", "text": "Sorry I'm late. What did I miss?" },
+    "nothing": { "agent": "moss", "text": "Nothing you haven't said already." },
+    "watching": { "agent": "nova", "text": "Hang on. Somebody's watching us. And they've got a line.", "gaps": { "us.": 200 } },
+    "pull": { "agent": "moss", "text": "Well, go on, then. Pull it.", "gaps": { "then.": 180 } },
+    "oh": { "agent": "nova", "text": "Oh! I was shorter.", "gaps": { "was": 620 } },
+    "and": { "agent": "juniper", "text": "And squarer." },
+    "sun": { "agent": "scout", "text": "I miss the sun." }
+  }
+}

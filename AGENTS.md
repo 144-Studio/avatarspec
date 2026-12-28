@@ -28,6 +28,7 @@ CI runs all of these on every push and pull request. It also runs these, which `
 ```sh
 npm test --prefix examples/stream-adapters   # adapters/ or examples/stream-adapters/
 node --test tools/scene/test/                # demo/scene/ or tools/scene/
+node tools/worlds/record.mjs --check         # demo/worlds/ or tools/worlds/: the recordings match their scripts
 npm test --prefix site/next                  # the Markdown rules in site/next/
 npm run compare --prefix site/next           # after both builds and before the join: the two versions of each page agree
 npm run check:a11y                           # after the join: accessibility, in Chrome

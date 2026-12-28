@@ -18,6 +18,7 @@ All notable changes to Avatar Spec are listed here, newest first. Versions befor
 - Drawn faces with more than one open shape no longer keep one of them for half a second or more while several short sounds go by: the strongest of those sounds is drawn too. One long sound stays as it is (`voice/mouth.js`).
 - `<as-talk>` on an iPhone: a player that listens to a live voice now comes before one that plays, and a microphone counts until the page stops its tracks (`voice/sound.js`).
 - `<as-talk>` hears one live voice at a time: a second `listen()` ends the first once the second is ready, and changes nothing if it fails. `stop()` also ends a voice that is still opening. The same `<audio>` element can be heard again (`voice/as-talk.js`).
+- Understudy, a CC0 VRM 1.0 character with all 15 mouth shapes, can be heard and downloaded on the gallery's 3D page.
 
 ## Voice companion 0.1.0-draft (2026-12-26)
 

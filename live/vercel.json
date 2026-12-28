@@ -1,0 +1,12 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "",
+  "outputDirectory": "public",
+  "functions": { "api/index.mjs": { "maxDuration": 800, "includeFiles": "{store.sql,juno.txt,check.txt,danger.txt}" } },
+  "rewrites": [
+    { "source": "/talk", "destination": "/api" },
+    { "source": "/status", "destination": "/api" }
+  ],
+  "crons": [{ "path": "/status", "schedule": "47 0 * * *" }]
+}

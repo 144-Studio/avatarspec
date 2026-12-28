@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://live.avatarspec.org wss://live.avatarspec.org; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Talk to Juno, live</title>
+  <link rel="icon" href="/brand/favicon.svg">
+  <link rel="stylesheet" href="/brand/tokens.css">
+  <link rel="stylesheet" href="../wall/wall.css">
+  <link rel="stylesheet" href="../wall/page.css" data-own-page>
+  <link rel="stylesheet" href="live.css">
+  <script type="module" src="live.js"></script>
+</head>
+<body data-live-service="https://live.avatarspec.org" data-look="own">
+  <main>
+    <div class="lead"><h1><b>Juno, live.</b> <span>Ask something, then cut in mid-sentence. All five bodies stop.</span></h1><p class="state" id="state">idle</p></div>
+    <div class="wall live" id="wall">
+      <p class="ai">AI character</p>
+      <figure class="toy big"><div class="body"><picture><img src="../wall/poster.webp" alt=""></picture><canvas aria-hidden="true"></canvas></div><figcaption><button type="button" aria-pressed="true">3D character</button></figcaption></figure>
+      <figure class="line"><div class="body" aria-hidden="true"><p class="who"><span class="eyes">(<i>•‿•</i>)</span> <b>juno</b></p><p class="words"></p></div><figcaption><button type="button" aria-pressed="false">Line of text</button></figcaption></figure>
+      <figure class="buddy"><div class="body"></div><figcaption><button type="button" aria-pressed="false">Block Buddy</button></figcaption></figure>
+      <figure class="drawn"><div class="body"></div><figcaption><button type="button" aria-pressed="false">2D face</button></figcaption></figure>
+      <figure class="pixels"><div class="body"><canvas width="256" height="256" aria-hidden="true"></canvas></div><figcaption><button type="button" aria-pressed="false">Pixel sprite</button></figcaption></figure>
+    </div>
+    <p class="caption" id="caption" aria-hidden="true"></p>
+    <div class="visually-hidden" role="log" aria-label="Conversation" id="log"></div>
+
+    <p class="status" id="status" role="status"></p>
+    <button type="button" id="play" hidden>Play the recording</button>
+    <form id="ask" autocomplete="off">
+      <label class="visually-hidden" for="question">Ask Juno</label>
+      <input id="question" maxlength="300" placeholder="Ask Juno something" enterkeyhint="send">
+      <button type="submit" class="act" id="go">Ask</button>
+      <button type="button" class="act" id="hold" hidden><span>Hold to talk</span></button>
+    </form>
+    <p class="chips" id="chips"><button type="button">What are you?</button> <button type="button">How do your lips know what to do?</button> <button type="button">Say something long, so I can cut in.</button></p>
+    <p class="safety" id="safety"><strong>Juno is an AI and can’t help in an emergency.</strong> If you or somebody near you may be in danger, call your local emergency number or a crisis line.</p>
+    <p class="small" id="privacy">What you type goes through our server to <span class="who-answers">the service that answers</span>. We don’t keep your words, and they aren’t routinely stored there. To limit use, we keep a scrambled form of your network address, usually for about two days. Juno is for adults. Please don’t share anything private.</p>
+    <p class="small" id="voice" hidden><button type="button" id="mic">Use your microphone</button> <span>While you hold the button, your voice goes through our server to <span class="who-answers">the service that answers</span>. We don’t keep it, and it isn’t routinely stored there.</span></p>
+
+    <section aria-labelledby="recording"><h2 id="recording">Or play a recording</h2><as-talk src="../wall/wall.ndjson" caption-length="40"></as-talk></section>
+    <p class="small" id="rules">Please don’t use Juno for anything illegal or harmful, such as threats, hate, harassment, sexual content or deceiving people. Please don’t try to trick or break Juno or the AI models behind it.</p>
+
+    <section aria-labelledby="under">
+      <h2 id="under">What’s underneath</h2>
+      <dl class="facts"><div><dt>State</dt><dd id="f-state">idle</dd></div><div><dt>Mouth shape</dt><dd id="f-shape">sil</dd></div><div><dt>Mouth times</dt><dd id="f-timing">–</dd></div><div><dt>Question to first sound</dt><dd id="f-first">–</dd></div><div><dt>Cut to mouths shut</dt><dd id="f-shut">–</dd></div><div><dt>Answers left</dt><dd id="f-left">–</dd></div></dl>
+      <details id="told"><summary>What Juno is told</summary><pre></pre></details>
+    </section>
+  </main>
+  <footer><p>Art: the sample packages and our own 3D character, CC0 1.0. Code: Apache-2.0. <a href="../wall/THIRD-PARTY.md">Sources and licences</a></p></footer>
+</body>
+</html>

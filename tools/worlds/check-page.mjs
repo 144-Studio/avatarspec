@@ -343,11 +343,11 @@ try {
   });
 
   await check('a shader WebGPU cannot build: it starts again in WebGL, once, with everything working', async () => {
-    for (const method of ['createRenderPipelineAsync', 'createRenderPipeline']) {
+    for (const [method, nth] of [['createRenderPipelineAsync', 3], ['createRenderPipeline', 1]]) { // few are left that are built the second way
       const page = await browser.newPage({ viewport: { width: 1000, height: 600 } });
       const wrong = [];
       page.on('pageerror', (e) => wrong.push(e.message));
-      await breakPipeline(page, method, 3);
+      await breakPipeline(page, method, nth);
       await page.goto(`${url}?ratio=1&t=30.1`);
       await page.click('#play');
       await page.waitForFunction(() => window.__world?.marks.first, null, { timeout: 60000 });

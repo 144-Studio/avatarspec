@@ -9,7 +9,8 @@ import {
   parseRecording, lintRecording, frameProblem, bodilessOf, localPackagePath, rosterIds, easeAlong, MAX_DURATION, MAX_ROSTER, interactionsAt, buildTracks, motionAt, facingAt, facingFromVelocity, facingFor,
   compassOf, alongPath, roleClip, locomotionClip, expressionsAt, partOf, rosterOf, describe,
 } from '../../../demo/scene/scene-core.js';
-import { classifyBody, spriteFrame, checkTexturePacker, normaliseAseprite, pngSize } from '../../../demo/scene/bodies.js';
+import { classifyBody, spriteFrame, normaliseAseprite } from '../../../demo/scene/bodies.js';
+import { checkTexturePacker, pngSize } from '../../../demo/sprite/atlas.js';
 
 const recordingPath = fileURLToPath(new URL('../../../demo/scene/recording.ndjson', import.meta.url));
 const rec = parseRecording(readFileSync(recordingPath, 'utf8'));

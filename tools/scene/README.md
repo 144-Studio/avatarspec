@@ -45,10 +45,8 @@ The page treats the recording as untrusted. Every frame is checked against the S
 
 ## Sprites
 
-`demo/scene/bodies.js` draws an L2 sprite from `body.atlas`. A TexturePacker atlas is checked by hand with the same members, types and limits as the L2 sprite demo (`demo/sprite/atlas.schema.json` and `checkAtlas()` in `demo/sprite/sprite.js`), so the two demos accept and refuse the same atlases. Atlas files must carry a sha256 integrity hash in the manifest; atlas images are PNG only, with the size read from the header before decoding; and a body with more than 24 clips or a run threshold over 10 m/s is shown as a card. Aseprite JSON is accepted too.
+`demo/scene/bodies.js` draws an L2 sprite from `body.atlas`. A TexturePacker atlas is checked by `demo/sprite/atlas.js`, which the L2 sprite demo uses too, against the members, types and limits of `demo/sprite/atlas.schema.json`. Atlas files must carry a sha256 integrity hash in the manifest; atlas images are PNG only, with the size read from the header before decoding; and a body with more than 24 clips or a run threshold over 10 m/s is shown as a card. Aseprite JSON is accepted too.
 
 A direction row is an animation named `<name>-<dir>` or `<name>_<dir>` if the atlas has one; otherwise the clip's frames are split into equal runs, one per facing in `order`. `mirror: "horizontal"` reuses the mirror image for a missing side, so the Toon adventurer (`directions: 2`, `order: ["e"]`) faces west by flipping its east row. Role clips play once and hold their last frame; a handoff falls back to the greet pair (SCENE §5). The sprite's state shows as a chip with the host's badge glyph (SPEC §8.2).
-
-**Known duplication:** `checkTexturePacker()` here is a copy of `checkAtlas()` in `demo/sprite/sprite.js`. In 0.1.1 the L2 sprite example exports it from a shared `demo/sprite/atlas.js` and this demo imports it; until then, change both together.
 
 The sprite agent uses the L2 sprite package in `packages/toon-adventurer/`. If a package fails to load, the page draws that agent as the component's fallback card. The handshake still follows the stream: whether a participant has a body comes from the package level the snapshot declares, never from what the page managed to draw.

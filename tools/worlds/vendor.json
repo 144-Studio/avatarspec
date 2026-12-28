@@ -1,0 +1,16 @@
+[
+  ["three","build/three.webgpu.js","three.webgpu.js","cf1021e078851e348be9d23a128a6bdf39a1691fa21f37ebd0a0fb762d89bbaa",null],
+  ["three","build/three.core.js","three.core.js","d1b39908842386771ba74ea324af1e0e9778f9c3667a95fb2e4bef07038519a7",null],
+  ["three","build/three.nodes.js","three.nodes.js","b263a84f0545951c07f7d22929f6e1ddedaecefd9b683ba45353441bb8fdde18",null],
+  ["three","build/three.tsl.js","three.tsl.js","7239bf3ed3aa6d7ca720cb7fb7d518457f53633057e578b4b001114b5e4259f9",null],
+  ["three","examples/jsm/tsl/display/GTAONode.js","GTAONode.js","52f43fc4bd5912e564ec9e96dbd52ecb58ff3c06e175d37a28025a743d04eb00","b914ee269198d445d23e5f8eb1b24eab77dd79cf2fb1bcb006ae6d2807542b51"],
+  ["three","examples/jsm/tsl/display/BloomNode.js","BloomNode.js","1314707fb5164345e52c417dd344ed4e360676a574a414d9f1eec876d69c00c8","0cc8bafdd32727fc1bb33f9e7740c02c933bd7285049054dbae476148e6c218a"],
+  ["three","examples/jsm/geometries/RoundedBoxGeometry.js","RoundedBoxGeometry.js","c5feab96123858ed8823c889b238dc8734adab7e760e3cfd21e7f3f2f3e348e3","f908e68052bcc3a863fed1b93513d77d0d0451a16682fb329bd29a87e8f870c8"],
+  ["three","examples/jsm/utils/BufferGeometryUtils.js","BufferGeometryUtils.js","fd5a27dce7880979e264b79395d35f123a86835a9ef5b90dc5b4db697abc40c6","a4597e5570b5cd9bcc5c2783a44163a69f42a03c53dc009c3449cd1fcac8e937"],
+  ["three","examples/jsm/utils/SkeletonUtils.js","SkeletonUtils.js","b1632a703206c3d830de9fcbe515696770d04b71a15ee6b50afa6d2c3298c86f","5ac233fd8e6f6f1ebb472ccfb75b81fbb26d23b593949ae7443346412ebdfb53"],
+  ["three","examples/jsm/loaders/GLTFLoader.js","GLTFLoader.js","717f702725ebd3b22b5af22f89695b6389b4e0d9c8b5c30ac2a1031f1ed4a671","ca358350c49b6645602400e5b0b50bb42fcd8d233ec2d4ab3dc48dd2a3f68063"],
+  ["three","LICENSE","LICENSE-three.txt","8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc",null],
+  ["@pixiv/three-vrm","lib/three-vrm.module.min.js","three-vrm.module.min.js","146522706013c26809f863371b23e670b7d5976cc4a1ac8941f6ce40e5001433","16949dbf3b0cee8fc20acd0fe94c66abbb971c4e8759c7265b39a9635945bb62"],
+  ["@pixiv/three-vrm","lib/nodes/index.module.min.js","three-vrm-nodes.module.min.js","e72e857a81213d2b0e81388010eb9ab472a1ea568664349875d23797437f7cb0","bb2b3fc101e28c585a34395422196958c4196cb2a5e5959009d6aaa8fc8c1d59"],
+  ["@pixiv/three-vrm","LICENSE","LICENSE-three-vrm.txt","279ec82987aec7e72ecb9850bb704a87e352d577bc7581454c30f3551a88ea92",null]
+]

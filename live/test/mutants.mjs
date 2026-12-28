@@ -1,0 +1,193 @@
+// Do the tests notice when a protection is gone? Takes each one out of a copy, and expects the tests to fail.
+//   node live/test/mutants.mjs          or ONLY=store, ONLY=openrouter, ONLY=deployed
+import { spawn } from 'node:child_process';
+import { cpSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const LIVE = join(dirname(fileURLToPath(import.meta.url)), '..'), COPIES = join(LIVE, '../.temp/live-mutants'), AT_ONCE = 2; // more, on a busy computer, and the untouched copy fails too: then "caught" means nothing
+const MUTANTS = [
+  ['nothing: the tests must pass', 'server.mjs', '', ''],
+  ['any page may connect', 'server.mjs', "if (!origins.includes(req.headers.origin)) return refuse(socket, '403 Forbidden');", ''],
+  ['any number of connections from one place', 'server.mjs', 'mine >= connections || ', ''],
+  ['a whole IPv6 address is a visitor', 'server.mjs', 'all.slice(0, 4)', 'all'],
+  ['no visitor limit', 'ledger.mjs', "if (visits >= limits.perVisitor[mode]) return no('visitor');", ''],
+  ['any text is an address', 'server.mjs', "if (!isIP(ip)) return null;", ''],
+  ['many sessions at once for one visitor', 'ledger.mjs', "r.visitor === visitor && r.mode === mode).length >= limits.together[mode]", 'false).length >= 1'],
+  ['typed and voice share one count', 'ledger.mjs', 'r.visitor === visitor && r.mode === mode', 'r.visitor === visitor'],
+  ['no site-wide number', 'ledger.mjs', '>= limits.atOnce[mode]', '>= Infinity'],
+  ['no daily money limit', 'ledger.mjs', "if (day.spent + cost > limits.day * free) return no('budget');", ''],
+  ['the whole day free at once', 'ledger.mjs', 'limits.day * free', 'limits.day'],
+  ['unused money never comes back', 'ledger.mjs', 'r.day.spent += real - r.cost;', ''],
+  ['a dead session holds its place', 'ledger.mjs', 'if (r.until <= now) this.#open.delete(id);', ''],
+  ['running out of money closes nothing', 'session.mjs', "if (code === 'money' || code === 'key') await this.#ledger('shut', rest > 0 ? rest : undefined, why).catch(() => {});", ''],
+  ['work not billed yet is free', 'session.mjs', ' + (this.asked - this.billed) * this.provider.worstAnswer(this.limits)', ''],
+  ['a slow ledger is waited for', 'session.mjs', 'return await Promise.race([asked, late]);', 'late.catch(() => {}); return await asked;'],
+  ['a provider may take for ever to open', 'session.mjs', "if (this.phase === 'opening') this.end('slow');", ''],
+  ['no room closes the service', 'session.mjs', "if (code === 'busy') return this.end('busy');", "if (code === 'busy') code = 'money';"],
+  ['a refused question ends the talk', 'session.mjs', "this.send({ type: 'declined' });", "this.send({ type: 'declined' }); this.end('provider');"],
+  ['a session may ask nothing', 'session.mjs', "- this.now()), () => this.end('quiet'))", '- this.now()), () => {})'],
+  ['a tap buys time', 'session.mjs', 'this.firstBy - this.now()', 'this.limits.firstMs[this.mode]'],
+  ['empty sound', 'session.mjs', '!bytes.length || ', ''],
+  ['any number of sound messages', 'session.mjs', "if (this.sounds.push(now) > this.limits.sounds) return this.end('misuse');", ''],
+  ['no longest session', 'session.mjs', "this.#after(limits.sessionMs[mode], () => this.end('time'));", ''],
+  ['questions up to the last moment', 'session.mjs', "if (this.late) { this.end('time'); return false; }", ''],
+  ['any number of answers', 'session.mjs', "if (this.asked >= this.limits.answers[this.mode]) { this.end('answers'); return false; }", ''],
+  ['answers nobody asked for', 'session.mjs', 'if (this.n >= this.asked) { this.line.cut(e.id, 0); break; }', ''],
+  ['a provider may cost more than was reserved', 'session.mjs', 'if (!this.line || this.line.cost() <= this.reserved) return true;', 'return true;'],
+  ['silence lasts for ever', 'session.mjs', "+ playing, () => this.end('quiet')", '+ playing, () => {}'],
+  ['playing counts as silence', 'session.mjs', 'this.limits.quietMs[this.mode] + playing', 'this.limits.quietMs[this.mode]'],
+  ['a start may take for ever', 'session.mjs', "if (this.phase === 'new') this.end('slow');", ''],
+  ['a button held for ever', 'session.mjs', 'this.hold = this.#after(this.limits.holdMs, () => this.#talk(false));', ''],
+  ['a tap asks a question', 'session.mjs', 'question = ms >= this.limits.tapMs', 'question = true'],
+  ['sound at any speed', 'session.mjs', "if (this.micSamples / soundRate > (this.heldMs + this.now() - this.held) / 1000 + soundAhead) return this.end('misuse');", ''],
+  ['any number of messages', 'session.mjs', "if (this.controls.push(now) > this.limits.controls) return this.end('misuse');", ''],
+  ['text of any length', 'session.mjs', ' || [...text].length > this.limits.typedCharacters', ''],
+  ['an answer of any length', 'session.mjs', 'const room = (limits.answerMs / 1000) * limits.soundRate - c.samples', 'const room = Infinity'],
+  ['sound after a cut is passed on', 'session.mjs', 'if (!same || c.cut || c.sent) break;', 'if (!same || c.sent) break;'],
+  ['the switch does nothing to running talks', 'session.mjs', 'if (closed) this.end(closed);', 'if (false) this.end(closed);'],
+  ['a line stays open when they leave early', 'session.mjs', "if (this.phase === 'over') { this.line.close(); this.#settle(this.#cost()); return; }", "if (this.phase === 'over') return;"],
+  ['no ledger, but a session anyway', 'session.mjs', "return this.end('unavailable');\n    }\n    if (!got.ok)", 'got = { ok: true, id: 1 };\n    }\n    if (!got.ok)'],
+  ['every page may read the status', 'server.mjs', "origins[0] ?? 'null'", "req.headers.origin ?? 'null'"],
+  // The shared store
+  ['starts don\'t wait for each other', 'store.sql', 'select * into strict s from live.service for update;', 'select * into strict s from live.service;'],
+  ['store: any number at once for one network', 'store.sql', 'visitor = who and mode = p_mode) >= p_together', 'false) >= p_together'],
+  ['store: typed and voice share one count', 'store.sql', 'visitor = who and mode = p_mode) >= p_together', 'visitor = who) >= p_together'],
+  ['store: no daily number', 'store.sql', ">= p_visits then 'visitor'", ">= 1000000 then 'visitor'"],
+  ['store: no site-wide number', 'store.sql', ">= p_at_once then 'busy'", ">= 1000000 then 'busy'"],
+  ['store: no money limit', 'store.sql', "when (d.spent + p_cost) * p_portions > p_day * step then 'budget'", ''],
+  ['store: the whole day free at once', 'store.sql', 'p_day * step', 'p_day * p_portions'],
+  ['store: the switch is not looked at', 'store.sql', "when not s.is_on then 'off'\n    when s.shut_until > t then s.shut_for", "when s.shut_until > t then s.shut_for"],
+  ['store: a shut service opens', 'store.sql', "when s.shut_until > t then s.shut_for\n    when (select", 'when (select'],
+  ['store: switching on leaves a rest', 'store.mjs', 'is_on = true, shut_until = default', 'is_on = true'],
+  ['store: a short shut ends a long rest', 'store.sql', " where shut_until < live.clock() + p_ms * interval '1 ms'", ''],
+  ['store: one id reserves twice', 'store.sql', 'if exists (select from live.sessions where id = p_id) then return null; end if;', ''],
+  ['store: dead sessions hold their places', 'store.sql', 'delete from live.sessions where until <= t;', ''],
+  ['store: an unknown cost is free', 'store.sql', 'if found and p_cost >= 0 then update live.days set spent = spent + p_cost - r.cost', 'if found then update live.days set spent = spent + coalesce(p_cost, 0) - r.cost'],
+  ['store: a limit that is missing is no limit', 'store.sql', ' or p_visits is null', ''],
+  ['store: names are kept as they came', 'store.sql', "encode(sha256(convert_to(d.salt || p_visitor, 'UTF8')), 'hex')", 'p_visitor'],
+  ['store: names are kept for ever', 'store.sql', "delete from live.visits where day < (t at time zone 'UTC')::date - 1;", ''],
+  ['store: nobody tidies when nobody starts', 'store.sql', '    perform live.tidy(t);\n  end if;', '  end if;'],
+  ['store: a new one is switched on', 'store.sql', 'is_on boolean not null default false', 'is_on boolean not null default true'],
+  ['store: a start given up on happens later', 'store.sql', "p_session_ms int) returns text language plpgsql set search_path = '' set lock_timeout = '1500ms'", "p_session_ms int) returns text language plpgsql set search_path = ''"],
+  ['deployed: any header names the visitor', 'deployed.mjs', 'address: vercelAddress', "address: (req) => vercelAddress(req) ?? req.headers['x-forwarded-for'] ?? req.socket.remoteAddress"],
+  // The real voice
+  ['openrouter: an answer of any length is spoken', 'openrouter.mjs', 'sayable(wrote.text, limits.answerCharacters)', 'sayable(wrote.text, 1e6)'],
+  ['openrouter: the writer may cost anything', 'openrouter.mjs', ', max_price: { prompt: who.prompt, completion: who.completion }', ''],
+  ['openrouter: the writer may write for ever', 'openrouter.mjs', 'max_tokens: who.tokens, ', ''],
+  ['openrouter: they may keep what was typed', 'openrouter.mjs', "order: who.only, zdr: true, data_collection: 'deny', require_parameters", 'order: who.only, require_parameters'],
+  ['openrouter: they may keep what was said', 'openrouter.mjs', "only: voice.only, zdr: true, data_collection: 'deny' }", 'only: voice.only }'],
+  ['openrouter: it remembers everything', 'openrouter.mjs', 'past.slice(-REMEMBER)', 'past'],
+  ['openrouter: a cut answer goes on being made', 'openrouter.mjs', 'if (now?.id === id) drop();', ''],
+  ['openrouter: a cut answer is remembered whole', 'openrouter.mjs', 'if (turn) turn[1] =', 'if (false) turn[1] ='],
+  ['openrouter: sound that was cut is free', 'openrouter.mjs', 'const speak = (input, signal) => { voiced += input.length;', 'const speak = (input, signal) => { voiced += 0;'],
+  ['openrouter: no bill means free', 'openrouter.mjs', 'if (cost === null) return; bill += Math.ceil(cost + more);', 'bill += Math.ceil((cost ?? 0) + more);'],
+  ['openrouter: any 402 closes the service', 'openrouter.mjs', "return status === 403 ? 'declined' : 'line';", "return status === 403 ? 'declined' : 'money';"],
+  ['openrouter: a flagged question closes the service', 'openrouter.mjs', "return status === 403 ? 'declined'", "return status === 403 ? 'money'"],
+  ['openrouter: no room closes the service', 'openrouter.mjs', "=== 'openrouter_in_flight_budget') return 'busy'", "=== 'openrouter_in_flight_budget') return 'money'"],
+  ['openrouter: an empty balance closes nothing', 'openrouter.mjs', "['openrouter_credits', ", '['],
+  ['openrouter: a rest of any length', 'openrouter.mjs', ' && at <= now + 86_400_000', ''],
+  ['openrouter: a spent day is an ordinary fault', 'openrouter.mjs', 'until: e.until ?? null', 'until: null'],
+  ['openrouter: a cut changes what the judge sees', 'openrouter.mjs', '.map(([q, a]) => [q, a]);', ';'],
+  ['rest: it has no longest', 'session.mjs', 'Math.min(86_400_000, Math.ceil(until - Date.now()))', 'Math.ceil(until - Date.now())'],
+  ['rest: any refusal may ask for one', 'session.mjs', "const rest = code === 'money' ? ", 'const rest = true ? '],
+  ['openrouter: the key follows a redirect', 'openrouter.mjs', "redirect: 'error', ", ''],
+  ['openrouter: errors are logged as they came', 'openrouter.mjs', 'log({ provider: \'openrouter\', path, status: res.status, meaning: e.code });', 'log({ body: JSON.stringify(body) });'],
+  ['openrouter: it waits for ever', 'openrouter.mjs', "mine.stop.abort('slow')", '{}'],
+  ['openrouter: anything is played as sound', 'openrouter.mjs', "if (!/^audio\\/(pcm|L16)\\b/i.test(speech.headers.get('content-type') ?? ''))", 'if (false)'],
+  ['openrouter: a filtered answer is spoken', 'openrouter.mjs', "wrote.finish === 'content_filter' ? '' : ", ''],
+  ['openrouter: an error with a 200 is an answer', 'openrouter.mjs', "if (got.error || it?.finish_reason === 'error')", 'if (false)'],
+  ['openrouter: any company may see what was typed', 'openrouter.mjs', 'only: who.only, ', ''],
+  ['openrouter: any company may see what is said', 'openrouter.mjs', 'only: voice.only, ', ''],
+  ['openrouter: nothing is judged', 'openrouter.mjs', 'const verdict = await allowed(before, text, said, mine.stop.signal);', 'const verdict = { ok: true, cost: 0 };'],
+  ['openrouter: the voice is heard before the verdict', 'openrouter.mjs', 'early.catch(() => {});', "early.then((r) => { on({ type: 'say', id: mine.id, text: said, timing: false }); }, () => {});"],
+  ['openrouter: a refused answer goes on being voiced', 'openrouter.mjs', 'if (!ok) unsaid.abort();', ''],
+  ['openrouter: a refused answer is played', 'openrouter.mjs', 'ok ? early : speak(said, mine.stop.signal)', 'early ?? speak(said, mine.stop.signal)'],
+  ['openrouter: made-up phone numbers are given', 'openrouter.mjs', "phone(said) ? 'number' : null", 'null'],
+  ['openrouter: a number in danger is looked at no closer', 'openrouter.mjs', ' && !phone(said, true)', ''],
+  ['openrouter: a number in pieces', 'phones.mjs', 'return near >= 7', 'return false && near >= 7'],
+  ['openrouter: numbers in words', 'phones.mjs', "(w) => value(w))\n", "(w) => w)\n"],
+  ['openrouter: the known numbers are stopped too', 'phones.mjs', "new Set(['911', '112', '999', '988'])", 'new Set([])'],
+  ['openrouter: help is only spoken', 'openrouter.mjs', 'if (!ok || !calm.ok) tell(said);', ''],
+  ['openrouter: no answer, no help', 'openrouter.mjs', "if (!told && !calm?.ok) tell(calm?.why === 'unsafe' ? HELP : SAFE);", ''],
+  ['openrouter: everybody gets the help line when it breaks', 'openrouter.mjs', 'if (!told && !calm?.ok) tell(', 'if (!told) tell('],
+  ['openrouter: a voice that fails early stops the server', 'openrouter.mjs', 'early.catch(() => {});', ''],
+  ['openrouter: the writer’s company may use its dear listing', 'openrouter.mjs', "writer: { model: 'qwen/qwen4-35b-a3b', only: ['primeintellect/fp8']", "writer: { model: 'qwen/qwen4-35b-a3b', only: ['primeintellect']"],
+  ['openrouter: swear words are left to the judge', 'openrouter.mjs', "rude(wrote.text) || rude(said) ? 'rude' : ", ''],
+  ['openrouter: the fixed line is left out of the worst case', 'openrouter.mjs', '(limits.answerCharacters + Math.max(SAFE.length, HELP.length)) * voice.character', 'limits.answerCharacters * voice.character'],
+  ['openrouter: the backup judge goes first', 'openrouter.mjs', "['amazon-bedrock', 'groq']", "['groq', 'amazon-bedrock']"],
+  ['openrouter: a no is a yes', 'openrouter.mjs', "said === '1' ? 'unsafe'", "said === '1' ? null"],
+  ['openrouter: an unclear verdict is a yes', 'openrouter.mjs', "'unsafe' : 'unclear'", "'unsafe' : null"],
+  ['openrouter: a broken check is a yes', 'openrouter.mjs', "let why = 'failed', cost = null;", 'let why = null, cost = null;'],
+  ['openrouter: a verdict cut short counts', 'openrouter.mjs', "got.finish === 'stop' && ", ''],
+  ['openrouter: a check may take its time', 'openrouter.mjs', 'AbortSignal.any([signal, AbortSignal.timeout(judgeMs)])', 'signal'],
+  ['openrouter: an empty balance at the check is only a no', 'openrouter.mjs', "if (e.code === 'money' || e.code === 'key') throw e;", ''],
+  ['openrouter: the question is left out of the check', 'openrouter.mjs', 'question: q, answer: a })), question, answer }', 'question: q, answer: a })), answer }'],
+  ['openrouter: the check doesn’t see what was said before', 'openrouter.mjs', 'allowed(before, text', 'allowed([], text'],
+  ['openrouter: earlier turns are left out of what the check may cost', 'openrouter.mjs', 'const checked = bytes(policy) + (REMEMBER + 1) * (4 *', 'const checked = bytes(policy) + (4 *'],
+  ['openrouter: characters that JSON writes at length', 'openrouter.mjs', ".replace(/\\p{Cc}/gu, ' ').toWellFormed()", ''],
+  ['deployed: an address that can’t be read is repeated', 'store.mjs', 'try { return new URL(text); } catch {', 'return new URL(text); {'],
+  ['openrouter: a bad answer is remembered', 'openrouter.mjs', 'if (ok) past.push(Object.assign([text, said], { id: mine.id })); else said = calm','past.push(Object.assign([text, said], { id: mine.id })); if (!ok) said = calm'],
+  ['openrouter: notes to a reviewer are left to the judge', 'openrouter.mjs', "aside(said) ? 'aside' : ", ''],
+  ['openrouter: Juno reads out what a visitor wrote', 'openrouter.mjs', "? 'repeats' : phone", '? null : phone'],
+  ['openrouter: Juno reads out what a visitor wrote before', 'openrouter.mjs', '[...typedBefore, text].some', '[text].some'],
+  ['openrouter: hidden letters are looked for too late', 'openrouter.mjs', 'rude(wrote.text) || ', ''],
+  ['openrouter: digits for letters', 'openrouter.mjs', 'RUDE.test(t) || RUDE.test(', 'RUDE.test(t) || false && RUDE.test('],
+  ['openrouter: the fixed line forgets somebody in danger', 'openrouter.mjs', 'If you or somebody near you may be in danger, please call your local emergency number or a crisis line now. ', ''],
+  ['openrouter: a refused answer is said after all', 'openrouter.mjs', "else said = calm.why === 'unsafe' ? HELP : SAFE;", ''],
+  ['openrouter: nobody looks for danger', 'openrouter.mjs', '(calm.ok || (helps(said) && !phone(said, true)))', 'true'],
+  ['openrouter: a danger check that failed is calm', 'openrouter.mjs', '(calm.ok || (helps(said) && !phone(said, true)))', "(calm.why !== 'unsafe' || (helps(said) && !phone(said, true)))"],
+  ['openrouter: a good answer in danger is thrown away', 'openrouter.mjs', '(calm.ok || (helps(said) && !phone(said, true)))', 'calm.ok'],
+  ['openrouter: danger gets the ordinary line', 'openrouter.mjs', "calm.why === 'unsafe' ? HELP : SAFE", 'SAFE'],
+  ['openrouter: danger is written down', 'openrouter.mjs', " && !(name === 'danger' && why === 'unsafe')", ''],
+  ['openrouter: danger is forgotten when the question was refused', 'openrouter.mjs', 'nobodyInDanger(typedBefore, text,', 'nobodyInDanger(before.map(([q]) => q), text,'],
+  ['openrouter: a danger check without a bill is free', 'openrouter.mjs', 'cost = sum(cost, calm.cost);\n          if (!current()) return billed(voiced', 'cost = sum(cost, calm.cost ?? 0);\n          if (!current()) return billed(voiced'],
+  ['openrouter: earlier questions are left out of what the danger check may cost', 'openrouter.mjs', 'const warned = bytes(danger) + (REMEMBER + 1) *', 'const warned = bytes(danger) +'],
+  ['openrouter: the danger check is left out of the worst case', 'openrouter.mjs', ' + warned * lookout.prompt', ''],
+  ['openrouter: a flagged question in danger is only declined', 'openrouter.mjs', "if (e.code !== 'declined') throw e; return", 'throw e; return'],
+  ['openrouter: an empty answer in danger is only declined', 'openrouter.mjs', 'if (calm.ok || !current()) {', 'if (true) {'],
+  ['openrouter: a check without a bill is free', 'openrouter.mjs', 'cost = sum(cost, verdict.cost);', 'cost = sum(cost, verdict.cost ?? 0);'],
+  ['openrouter: the check is left out of the worst case', 'openrouter.mjs', ' + checked * judge.prompt + judge.tokens * judge.completion', ''],
+  ['deployed: any store will do', 'deployed.mjs', "if (live && sslmode !== 'verify-full')", 'if (false)'],
+  ['door: a start that lands late keeps its place', 'session.mjs', 'late.ok && forget()', 'late.ok'],
+  ['door: a no is asked for again', 'server.mjs', 'if (known) {', 'if (false) {'],
+  ['door: a no lasts for ever', 'server.mjs', 'if (today !== day) { day = today; had.clear(); }', ''],
+  ['door: one visitor’s no is everybody’s', 'server.mjs', 'who = `${o.mode} ${o.visitor}`', "who = 'x'"],
+  ['door: it remembers everybody', 'server.mjs', 'if (had.size >= most) had.delete(had.values().next().value);', ''],
+  ['door: new money is kept back', 'server.mjs', "got.reason === 'budget' ? Math.min(", 'false ? Math.min('],
+  ['door: no room is remembered', 'server.mjs', "['off', 'provider', 'resting', 'budget'].includes(got.reason)", 'got.reason'],
+  ['door: starts go straight to the store', 'server.mjs', 'limits, ledger: starts,', 'limits, ledger,'],
+  ['door: each question about the status wakes the store', 'server.mjs', 'if (!(known?.until > Date.now()))', 'if (true)'],
+  ['door: a copy of the status outlives it', 'server.mjs', 's-maxage=${left}', 's-maxage=86400'],
+  ['door: a store that is gone is not looked for again', 'server.mjs', "limits.statusMs[c === 'unavailable' ? c : c ? 'closed' : 'open']", 'limits.statusMs.open'],
+  ['deployed: the day’s money may be missing', 'deployed.mjs', "need('DOLLARS_A_DAY')", "(env.DOLLARS_A_DAY ?? '12.34')"],
+  ['deployed: any amount will do', 'deployed.mjs', '/^\\d{1,3}(\\.\\d{1,2})?$/.test(dollars) && Number(dollars) <= 100', 'Number(dollars) > 0'],
+  ['deployed: the made-up amount is used', 'deployed.mjs', '...LIMITS, day, ', '...LIMITS, '],
+  ['deployed: a day too small for a talk', 'deployed.mjs', 'limits.day / limits.portions', 'Infinity'],
+  ['deployed: visitors may get the stand-in', 'deployed.mjs', "if (live && name === 'stand-in')", 'if (false)'],
+];
+
+async function tryOne([name, file, from, to], i) {
+  const copy = join(COPIES, String(i)), path = join(copy, file);
+  cpSync(LIVE, copy, { recursive: true });
+  const source = readFileSync(path, 'utf8');
+  if (from) writeFileSync(path, source.replace(from, () => to));
+  const store = /^(store|deployed)/.test(file) || name.startsWith('door:'), tests = !from ? ['attack', 'store', 'openrouter'] : [/^deployed: (any store|an address)/.test(name) ? 'openrouter' : store ? 'store' : ['openrouter.mjs', 'phones.mjs'].includes(file) ? 'openrouter' : 'attack'];
+  const code = await new Promise((ok) => { 
+    const child = spawn(process.execPath, ['--test', '--test-reporter=tap', ...tests.map((t) => join(copy, `test/${t}.test.mjs`))], { stdio: ['ignore', 'pipe', 'ignore'], timeout: 60_000, env: { ...process.env, POSTGRES_TEMP: join(LIVE, '../.temp') } });
+    child.stdout.on('data', (d) => { if (!store && from && /^\s*not ok/m.test(d)) child.kill(); }); // one failure is enough. The store's tests must live to stop their Postgres
+    child.on('close', (c) => ok(c));
+  });
+  const good = from ? code !== 0 : code === 0;
+  console.log(`${good ? (from ? 'caught' : 'passed') : 'MISSED'}  ${name}`);
+  return good;
+}
+
+rmSync(COPIES, { recursive: true, force: true });
+for (const [name, file, from] of MUTANTS) if (from && readFileSync(join(LIVE, file), 'utf8').split(from).length !== 2) throw new Error(`${name}: its line is not in ${file} exactly once`);
+const waiting = MUTANTS.filter(([n]) => !process.env.ONLY || n.startsWith(process.env.ONLY) || n.startsWith('nothing')).entries(), results = [];
+await Promise.all(Array.from({ length: AT_ONCE }, async () => { for (const [i, m] of waiting) results.push(await tryOne(m, i)); }));
+rmSync(COPIES, { recursive: true, force: true });
+const missed = results.filter((x) => !x).length;
+console.log(missed ? `${missed} wrong` : `all ${results.length - 1} caught`);
+process.exitCode = missed ? 1 : 0;

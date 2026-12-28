@@ -105,6 +105,10 @@ These pages have inline scripts and a style block, so each gets a `Content-Secur
 - The `/_headers` twin carries only the site-wide policy. On a host that reads it, these pages show their text, but their scripts don't run.
 - To publish the site without these pages, set `NEXT_LIVE` in `site/config.mjs` to `false`: the join then leaves `site/dist` as `build:site` wrote it. `node site/join.mjs --preview` writes the joined site to `site/joined/` either way.
 
+### The page that talks to the live service
+
+`LIVE_PAGE` in `site/config.mjs` publishes `demo/live/` at `/gallery/live/`. It is off: the folder is held back, and the build fails if any page's policy names the service. When it is on, that one address gets the site's policy with `https://live.avatarspec.org` and `wss://live.avatarspec.org` added to `connect-src`, in its header and in its `<meta>`, and the build fails if any other page has them. No page may use a microphone. After switching it on, run `npm run build:site`, `npm run site:addresses`, build `site/next` and join, then `node live/test/site.mjs`, which opens the joined site in a browser under its own headers.
+
 ## Look
 
 Brand v1.0 (`site/brand/BRAND.md`): Atkinson Hyperlegible Mono for the wordmark, headings, navigation and labels, Atkinson Hyperlegible Next for reading, both self-hosted; off-white and near-black; one accent, signal ultramarine, for links, focus and the mark. Light and dark follow the reader's system, with a switch in the header (`assets/theme.js`). Separation comes from whitespace and tint, not rules. Tokens are in `site/brand/tokens.css`, chrome in `site/styles/`; a demo's own stylesheet keeps its layout and takes the brand from the shell. The navigation, sidebars, tabs and footer leave out any page the build does not produce. Old addresses (`/adapters/`, `/getting-started/`, `/demo/`, `/component/`) redirect in `vercel.json`.

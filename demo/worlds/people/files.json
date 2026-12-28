@@ -7,12 +7,12 @@
       "sha256": "17474e386e0b9e1a700cc3d06b2b0882a2c376d9c6b49c7f8274409b8f8d2352"
     },
     "clips-female.glb.gz": {
-      "bytes": 2151746,
-      "sha256": "35779496345c7d7ec7f4b0adb3b75f554c277f3d823cc4162c0ab578f91e7626"
+      "bytes": 23885,
+      "sha256": "ef68811372129519f3706459df6d0198bbc0978545eb21c1c3adcc627b3a8a90"
     },
     "clips-male.glb.gz": {
-      "bytes": 2587298,
-      "sha256": "0d8729b6785db7255472636ea96cde5b46db0230abe5557d9af85b95ab87b5de"
+      "bytes": 27751,
+      "sha256": "28e58b40a61392a81aa332dcc07bdde91f66b21e9714a6f6a7bf37fbedf5dd93"
     },
     "dana/dana.glb.gz": {
       "bytes": 991849,

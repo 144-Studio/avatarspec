@@ -36,6 +36,11 @@ test('collects pages, saved link targets, chosen files and redirects', (t) => {
   });
 });
 
+test('a link target that is only there for now is left out', (t) => {
+  const { pages } = collect(lay(t, SITE), { keep, passing: (page, id) => page === '/spec/' && id === 'states' });
+  assert.deepEqual(pages['/spec/'], ['a&b']);
+});
+
 test('an unchanged build, and one that only adds, pass', (t) => {
   const list = collect(lay(t, SITE), { keep });
   assert.deepEqual(checkAddresses(lay(t, SITE), list), []);

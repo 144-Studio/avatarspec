@@ -19,8 +19,9 @@ const idsIn = (html) => new Set([...html.matchAll(/<[a-z][^>]*?\sid="([^"]+)"/gi
 const headingIds = (html) => [...html.matchAll(/<h[1-6]\b[^>]*?\sid="([^"]+)"/gi)].map((m) => decode(m[1]));
 
 /** What a build serves: `pages` maps each page to the link targets readers may have saved (every heading with an id,
- *  and any id a link on the site points at), `files` lists the other files `keep` accepts, `redirects` maps old to new. */
-export function collect(dist, { keep = () => true } = {}) {
+ *  and any id a link on the site points at), `files` lists the other files `keep` accepts, `redirects` maps old to new.
+ *  `passing` says which link targets are only there for now, and so are left out. */
+export function collect(dist, { keep = () => true, passing = () => false } = {}) {
   const pages = new Map();
   const files = [];
   const html = new Map();
@@ -43,7 +44,7 @@ export function collect(dist, { keep = () => true } = {}) {
   const config = join(dist, 'vercel.json');
   const redirects = existsSync(config) ? (JSON.parse(readFileSync(config, 'utf8')).redirects ?? []) : [];
   return {
-    pages: Object.fromEntries([...pages].sort(([a], [b]) => byName(a, b)).map(([p, ids]) => [p, [...ids].sort(byName)])),
+    pages: Object.fromEntries([...pages].sort(([a], [b]) => byName(a, b)).map(([p, ids]) => [p, [...ids].filter((id) => !passing(p, id)).sort(byName)])),
     files: files.sort(byName),
     redirects: Object.fromEntries(redirects.map((r) => [r.source, r.destination]).sort(([a], [b]) => byName(a, b))),
   };
@@ -132,9 +133,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     process.exitCode = problems.length ? 1 : 0;
   };
   if (command === 'update') {
-    const { ADDRESS_FILES } = await import('./config.mjs');
+    const { ADDRESS_FILES, PASSING_IDS } = await import('./config.mjs');
     const before = read();
-    const after = merge(before, collect(join(here, 'dist'), { keep: ADDRESS_FILES }));
+    const after = merge(before, collect(join(here, 'dist'), { keep: ADDRESS_FILES, passing: PASSING_IDS }));
     writeFileSync(LIST, `${JSON.stringify(after, null, 1)}\n`);
     console.log(`addresses: ${count(after)} listed, ${count(after) - count(before)} new`);
   } else if (command === 'live' && args[0]) {

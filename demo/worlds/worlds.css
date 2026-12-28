@@ -49,7 +49,7 @@ body:not(.is-demo) h1, #world .heard { position: absolute; width: 1px; height: 1
 #world .gallery [data-away] { outline: 3px solid #fff; }
 #world .gallery [data-away] img { visibility: hidden; } /* the world draws it now, in the same place */
 #world.choosing .caption { bottom: 152px; }
-@media (max-width: 500px) { #world .gallery div { max-width: 272px; } .world.choosing .caption { bottom: 228px; } }
+@media (max-width: 500px) { #world .gallery div { max-width: 272px; } #world.choosing .caption { bottom: 228px; } }
 
 #world .controls { position: absolute; left: 0; right: 0; bottom: 16px; display: flex; justify-content: center; gap: 8px; }
 #world .controls button {

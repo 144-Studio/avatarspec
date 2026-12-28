@@ -27,8 +27,9 @@ async function loadCharacter(url) {
 /**
  * Returns draw(s, t, { reduced, gaze, wide, blink }), which says whether the mouth is open or moving: s is Performance.at()
  * for the agent, t the moment in milliseconds, gaze where to look (-1 to 1 each way), wide how wide the eyes are.
+ * `shot` frames it another way: [metres from top to bottom, height of the middle].
  */
-export async function createToy(canvas, url) {
+export async function createToy(canvas, url, { shot } = {}) {
   const vrm = await loadCharacter(url);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
@@ -69,7 +70,7 @@ export async function createToy(canvas, url) {
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     // Head and shoulders, so the mouth and eyes are easy to read.
-    const [tall, middle] = w / h > 1.2 ? [0.9, 0.834] : [1.02, 0.86];
+    const [tall, middle] = shot ?? (w / h > 1.2 ? [0.9, 0.834] : [1.02, 0.86]);
     const far = tall / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
     camera.position.set(Math.sin(0.2) * far, middle + 0.16, Math.cos(0.2) * far);
     camera.lookAt(0, middle, 0);

@@ -5,18 +5,39 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
-  <title>An L3 avatar in 3D</title>
+  <title>Meet Understudy, a 3D character</title>
   <link rel="stylesheet" href="../demo.css">
   <link rel="stylesheet" href="three-demo.css">
+  <link rel="stylesheet" href="understudy.css">
+  <script type="module" src="understudy.js"></script>
   <script type="module" src="three-demo.js"></script>
 </head>
 <body>
   <header>
-    <h1>An L3 avatar in 3D</h1>
-    <p>Polybot, a CC0 robot by Polygonal Mind, as an Avatar Spec <strong>L3 (rigged 3D)</strong> package, drawn with three.js and three-vrm.</p>
+    <h1>Meet Understudy</h1>
+    <p>A CC0 character with all 15 mouth shapes. On the home page, it plays Juno.</p>
   </header>
 
-  <main class="viewer">
+  <main>
+  <section class="meet" aria-label="Understudy">
+    <div class="portrait" id="understudy"><img src="understudy/poster.webp" width="1440" height="1032" alt="Understudy, a small toy figure with a big round head"><canvas aria-hidden="true"></canvas></div>
+    <div class="beside">
+      <as-talk src="understudy/hello.ndjson" caption-length="60"></as-talk>
+      <div class="take">
+        <a class="get" href="../wall/understudy-stack.vrm" download="understudy.vrm">Download the .vrm</a>
+        <p>1.3 MB, VRM 1.0. <a href="../../LICENSES/CC0-1.0.txt">CC0 1.0</a>: no rights reserved, no credit needed.</p>
+        <p>Opens in three-vrm, Blender, Godot and TalkingHead. Inside: the 15 mouth shapes, VRM’s five vowel shapes, blinks, five emotions and a full skeleton.</p>
+        <p class="note">Some VRM tools may list some uses as not allowed, because the file leaves those settings blank. The licence is CC0, which allows them.</p>
+      </div>
+      <p class="next"><a href="../worlds/">Next: see avatars in a block world<span aria-hidden="true"> →</span></a></p>
+      <p class="note">The voice is computer-made, with Kokoro (Apache-2.0). Its makers don’t say where each voice comes from. We recorded nobody.</p>
+    </div>
+  </section>
+
+  <section class="robot" aria-labelledby="states">
+  <h2 id="states">Eight states in 3D</h2>
+  <p>Polybot, a CC0 robot by Polygonal Mind, as an Avatar Spec <strong>L3 (rigged 3D)</strong> package, drawn with three.js and three-vrm.</p>
+  <div class="viewer">
     <figure class="stage">
       <div class="view">
         <canvas id="stage" aria-hidden="true"></canvas>
@@ -50,12 +71,14 @@
       <label class="check"><input type="checkbox" id="card" checked> 2D package beside it</label>
       <label class="check"><input type="checkbox" id="reduced"> Reduced motion</label>
     </fieldset>
-  </main>
+  </div>
 
-  <section class="notes" aria-label="Notes">
+  <div class="notes">
     <p class="note">Each state is a pose with a cross-fade. Moods show only while the state is idle, so choosing a mood sets the state to idle.</p>
     <p class="note">The card beside it is Disc, a flat L0 package. A 3D scene shows a 2D package as a card that faces the camera (§6.4).</p>
-    <p class="note">The model is a <strong>VRM 0.x</strong> file, not VRM 1.0. No VRM 1.0 model released under CC0 could be verified, and the specification recommends VRM 1.0 for L3 without requiring it (§6.1), so this sample uses a CC0 0.x file. It is not a VRM 1.0 sample.</p>
+    <p class="note">Polybot is a <strong>VRM 0.x</strong> file. The specification recommends VRM 1.0 for L3 without requiring it (§6.1). Understudy, above, is VRM 1.0.</p>
+  </div>
   </section>
+  </main>
 </body>
 </html>

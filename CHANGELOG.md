@@ -16,7 +16,10 @@ All notable changes to Avatar Spec are listed here, newest first. Versions befor
 - The talking gallery: new mouths for 16 of the 30 faces, easier to tell apart when small. Six of them have the new shape for f and v (`tools/voice/mouths.mjs`).
 - Faces that only open and close no longer look stuck in a long phrase: at a quiet consonant the open mouth is drawn small for a moment (`voice/mouth.js`).
 - Drawn faces with more than one open shape no longer keep one of them for half a second or more while several short sounds go by: the strongest of those sounds is drawn too. One long sound stays as it is (`voice/mouth.js`).
-- `<as-talk>` on an iPhone: a player that listens to a live voice now comes before one that plays (`voice/sound.js`).
+- `<as-talk>` on an iPhone: a player that listens to a live voice now comes before one that plays, and a microphone counts until the page stops its tracks (`voice/sound.js`).
+- `<as-talk>`: `listen()` now stops a performance file that is playing. Before, the file's sound went on under the live voice, and its faces kept talking (`voice/as-talk.js`).
+- `<as-talk>` hears one live voice at a time: a second `listen()` ends the first once the second is ready, and changes nothing if it fails. `stop()` also ends a voice that is still opening. The same `<audio>` element can be heard again (`voice/as-talk.js`).
+- Understudy, a CC0 VRM 1.0 character with all 15 mouth shapes, can be heard and downloaded on the gallery's 3D page.
 
 ## Voice companion 0.1.0-draft (2026-12-26)
 

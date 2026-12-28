@@ -2,7 +2,7 @@
 //
 //   node site/addresses.mjs update             add what site/dist serves to the list; nothing is ever dropped
 //   node site/addresses.mjs live <origin>      check the list against a running site
-//   node site/addresses.mjs compare <a> <b>    list every file that differs between two builds
+//   node site/addresses.mjs compare <a> <b>    list every file that differs between two builds, browser scripts first
 //
 // The list (site/addresses.json) holds pages with their link targets, files, and redirects. To retire an address on
 // purpose, delete its line by hand. Nothing here is particular to this site: the paths come from the caller.
@@ -88,6 +88,7 @@ export const count = (list) => Object.keys(list.pages).length + Object.values(li
 export function compareBuilds(a, b) {
   const sums = (dir) => new Map(walk(dir).map((f) => [`/${relative(dir, f).split('\\').join('/')}`, createHash('sha256').update(readFileSync(f)).digest('hex')]));
   const [x, y] = [sums(a), sums(b)];
+  if (!x.size || !y.size) throw new Error(`${x.size ? b : a} is empty`);
   return {
     removed: [...x.keys()].filter((p) => !y.has(p)).sort(byName),
     added: [...y.keys()].filter((p) => !x.has(p)).sort(byName),
@@ -142,7 +143,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     report(await checkLive(args[0], read()), `all ${count(read())} answer at ${args[0]}`);
   } else if (command === 'compare' && args[1]) {
     const { removed, added, changed, same } = compareBuilds(args[0], args[1]);
-    for (const [word, paths] of Object.entries({ removed, added, changed })) for (const p of paths) console.log(`  ${word} ${p}`);
+    const differ = Object.entries({ removed, added, changed }).flatMap(([word, paths]) => paths.map((p) => ({ line: `  ${word} ${p}`, script: /\.m?js$/.test(p) })));
+    for (const { line } of [...differ.filter((d) => d.script), ...differ.filter((d) => !d.script)]) console.log(line);
     console.log(`compare: ${same} the same, ${changed.length} changed, ${added.length} added, ${removed.length} removed`);
     process.exitCode = removed.length || added.length || changed.length ? 1 : 0;
   } else {

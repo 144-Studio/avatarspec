@@ -5,6 +5,7 @@ The JSON Schemas (draft 2020-12) for Avatar Spec 0.1. Each one's `$id` is its UR
 | File | Describes |
 |---|---|
 | `0.1/avatar.json` | The package manifest, `avatar.json` (SPEC.md §7) |
+| `0.1/avatar-experimental.json` | The optional, experimental manifest members, such as `origin` (SPEC.md §7.10). A host ignores a member that fails it |
 | `0.1/expression.json` | The expression record (SPEC.md §4) |
 | `0.1/snapshot.json` | The stream frame `org.avatarspec.snapshot` (STREAM.md) |
 | `0.1/state-changed.json` | The stream frame `org.avatarspec.state.changed` (STREAM.md) |

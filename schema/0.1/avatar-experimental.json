@@ -1,0 +1,208 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://avatarspec.org/schema/0.1/avatar-experimental.json",
+  "title": "Avatar Spec 0.1 manifest, experimental members",
+  "description": "The shapes of the OPTIONAL, experimental members of avatar.json (SPEC.md §7.10). avatar.json does not use this schema: a manifest that fails here is still a valid package, and a host ignores the member that failed.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "$ref": "#/$defs/line",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "description": "This package's own version; semantic versioning RECOMMENDED"
+    },
+    "summary": {
+      "$ref": "#/$defs/line",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "description": "One short line in plain words, for a card or the top of a page"
+    },
+    "tags": {
+      "type": "array",
+      "maxItems": 20,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+        "maxLength": 40
+      },
+      "description": "Words to search by"
+    },
+    "samples": {
+      "$ref": "https://avatarspec.org/schema/0.1/avatar.json#/$defs/relativePath",
+      "description": "Generators only: the file that lists the sample avatars"
+    },
+    "mouth": {
+      "type": "object",
+      "required": [
+        "set",
+        "file"
+      ],
+      "properties": {
+        "set": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "maxLength": 40,
+          "description": "The mouth set the face draws (VOICE.md §6.1), e.g. shapes-6"
+        },
+        "file": {
+          "$ref": "https://avatarspec.org/schema/0.1/avatar.json#/$defs/relativePath",
+          "pattern": "\\.json$",
+          "description": "The mouth pictures: one JSON file, at most 128 KB"
+        }
+      },
+      "additionalProperties": true
+    },
+    "color": {
+      "type": "object",
+      "properties": {
+        "stage": {
+          "$ref": "https://avatarspec.org/schema/0.1/avatar.json#/$defs/hexColor",
+          "description": "The background that suits this avatar"
+        }
+      },
+      "additionalProperties": true
+    },
+    "origin": {
+      "type": "object",
+      "required": [
+        "steps"
+      ],
+      "properties": {
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/originStep"
+          },
+          "description": "Oldest first; the last step is this package"
+        },
+        "note": {
+          "$ref": "#/$defs/text",
+          "type": "string",
+          "maxLength": 4000,
+          "description": "Plain text for anything that does not fit a step"
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": true,
+  "$defs": {
+    "line": {
+      "description": "One line of plain text: no control characters, line breaks, direction controls, zero-width spaces, invisible marks or tag characters, and at least one character that shows. The joiners U+200C and U+200D are allowed, because some languages and emoji need them",
+      "allOf": [
+        {
+          "pattern": "^[^\\u0000-\\u001F\\u007F-\\u009F\\u061C\\u200B\\u200E\\u200F\\u2028\\u2029\\u202A-\\u202E\\u2060-\\u206F\\uFEFF\uDB40\uDC00-\uDB40\uDC7F]*$"
+        },
+        {
+          "pattern": "[^\\s\\u00AD\\u115F\\u1160\\u180E\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u206F\\u2800\\u3164\\uFE00-\\uFE0F\\uFEFF\\uFFA0\\u0000-\\u001F\\u007F-\\u009F\uDB40\uDC00-\uDB40\uDC7F\uDB40\uDD00-\uDB40\uDDEF]"
+        }
+      ]
+    },
+    "text": {
+      "description": "The same as line, but a new line (U+000A) is allowed",
+      "allOf": [
+        {
+          "pattern": "^[^\\u0000-\\u0009\\u000B-\\u001F\\u007F-\\u009F\\u061C\\u200B\\u200E\\u200F\\u2028\\u2029\\u202A-\\u202E\\u2060-\\u206F\\uFEFF\uDB40\uDC00-\uDB40\uDC7F]*$"
+        },
+        {
+          "pattern": "[^\\s\\u00AD\\u115F\\u1160\\u180E\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u206F\\u2800\\u3164\\uFE00-\\uFE0F\\uFEFF\\uFFA0\\u0000-\\u001F\\u007F-\\u009F\uDB40\uDC00-\uDB40\uDC7F\uDB40\uDD00-\uDB40\uDDEF]"
+        }
+      ]
+    },
+    "webAddress": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^https://[A-Za-z0-9][A-Za-z0-9.-]*(:[0-9]+)?([/?#][!#-;=?-Z_a-z~]*)?$",
+      "maxLength": 2000,
+      "description": "An https: address with a host and no user part. The pattern is enough for a validator that does not check format"
+    },
+    "originStep": {
+      "type": "object",
+      "description": "null in any member but by means \"not recorded\": someone looked and found nothing",
+      "required": [
+        "by"
+      ],
+      "properties": {
+        "by": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "required": [
+              "name"
+            ],
+            "properties": {
+              "name": {
+                "$ref": "#/$defs/line",
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "url": {
+                "$ref": "#/$defs/webAddress"
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "title": {
+          "$ref": "#/$defs/line",
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 200,
+          "description": "The name of the work at this step",
+          "minLength": 1
+        },
+        "url": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/webAddress"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Where the work at this step can be found"
+        },
+        "license": {
+          "$ref": "#/$defs/line",
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "SPDX id of the art licence at this step"
+        },
+        "licenseUrl": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/webAddress"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "changes": {
+          "$ref": "#/$defs/text",
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 4000,
+          "description": "Plain text: what these people changed"
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+}

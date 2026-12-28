@@ -6,6 +6,7 @@
 import * as THREE from './vendor/three.webgpu.js';
 import { asked, smoothstep } from './runtime/math.js';
 import { rocking } from './stages/block/climb.js';
+import { soundAddress } from '../../voice/performance.js';
 import { openPerformance } from './runtime/performance.js';
 import { COURTYARD, LEVER } from './stages/block/place.js';
 import { gripAt } from './stages/block/things.js';
@@ -66,8 +67,9 @@ export async function start({ slow, audio, giveUp }) {
   setCalm();
 
   const sound = createSound({ machine: place.machine || { x: 2.75, z: -2.7 }, audio });
-  const lines = [...show.voice.utterances.values()].filter((u) => u.audio);
-  const voiced = Promise.all(lines.map(async (u) => [u.audio, await (await fetch(file(`performances/${u.audio}`))).arrayBuffer()]))
+  const heard = (u) => soundAddress(u.audio, file('performances/')); // nothing outside this folder
+  const lines = [...show.voice.utterances.values()].filter(heard);
+  const voiced = Promise.all(lines.map(async (u) => [u.audio, await (await fetch(heard(u))).arrayBuffer()]))
     .then((files) => sound.setVoices(show, new Map(files), (agent) => bodies.get(agent).eyes()))
     .catch(console.error); // it still plays, with captions
   const captions = createCaptions(document.getElementById('caption'), document.getElementById('scene'), show, { cuts: () => (tall && view.camera.aspect < 0.8 ? tall : wide) });

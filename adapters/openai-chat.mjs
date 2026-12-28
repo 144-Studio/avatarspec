@@ -85,8 +85,5 @@ function emptyDelta(d) {
 }
 
 function errorCause(err) {
-  const code = Number(err?.code);
-  if (code === 408) return 'timed-out';
-  if (code === 402 || code === 429) return 'failed';
-  return 'failed';
+  return Number(err?.code) === 408 ? 'timed-out' : 'failed';
 }

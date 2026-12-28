@@ -2,7 +2,7 @@
 // hashes, and draws the body from the atlas on one canvas (SPEC.md §6.1, §7.6, §8.4; SCENE.md §3, §5).
 // No inline script or style (strict CSP), no network beyond same-origin package files, no package code.
 
-import { cleanName, substituteName } from '../../component/as-avatar.js';
+import { badgeFor, cleanName, substituteName } from '../../component/as-avatar.js';
 
 const PACKAGE = new URL('../../packages/toon-adventurer/avatar.json', import.meta.url);
 const NAME = 'Wren'; // a made-up agent name for the demo
@@ -18,7 +18,6 @@ const FACING_ON = 0.25; // m/s: facing turns only once velocity passes this the 
 const FACING_HOLD = 150; // ms between two turns at least
 const FADE = 150; // ms cross-fade between clips (SPEC.md §8.2 allows up to 200); none under reduced motion
 const STEP_M = 0.5; // m: position steps under reduced motion
-const BAD = new Error('package refused');
 
 // ---------- fetching, same-origin only, every file but the manifest checked against its hash ----------
 
@@ -317,15 +316,8 @@ function draw(now) {
 }
 
 // The standard attention badge at the bottom-right of the avatar's box (SPEC.md §8.2), drawn by the page.
-const GLYPH = { approval: '?', input: '?', select: '?', auth: '!', alert: '!' };
-function badgeState() {
-  if (sim.mode === 'needs-you') return { glyph: GLYPH[sim.attention] || '?', kind: 'attention' };
-  if (sim.mode === 'error') return { glyph: '!', kind: 'error' };
-  if (sim.mode === 'offline') return { glyph: 'z', kind: 'offline' };
-  return null;
-}
 function placeBadge(right, bottom) {
-  const b = badgeState();
+  const b = badgeFor({ attention: sim.attention }, sim.mode);
   badge.hidden = !b;
   if (!b) return;
   if (badge.textContent !== b.glyph) badge.textContent = b.glyph;
@@ -407,7 +399,7 @@ try {
 } catch (e) {
   const out = $('error');
   out.hidden = false;
-  out.textContent = `The package could not be shown: ${e && e.message ? e.message : BAD.message}`;
+  out.textContent = `The package could not be shown: ${e && e.message ? e.message : 'package refused'}`;
   $('status').textContent = '';
   canvas.setAttribute('aria-label', 'The sprite could not be loaded');
 }

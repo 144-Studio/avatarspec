@@ -21,7 +21,7 @@ const port = Number(args.port ?? 8478);
 const AGENT = process.env.AVATARSPEC_AGENT ?? 'scout';
 
 const producer = new AvatarProducer({ producer: 'urn:avatarspec:example:claude-code-hooks' });
-producer.addAgent(AGENT, { name: 'Scout', package: { id: 'urn:avatarspec:sample:moods-states', level: 'L1' } });
+producer.addAgent(AGENT, { name: 'Scout', package: { id: 'urn:avatarspec:generator:dicebear-moods-states', level: 'L1' } });
 const { broadcastSource, close } = await startServer({ producer, port, open: '/examples/stream-adapters/claude-code-hooks/' });
 
 if (args.live === 'true') live(); else await fixture();

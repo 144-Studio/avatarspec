@@ -103,7 +103,6 @@ const event = (t, agent, name, target) => emit(t, 'event', agent, { event: name,
 const ix = {
   proposed: (t, id, verb, from, to, { deadline = 2.5, payload, anchor = 'adjacent' } = {}) => emit(t, 'interaction.proposed', from, { id, verb, from, to, anchor: { mode: anchor }, deadline: iso(t + deadline), ...(payload ? { payload } : {}) }),
   accepted: (t, id, to, readyAt) => emit(t, 'interaction.accepted', to, { id, readyAt: iso(readyAt) }),
-  declined: (t, id, to, reason) => emit(t, 'interaction.declined', to, { id, reason }),
   anchored: (t, id, agent) => emit(t, 'interaction.anchored', agent, { id }),
   started: (t, id, from, verb, lead, duration) => {
     const roles = { greet: ['initiator', 'responder'], handoff: ['giver', 'receiver'], 'celebrate-with': ['initiator', 'responder'] }[verb];
@@ -205,7 +204,7 @@ ix.accepted(42.5, 'celebrate-1', 'echo', 42.5);
 ix.proposed(52, 'handoff-2', 'handoff', 'nova', 'juniper', { deadline: 2, payload: { workItem: { kind: 'task', ref: 'task-157' } } });
 ix.accepted(52.6, 'handoff-2', 'juniper', 55.6);
 {
-  const a = walkByPath(52.7, 'juniper', [[9.5, 0, 5.5], [9.5, 0, 2.5]], 1.0, { facing: 'n' });
+  walkByPath(52.7, 'juniper', [[9.5, 0, 5.5], [9.5, 0, 2.5]], 1.0, { facing: 'n' });
   state(54, 'juniper', 'error', { cause: 'failed' });
   ix.aborted(54.1, 'handoff-2', 'juniper', 'state');
   // The host stops Juniper where it is (1.5 m along) and sends it home.
@@ -213,7 +212,6 @@ ix.accepted(52.6, 'handoff-2', 'juniper', 55.6);
   pose(54.2, 'juniper', { facing: 'n' });
   const b = walkByPath(55.5, 'juniper', [[9.5, 0, 4.0], [9.5, 0, 5.5]], 1.0, { facing: 'w' });
   b.done();
-  void a;
 }
 state(58, 'quill', 'idle');
 state(59, 'juniper', 'idle');

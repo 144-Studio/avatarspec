@@ -19,7 +19,7 @@ ANTHROPIC_API_KEY=… node run.mjs --live [--prompt "…"]
 ANTHROPIC_API_KEY=… ANTHROPIC_BASE_URL=https://ai-gateway.vercel.sh node run.mjs --live   # through a gateway
 ```
 
-`client.messages.stream()` with extended thinking and the `web_search` server tool; `ANTHROPIC_MODEL` overrides the model.
+`client.messages.stream()` with adaptive thinking and the `web_search` server tool. `ANTHROPIC_MODEL` overrides the model; choose one that has adaptive thinking.
 
 ## Mapping
 

@@ -23,7 +23,7 @@ test('frames validate and follow the ordering, coalescing and renewal rules', as
   const producer = new AvatarProducer({ now: () => now, coalesceMs: 250 });
   const frames = [];
   producer.subscribe((f) => frames.push(f));
-  producer.addAgent('scout', { name: 'Scout', package: { id: 'urn:avatarspec:sample:moods-states', level: 'L1' } });
+  producer.addAgent('scout', { name: 'Scout', package: { id: 'urn:avatarspec:generator:dicebear-moods-states', level: 'L1' } });
 
   const before = frames.length;
   producer.claim('scout', { state: 'idle' });
@@ -51,6 +51,28 @@ test('frames validate and follow the ordering, coalescing and renewal rules', as
   assert.ok(vSnap(snap), JSON.stringify(vSnap.errors));
   assert.equal(snap.data.agents[0].expression.state, 'error');
   assert.equal(snap.seq, frames.at(-1).seq, 'the snapshot carries the current seq');
+  producer.close();
+});
+
+test('a mood set or cleared while a state change waits is in the frame that follows', async () => {
+  const producer = new AvatarProducer({ coalesceMs: 20 });
+  const frames = [];
+  producer.subscribe((f) => frames.push(f));
+  const moodOf = () => frames.filter((f) => f.type === 'org.avatarspec.state.changed').at(-1).data.mood;
+  const settle = () => new Promise((r) => setTimeout(r, 60));
+  producer.addAgent('scout');
+  producer.claim('scout', { state: 'thinking' });
+  producer.claim('scout', { state: 'working' });
+  producer.setMood('scout', { mood: 'glad', reason: 'tests pass' });
+  await settle();
+  assert.equal(moodOf(), 'glad');
+  assert.equal(producer.snapshotFrame().data.agents[0].expression.mood, 'glad');
+  producer.claim('scout', { state: 'thinking' });
+  producer.claim('scout', { state: 'idle' });
+  producer.clearMood('scout');
+  await settle();
+  assert.equal(moodOf(), null);
+  assert.equal(producer.snapshotFrame().data.agents[0].expression.mood, null);
   producer.close();
 });
 

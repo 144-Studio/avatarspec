@@ -7,7 +7,6 @@ import { createOpenAIAgentsAdapter } from '../../../../adapters/openai-agents.mj
 
 export const name = 'openai-agents';
 export const expected = ['thinking', 'working', 'needs-you/approval', 'working', 'thinking', 'speaking', 'idle'];
-export const needs = ['@openai/agents', 'openai', 'zod'];
 
 export async function run({ baseUrl, key, model, record, log, importFrom }) {
   const agents = await importFrom('@openai/agents');

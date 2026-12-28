@@ -67,7 +67,7 @@ export function createClaudeAgentSdkAdapter(rawEmit, opts = {}) {
           return;
         case 'assistant': {
           if (!topLevel(m)) return;
-          if (m.error) { emit({ state: 'error', cause: assistantErrorCause(m.error) }); return; }
+          if (m.error) { emit({ state: 'error', cause: 'failed' }); return; }
           const blocks = m.message?.content ?? [];
           const tool = blocks.find((b) => b.type === 'tool_use' || b.type === 'server_tool_use' || b.type === 'mcp_tool_use');
           if (tool) emit({ state: 'working', detail: tool.name });
@@ -114,11 +114,6 @@ export function createClaudeAgentSdkAdapter(rawEmit, opts = {}) {
   };
 }
 
-function assistantErrorCause(code) {
-  if (code === 'rate_limit' || code === 'overloaded') return 'failed';
-  if (code === 'authentication_failed' || code === 'billing_error' || code === 'account_on_hold') return 'failed';
-  return 'failed';
-}
 function terminalCause(reason) {
   if (reason === 'blocking_limit') return 'stuck';
   if (reason === 'aborted_streaming') return 'cancelled';

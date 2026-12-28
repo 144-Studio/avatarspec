@@ -8,6 +8,7 @@ import { EXPRESSION, planSpeech, smoothstep } from './motion.js';
 
 const REST = [0, 0.3, 0.2], TALK = [-0.62, 0.34, 1.05]; // an arm, in radians from hanging straight: forward, to the side, elbow
 const GROUND = 0xbfe0ef;
+const EMOTIONS = ['happy', 'surprised', 'relaxed', 'sad', 'angry'];
 
 async function loadCharacter(url) {
   // A model file can name outside images and buffers. Refuse every address except the blob: ones made for pictures inside
@@ -25,9 +26,11 @@ async function loadCharacter(url) {
 }
 
 /**
- * Returns draw(s, t, { reduced, gaze, wide, blink, plain }), which says whether the mouth is open or moving: s is Performance.at()
+ * Returns draw(s, t, { reduced, gaze, wide, blink, plain, turn, emotion }), which says whether the mouth is open or moving: s is Performance.at()
  * for the agent, t the moment in milliseconds, gaze where to look (-1 to 1 each way), wide how wide the eyes are.
  * With plain it does not smile: its mouth is level, a little concerned, and its hand stays down.
+ * turn is how far the whole body is turned, in radians (to its left is more). emotion is one of EMOTIONS, held until it
+ * changes, in place of the page's own smile and brows; it goes on talking and blinking.
  * `shot` frames it another way: [metres from top to bottom, height of the middle].
  */
 export async function createToy(canvas, url, { shot } = {}) {
@@ -62,7 +65,7 @@ export async function createToy(canvas, url, { shot } = {}) {
   const show = (name, value) => { if (vrm.expressionManager.getExpression(name)) vrm.expressionManager.setValue(name, value); };
   const hips = bone('hips').position.clone();
   const camera = new THREE.PerspectiveCamera(22, 1, 0.1, 20);
-  const plans = new Map(), life = { at: performance.now(), listen: 0, clock: 0 };
+  const plans = new Map(), life = { at: performance.now(), listen: 0, clock: 0 }, felt = Object.fromEntries(EMOTIONS.map((e) => [e, 0]));
   const sway = (t, p) => Math.sin(t * 0.73 + p) * 0.6 + Math.sin(t * 1.31 + p * 2.3) * 0.4;
 
   function frame() {
@@ -78,7 +81,7 @@ export async function createToy(canvas, url, { shot } = {}) {
     camera.updateProjectionMatrix();
   }
 
-  return (s, t, { reduced = false, gaze = { x: 0, y: 0 }, wide = 0, blink = false, plain = false } = {}) => {
+  return (s, t, { reduced = false, gaze = { x: 0, y: 0 }, wide = 0, blink = false, plain = false, turn: around = 0, emotion = null } = {}) => {
     frame();
     const now = performance.now(), dt = Math.min(0.1, (now - life.at) / 1000);
     life.at = now;
@@ -96,6 +99,7 @@ export async function createToy(canvas, url, { shot } = {}) {
     life.listen += (wants - life.listen) * (1 - Math.exp(-dt * 7));
     const ear = life.listen, calm = reduced ? 0 : smoothstep(0, 1.2, c), /* it starts from the still picture, so taking over from that never jumps */ breath = Math.sin(c * 1.6) * calm;
 
+    vrm.scene.rotation.y = around;
     bone('hips').position.set(hips.x + sway(c * 0.5, 1) * 0.006 * calm, hips.y, hips.z);
     bone('spine').quaternion.copy(turn(ear * 0.06 * calm, 0, 0));
     bone('chest').quaternion.copy(turn(breath * 0.012, 0, 0));
@@ -111,9 +115,17 @@ export async function createToy(canvas, url, { shot } = {}) {
     }
 
     show('blink', blink ? 1 : 0);
-    show('surprised', Math.max(wide * 0.9, talk.brow * 0.35));
-    show('happy', s.talking || cut || plain ? 0 : 0.25);
-    show('sad', plain ? 0.4 : 0); // its shut mouth curves up by itself, and this levels it
+    const own = {
+      surprised: Math.max(wide * 0.9, talk.brow * 0.35),
+      happy: s.talking || cut || plain ? 0 : 0.25,
+      sad: plain ? 0.4 : 0, // its shut mouth curves up by itself, and this levels it
+    };
+    for (const e of EMOTIONS) {
+      const to = e === emotion ? 1 : 0, left = to - felt[e];
+      felt[e] = reduced || Math.abs(left) < 0.01 ? to : felt[e] + left * (1 - Math.exp(-dt * 12));
+    }
+    const rest = Math.max(0, 1 - Object.values(felt).reduce((a, b) => a + b));
+    for (const e of EMOTIONS) show(e, (own[e] ?? 0) * rest + felt[e]);
     for (const [v, name] of Object.entries(EXPRESSION)) show(name, talk.weights[v] || 0);
     show('lookLeft', Math.max(0, gaze.x)); // its left is our right
     show('lookRight', Math.max(0, -gaze.x));

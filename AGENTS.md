@@ -53,7 +53,7 @@ Three files are generated and committed. After changing their sources, rebuild t
 | `packages/` | Sample packages, a git submodule with its own repository. Change them there, not here. |
 | `examples/` | Example manifests, and a demo for each stream adapter |
 | `demo/` | The gallery |
-| `site/` | The site builder, with the document pages in `site/next/`. `site/dist/` is generated and never committed. |
+| `site/` | The site builder, with the document pages in `site/next/`. `site/dist/` is generated and never committed. `site/decisions/` says why it is built this way. |
 | `tools/` | The schema validator, the component and voice builds, and the tools behind the 3D, scene and voice demos. The package converter lives with the packages. |
 
 ## Changing the specification

@@ -29,6 +29,26 @@ export const VRM5 = {
 };
 export const isShut = (v) => v === 'sil' || v === 'PP';
 
+const LONG_OPEN = 350, QUIET = new Set(['DD', 'kk', 'SS', 'nn']);
+/** A mouth with one open shape looks stuck in a long phrase. At a quiet consonant it is drawn small for a moment, and stays open. */
+function pulse(track, cues, open, hold) {
+  let i = 0; // the first cue not looked at yet
+  return track.flatMap((x, n) => {
+    const until = track[n + 1]?.t;
+    if (x.shape !== open || until === undefined) return [x];
+    const parts = [x];
+    let since = x.t;
+    while (i < cues.length && cues[i].t < x.t) i++;
+    for (; i < cues.length && cues[i].t < until; i++) {
+      const { t } = cues[i];
+      if (t - since < LONG_OPEN || until - t < 2 * hold || !QUIET.has(viseme(cues[i].viseme))) continue;
+      since = t + hold;
+      parts.push({ ...x, t, weight: Math.min(x.weight, 0.2) }, { ...x, t: since });
+    }
+    return parts;
+  });
+}
+
 /** The cue showing at `t` ms, or null. Cues are sorted by t; one without `d` lasts until the next. */
 export function cueAt(cues, t) {
   let lo = 0, hi = cues.length - 1, found = -1;
@@ -49,6 +69,7 @@ export const setFor = (name, has) => (Object.hasOwn(SETS, name) ? name : ['shape
  * Drawn mouths for a set, each held for at least `hold` ms so 2D art does not flicker: 88 is five frames at 60 a second, and a little spare.
  * Lip closures win: a short one is lengthened, and so is a short f or v, whose teeth on the lip are easy to see. Other short shapes give their time to an open neighbour, never to shut lips, so
  * the mouth is not left shut through a quick word like "bubbles"; one with shut lips on both sides is lengthened instead.
+ * With `open-close`, a long open stretch is drawn small for a moment now and then.
  * Returns [{ t, shape, weight }], ending closed.
  */
 export function drawnTrack(cues, set, { hold = 88, end = null } = {}) {
@@ -84,9 +105,9 @@ export function drawnTrack(cues, set, { hold = 88, end = null } = {}) {
       drop(r);
       r = next;
     }
-    if (r.before?.shape === r.shape) { const same = r; r = r.before; drop(same); }
+    if (r.before?.shape === r.shape) { const same = r; r = r.before; r.weight = Math.max(r.weight, same.weight); drop(same); }
   }
   const track = [];
   for (let x = first; x; x = x.after) track.push({ t: x.t, shape: x.shape, weight: x.weight });
-  return track;
+  return set === 'open-close' ? pulse(track, cues, map.aa, hold) : track;
 }

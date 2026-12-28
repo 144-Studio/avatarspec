@@ -20,7 +20,7 @@ Paste that into an empty page and press Play. It uses our sample conversation. F
 | `headtts.js` | Turns HeadTTS timings into mouth cues and caption words |
 | `listener.js`, `features.js`, `listener-model.js` | Works out mouth shapes from sound alone |
 | `live.js` | Runs the listener on a live track and delays the sound to match |
-| `sound.js` | Asks an iPhone on silent to play the sound, as it does for a video. A page that uses a microphone sets `navigator.audioSession.type` to `'play-and-record'` itself, and this leaves it alone |
+| `sound.js` | Asks an iPhone on silent to play the sound, as it does for a video, except while a player listens to a live voice that may be a microphone. A page that uses a microphone sets `navigator.audioSession.type` to `'play-and-record'` itself, and this leaves it alone |
 | `as-talk.js` | The `<as-talk>` element |
 
 A file can only name sound and faces in its own folder or below. To let it use another site, list it: `<as-talk src="…" allow="https://sounds.example">`. It asks for them without cookies and follows no redirects. A sound can be up to 16 MB and a face 4 MB, and there are limits on how many a file can use, how much sound it can unpack to and how many pictures its faces hold (`LIMITS` in `performance.js`). If the file gives a sound's `sha256`, the player checks it, but only on https pages and localhost: browsers don't offer hashing elsewhere.

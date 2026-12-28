@@ -9,7 +9,7 @@ import { cuesFrom } from '../headtts.js';
 import { Listener } from '../listener.js';
 import { captionPages, cuesFromSound, cutShort } from '../live.js';
 import { MODEL } from '../listener-model.js';
-import { quiet, silentHint, sounding } from '../sound.js';
+import { listening, quiet, silentHint, sounding } from '../sound.js';
 
 const header = { type: 'performance', format: FORMAT, recording: true };
 const start = (at, utterance, extra = {}) => ({ at, type: 'voice.start', agent: 'scout', data: { utterance, ...extra } });
@@ -126,6 +126,17 @@ test('quick words between shut lips still open the mouth, and a short pause does
   assert.deepEqual(pause.map((d) => d.shape), ['wide', 'closed']);
   const f = drawnTrack([{ t: 0, d: 200, viseme: 'E' }, { t: 200, d: 50, viseme: 'FF' }, { t: 250, d: 200, viseme: 'oh' }], 'shapes-6', { end: 450 });
   assert.deepEqual(f.map((d) => d.shape), ['open', 'teeth', 'round', 'closed'], 'a short f is seen');
+});
+
+test('a mouth with one open shape is drawn small now and then in a long phrase, and never shuts', () => {
+  const said = ['aa', 'nn', 'aa', 'DD', 'ih', 'kk', 'E', 'SS', 'aa', 'nn', 'oh', 'RR'], cues = [...said.map((v, i) => ({ t: i * 100, viseme: v, weight: 0.9 })), { t: 1200, d: 100, viseme: 'PP' }];
+  const track = drawnTrack(cues, 'open-close'), small = track.filter((x) => x.shape === 'open' && x.weight < 0.4);
+  assert.deepEqual(small.map((x) => x.t), [500], 'at the first quiet consonant after 350 ms');
+  assert.ok(track.every((x) => x.shape === 'open' || x.t >= 1200), 'it stays open until the lips close');
+  assert.ok(track.every((x, i) => !track[i + 1] || track[i + 1].t - x.t >= 88), 'every picture is held');
+  const joined = drawnTrack([{ t: 0, d: 150, viseme: 'aa', weight: 0.2 }, { t: 180, d: 200, viseme: 'aa', weight: 0.9 }], 'open-close');
+  assert.equal(joined[0].weight, 0.9, 'a quiet start does not keep a loud word small');
+  assert.deepEqual(drawnTrack(cues.map((c) => ({ ...c, viseme: c.viseme === 'PP' ? 'PP' : 'aa' })), 'open-close').length, 2, 'one long vowel stays as it is');
 });
 
 test('only voice.end stops the mouth: the user speaking does not', () => {
@@ -433,7 +444,17 @@ test('the page says it plays media only while something plays', (t) => {
   quiet(b); t.mock.timers.tick(2000);
   assert.equal(audioSession.type, 'auto');
   sounding(a); quiet(a); quiet(a, true);
-  assert.equal(audioSession.type, 'auto', 'at once, for a microphone');
+  assert.equal(audioSession.type, 'auto', 'at once');
+  sounding(a); listening(b);
+  assert.equal(audioSession.type, 'auto', 'a player that listens comes before one that plays');
+  sounding(a); quiet(a); sounding(a); t.mock.timers.tick(2000);
+  assert.equal(audioSession.type, 'auto', 'and before one that starts while it listens');
+  quiet(b); t.mock.timers.tick(2000);
+  assert.equal(audioSession.type, 'playback', 'it has stopped listening, and the other still plays');
+  listening(a);
+  assert.equal(audioSession.type, 'auto', 'the one that played now listens');
+  quiet(a); t.mock.timers.tick(2000);
+  assert.equal(audioSession.type, 'auto');
   audioSession.type = 'playback';
   sounding(a); quiet(a); t.mock.timers.tick(2000);
   assert.equal(audioSession.type, 'playback', 'the page set it before we did');
@@ -447,4 +468,58 @@ test('the page says it plays media only while something plays', (t) => {
   sounding(a); quiet(a); t.mock.timers.tick(2000); // nothing to set, and nothing breaks
   on({ maxTouchPoints: 0 });
   assert.equal(silentHint(), '', 'a desktop has no such switch');
+});
+
+test('a page that already runs an older copy of the player can still play and listen', async (t) => {
+  const key = Symbol.for('avatarspec.sound'), page = globalThis[key], was = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  t.after(() => { globalThis[key] = page; Object.defineProperty(globalThis, 'navigator', was); });
+  const audioSession = { type: 'auto' }, older = {}, a = {};
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { audioSession } });
+  globalThis[key] = { players: new Set([older]), ours: false }; // what the older copy keeps
+  const copy = await import('../sound.js?second-copy');
+  copy.sounding(a);
+  assert.equal(audioSession.type, 'playback');
+  copy.listening(a);
+  assert.equal(audioSession.type, 'auto');
+  copy.quiet(a, true);
+  assert.equal(audioSession.type, 'playback', 'the older copy still plays');
+});
+
+test('a player that listens stays one while its own sound fails to start, or is stopped', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const real = Object.getOwnPropertyDescriptor(globalThis, 'navigator'), added = [], audioSession = { type: 'auto' }, asked = [];
+  const put = (o) => { for (const [k, v] of Object.entries(o)) { if (!(k in globalThis)) added.push(k); globalThis[k] = v; } };
+  t.after(() => { for (const k of added) delete globalThis[k]; Object.defineProperty(globalThis, 'navigator', real); });
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { audioSession } });
+  class El { constructor() { this.textContent = ''; } append() {} replaceChildren() {} setAttribute() {} getAttribute() { return null; } hasAttribute() { return false; } addEventListener() {} dispatchEvent() {} attachShadow() { return new El(); } }
+  put({
+    HTMLElement: El, HTMLMediaElement: class {}, MediaStream: class {}, customElements: { define() {} }, CSSStyleSheet: class { replaceSync() {} },
+    document: { createElement: () => new El(), baseURI: 'https://example.org/' }, matchMedia: () => ({ matches: false }),
+    AudioContext: class { closed = false; resume() { return new Promise((yes, no) => { asked.push({ yes, no }); }); } async close() { this.closed = true; } }, // the test answers for the browser
+  });
+  const { AsTalk } = await import('../as-talk.js'), other = {};
+  const player = async () => { audioSession.type = 'auto'; asked.length = 0; const p = new AsTalk(); await p.load(JSON.stringify({ type: 'performance', format: 'avatarspec-performance/0.1-draft' })); return p; };
+  const typeWith = () => { sounding(other); const { type } = audioSession; quiet(other, true); return type; }; // what the page says once another player plays
+
+  let p = await player(), pressed = p.play();
+  const opening = p.listen('a', new MediaStream()).catch(() => {}), { context } = p;
+  asked[0].no(); await pressed;
+  assert.equal(typeWith(), 'auto', 'the microphone is still opening');
+  assert.equal(context.closed, false, 'and keeps the sound it waits for');
+  p.stop();
+  assert.equal(typeWith(), 'auto', 'stopped, but the microphone still opens');
+  asked[1].no(); await opening;
+  assert.equal(typeWith(), 'playback', 'it did not open');
+
+  p = await player(); pressed = p.play();
+  listening(p); p.hearing = { stop() {} };
+  asked[0].no(); await pressed;
+  assert.equal(typeWith(), 'auto', 'the microphone is open');
+  p.stop();
+
+  p = await player(); pressed = p.play();
+  p.listen('a', new HTMLMediaElement()).catch(() => {});
+  asked[0].no(); await pressed;
+  assert.equal(audioSession.type, 'playback', 'an <audio> voice counts as playing');
+  asked[1].no();
 });

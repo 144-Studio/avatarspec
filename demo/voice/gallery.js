@@ -65,7 +65,6 @@ async function start() {
   playing = { node, from, late: delay(), read: performance.now(), heard: 0, length: start.buffer.duration * 1000 };
   talk.textContent = 'Stop';
   $('hint').textContent = silentHint();
-  $('hint').hidden = !$('hint').textContent;
 }
 function stop(reason) {
   const t = Math.round(time());
@@ -148,6 +147,7 @@ function frame() {
   costs.push(performance.now() - began);
   if (costs.length > 2000) costs.shift();
 }
+if (silentHint()) { $('hint').textContent = '\u00a0'; $('hint').hidden = false; } // keep its line free from the start, so the faces do not move when it appears
 let starting = false; // the sound is still loading: a second press must not start it twice
 async function begin() {
   if (starting) return;
@@ -156,8 +156,17 @@ async function begin() {
 }
 talk.addEventListener('click', () => (playing ? stop('interrupted') : begin()));
 for (const f of faces) tile(f).firstChild.addEventListener('click', () => pick(f));
-everyone.addEventListener('click', () => { const was = one; show(null); tile(was).firstChild.focus({ preventScroll: true }); });
-addEventListener('keydown', (e) => { if (e.key === 'Escape' && playing) stop('interrupted'); });
+function bringBack() {
+  const was = one, lost = document.activeElement === everyone; // that button is about to hide, so the keyboard goes to the face
+  show(null);
+  if (lost) tile(was).firstChild.focus({ preventScroll: true });
+}
+everyone.addEventListener('click', () => { everyone.focus({ preventScroll: true }); bringBack(); }); // Safari gives a pressed button no focus
+addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  if (playing) stop('interrupted');
+  if (one && !player.contains(e.target)) bringBack(); // Escape in the player above is about the player
+});
 small.addEventListener('change', () => wall.classList.toggle('small', small.checked));
 status.textContent = `${faces.length} avatars ready.`;
 status.className = 'visually-hidden'; // said, and no longer in the way

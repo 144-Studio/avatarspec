@@ -4,7 +4,7 @@
 // ?face=cats puts another gallery avatar in the picture.
 
 import * as THREE from './vendor/three.webgpu.js';
-import { asked, smoothstep } from './runtime/math.js';
+import { asked, smoothstep, within } from './runtime/math.js';
 import { rocking } from './stages/block/climb.js';
 import { soundAddress } from '../../voice/performance.js';
 import { openPerformance } from './runtime/performance.js';
@@ -68,11 +68,7 @@ export async function start({ slow, audio, giveUp, webgl = query.has('webgl') })
   setCalm();
 
   const sound = createSound({ machine: place.machine || { x: 2.75, z: -2.7 }, audio });
-  const heard = (u) => soundAddress(u.audio, file('performances/')); // nothing outside this folder
-  const lines = [...show.voice.utterances.values()].filter(heard);
-  const voiced = Promise.all(lines.map(async (u) => [u.audio, await (await fetch(heard(u))).arrayBuffer()]))
-    .then((files) => sound.setVoices(show, new Map(files), (agent) => bodies.get(agent).eyes()))
-    .catch(console.error); // it still plays, with captions
+  const voiced = sound.loadVoices(show, (agent) => bodies.get(agent).eyes(), (u) => soundAddress(u.audio, file('performances/'))); // nothing outside this folder
   const captions = createCaptions(document.getElementById('caption'), document.getElementById('scene'), show, { cuts: () => (tall && view.camera.aspect < 0.8 ? tall : wide) });
   player.on((e) => {
     if (e.type === 'scene.event') sound.event(e.data.name);
@@ -135,7 +131,7 @@ export async function start({ slow, audio, giveUp, webgl = query.has('webgl') })
     over = false;
     aim(player.time);
     gallery.lend(face);
-    if (wanted) hear(true); else label();
+    if (wanted) hear(!document.hidden); else label();
   });
   const leave = () => { world.classList.remove('choosing'); if (gallery.hide()) document.getElementById('pause').focus(); };
   function choosing() {
@@ -156,7 +152,7 @@ export async function start({ slow, audio, giveUp, webgl = query.has('webgl') })
   captions.at(player.time);
   aim(player.time);
   await view.compile();
-  if (audio) await voiced; // the first word is said at once
+  if (audio) await within(voiced, 5000); // the first word is said at once, unless a voice is very late
   mark('compiled');
   let unseen = 2; // pictures nobody sees, with everything in them: whoever climbs out later has been drawn before
 
@@ -211,5 +207,5 @@ export async function start({ slow, audio, giveUp, webgl = query.has('webgl') })
   button('captions', () => { captions.shown = !captions.shown; label(); });
   // A hidden page stops drawing but not speaking, so it stops both.
   document.addEventListener('visibilitychange', () => { was = null; if (wanted) hear(!document.hidden && !paused); });
-  if (audio) hear(true); else label();
+  if (audio) hear(!document.hidden); else label();
 }

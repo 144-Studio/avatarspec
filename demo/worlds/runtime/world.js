@@ -225,6 +225,7 @@ export function createWorld(place, { onEvent = () => {}, voice = () => null } = 
     if (request.cancel) {
       const running = body.running.get(request.cancel);
       if (running?.verb === 'say') hush(body, 'interrupted');
+      else if (running?.verb === 'gesture') { body.gesture = null; result(body, running, 'cancelled'); } // the feet go on
       else if (running) { halt(body); if (running.verb === 'use') body.using?.release(body); result(body, running, 'cancelled'); }
       return intent.id;
     }

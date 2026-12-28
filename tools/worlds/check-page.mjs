@@ -273,6 +273,49 @@ try {
     }
   });
 
+  await check('a face or a voice that is stuck or wrong holds nobody up: no tile for the one, only words for the other', async () => {
+    const page = await browser.newPage({ viewport: { width: 1000, height: 600 } });
+    await page.route('**/faces/cats.json', () => {}); // never answered
+    let n = 0;
+    await page.route('**/*.flac', (r) => { n += 1; if (n === 1) return r.fulfill({ status: 404, contentType: 'text/html', body: '<p>no such page' }); return n === 2 ? undefined : r.continue(); });
+    await page.goto(`${url}?ratio=1&t=30.1`);
+    await page.click('#play');
+    await page.waitForFunction(() => window.__world?.marks.first, null, { timeout: 20000 });
+    await page.waitForSelector('#gallery:not([hidden])', { timeout: 15000 });
+    assert.equal(await page.locator('#gallery button').count(), 5);
+    await page.evaluate(() => window.__world.player.seek(0));
+    await page.waitForFunction(() => window.__world.sound.talking > 0, null, { timeout: 15000 });
+    await page.close();
+  });
+  await check('sound waits while the page is hidden', async () => {
+    const page = await browser.newPage({ viewport: { width: 1000, height: 600 } });
+    await page.addInitScript(() => { let hidden = false; Object.defineProperty(document, 'hidden', { get: () => hidden }); window.__hide = (v) => { hidden = v; document.dispatchEvent(new Event('visibilitychange')); }; });
+    await page.goto(`${url}?ratio=1`);
+    await page.click('#play');
+    await page.evaluate(() => window.__hide(true));
+    await page.waitForFunction(() => window.__world?.marks.first, null, { timeout: 20000 });
+    await page.waitForTimeout(500);
+    assert.deepEqual(await page.evaluate(() => [window.__world.sound.on, document.getElementById('sound').textContent]), [false, 'Mute']);
+    await page.evaluate(() => window.__hide(false));
+    await page.waitForFunction(() => window.__world.sound.on && window.__world.sound.context.state === 'running', null, { timeout: 5000 });
+    await page.close();
+  });
+  await check('picking again and again keeps no old faces', async () => {
+    const page = await open({}, 't=30.1');
+    const counts = [];
+    for (const n of [2, 5, 2, 5, 2, 5]) { // two faces in turn: one may need more than another, but never more than the last time
+      await page.evaluate(() => window.__world.player.seek(30.1));
+      await page.waitForSelector('#gallery:not([hidden])', { timeout: 15000 });
+      await page.click(`#gallery button:nth-child(${n})`);
+      await page.waitForFunction(() => window.__world.player.time < 25, null, { timeout: 5000 });
+      await page.waitForTimeout(300);
+      counts.push(await page.evaluate(() => window.__world.view.renderer.info.memory.textures));
+    }
+    assert.ok(counts.slice(2).every((n, i) => n <= counts[i]), `textures after each pick: ${counts}`);
+    await page.close();
+    return `textures after each pick: ${counts}`;
+  });
+
   for (const [name, viewport] of [['desktop', { width: 1280, height: 720 }], ['phone', { width: 390, height: 844 }]]) {
     const page = await open({ viewport });
     await check(`${name}: words never cover the face of whoever talks`, async () => {

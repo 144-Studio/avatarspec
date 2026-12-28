@@ -22,11 +22,11 @@ const { checkAddresses, collect, count, merge } = await import('./addresses.mjs'
 const { checkSeo } = await import('./seo.mjs');
 const { createLinks, readDocument, sizeLabel } = await import('./links.mjs');
 const { createShell, markSvg } = await import('./shell.mjs');
+const { esc } = await import('./paths.mjs');
 const { headingIds, linkSections, plainText, sectionNumber } = await import('./headings.mjs');
 const { copyVendor } = await import('../tools/3d/copy-vendor.mjs');
 const { copyVendor: copyWorldsVendor } = await import('../tools/worlds/copy-vendor.mjs');
 const read = (p) => readDocument(ROOT, p);
-const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const built = new Set(); // every page written, for sitemap.xml
 const write = (sitePath, body, url = sitePath) => {
   if (sitePath.endsWith('/')) built.add(url);

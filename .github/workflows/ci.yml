@@ -29,14 +29,8 @@ jobs:
       - name: Resolver vectors
         run: node resolver/test.mjs
 
-      - name: Component, voice and site tests
-        run: node --test component/test/ voice/test/voice.test.mjs site/addresses.test.mjs site/headings.test.mjs site/links.test.mjs site/packages.test.mjs site/policy.test.mjs site/seo.test.mjs
-
-      - name: 3D demo model download tests
-        run: node --test tools/3d/test/
-
-      - name: Scene demo tests
-        run: node --test tools/scene/test/
+      - name: Component, voice, site, 3D demo and scene demo tests
+        run: npm run --silent test:unit
 
       - name: 3D worlds tests
         run: npm run --silent test:worlds

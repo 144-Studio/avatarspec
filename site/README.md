@@ -25,14 +25,14 @@ Serve `site/dist` from its root: links are root-relative. `site/dist/` is not co
 | `SPEC.md`, `STREAM.md`, `SCENE.md`, `ADAPTERS.md` | `/spec/`, `/stream/`, `/scene/`, `/mappings/`, one "spec" section with a shared sidebar and a table of contents per page. `§3.2` in SPEC.md links to its section. |
 | `GOVERNANCE.md`, `CHARTER.md`, `VERSIONING.md`, `TRADEMARKS.md`, `MAINTAINERS.md` | `/governance/` and its sub-pages |
 | `CONTRIBUTING.md`, `SECURITY.md`, `CHANGELOG.md`, `LICENSE` | `/contributing/`, `/security/`, `/changelog/`, `/license/` |
-| `registry/`, `component/`, `conformance/` READMEs, and `packages/PACKAGES.md` | `/registry/`, `/docs/component/`, `/conformance/`, and `/packages/` |
-| `schema/`, `packages/`, `registry/`, `examples/`, `resolver/`, `conformance/`, `LICENSES/` | copied as they are, at the same paths, so `$schema` references and package `urls` resolve |
+| `registry/REGISTRY.md`, `registry/well-known.md`, `component/README.md`, the READMEs of `conformance/` and `conformance/voice/`, and `packages/PACKAGES.md` | `/registry/`, `/registry/well-known/`, `/docs/component/`, `/conformance/`, `/conformance/voice/`, and `/packages/` |
+| `schema/`, `packages/`, `registry/`, `examples/`, `resolver/`, `conformance/`, `adapters/`, `LICENSES/` | copied as they are, at the same paths, so `$schema` references and package `urls` resolve |
 | `component/as-avatar.js`, and the files of `voice/` named in `COPY_FILES` | the same paths |
 | `VOICE.md`, `PERFORMANCE.md`, `VOICE-ADAPTERS.md` | `/voice/`, `/voice/performance/`, `/voice/services/`, in the "spec" section |
 | `voice/README.md`, and the sources lists of `demo/voice/` and `demo/wall/` | `/docs/talking/`, `/voice/sources/` and `/voice/sources/five-bodies/` |
 | `demo/wall/` | the wall at the top of the home page. `demo/wall/index.html` is held back: the build takes the wall from it. Its files are at `/gallery/wall/`, and it shares three.js with the 3D demo, from `/gallery/3d/vendor/`. `start.js` loads the wall: a file that does not load is tried once more, and then the big button offers to try again |
 | `demo/` (the gallery and every demo folder with an `index.html`) and `examples/stream-adapters/` | served at `/gallery/` and `/streams/` (`MOUNTS` in `config.mjs`); each `index.html` is set in the site's shell in its own folder, so paths it resolves against the page still work. Tabs list the demos that exist. |
-| `site/content/getting-started.md` | `/docs/hosts/`, under `/docs/` |
+| `site/content/`: `getting-started.md`, `authors.md`, `producers.md` | `/docs/hosts/`, `/docs/authors/`, `/docs/producers/`, under `/docs/` |
 | `site/brand/` | `/brand/` (the kit: tokens, mark, favicon, fonts) and the `/brand/` page from `BRAND.md` |
 | The seven spec documents and four governance documents | raw at `/<NAME>.md`, listed in `/llms.txt` |
 | every page written | `/sitemap.xml`, named in `/robots.txt`, which allows all |
@@ -57,7 +57,7 @@ The build fails if any of these fail (`site/check.mjs`):
 
 ```sh
 node site/addresses.mjs live https://avatarspec.org     # check the list against the live site
-node site/addresses.mjs compare <build> <build>         # list every file that differs between two builds
+node site/addresses.mjs compare <build> <build>         # list every file that differs between two builds, browser scripts first
 ```
 
 ### Accessibility
@@ -85,7 +85,7 @@ npm run join:site               # puts these pages into site/dist/, checked
 - The header and footer are the same markup on every page, from `shell.mjs`. The stylesheet is kept in parts in `styles/`: the build joins them into `/assets/site.css`, and these pages use `shell.css`, `cards.css` and `prose.css`. `site/next/app/global.css` only puts the brand's tokens onto Fumadocs' own parts.
 - Search is on these pages only. Its code loads when the pointer or the focus reaches a search button, and its index when it opens. Letters typed before its box is ready go into the box. It holds plain text and shows plain text, and the build fails if a record would show as anything else.
 - Versions are exact. No dependency needs an install script, and a new version waits about a week unless it fixes a security problem.
-- Two builds of one commit give the same files. `node site/changed.mjs <one build> <another>` lists any that differ, browser scripts first.
+- Two builds of one commit give the same files. `node site/addresses.mjs compare <one build> <another>` lists any that differ.
 
 ## Headers
 

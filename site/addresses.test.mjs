@@ -74,6 +74,7 @@ test('merging adds and never drops', () => {
 test('compares two builds file by file', (t) => {
   const b = lay(t, { ...SITE, 'app.js': '2', 'notes/index.html': null, 'more.txt': 'x' });
   assert.deepEqual(compareBuilds(lay(t, SITE), b), { removed: ['/notes/index.html'], added: ['/more.txt'], changed: ['/app.js'], same: 5 });
+  assert.throws(() => compareBuilds(b, lay(t, Object.fromEntries(Object.keys(SITE).map((p) => [p, null])))), /is empty/);
 });
 
 test('checks a running site, and reports a request that fails', async () => {

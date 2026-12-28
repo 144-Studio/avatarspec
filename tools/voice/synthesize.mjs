@@ -10,12 +10,9 @@ import { Worker } from 'node:worker_threads';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { options } from './cli.mjs';
 
-const args = {};
-for (let i = 2; i < process.argv.length; i += 2) args[process.argv[i].replace(/^--/, '')] = process.argv[i + 1];
-for (const need of ['headtts', 'in', 'out', 'voices']) {
-  if (!args[need]) throw new Error(`missing --${need}`);
-}
+const args = options(['headtts', 'in', 'out', 'voices']);
 
 const root = resolve(args.headtts);
 const voices = args.voices.split(',');
@@ -39,14 +36,15 @@ for (const voice of voices) {
 
 const worker = new Worker(pathToFileURL(join(root, 'modules/worker-tts.mjs')));
 const waiting = new Map();
+const stop = (e) => { console.error(e); process.exit(1); };
 let ready;
 const isReady = new Promise((ok) => { ready = ok; });
 worker.on('message', (m) => {
   if (m.type === 'ready') ready();
   else if (m.type === 'audio') waiting.get(m.ref).ok(m.data);
-  else if (m.type === 'error') waiting.get(m.ref).fail(new Error(m.data.error));
+  else if (m.type === 'error') (waiting.get(m.ref)?.fail ?? stop)(new Error(m.data?.error ?? 'the voice stopped working')); // no sentence to blame: it could not start
 });
-worker.on('error', (e) => { console.error(e); process.exit(1); });
+worker.on('error', stop);
 worker.postMessage({
   type: 'connect',
   data: {

@@ -103,7 +103,6 @@ export const REDIRECTS = [
   ['/component/', '/docs/component/'],
 ];
 
-
 // Folders copied as they are, at the same path, so `$schema` references and package `urls` resolve.
 export const COPY = ['schema', 'packages', 'registry', 'examples', 'resolver', 'conformance', 'LICENSES', 'demo', 'adapters'];
 
@@ -120,7 +119,7 @@ export const TEXT_FILES = ['adapters/LICENSE', 'registry/LICENSE', 'resolver/LIC
 export const HOLD = [
   'demo/README.md',
   'demo/screenshot.png',
-  'demo/index.html', // the site builds its own /demo/ page from it
+  'demo/index.html', // the site builds its own /gallery/ page from it
   'examples/stream-adapters/live-test/', // a harness for a local run against a real gateway; never served
   ...(LIVE_PAGE.on ? [] : [`${LIVE_PAGE.from}/`]), // needs the live service and a security read before it may be served
   'demo/voice/README.md',

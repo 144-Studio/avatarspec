@@ -54,7 +54,7 @@ npm run build --prefix site/next
 npm run join:site
 ```
 
-`check` runs the resolver vectors (`node resolver/test.mjs`), the component, voice and site tests, the conformance runners (`node conformance/run.mjs` and those for streams and voice) and the schema validator (`node tools/validate.mjs`). The vectors are normative for resolver behaviour. A host may use its own resolver if it passes them. `build:site` writes `site/dist/` and fails on a broken link, an inline script or style, or an unpublishable string; [site/README.md](site/README.md) has the details. The last three commands build the document pages with Next.js and join them in. Deploy only `site/dist`, and only after the join: the response headers are set by the `vercel.json` the build writes there.
+`check` runs the resolver vectors (`node resolver/test.mjs`), the component, voice, site and demo tests, the conformance runners (`node conformance/run.mjs` and those for streams and voice) and the schema validator (`node tools/validate.mjs`). The vectors are normative for resolver behaviour. A host may use its own resolver if it passes them. `build:site` writes `site/dist/` and fails on a broken link, an inline script or style, or an unpublishable string; [site/README.md](site/README.md) has the details. The last three commands build the document pages with Next.js and join them in. Deploy only `site/dist`, and only after the join: the response headers are set by the `vercel.json` the build writes there.
 
 ## Status
 

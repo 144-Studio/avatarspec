@@ -2,13 +2,12 @@
 //   node tools/voice/mouth-sheet.mjs --playwright <playwright-core folder> --out <dir>
 
 import { mkdirSync, readdirSync, readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { options, playwright } from './cli.mjs';
 
-const args = {};
-for (let i = 2; i < process.argv.length; i += 2) args[process.argv[i].replace(/^--/, '')] = process.argv[i + 1];
-const { chromium } = createRequire(import.meta.url)(resolve(args.playwright)), out = resolve(args.out), dir = join(dirname(fileURLToPath(import.meta.url)), '../../demo/voice/faces');
+const args = options(['playwright', 'out']);
+const { chromium } = playwright(args), out = resolve(args.out), dir = join(dirname(fileURLToPath(import.meta.url)), '../../demo/voice/faces');
 mkdirSync(out, { recursive: true });
 const faces = readdirSync(dir).filter((f) => f.endsWith('.json') && f !== 'index.json').map((f) => JSON.parse(readFileSync(join(dir, f), 'utf8')));
 const uri = (svg) => `data:image/svg+xml;base64,${Buffer.from(svg.replaceAll(' data-lid', '')).toString('base64')}`;

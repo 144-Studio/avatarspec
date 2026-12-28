@@ -108,6 +108,9 @@ function caption(t) {
 
 const calm = () => reduced.checked || system.matches;
 
+/** Faces whose resting mouth is a round "oh". Beside one that talks they would seem to talk too, so they wait with it shut. */
+const OPEN_AT_REST = new Set(['cats']);
+
 /**
  * The faces near the pointer look at it; the others look around on their own, or the page would be thirty faces staring.
  * The two in the player do the same.
@@ -138,7 +141,7 @@ function frame() {
   const now = p ?? still;
   lookAround(began, calm());
   for (const f of faces) {
-    if (one && f !== one) f.draw(still.at('all', 0), tracks, 0, { reduced: true });
+    if (one && f !== one) f.draw({ ...still.at('all', 0), talking: OPEN_AT_REST.has(f.data.style) }, tracks, 0, { reduced: true });
     else f.draw(now.at('all', t), tracks, t, { reduced: calm() });
   }
   caption(t);

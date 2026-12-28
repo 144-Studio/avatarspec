@@ -14,7 +14,9 @@ const here = dirname(fileURLToPath(import.meta.url)), args = {};
 for (let i = 2; i < process.argv.length; i += 2) args[process.argv[i].replace(/^--/, '')] = process.argv[i + 1];
 const player = await import(pathToFileURL(resolve(args.player ?? join(here, 'player.mjs'))).href);
 const vectors = JSON.parse(readFileSync(join(here, 'vectors.json'), 'utf8'));
-const only = (args.only ?? 'good,bad,live,addresses,sets,unknown').split(',');
+const GROUPS = ['good', 'bad', 'live', 'addresses', 'sets', 'unknown'], only = args.only?.split(',') ?? GROUPS;
+const refused = only.filter((name) => !GROUPS.includes(name));
+if (refused.length) { console.error(`--only takes ${GROUPS.join(', ')}, not ${refused.join(', ')}`); process.exit(2); }
 
 let oks = 0, fails = 0;
 /** Runs one vector. `run` returns a list of what went wrong. */

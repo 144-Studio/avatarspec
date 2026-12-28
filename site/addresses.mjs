@@ -11,10 +11,9 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, posix, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { pageAddress, walk } from './paths.mjs';
+import { decode, pageAddress, walk } from './paths.mjs';
 
 const byName = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
-const decode = (s) => s.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 
 const idsIn = (html) => new Set([...html.matchAll(/<[a-z][^>]*?\sid="([^"]+)"/gi)].map((m) => decode(m[1])));
 const headingIds = (html) => [...html.matchAll(/<h[1-6]\b[^>]*?\sid="([^"]+)"/gi)].map((m) => decode(m[1]));

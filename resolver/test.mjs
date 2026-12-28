@@ -1,11 +1,10 @@
 // Runs the Avatar Spec resolver test vectors. Usage: node resolver/test.mjs
-import { readFileSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { resolve } from './resolver.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const { vectors } = JSON.parse(readFileSync(join(here, 'vectors.json'), 'utf8'));
 
 function deepEqual(a, b) {
   if (a === b) return true;
@@ -31,10 +30,10 @@ function subsetMatch(expected, actual, path, problems) {
   }
 }
 
-let failed = 0;
-for (const v of vectors) {
+/** What a resolver gets wrong on one vector: an empty list when it passes. */
+export function vectorProblems(v, resolver = resolve) {
   const problems = [];
-  const result = resolve(v.claims, { now: v.now, ...(v.options || {}) });
+  const result = resolver(v.claims, { now: v.now, ...(v.options || {}) });
   subsetMatch(v.expect.expression || {}, result.expression, 'expression.', problems);
   if (v.expect.suppressedMood) subsetMatch(v.expect.suppressedMood, result.suppressedMood, 'suppressedMood.', problems);
   if (v.expect.sessions) subsetMatch(v.expect.sessions, result.sessions, 'sessions.', problems);
@@ -44,13 +43,33 @@ for (const v of vectors) {
   for (const key of v.expect.absent || []) {
     if (Object.prototype.hasOwnProperty.call(result.expression, key)) problems.push(`expression.${key}: expected absent, got ${JSON.stringify(result.expression[key])}`);
   }
-  if (problems.length) {
-    failed += 1;
-    console.log(`FAIL  ${v.name}`);
-    for (const p of problems) console.log(`      ${p}`);
-  } else {
-    console.log(`ok    ${v.name}`);
+  return problems;
+}
+
+function run() {
+  const { vectors } = JSON.parse(readFileSync(join(here, 'vectors.json'), 'utf8'));
+  let failed = 0;
+  for (const v of vectors) {
+    const problems = vectorProblems(v);
+    if (problems.length) {
+      failed += 1;
+      console.log(`FAIL  ${v.name}`);
+      for (const p of problems) console.log(`      ${p}`);
+    } else {
+      console.log(`ok    ${v.name}`);
+    }
+  }
+  console.log(`\n${vectors.length - failed} of ${vectors.length} vectors pass`);
+  process.exit(failed ? 1 : 0);
+}
+
+// Run only when started directly: conformance/run.mjs imports vectorProblems.
+function runDirectly() {
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
   }
 }
-console.log(`\n${vectors.length - failed} of ${vectors.length} vectors pass`);
-process.exit(failed ? 1 : 0);
+
+if (runDirectly()) run();

@@ -11,6 +11,7 @@ All notable changes to Avatar Spec are listed here, newest first. Versions befor
 - A drawn face whose mouth set a player does not know is no longer refused. The player uses `shapes-6` or `open-close` if the face has those pictures. Otherwise the mouth stays at rest, and the player still shows that the agent is speaking. Players published before this change still refuse such a face (`VOICE.md` §6.1, `voice/mouth.js`).
 - A new mouth set, `shapes-7`: `shapes-6` with its own shape for f and v, the top teeth on the lower lip. `shapes-6` is unchanged (`VOICE.md` §6.1, `voice/mouth.js`).
 - A face file that lacks a mouth its set needs is refused with a clear message (`voice/face.js`).
+- A face file may list one or two drawings for a mouth, not only three (`voice/face.js`).
 - The talking gallery: new mouths for 16 of the 30 faces, easier to tell apart when small. Six of them have the new shape for f and v (`tools/voice/mouths.mjs`).
 - Faces that only open and close no longer look stuck in a long phrase: at a quiet consonant the open mouth is drawn small for a moment (`voice/mouth.js`).
 - `<as-talk>` on an iPhone: a player that listens to a live voice now comes before one that plays (`voice/sound.js`).

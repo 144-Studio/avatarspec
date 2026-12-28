@@ -65,6 +65,27 @@ test('a face file without a mouth its set needs is refused, not drawn with a hol
   assert.ok(pictureSize({ ...face, set: 'shapes-7', mouths: { ...mouths, bite: '<g/>' } }) > 0);
 });
 
+test('a mouth may be a list of one, two or three drawings, and only drawings the face has are shown', () => {
+  const six = ['closed', 'teeth', 'open', 'wide', 'round', 'pucker'], before = globalThis.document;
+  const face = (counts) => ({ format: 'avatarspec-face/0.1-draft', set: 'shapes-6', agent: 'a', pre: '<svg>', post: '</svg>', rest: '<svg></svg>', lid: 'opacity:0', mouths: Object.fromEntries(six.map((s, i) => [s, counts[i] ? Array(counts[i]).fill('<g data-lid/>') : '<g data-lid/>'])) });
+  const at = (count) => [0.2, 0.6, 1].map((w) => drawing(face(Array(6).fill(count)), 'open', w));
+  assert.deepEqual([0, 1, 2, 3, 4].map(at), [['open', 'open', 'open'], ['open', 'open', 'open'], ['open.0', 'open.1', 'open.1'], ['open.0', 'open.1', 'open.2'], ['open.0', 'open.1', 'open.2']]);
+  assert.equal(drawing(face([0, 0, 3, 0, 0, 2]), 'wide', 0.2), 'open.0', 'a quiet wide mouth is the smallest open one');
+  assert.equal(drawing(face([0, 0, 3, 1, 0, 2]), 'round', 0.2), 'pucker.0');
+  const line = VISEMES.flatMap((viseme, i) => [0.2, 0.6, 1].map((weight, j) => ({ t: (i * 3 + j) * 200, d: 200, viseme, weight })));
+  const p = new Performance({ type: 'performance', format: FORMAT });
+  p.add({ at: 0, type: 'voice.start', agent: 'a', data: { utterance: 'u' } });
+  p.add({ at: 0, type: 'voice.cues', agent: 'a', data: { utterance: 'u', cues: line } });
+  p.add({ at: 8900, type: 'voice.end', agent: 'a', data: { utterance: 'u', reason: 'interrupted', heard: 8900 } });
+  globalThis.document = { createElement: () => ({ style: {}, append() {}, decode: async () => {} }) };
+  try {
+    for (const counts of [...[0, 1, 2, 3, 4].map((n) => Array(6).fill(n)), [1, 2, 3, 0, 1, 2], [2, 0, 1, 2, 3, 0]]) {
+      const f = new Face(face(counts)), tracks = new Tracks(p);
+      for (let t = 0; t < 10_000; t += 10) { const id = f.draw(p.at('a', t), tracks, t); assert.ok(f.images.has(id), `${counts}: ${id} at ${t}`); }
+    }
+  } finally { globalThis.document = before; }
+});
+
 test('a cue lasts for d, or until the next one', () => {
   const list = [{ t: 0, d: 50, viseme: 'aa' }, { t: 100, viseme: 'oh' }, { t: 200, viseme: 'sil' }];
   assert.equal(cueAt(list, 20).viseme, 'aa');

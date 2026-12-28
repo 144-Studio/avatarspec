@@ -264,6 +264,29 @@
       "now": "2026-12-23T18:30:10.000Z",
       "claims": [ { "kind": "state", "value": "working", "since": "2026-12-23T18:30:00.000Z", "detail": "Searching the repository for every call site‮ of t🎉he resolver" } ],
       "expect": { "expression": { "state": "working", "detail": "Searching the repository for every call site of t🎉" } }
+    },
+    {
+      "name": "a claim with an unknown kind is ignored",
+      "now": "2026-12-23T18:30:10.000Z",
+      "claims": [
+        { "kind": "status", "value": "error", "since": "2026-12-23T18:30:00.000Z" },
+        { "kind": "constructor", "value": "error", "since": "2026-12-23T18:30:00.000Z" },
+        { "kind": "__proto__", "value": "error", "since": "2026-12-23T18:30:00.000Z" },
+        { "kind": ["state"], "value": "error", "since": "2026-12-23T18:30:00.000Z" },
+        { "kind": { "toString": 1, "valueOf": 1 }, "value": "error", "since": "2026-12-23T18:30:00.000Z" },
+        { "kind": "state", "value": "working", "since": "2026-12-23T18:30:00.000Z" }
+      ],
+      "expect": { "expression": { "state": "working", "since": "2026-12-23T18:30:00.000Z" }, "warnings": 5 }
+    },
+    {
+      "name": "a state claim with an invalid session is ignored",
+      "now": "2026-12-23T18:30:10.000Z",
+      "claims": [
+        { "kind": "state", "value": "error", "since": "2026-12-23T18:30:00.000Z", "session": { "toString": 1, "valueOf": 1 } },
+        { "kind": "state", "value": "error", "since": "2026-12-23T18:30:00.000Z", "session": ["B"] },
+        { "kind": "state", "value": "working", "since": "2026-12-23T18:30:00.000Z", "session": "A" }
+      ],
+      "expect": { "expression": { "state": "working", "session": "A", "sessions": { "working": 1 } }, "warnings": 2 }
     }
   ]
 }

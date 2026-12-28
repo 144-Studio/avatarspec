@@ -7,7 +7,10 @@ import { join, relative } from 'node:path';
 // not /schema/0.1/, so a folder named that way has no slash.
 export const pageAddress = (folder) => (/\.\w+\/$/.test(folder) ? folder.slice(0, -1) : folder);
 
-/** Attribute or text content as the page means it, for the four characters the build escapes. */
+/** Text as it goes into a page, in content or a double-quoted attribute. */
+export const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+/** Attribute or text content as the page means it, for the four characters esc() replaces. */
 export const decode = (s) => s.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 
 export function walk(dir, out = []) {

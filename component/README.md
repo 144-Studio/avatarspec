@@ -56,8 +56,8 @@ All are `CustomEvent`s dispatched on the element. They do not bubble.
 |---|---|---|
 | `as-state` | the resolved expression | The resolved state, attention, cause, mood, event or detail changed |
 | `as-level` | `{ level, file, mode, fallback, reason }` | The shown file changed. `reason` says why it is not L1: `package`, `requested`, `reduced-motion`, `motion-off`, `motion-working`, `below-min`, `budget`, `module-refused`, `emoji` |
-| `as-error` | `{ code, message }` | Something was refused or failed. Codes: `src-refused`, `stream-refused`, `fetch`, `manifest`, `path`, `integrity`, `sniff`, `budget`, `seed`, `asset`, `module-refused`, `unsupported`, `expression`, `stream` |
-| `as-below-min` | `{ size, minPx, below }` | The element is smaller than the package's `display.minPx`, so the page can substitute another avatar |
+| `as-error` | `{ code, message }` | Something was refused or failed. Codes: `src-refused`, `stream-refused`, `fetch`, `manifest`, `path`, `integrity`, `sniff`, `budget`, `seed`, `asset`, `module-refused`, `unsupported`, `expression`, `stream`, and `internal` for a fault the element did not expect |
+| `as-below-min` | `{ size, minPx, below }` | The element became smaller than the package's `display.minPx`, so the page can substitute another avatar |
 
 `message` is for developer tools; show it to people only as text.
 

@@ -20,8 +20,17 @@
     if (over > 0) row.scrollLeft += over;
   };
   window.addEventListener('load', showTab); // again, once the fonts have settled its width
+  // A browser leaves a tab that is partly in view where it is. Reached with a keyboard, it comes into view whole, with 16px beside it.
+  const showFocus = ({ target: tab }) => requestAnimationFrame(() => {
+    const row = tab.closest('.tabs');
+    if (!row || !tab.matches(':focus-visible')) return;
+    const t = tab.getBoundingClientRect(), r = row.getBoundingClientRect();
+    if (t.left < r.left + 16) row.scrollLeft -= r.left + 16 - t.left;
+    else if (t.right > r.right - 16) row.scrollLeft += t.right + 16 - r.right;
+  });
   document.addEventListener('DOMContentLoaded', () => {
     showTab();
+    document.querySelector('.tabs')?.addEventListener('focusin', showFocus);
     const btn = document.querySelector('.theme');
     if (!btn) return;
     const label = btn.querySelector('.theme-label');

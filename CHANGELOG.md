@@ -20,6 +20,8 @@ All notable changes to Avatar Spec are listed here, newest first. Versions befor
 - `<as-talk>` on an iPhone: a player that listens to a live voice now comes before one that plays, and a microphone counts until the page stops its tracks (`voice/sound.js`).
 - `<as-talk>`: `listen()` now stops a performance file that is playing. Before, the file's sound went on under the live voice, and its faces kept talking (`voice/as-talk.js`).
 - `<as-talk>` hears one live voice at a time: a second `listen()` ends the first once the second is ready, and changes nothing if it fails. `stop()` also ends a voice that is still opening. The same `<audio>` element can be heard again (`voice/as-talk.js`).
+- `<as-talk>`: Play is off until the file and its faces have loaded. Before, a face that could not be loaded left a conversation that played with no faces and no captions, and never ended. When `src` changes twice quickly, the last file is always the one shown (`voice/as-talk.js`).
+- `<as-talk>`: Pause is off while a live voice is heard, and `pause()` and `seek()` do nothing then. Before, the faces froze while the voice went on (`voice/as-talk.js`).
 - Understudy, a CC0 VRM 1.0 character with all 15 mouth shapes, can be heard and downloaded on the gallery's 3D page.
 
 ## Voice companion 0.1.0-draft (2026-12-26)

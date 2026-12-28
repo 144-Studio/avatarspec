@@ -1054,10 +1054,14 @@ M['sound'] = (() => {
 
 const LINGER = 1000; // ms: a cut fades out first, and an answer straight after it changes nothing
 const page = (globalThis[Symbol.for('avatarspec.sound')] ??= { players: new Set(), ours: false }); // shared, because two scripts on a page may each hold a copy of this file
-page.listeners ??= new Set(); // the first copy may be an older one, which kept only players
+page.listeners ??= new Set(); // players that listen, and the streams they were given; the first copy may be an older one, which kept only players
+
+/** A stream may be a microphone, and only the page can close that. No event says when it does, so its tracks are looked at each time. */
+const closed = (x) => typeof x.getAudioTracks === 'function' && x.getAudioTracks().every((track) => track.readyState !== 'live');
 
 /** Sets the page's type to match what is going on. It only ever changes 'auto', and what it set itself. */
 function settle() {
+  for (const x of page.listeners) if (closed(x)) page.listeners.delete(x);
   const session = globalThis.navigator?.audioSession, media = page.players.size > 0 && !page.listeners.size;
   if (media && session?.type === 'auto') { // else it is set already, or the page chose a type itself: 'play-and-record' keeps a microphone open
     session.type = 'playback';
@@ -1074,10 +1078,11 @@ function sounding(player) {
   settle();
 }
 
-/** `player` is about to take a live voice. That may be a microphone, which the browser may close while a page only plays, so this comes before anything that plays. */
-function listening(player) {
+/** `player` is about to take a live voice. That may be a microphone, which the browser may close while a page only plays, so this comes before anything that plays. Its `stream` counts until its last track has ended, even once the player is quiet. */
+function listening(player, stream) {
   page.players.delete(player);
   page.listeners.add(player);
+  if (stream) page.listeners.add(stream);
   settle();
 }
 
@@ -1536,20 +1541,21 @@ class AsTalk extends HTMLElement {
    */
   async listen(agent, voice, { text, ...options } = {}) {
     const turn = ++this.asked, counts = voice instanceof HTMLMediaElement ? sounding : listening; // anything but an <audio> may be a microphone
-    const utterance = `live-${crypto.randomUUID()}`;
+    const utterance = `live-${crypto.randomUUID()}`, stream = voice instanceof MediaStream ? voice : voice?.mediaStream;
     let hearing;
+    if (stream) listening(this, stream);
     this.opening.push(counts);
     this.#count();
     try {
       await this.#open();
       if (turn <= this.turn) throw new DOMException('stop() or a later voice came first', 'AbortError');
       hearing = new LiveCues(this.context, this.#node(voice), MODEL, (cue) => this.#add({ at: Math.max(this.live.frames.at(-1)?.at ?? 0, this.time), type: 'voice.cues', agent, data: { utterance, cues: [cue] } }), options);
-      this.counts = this.opening.includes(listening) || (this.hearing && this.counts === listening) ? listening : counts; // a microphone of the voice before may still be open: only the page can close it
     } finally {
       this.opening.splice(this.opening.indexOf(counts), 1);
       if (!hearing) this.#count(); // whatever else it hears or plays goes on
     }
     const c = this.context, lateness = () => (c.outputLatency || c.baseLatency || 0) * 1000;
+    const unknown = this.counts === listening && this.hearing && !this.hearing.voice.stream; // a Web Audio node may still carry a microphone, and does not say
     this.turn = turn;
     if (!this.live) { this.#begin(new Performance({ type: 'performance', format: FORMAT })); }
     this.#endLive();
@@ -1558,7 +1564,9 @@ class AsTalk extends HTMLElement {
     this.latest = this.offset;
     this.ahead = NaN;
     this.playing = true;
-    this.hearing = Object.assign(hearing, { voice: { agent, utterance } });
+    if (!unknown) this.counts = counts;
+    this.hearing = Object.assign(hearing, { voice: { agent, utterance, stream } });
+    this.#count();
     hearing.start();
     // The sound is late on purpose, so the utterance starts that much later on the clock the listener hears.
     const at = this.time;

@@ -3,7 +3,7 @@
 // says with the answers there (VOICE.md §12). Needs Node 22 and nothing else, reads the repository and writes nothing.
 // Prints one line per vector, a summary, and exits 1 on any failure.
 //
-//   node conformance/voice/run.mjs [--player <path to a module like player.mjs>] [--only good,bad,live,addresses,sets]
+//   node conformance/voice/run.mjs [--player <path to a module like player.mjs>] [--only good,bad,live,addresses,sets,unknown]
 
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -14,7 +14,7 @@ const here = dirname(fileURLToPath(import.meta.url)), args = {};
 for (let i = 2; i < process.argv.length; i += 2) args[process.argv[i].replace(/^--/, '')] = process.argv[i + 1];
 const player = await import(pathToFileURL(resolve(args.player ?? join(here, 'player.mjs'))).href);
 const vectors = JSON.parse(readFileSync(join(here, 'vectors.json'), 'utf8'));
-const only = (args.only ?? 'good,bad,live,addresses,sets').split(',');
+const only = (args.only ?? 'good,bad,live,addresses,sets,unknown').split(',');
 
 let oks = 0, fails = 0;
 /** Runs one vector. `run` returns a list of what went wrong. */
@@ -41,6 +41,7 @@ if (only.includes('live')) for (const v of vectors.live) vector(`live/${v.id}`, 
 });
 if (only.includes('addresses')) for (const v of vectors.addresses) vector(`address/${JSON.stringify(v.audio)} (${v.why})`, () => { const got = player.address(v.audio, v.file, v.allow); return got === v.result ? [] : [`gave ${say(got)}, expected ${say(v.result)}`]; });
 if (only.includes('sets')) for (const [set, map] of Object.entries(vectors.sets)) vector(`set/${set}`, () => Object.entries(map).filter(([viseme, shape]) => !isDeepStrictEqual(player.reduce(set, viseme), shape)).map(([viseme, shape]) => `${viseme} is ${say(player.reduce(set, viseme))}, expected ${say(shape)}`));
+if (only.includes('unknown')) for (const v of vectors.unknown) vector(`unknown/${v.id}`, () => { const got = player.played(v.set, v.pictures); return got === v.played ? [] : [`it plays ${say(got)}, expected ${say(v.played)}`]; });
 
 console.log(`\nVoice vectors: ${oks} ok, ${fails} failed`);
 process.exit(fails ? 1 : 0);

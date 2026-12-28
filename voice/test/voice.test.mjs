@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cueAt, drawnTrack, SETS, viseme, VISEMES, VRM5 } from '../mouth.js';
+import { cueAt, drawnTrack, setFor, SETS, viseme, VISEMES, VRM5 } from '../mouth.js';
 import { readdirSync, readFileSync } from 'node:fs';
 import { FORMAT, Performance } from '../performance.js';
-import { blinksAt, drawing, pictureSize } from '../face.js';
+import { blinksAt, drawing, Face, pictureSize, shapeOf, Tracks } from '../face.js';
 import { aim, DEPTH, GAZE, glanceAt, Look, place, TURN } from '../turn.js';
 import { cuesFrom } from '../headtts.js';
 import { Listener } from '../listener.js';
@@ -22,6 +22,47 @@ test('every set answers for all 15 visemes, and shuts for sil and PP', () => {
   for (const v of VISEMES) assert.ok(VRM5[v], v);
   assert.equal(SETS['shapes-6'].PP, 'closed');
   assert.deepEqual(['viseme_I', 'O', 'U', 'nonsense'].map(viseme), ['ih', 'oh', 'ou', 'sil']);
+});
+
+test('a face whose set is not known still plays, with the best set it has the pictures for', () => {
+  const six = ['closed', 'teeth', 'open', 'wide', 'round', 'pucker'], has = (list) => (s) => list.includes(s);
+  assert.equal(setFor('shapes-6', has([])), 'shapes-6');
+  assert.equal(setFor('made-up', has([...six, 'tongue'])), 'shapes-6');
+  assert.equal(setFor('made-up', has(['closed', 'open', 'wide'])), 'open-close');
+  assert.equal(setFor('made-up', has(['open'])), null);
+  for (const name of ['constructor', '__proto__', 'toString']) assert.equal(setFor(name, has(six)), 'shapes-6', name);
+
+  // The player itself, with just enough of a page to stand in.
+  const element = () => ({ style: {}, append() {}, decode: async () => {} }), before = globalThis.document;
+  globalThis.document = { createElement: element };
+  try {
+    const data = (names, more) => ({ format: 'avatarspec-face/0.1-draft', set: 'made-up', agent: 'a', pre: '<svg>', post: '</svg>', rest: '<svg></svg>', lid: 'opacity:0', mouths: Object.fromEntries(names.map((s) => [s, '<g data-lid/>'])), ...more });
+    const p = new Performance({ type: 'performance', format: FORMAT });
+    p.add({ at: 0, type: 'voice.start', agent: 'a', data: { utterance: 'u', text: 'Far.' } });
+    p.add({ at: 0, type: 'voice.cues', agent: 'a', data: { utterance: 'u', cues: [{ t: 0, d: 200, viseme: 'FF', weight: 1 }, { t: 200, d: 800, viseme: 'aa', weight: 1 }, { t: 1000, d: 200, viseme: 'PP', weight: 1 }, { t: 1200, d: 4000, viseme: 'aa', weight: 1 }] } });
+    const shown = (names, more) => { const f = new Face(data(names, more)), tracks = new Tracks(p), all = new Set(); for (let t = 0; t < 6000; t += 20) all.add(f.draw(p.at('a', t), tracks, t).replace(' blink', '')); return [...all].sort(); };
+    assert.deepEqual(shown([...six, 'tongue']), ['closed', 'teeth', 'wide']);
+    assert.deepEqual(shown(['closed', 'open', 'smile']), ['closed', 'open']);
+    assert.deepEqual(shown(['open', 'smile']), ['idle']);
+    assert.deepEqual(shown([]), ['idle']);
+    assert.equal(shapeOf(data(six), 'aa'), 'wide');
+    assert.equal(shapeOf(data([]), 'aa'), null);
+    assert.throws(() => pictureSize(data(six, { set: 6 })), /not a face file/);
+  } finally { globalThis.document = before; }
+});
+
+test('shapes-7 is shapes-6 with its own f and v, and a short one is still seen', () => {
+  for (const v of VISEMES) assert.equal(SETS['shapes-7'][v], v === 'FF' ? 'bite' : SETS['shapes-6'][v], v);
+  const drawn = drawnTrack([{ t: 0, d: 200, viseme: 'E' }, { t: 200, d: 50, viseme: 'FF' }, { t: 250, d: 150, viseme: 'SS' }, { t: 400, d: 200, viseme: 'oh' }], 'shapes-7', { end: 600 });
+  assert.deepEqual(drawn.map((d) => d.shape), ['open', 'bite', 'teeth', 'round', 'closed']);
+});
+
+test('a face file without a mouth its set needs is refused, not drawn with a hole', () => {
+  const mouths = Object.fromEntries(['closed', 'teeth', 'open', 'wide', 'round', 'pucker'].map((s) => [s, '<g/>']));
+  const face = { format: 'avatarspec-face/0.1-draft', set: 'shapes-6', pre: '<svg>', post: '</svg>', rest: '<svg></svg>', mouths };
+  assert.ok(pictureSize(face) > 0);
+  assert.throws(() => pictureSize({ ...face, set: 'shapes-7' }), /missing a mouth/);
+  assert.ok(pictureSize({ ...face, set: 'shapes-7', mouths: { ...mouths, bite: '<g/>' } }) > 0);
 });
 
 test('a cue lasts for d, or until the next one', () => {
@@ -129,6 +170,8 @@ test('HeadTTS timings: a gliding vowel starts open, and a pause is not the last 
   const nova = cuesFrom({ visemes: ['E'], vtimes: [450], vdurations: [550], phonemes: ['ə'] }, samples, 24000).cues;
   assert.equal(nova[0].d, 130, 'a vowel that fades at once is still seen');
   assert.deepEqual(drawnTrack(cues, 'shapes-6', { end: 1000 }).map((d) => d.shape).filter((s) => s !== 'pucker'), ['wide', 'open', 'closed']);
+  const endless = cuesFrom({ visemes: ['aa'], vtimes: [0], vdurations: [Infinity], phonemes: ['a'] }, samples, 24000).cues;
+  assert.equal(endless[0].d, 500, 'a sound said to last for ever ends with the voice');
   const my = cuesFrom({ visemes: ['I', 'PP'], vtimes: [0, 130], vdurations: [130, 80], phonemes: ['I', 'm'] }, samples, 24000).cues;
   assert.deepEqual(my.map((c) => [c.t, c.d, c.viseme]), [[0, 70, 'aa'], [70, 100, 'PP']], 'a quick one is only its first shape, and the lips still shut in time');
 });

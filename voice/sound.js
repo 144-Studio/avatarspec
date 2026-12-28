@@ -4,10 +4,14 @@
 
 const LINGER = 1000; // ms: a cut fades out first, and an answer straight after it changes nothing
 const page = (globalThis[Symbol.for('avatarspec.sound')] ??= { players: new Set(), ours: false }); // shared, because two scripts on a page may each hold a copy of this file
-page.listeners ??= new Set(); // the first copy may be an older one, which kept only players
+page.listeners ??= new Set(); // players that listen, and the streams they were given; the first copy may be an older one, which kept only players
+
+/** A stream may be a microphone, and only the page can close that. No event says when it does, so its tracks are looked at each time. */
+const closed = (x) => typeof x.getAudioTracks === 'function' && x.getAudioTracks().every((track) => track.readyState !== 'live');
 
 /** Sets the page's type to match what is going on. It only ever changes 'auto', and what it set itself. */
 function settle() {
+  for (const x of page.listeners) if (closed(x)) page.listeners.delete(x);
   const session = globalThis.navigator?.audioSession, media = page.players.size > 0 && !page.listeners.size;
   if (media && session?.type === 'auto') { // else it is set already, or the page chose a type itself: 'play-and-record' keeps a microphone open
     session.type = 'playback';
@@ -24,10 +28,11 @@ export function sounding(player) {
   settle();
 }
 
-/** `player` is about to take a live voice. That may be a microphone, which the browser may close while a page only plays, so this comes before anything that plays. */
-export function listening(player) {
+/** `player` is about to take a live voice. That may be a microphone, which the browser may close while a page only plays, so this comes before anything that plays. Its `stream` counts until its last track has ended, even once the player is quiet. */
+export function listening(player, stream) {
   page.players.delete(player);
   page.listeners.add(player);
+  if (stream) page.listeners.add(stream);
   settle();
 }
 

@@ -25,7 +25,7 @@ function tell() {
   const rest = resting && !help, typing = $('ask').contains(document.activeElement);
   const said = help || message, news = said && said !== $('status').textContent;
   put($('status'), said);
-  $('play').hidden = !offer || !!help || talk.playing;
+  $('play').hidden = !offer || !!help || talk.playing || !talk.script; // no button before there is something to play
   question.disabled = go.disabled = rest; // nothing to ask today
   $('chips').hidden = rest || !!help;
   if (rest && typing) $('play').focus({ preventScroll: true });

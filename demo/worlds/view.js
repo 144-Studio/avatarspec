@@ -153,7 +153,21 @@ export async function createView(canvas, stages, { webgl = false, occlusion = tr
   await renderer.init();
   const pipelines = renderer.backend.device ? watchPipelines(renderer.backend.device) : null;
 
-  const layers = [].concat(stages).map((stage) => { stage.environment?.(renderer); return createLayer(stage, occlusion); });
+  /**
+   * Runs `draw` without waiting for shaders. Whatever has none yet is left out of the picture, and all of them are built at
+   * the same time. A plain first drawing builds them one after another: on a first visit, three times the wait.
+   */
+  async function rehearse(draw) {
+    const { backend } = renderer;
+    const { createRenderPipeline: build } = backend;
+    const waits = [];
+    backend.createRenderPipeline = (object, promises) => build.call(backend, object, promises ?? waits);
+    try { await draw(); } finally { delete backend.createRenderPipeline; }
+    await Promise.all(waits);
+  }
+
+  const layers = [];
+  for (const stage of [].concat(stages)) { await stage.environment?.(renderer, rehearse); layers.push(createLayer(stage, occlusion)); }
   const pipe = (color) => { const p = new THREE.RenderPipeline(renderer); p.outputNode = vec4(color.add(color.max(0).sqrt().mul(interleavedGradientNoise(screenCoordinate.xy).sub(0.5)).mul(2 / 255)), 1); // a grain too fine to see, so smooth shades do not fall into bands
      return p; };
   const alone = layers.map((l) => pipe(l.color));
@@ -204,9 +218,12 @@ export async function createView(canvas, stages, { webgl = false, occlusion = tr
   async function build() {
     const culled = [];
     for (const { stage } of layers) stage.scene.traverse((o) => { if (o.frustumCulled) { culled.push(o); o.frustumCulled = false; } });
-    await Promise.all(layers.flatMap((layer) => layer.passes.map((p) => p.compileAsync(renderer))));
-    draw(); // the lens needs to know its size
-    for (const p of [...alone, ...(both ? [both] : [])]) p.render(); // the shadows and the full-screen steps
+    const everything = () => { draw(); for (const p of [...alone, ...(both ? [both] : [])]) p.render(); }; // draw() first: the lens needs to know its size
+    await rehearse(async () => {
+      await Promise.all(layers.flatMap((layer) => layer.passes.map((p) => p.compileAsync(renderer)))); // people and places, and what the wet road mirrors
+      everything(); // the shadows and the full-screen steps
+    });
+    everything();
     for (const o of culled) o.frustumCulled = true;
     await renderer.backend.device?.queue?.onSubmittedWorkDone(); // WebGPU builds those behind our back; wait, or the first seconds freeze
   }

@@ -6,7 +6,7 @@ node tools/voice/serve.mjs
 
 Open the address it prints, then `/demo/voice/`.
 
-- **`/demo/voice/`**: Nova and Pip talk, and you can interrupt them. Below, all 30 sample 2D avatars follow one mouth track. It works from the committed files alone.
+- **`/demo/voice/`**: Nova and Pip talk, and you can interrupt them. Below, all 30 sample 2D avatars follow one mouth track. Pick a face to hear it on its own. It works from the committed files alone.
 - **`/tools/voice/say/`**: type a line and hear it. The voice runs in your browser, so what you type stays on your computer. It needs about 120 MB that is not committed: see `tools/voice/copy-voice.mjs`.
 
 ## What each avatar can do
@@ -19,4 +19,4 @@ Open the address it prints, then `/demo/voice/`.
 
 ## Rebuild the files
 
-`tools/voice/build-faces.mjs` writes `faces/` (run `npm ci --ignore-scripts` in `packages/tools/convert` first), and `tools/voice/make-exchange.mjs` writes `exchange.ndjson` and `exchange/`. Sources and licences: [`THIRD-PARTY.md`](THIRD-PARTY.md).
+`tools/voice/build-faces.mjs` writes `faces/` (run `npm ci --ignore-scripts` in `packages/tools/convert` first). Then `tools/voice/split-faces.mjs` cuts each face into the parts that turn when it looks around. `tools/voice/make-exchange.mjs` writes `exchange.ndjson` and `exchange/`. Sources and licences: [`THIRD-PARTY.md`](THIRD-PARTY.md).

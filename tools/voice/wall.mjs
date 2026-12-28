@@ -6,13 +6,15 @@
 // The phone-size film is a desktop browser window at a phone's size, not a real phone.
 
 import { writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
+import { chosen, options, playwright } from './cli.mjs';
 import { serve } from './serve.mjs';
 
-const args = {}, job = process.argv[2];
-for (let i = 3; i < process.argv.length; i += 2) args[process.argv[i].replace(/^--/, '')] = process.argv[i + 1];
-const { chromium } = createRequire(import.meta.url)(resolve(args.playwright));
+const job = process.argv[2], jobs = ['check', 'posters', 'film'];
+if (!jobs.includes(job)) throw new Error('check, posters or film');
+const args = options(job === 'check' ? ['playwright'] : ['playwright', 'out'], process.argv.slice(3));
+const parts = chosen(args.only, ['laptop', 'phone', 'together', 'access']);
+const { chromium } = playwright(args);
 const server = await serve(), browser = await chromium.launch({ ...(args.browser ? { executablePath: args.browser } : { channel: 'chromium' }), args: ['--mute-audio', '--auto-accept-this-tab-capture'] });
 const DESK = { viewport: { width: 1280, height: 800 } }, PHONE = { viewport: { width: 390, height: 700 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 
@@ -200,13 +202,12 @@ async function film(name, options) {
   await context.close();
 }
 
-if (job === 'check') { // one at a time, because they measure speed; --only runs one of them
+if (job === 'check') { // one at a time, because they measure speed; --only picks some of them
   const all = { laptop: () => check('laptop', DESK), phone: () => check('phone size', PHONE), together, access };
-  for (const [name, run] of Object.entries(all)) if (!args.only || args.only === name) await run();
+  for (const name of parts) await all[name]();
 }
 else if (job === 'posters') await Promise.all([poster('poster.webp', DESK), poster('poster-wide.webp', { viewport: PHONE.viewport })]);
-else if (job === 'film') { await film('wall-laptop', DESK); await film('wall-phone-size', PHONE); }
-else throw new Error('check, posters or film');
+else { await film('wall-laptop', DESK); await film('wall-phone-size', PHONE); }
 await browser.close();
 server.close();
 if (failed) { console.log(`${failed} failed`); process.exitCode = 1; }

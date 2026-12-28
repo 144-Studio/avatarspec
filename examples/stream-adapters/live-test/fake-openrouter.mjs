@@ -6,6 +6,7 @@
 // against a value, only for presence. Streams come from the demos' fixtures.
 // --poison makes /responses answer 500 with a body that echoes the Authorization header and a fake account id,
 // which is what a careless script would print or save. --shrink makes usage go DOWN after the first call.
+// --port 0 takes a free port; the first line printed says which.
 // Apache-2.0.
 
 import http from 'node:http';
@@ -78,6 +79,6 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(port, '127.0.0.1', () => console.log(`fake openrouter on http://127.0.0.1:${port}/api/v1 (usage starts at $${usage}, ${shrink ? '-' : '+'}$${step} per call${poison ? ', poisoned /responses' : ''})`));
+server.listen(port, '127.0.0.1', () => console.log(`fake openrouter on http://127.0.0.1:${server.address().port}/api/v1 (usage starts at $${usage}, ${shrink ? '-' : '+'}$${step} per call${poison ? ', poisoned /responses' : ''})`));
 process.on('SIGINT', () => server.close(() => process.exit(0)));
 process.on('SIGTERM', () => server.close(() => process.exit(0)));

@@ -20,10 +20,14 @@ const FAKE_KEY = 'sk-or-v1-PLANTEDtestkeyNOTasecretAAAA1234567890';
 const FAKE_KEY_B64 = Buffer.from(FAKE_KEY).toString('base64');
 
 async function withFake(opts, fn) {
-  const port = 8600 + Math.floor(Math.random() * 100);
-  const child = spawn(process.execPath, [FAKE, '--port', String(port), ...opts], { stdio: ['ignore', 'pipe', 'inherit'] });
-  await new Promise((resolve) => child.stdout.on('data', (d) => { if (String(d).includes('fake openrouter')) resolve(); }));
-  try { return await fn(`http://127.0.0.1:${port}/api/v1`); } finally { child.kill(); }
+  const child = spawn(process.execPath, [FAKE, '--port', '0', ...opts], { stdio: ['ignore', 'pipe', 'inherit'] });
+  const base = await new Promise((resolve, reject) => {
+    let out = '';
+    child.stdout.on('data', (d) => { out += d; const url = /^fake openrouter on (\S+) /m.exec(out); if (url) resolve(url[1]); });
+    child.once('error', reject);
+    child.once('exit', (code) => reject(new Error(`the fake server exited with ${code} before it was ready`)));
+  });
+  try { return await fn(base); } finally { child.kill(); }
 }
 
 // Every dry run passes a made-up --max-total unless the test gives its own; the flag is required.

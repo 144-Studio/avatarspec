@@ -6,12 +6,10 @@ import http from 'node:http';
 import { AvatarProducer } from '../../../adapters/producer.mjs';
 import { startServer } from '../lib/serve.mjs';
 
-const PORT = 8490 + Math.floor(Math.random() * 100);
-
 test('server: Host check, path containment, snapshot, SSE snapshot-first', async () => {
   const producer = new AvatarProducer();
   producer.addAgent('scout', { name: 'Scout' });
-  const { close } = await startServer({ producer, port: PORT });
+  const { port: PORT, close } = await startServer({ producer, port: 0 });
   const base = `http://127.0.0.1:${PORT}`;
   try {
     // A request that arrived through a rebound name is refused by its Host header.
@@ -60,4 +58,10 @@ test('server: Host check, path containment, snapshot, SSE snapshot-first', async
     producer.close();
     await close();
   }
+});
+
+test('server: a port already in use is an error, not a wait', async () => {
+  const producer = new AvatarProducer();
+  const { port, close } = await startServer({ producer, port: 0 });
+  try { await assert.rejects(startServer({ producer, port }), { code: 'EADDRINUSE' }); } finally { producer.close(); await close(); }
 });

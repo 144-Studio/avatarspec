@@ -15,14 +15,16 @@ export const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.jsonl': 'application/x-ndjson', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.apng': 'image/apng', '.gif': 'image/gif', '.md': 'text/plain; charset=utf-8', '.sse': 'text/plain; charset=utf-8' };
 
+/** Starts the server on `port`, or on a free one for port 0. The answer's `port` is the one in use. */
 export async function startServer({ producer, port = 8471, root: rootIn = REPO_ROOT, open = '/' }) {
   const root = await realpath(rootIn); // compare served files against the real root, so symlinks cannot escape it
   const rawSubs = new Set();
   const broadcastSource = (ev) => { const line = `event: source\ndata: ${JSON.stringify(ev)}\n\n`; for (const res of rawSubs) res.write(line); };
 
   // Only the loopback origin may talk to this server. A browser on a hostile page could otherwise reach it through
-  // DNS rebinding (a name that resolves to 127.0.0.1); the Host header gives that away.
-  const allowedHosts = new Set([`127.0.0.1:${port}`, `localhost:${port}`, `[::1]:${port}`]);
+  // DNS rebinding (a name that resolves to 127.0.0.1); the Host header gives that away. Filled once the port is
+  // known; until then every request is refused.
+  const allowedHosts = new Set();
 
   // POST /claims: the claim-ingest binding a hook or any other local process uses to feed the producer. Body: a JSON
   // array of claims, each `{ agent, state | mood | event, attention?, cause?, detail?, reason?, target?, ttl?, source }`
@@ -85,7 +87,7 @@ export async function startServer({ producer, port = 8471, root: rootIn = REPO_R
     if (!allowedHosts.has(req.headers.host ?? '')) { res.writeHead(403, { 'content-type': 'text/plain' }); return res.end('forbidden'); }
     try {
       let p;
-      try { p = decodeURIComponent(new URL(req.url, `http://127.0.0.1:${port}`).pathname); } catch { res.writeHead(400); return res.end('bad request'); }
+      try { p = decodeURIComponent(new URL(req.url, 'http://127.0.0.1').pathname); } catch { res.writeHead(400); return res.end('bad request'); }
       if (p === '/claims' && req.method === 'POST') return acceptClaims(req, res);
       if (p === '/stream') return producer.sse(req, res);
       if (p === '/stream/snapshot') { res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }); return res.end(JSON.stringify(producer.snapshotFrame())); }
@@ -113,11 +115,14 @@ export async function startServer({ producer, port = 8471, root: rootIn = REPO_R
     }
   });
 
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
+    server.once('error', reject); // the port is taken
     server.listen(port, '127.0.0.1', () => {
+      const used = server.address().port;
+      for (const host of ['127.0.0.1', 'localhost', '[::1]']) allowedHosts.add(`${host}:${used}`);
       // `?stream=/stream` tells the page to follow the producer over SSE; without it the page replays the fixture itself.
-      console.log(`serving ${root}\nopen http://127.0.0.1:${port}${open}?stream=/stream  (Avatar Spec stream: /stream, snapshot: /stream/snapshot)`);
-      resolve({ server, broadcastSource, close: () => new Promise((r) => server.close(r)) });
+      console.log(`serving ${root}\nopen http://127.0.0.1:${used}${open}?stream=/stream  (Avatar Spec stream: /stream, snapshot: /stream/snapshot)`);
+      resolve({ server, port: used, broadcastSource, close: () => new Promise((r) => server.close(r)) });
     });
   });
 }

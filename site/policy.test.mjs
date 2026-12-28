@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { test } from 'node:test';
-import { CSP, HEADERS, NEXT_PAGES } from './config.mjs';
-import { inlineParts, isNextScript, nearMisses, pagePolicy, policyProblems, ruleProblems, sourcePattern, splitPolicy, unreadable } from './policy.mjs';
+import { CSP, HEADERS, HOLD, LIVE_PAGE, NEXT_PAGES } from './config.mjs';
+import { connectPolicy, connectProblems, inlineParts, isNextScript, nearMisses, pagePolicy, policyProblems, ruleProblems, sourcePattern, splitPolicy, unreadable } from './policy.mjs';
 
 const BASE = HEADERS['Content-Security-Policy'];
 const hash = (s) => `'sha256-${createHash('sha256').update(s).digest('base64')}'`;
@@ -125,6 +125,27 @@ test('a broken skip list is reported', () => {
   assert.match(ruleProblems(withSkip(broken['a page left out']), NAME, OWN, BASE, []).join(), /^\/spec\/: matches 2 rules/);
   assert.match(ruleProblems(SPLIT.filter((r) => r.source !== '/brand/'), NAME, OWN, BASE, []).join(), /^\/brand\/: matches 0 rules/);
   assert.match(ruleProblems(SPLIT.map((r) => (r.source === '/brand/' ? { ...r, headers: [{ key: NAME.toLowerCase(), value: 'x' }] } : r)), NAME, OWN, BASE, []).join(), /^\/brand\/: gets a/);
+});
+
+test('one page may reach the live service, and no other', () => {
+  const { path, connect } = LIVE_PAGE, base = { header: BASE, meta: CSP }, meta = (policy) => `<head><meta http-equiv="Content-Security-Policy" content="${policy}"></head>`, mine = connectPolicy(BASE, connect);
+  assert.equal(mine, BASE.replace("connect-src 'self'", "connect-src 'self' https://live.avatarspec.org wss://live.avatarspec.org"));
+  for (const bad of ['https://*.avatarspec.org', 'https:', '*', 'http://live.avatarspec.org', "'unsafe-inline'", 'https://a.example; script-src *', 'https://a.example/x', 'wss://a.example b.example']) assert.throws(() => connectPolicy(BASE, [bad]), /not one plain host/, bad);
+  assert.throws(() => connectPolicy(mine, connect), /to add to/);
+  const pages = new Map([['/index.html', meta(CSP)], [`${path}index.html`, meta(connectPolicy(CSP, connect))]]), rules = splitPolicy(SITE_RULES, NAME, new Map([[path, mine]])), check = (p = pages, r = rules, at = path) => connectProblems(p, r, at, connect, base).join('\n');
+  assert.equal(check(), '');
+  assert.deepEqual(ruleProblems(rules, NAME, new Map([[path, mine]]), BASE, [...OTHERS, ...nearMisses(path)]), []);
+  assert.equal(check(new Map([['/index.html', meta(CSP)]]), SITE_RULES, null), '', 'switched off: none');
+  assert.match(check(pages, rules, null), /names the live service/);
+  assert.match(check(new Map([...pages, ['/x/index.html', meta(connectPolicy(CSP, connect))]])), /^\/x\/index.html: may connect/);
+  assert.match(check(new Map([['/index.html', meta(CSP)]])), /isn't in the build/);
+  for (const html of ['<head></head>', meta(CSP), meta(connectPolicy(CSP, connect).replace("script-src 'self'", 'script-src *')), meta(connectPolicy(CSP, connect)).repeat(2)]) assert.match(check(new Map([...pages, [`${path}index.html`, html]])), /isn't exactly/, html);
+  assert.match(check(pages, SITE_RULES), /has 0 policy rules/);
+  assert.match(check(pages, [...rules, rules.at(-1)]), /has 2 policy rules/);
+  assert.match(check(pages, [...rules, { source: '/(.*)', headers: [{ key: NAME, value: mine }] }]), /names the live service/);
+  assert.match(check(pages, rules.map((r) => (r.source === path ? { ...r, headers: [{ key: NAME, value: mine.replace("'none'", '*') }] } : r))), /has 0 policy rules/);
+  assert.equal(HOLD.includes('demo/live/'), !LIVE_PAGE.on);
+  assert.match(HEADERS['Permissions-Policy'], /microphone=\(\)/);
 });
 
 test('only plain addresses and sources that can be read are taken', () => {

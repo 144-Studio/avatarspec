@@ -25,8 +25,9 @@ async function loadCharacter(url) {
 }
 
 /**
- * Returns draw(s, t, { reduced, gaze, wide, blink }), which says whether the mouth is open or moving: s is Performance.at()
+ * Returns draw(s, t, { reduced, gaze, wide, blink, plain }), which says whether the mouth is open or moving: s is Performance.at()
  * for the agent, t the moment in milliseconds, gaze where to look (-1 to 1 each way), wide how wide the eyes are.
+ * With plain it does not smile: its mouth is level, a little concerned, and its hand stays down.
  * `shot` frames it another way: [metres from top to bottom, height of the middle].
  */
 export async function createToy(canvas, url, { shot } = {}) {
@@ -77,7 +78,7 @@ export async function createToy(canvas, url, { shot } = {}) {
     camera.updateProjectionMatrix();
   }
 
-  return (s, t, { reduced = false, gaze = { x: 0, y: 0 }, wide = 0, blink = false } = {}) => {
+  return (s, t, { reduced = false, gaze = { x: 0, y: 0 }, wide = 0, blink = false, plain = false } = {}) => {
     frame();
     const now = performance.now(), dt = Math.min(0.1, (now - life.at) / 1000);
     life.at = now;
@@ -102,7 +103,7 @@ export async function createToy(canvas, url, { shot } = {}) {
     bone('neck').quaternion.copy(turn(0, yaw * 0.35 * calm, 0));
     bone('head').quaternion.copy(turn((talk.nod - talk.jaw * 0.03 + gaze.y * 0.08 + sway(c * 0.8, 2) * 0.012) * calm, yaw * 0.65 * calm, roll * calm));
     for (const [side, dir] of [['left', 1], ['right', -1]]) {
-      const speaking = side === 'right' ? talk.hand * calm : 0;
+      const speaking = side === 'right' && !plain ? talk.hand * calm : 0;
       const arm = REST.map((r, i) => r + (TALK[i] - r) * speaking + (i === 1 ? breath * 0.012 : 0));
       const down = turn(0, 0, (-Math.PI / 2) * dir); // the file's arms point sideways; this hangs them
       bone(`${side}UpperArm`).quaternion.copy(turn(arm[0], 0, arm[1] * dir, 'ZXY')).multiply(down);
@@ -111,7 +112,8 @@ export async function createToy(canvas, url, { shot } = {}) {
 
     show('blink', blink ? 1 : 0);
     show('surprised', Math.max(wide * 0.9, talk.brow * 0.35));
-    show('happy', s.talking || cut ? 0 : 0.25);
+    show('happy', s.talking || cut || plain ? 0 : 0.25);
+    show('sad', plain ? 0.4 : 0); // its shut mouth curves up by itself, and this levels it
     for (const [v, name] of Object.entries(EXPRESSION)) show(name, talk.weights[v] || 0);
     show('lookLeft', Math.max(0, gaze.x)); // its left is our right
     show('lookRight', Math.max(0, -gaze.x));

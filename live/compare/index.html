@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Compare voice services (private)</title>
+  <link rel="stylesheet" href="/brand/tokens.css">
+  <link rel="stylesheet" href="compare.css">
+  <script type="module" src="compare.js"></script>
+</head>
+<body>
+  <h1>Which one should Juno use?</h1>
+  <p>Private, on this computer only. Ask each one the same things, cut in, then give it marks.</p>
+  <p id="questions"></p>
+  <div id="tabs" role="group" aria-label="Voice service"></div>
+  <iframe id="page" title="The conversation" allow="microphone; autoplay"></iframe>
+  <table><thead><tr><th>Service</th><th>Question to first sound (middle)</th><th>Cut to mouths shut (middle)</th><th>Mouth times</th><th>Answers</th><th>Cost so far</th><th>Your marks</th></tr></thead><tbody id="rows"></tbody></table>
+  <p>Cost appears when a talk ends. Your marks stay in this browser.</p>
+</body>
+</html>

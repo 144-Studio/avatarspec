@@ -295,7 +295,7 @@ function buildHome() {
   </section>
   ${nextHtml('/gallery/voice/', 'more talking avatars')}
 </main>`;
-  write('/', page({ path: '/', title: SITE.name, body, styles: ['/gallery/wall/wall.css'], scripts: ['/gallery/wall/wall.js', '/component/as-avatar.js'], bodyClass: 'is-home' }));
+  write('/', page({ path: '/', title: SITE.name, body, styles: ['/gallery/wall/wall.css'], scripts: ['/gallery/wall/start.js', '/component/as-avatar.js'], bodyClass: 'is-home' }));
 }
 
 function buildGettingStarted() {

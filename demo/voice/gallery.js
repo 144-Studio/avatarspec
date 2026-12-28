@@ -65,7 +65,6 @@ async function start() {
   playing = { node, from, late: delay(), read: performance.now(), heard: 0, length: start.buffer.duration * 1000 };
   talk.textContent = 'Stop';
   $('hint').textContent = silentHint();
-  $('hint').hidden = !$('hint').textContent;
 }
 function stop(reason) {
   const t = Math.round(time());
@@ -148,6 +147,7 @@ function frame() {
   costs.push(performance.now() - began);
   if (costs.length > 2000) costs.shift();
 }
+if (silentHint()) { $('hint').textContent = '\u00a0'; $('hint').hidden = false; } // keep its line free from the start, so the faces do not move when it appears
 let starting = false; // the sound is still loading: a second press must not start it twice
 async function begin() {
   if (starting) return;

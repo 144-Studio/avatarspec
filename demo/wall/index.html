@@ -10,13 +10,16 @@
   <link rel="stylesheet" href="/brand/tokens.css">
   <link rel="stylesheet" href="wall.css">
   <link rel="stylesheet" href="page.css">
-  <script type="module" src="wall.js"></script>
+  <script type="module" src="start.js"></script>
 </head>
 <body>
   <main>
     <div class="lead">
       <h1 id="wall-title"><b>One voice, five bodies.</b> <span>It’s all one agent. Cut in, and all five stop.</span></h1>
-      <button type="button" class="act" id="act"><span>Hear Juno</span><kbd aria-hidden="true" hidden>space</kbd></button>
+      <div class="do">
+        <button type="button" class="act" id="act"><span>Hear Juno</span><kbd aria-hidden="true" hidden>space</kbd></button>
+        <p class="act-note" id="act-note" role="status"></p>
+      </div>
     </div>
     <div class="wall" id="wall">
       <figure class="toy"><div class="body"><picture><source media="(max-width: 720px)" srcset="poster-wide.webp"><img src="poster.webp" alt=""></picture><canvas aria-hidden="true"></canvas></div><figcaption>3D character</figcaption></figure>

@@ -32,6 +32,26 @@ const VRM5 = {
 };
 const isShut = (v) => v === 'sil' || v === 'PP';
 
+const LONG_OPEN = 350, QUIET = new Set(['DD', 'kk', 'SS', 'nn']);
+/** A mouth with one open shape looks stuck in a long phrase. At a quiet consonant it is drawn small for a moment, and stays open. */
+function pulse(track, cues, open, hold) {
+  let i = 0; // the first cue not looked at yet
+  return track.flatMap((x, n) => {
+    const until = track[n + 1]?.t;
+    if (x.shape !== open || until === undefined) return [x];
+    const parts = [x];
+    let since = x.t;
+    while (i < cues.length && cues[i].t < x.t) i++;
+    for (; i < cues.length && cues[i].t < until; i++) {
+      const { t } = cues[i];
+      if (t - since < LONG_OPEN || until - t < 2 * hold || !QUIET.has(viseme(cues[i].viseme))) continue;
+      since = t + hold;
+      parts.push({ ...x, t, weight: Math.min(x.weight, 0.2) }, { ...x, t: since });
+    }
+    return parts;
+  });
+}
+
 /** The cue showing at `t` ms, or null. Cues are sorted by t; one without `d` lasts until the next. */
 function cueAt(cues, t) {
   let lo = 0, hi = cues.length - 1, found = -1;
@@ -52,6 +72,7 @@ const setFor = (name, has) => (Object.hasOwn(SETS, name) ? name : ['shapes-6', '
  * Drawn mouths for a set, each held for at least `hold` ms so 2D art does not flicker: 88 is five frames at 60 a second, and a little spare.
  * Lip closures win: a short one is lengthened, and so is a short f or v, whose teeth on the lip are easy to see. Other short shapes give their time to an open neighbour, never to shut lips, so
  * the mouth is not left shut through a quick word like "bubbles"; one with shut lips on both sides is lengthened instead.
+ * With `open-close`, a long open stretch is drawn small for a moment now and then.
  * Returns [{ t, shape, weight }], ending closed.
  */
 function drawnTrack(cues, set, { hold = 88, end = null } = {}) {
@@ -87,11 +108,11 @@ function drawnTrack(cues, set, { hold = 88, end = null } = {}) {
       drop(r);
       r = next;
     }
-    if (r.before?.shape === r.shape) { const same = r; r = r.before; drop(same); }
+    if (r.before?.shape === r.shape) { const same = r; r = r.before; r.weight = Math.max(r.weight, same.weight); drop(same); }
   }
   const track = [];
   for (let x = first; x; x = x.after) track.push({ t: x.t, shape: x.shape, weight: x.weight });
-  return track;
+  return set === 'open-close' ? pulse(track, cues, map.aa, hold) : track;
 }
 
 return { VISEMES, ALIASES, viseme, SETS, VRM5, isShut, cueAt, setFor, drawnTrack };
@@ -999,31 +1020,44 @@ M['sound'] = (() => {
 
 const LINGER = 1000; // ms: a cut fades out first, and an answer straight after it changes nothing
 const page = (globalThis[Symbol.for('avatarspec.sound')] ??= { players: new Set(), ours: false }); // shared, because two scripts on a page may each hold a copy of this file
+page.listeners ??= new Set(); // the first copy may be an older one, which kept only players
+
+/** Sets the page's type to match what is going on. It only ever changes 'auto', and what it set itself. */
+function settle() {
+  const session = globalThis.navigator?.audioSession, media = page.players.size > 0 && !page.listeners.size;
+  if (media && session?.type === 'auto') { // else it is set already, or the page chose a type itself: 'play-and-record' keeps a microphone open
+    session.type = 'playback';
+    page.ours = true;
+  } else if (!media && page.ours) {
+    page.ours = false;
+    if (session?.type === 'playback') session.type = 'auto';
+  }
+}
 
 /** `player` is about to make sound. Call it from the tap that starts it. */
 function sounding(player) {
   page.players.add(player);
-  const session = globalThis.navigator?.audioSession;
-  if (session?.type !== 'auto') return; // set already, or the page chose a type itself: 'play-and-record' keeps a microphone open
-  session.type = 'playback';
-  page.ours = true;
+  settle();
 }
 
-/** `player` has stopped, paused or been cut off. `now` is for a microphone, which the browser may close while a page only plays. */
+/** `player` is about to take a live voice. That may be a microphone, which the browser may close while a page only plays, so this comes before anything that plays. */
+function listening(player) {
+  page.players.delete(player);
+  page.listeners.add(player);
+  settle();
+}
+
+/** `player` has stopped, paused, been cut off or heard the last of a live voice. `now` skips the wait. */
 function quiet(player, now = false) {
   page.players.delete(player);
-  const settle = () => {
-    if (page.players.size || !page.ours) return;
-    page.ours = false;
-    if (navigator.audioSession?.type === 'playback') navigator.audioSession.type = 'auto';
-  };
+  page.listeners.delete(player);
   if (now) settle(); else setTimeout(settle, LINGER);
 }
 
 /** What to tell the listener where a page cannot do this: an iPhone or iPad with an older system. Empty everywhere else. */
-const silentHint = () => (!navigator.audioSession && 'ongesturestart' in globalThis && navigator.maxTouchPoints > 0 ? 'No sound? Check your phone’s silent switch.' : '');
+const silentHint = () => (!navigator.audioSession && 'ongesturestart' in globalThis && navigator.maxTouchPoints > 0 ? 'No sound? Check the silent switch.' : '');
 
-return { sounding, quiet, silentHint };
+return { sounding, listening, quiet, silentHint };
 })();
 M['as-talk'] = (() => {
 // <as-talk>: talking 2D faces from one script tag. Draft. No dependencies.
@@ -1045,7 +1079,7 @@ const { Performance, FORMAT, CLOSE_MS, LIMITS, soundAddress } = M['performance']
 const { Face, Tracks, pictureSize } = M['face'];
 const { LiveCues, captionPages, cuesFromSound, cutShort } = M['live'];
 const { MODEL } = M['listener-model'];
-const { quiet, silentHint, sounding } = M['sound'];
+const { listening, quiet, silentHint, sounding } = M['sound'];
 
 const CSS = `
 :host { display: block; color: inherit; font: inherit; }
@@ -1116,6 +1150,7 @@ class AsTalk extends HTMLElement {
     this.reducedQuery = matchMedia('(prefers-reduced-motion: reduce)');
     this.playing = false;
     this.presses = 0; // a play() still getting ready gives up when this changes: after stop(), or another play()
+    this.opening = 0; // how many listen() calls still wait for the browser's sound
     this.offset = 0;
     this.base = '';
     this.ready = Promise.resolve();
@@ -1288,8 +1323,7 @@ class AsTalk extends HTMLElement {
     if (this.finished) this.#begin(this.script);
     if (!(await this.#started())) {
       if (!wanted()) return;
-      quiet(this);
-      if (!this.hearing) { this.context.close().catch(() => {}); this.context = null; } // the next press starts afresh
+      if (!this.hearing && !this.opening) { quiet(this); this.context.close().catch(() => {}); this.context = null; } // the next press starts afresh, unless a live voice needs the sound
       this.note.textContent = 'The sound did not start. Press again to retry.';
       return;
     }
@@ -1429,11 +1463,16 @@ class AsTalk extends HTMLElement {
 
   /** Gives an agent a live voice: a MediaStream, an <audio> element or a Web Audio node. No timings needed. */
   async listen(agent, voice, { text, ...options } = {}) {
-    quiet(this, true); // the voice may be a microphone
-    await this.#open();
-    const c = this.context;
-    const node = voice instanceof MediaStream ? new MediaStreamAudioSourceNode(c, { mediaStream: voice })
-      : voice instanceof HTMLMediaElement ? new MediaElementAudioSourceNode(c, { mediaElement: voice }) : voice;
+    quiet(this, true);
+    if (voice instanceof HTMLMediaElement) sounding(this); else listening(this); // anything but an <audio> may be a microphone
+    let c, node;
+    this.opening++;
+    try {
+      await this.#open();
+      c = this.context;
+      node = voice instanceof MediaStream ? new MediaStreamAudioSourceNode(c, { mediaStream: voice })
+        : voice instanceof HTMLMediaElement ? new MediaElementAudioSourceNode(c, { mediaElement: voice }) : voice;
+    } catch (e) { quiet(this, true); throw e; } finally { this.opening--; }
     if (!this.live) { this.#begin(new Performance({ type: 'performance', format: FORMAT })); }
     this.offset = this.time;
     this.startedAt = c.currentTime;
@@ -1487,7 +1526,7 @@ class AsTalk extends HTMLElement {
   }
 
   #buttons() {
-    if (!this.playing) quiet(this);
+    if (!this.playing && !this.hearing && !this.opening) quiet(this);
     const { play, interrupt, replay, save } = this.buttons;
     play.textContent = this.playing ? 'Pause' : this.finished ? 'Play again' : this.offset > 0 ? 'Carry on' : 'Play';
     interrupt.disabled = !this.playing;

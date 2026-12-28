@@ -115,22 +115,16 @@ main[data-layout-main] { max-width: none; margin: 0; padding: 0; }
 /* Code in a table breaks at a hyphen, a slash or a space, so only a table with many columns scrolls on a desktop screen. */
 .prose :is(th, td) { padding-inline: 10px; }
 .prose td code { white-space: normal; overflow-wrap: break-word; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
-/* A table that still scrolls fades at an edge while there is more past it. Without scroll timelines, it has no fade. */
-@supports (animation-timeline: scroll()) {
-  .table-wrap:not(:focus-visible) {
-    mask-image: linear-gradient(to right, transparent, #000 var(--fade-left), #000 calc(100% - var(--fade-right)), transparent);
-    animation: table-fade linear both;
-    animation-timeline: scroll(self inline);
-  }
+/* In a table this wide the first column stays in view, so a row keeps its name. What slides under it fades out in the 10px before it. */
+.table-wrap:has(th:nth-child(7)) { --fade-left: 0px !important; }
+.table-wrap:has(th:nth-child(7)) table { overflow: visible; } /* Fumadocs clips it, and then nothing in it can stay in view */
+.table-wrap:has(th:nth-child(7)) :is(th, td):first-child { position: sticky; left: 0; background: var(--as-page); }
+.table-wrap:has(th:nth-child(7)) :is(th, td):first-child::after {
+  content: ''; position: absolute; inset: 0 -10px 0 auto; width: 10px; background: inherit;
+  mask-image: linear-gradient(to right, #000, transparent); pointer-events: none;
 }
-@property --fade-left { syntax: '<length>'; inherits: false; initial-value: 0px; }
-@property --fade-right { syntax: '<length>'; inherits: false; initial-value: 0px; }
-@keyframes table-fade {
-  0% { --fade-left: 0px; --fade-right: 24px; }
-  10% { --fade-left: 24px; }
-  90% { --fade-right: 24px; }
-  100% { --fade-left: 24px; --fade-right: 0px; }
-}
+.table-wrap:has(th:nth-child(7)) thead th:first-child { background: var(--as-surface); }
+.table-wrap:has(th:nth-child(7)) tbody tr:nth-child(even) td:first-child { background: color-mix(in oklab, var(--as-surface) 55%, var(--as-page)); }
 
 /* A heading and its copy button. The row takes the heading's margins, so the button lines up with the words. */
 .heading { display: flex; align-items: center; gap: 4px; }

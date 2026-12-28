@@ -155,15 +155,19 @@ export function createBlockStage(place, face = null) {
   }
   scene.add(clouds);
 
-  // Reflections and bounce come from the sky itself.
-  function environment(renderer) {
+  // Reflections and bounce come from the sky itself. `rehearse`: see view.js.
+  async function environment(renderer, rehearse) {
     const probe = new THREE.Scene();
     const dome = new THREE.Mesh(new THREE.SphereGeometry(20, 32, 16), new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide }));
     const d = positionWorld.normalize();
     dome.material.colorNode = mix(color('#cdb48d'), skyColor(d), smoothstep(-0.12, 0.04, d.y));
     probe.add(dome);
     const pmrem = new THREE.PMREMGenerator(renderer);
-    scene.environment = pmrem.fromScene(probe, 0.03).texture;
+    let soft = null;
+    const photograph = () => { soft = pmrem.fromScene(probe, 0.03, 0.1, 100, { renderTarget: soft }); };
+    await rehearse(photograph);
+    photograph();
+    scene.environment = soft.texture;
     scene.environmentIntensity = 0.8;
     pmrem.dispose();
   }

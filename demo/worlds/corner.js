@@ -38,8 +38,8 @@ async function pick(webgl) {
   return await navigator.gpu?.requestAdapter().catch(() => null) ? 'high' : 'low';
 }
 
-/** slow(ms, scale): is it too slow to watch? Then giveUp(). `webgl`: do not try WebGPU. See open.js. */
-export async function start({ slow, audio, giveUp, webgl = query.has('webgl') }) {
+/** slow(ms, scale): is it too slow to watch? Then giveUp(). loaded(): every file is here. `webgl`: do not try WebGPU. See open.js. */
+export async function start({ slow, audio, loaded, giveUp, webgl = query.has('webgl') }) {
   const show = openPerformance(await fetch(file('performances/corner.ndjson')).then((r) => r.text()));
   const quality = await pick(webgl);
   const looks = LOOKS.corner;
@@ -51,6 +51,7 @@ export async function start({ slow, audio, giveUp, webgl = query.has('webgl') })
     Promise.all(Object.values(looks).map((l) => l.face && loadFace(file(`faces/${l.face}.json`)))),
   ]);
   mark('loaded');
+  loaded();
   const court = createBlockStage(COURTYARD, null);
   const day = await Promise.all(Object.entries(looks).map(([id, look], i) => dressed(id, look, models[look.shape], faces[i])));
   const bodies = [night, day].map((list, i) => { for (const b of list) [city, court][i].scene.add(b.group); return new Map(list.map((b) => [b.id, b])); });

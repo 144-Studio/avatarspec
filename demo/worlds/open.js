@@ -57,21 +57,64 @@ function createWatch(patient = false) {
   };
 }
 
+/**
+ * Says how far it is: how much has arrived of the size the page names, file by file, and then that the rest is this
+ * computer's own work. If the browser still has the files from an earlier visit, it says only the second. The number is not
+ * read out, so a screen reader hears each sentence once. `note` stands under both.
+ */
+function createProgress(note) {
+  const box = world.querySelector('.loading');
+  const [status, amount, hint] = box.children;
+  const total = Number(document.getElementById('size').textContent.match(/(\d+) MB/)?.[1]);
+  let bytes = 0;
+  let fetched = false; // some file came over the network
+  let saved = false; // some file did not have to
+  function say(sentence) {
+    box.classList.add('on');
+    hint.textContent = note;
+    if (status.textContent !== sentence) status.textContent = sentence;
+  }
+  function tell() {
+    if (saved && !fetched) { say('Getting the scene ready…'); return; }
+    say('Loading the scene…');
+    if (!bytes || !total) return;
+    if (!amount.style.minWidth) { // as wide as it will get, so the words stay where they are
+      amount.textContent = ` ${total} of ${total} MB`;
+      amount.style.minWidth = `${Math.ceil(amount.getBoundingClientRect().width)}px`;
+    }
+    amount.textContent = ` ${Math.min(Math.floor(bytes / 1e6), total)} of ${total} MB`;
+  }
+  const files = globalThis.PerformanceObserver?.supportedEntryTypes?.includes('resource') && new PerformanceObserver((list) => {
+    for (const { transferSize, encodedBodySize } of list.getEntries()) {
+      bytes += encodedBodySize || 0; // compressed, as it is sent
+      if (transferSize < encodedBodySize) saved = true; else if (transferSize) fetched = true;
+    }
+    if (fetched) tell();
+  });
+  if (files) files.observe({ type: 'resource' });
+  const soon = setTimeout(tell, 250); // nothing has come over the network yet: a slow one, or none needed
+  const stop = () => { clearTimeout(soon); if (files) files.disconnect(); amount.textContent = ''; amount.style.minWidth = ''; };
+  return {
+    stop,
+    loaded() { stop(); say('Getting the scene ready…'); },
+    done() { stop(); status.textContent = ''; hint.textContent = ''; box.classList.remove('on'); },
+  };
+}
+
 const slow = createWatch(query.has('try'));
 /** With `loud`, sound: it is opened here, in the press, and waits until the scene has loaded. */
 function begin(loud) {
   let audio = null;
   if (loud) try { audio = new AudioContext({ latencyHint: 'interactive' }); sounding(audio); audio.resume().catch(() => {}); } catch { /* then it plays without */ }
   const start = document.getElementById('start');
-  const status = document.getElementById('loading');
   held = start.contains(document.activeElement);
   start.hidden = true;
   world.classList.remove('waiting');
-  status.textContent = `Loading the scene… ${audio ? silentHint() : ''}`.trim();
+  const progress = createProgress(audio ? silentHint() : '');
   const parts = [...world.querySelectorAll('canvas, .line, .caption, .heard, .gallery, .controls')].map((part) => [part, part.cloneNode(true)]);
   const load = async (more) => {
     const { start } = await import(`./${scene}.js`);
-    try { await start({ slow, audio, giveUp: () => instead('The live scene runs too slowly here. This is a picture from it, and what everybody says.'), ...more }); } catch (error) {
+    try { await start({ slow, audio, loaded: progress.loaded, giveUp: () => instead('The live scene runs too slowly here. This is a picture from it, and what everybody says.'), ...more }); } catch (error) {
       if (error.name !== 'NoPipeline' || more) throw error;
       // WebGPU is here but cannot build one of the shaders. WebGL can: once more from the start, on untouched parts,
       // because a canvas keeps to the first kind it was used for.
@@ -80,8 +123,8 @@ function begin(loud) {
     }
   };
   load()
-    .then(() => { status.textContent = ''; if (held && !gone) document.getElementById('pause').focus(); held = false; })
-    .catch((error) => { console.error(error); if (audio) { audio.close(); quiet(audio); } instead('The live scene cannot start in this browser. This is a picture from it, and what everybody says.', 'Try again'); });
+    .then(() => { progress.done(); if (held && !gone) document.getElementById('pause').focus(); held = false; })
+    .catch((error) => { progress.stop(); console.error(error); if (audio) { audio.close(); quiet(audio); } instead('The live scene cannot start in this browser. This is a picture from it, and what everybody says.', 'Try again'); });
 }
 
 if (query.has('play') || query.has('try')) begin(false);

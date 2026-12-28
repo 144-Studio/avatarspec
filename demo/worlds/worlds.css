@@ -24,8 +24,11 @@ body:not(.is-demo) h1, #world .heard { position: absolute; width: 1px; height: 1
 #world .start #play:hover { background: #fff; }
 #world .start button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 8px var(--w-signal); }
 #world .start p { margin: 0; padding: 4px 12px; border-radius: 8px; background: rgb(22 24 26 / 0.88); color: #fff; font-size: 14px; line-height: 1.4; }
-#world .loading { position: absolute; left: 50%; bottom: 76px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); margin: 0; text-align: center; padding: 8px 16px; border-radius: 10px; background: rgb(22 24 26 / 0.88); color: #fff; }
-#world .loading:empty, #world.live .loading { display: none; }
+#world .loading { position: absolute; left: 50%; bottom: 76px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); margin: 0; text-align: center; }
+#world .loading.on { padding: 8px 16px; border-radius: 10px; background: rgb(22 24 26 / 0.88); color: #fff; }
+#world.live .loading { display: none; }
+#world #amount { display: inline-block; white-space: pre; text-align: left; font-variant-numeric: tabular-nums; }
+#world #hint { display: block; }
 #world canvas { opacity: 0; }
 #world.live canvas { opacity: 1; }
 

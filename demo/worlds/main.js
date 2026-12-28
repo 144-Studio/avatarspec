@@ -29,8 +29,8 @@ const mark = (name) => { marks[name] = Math.round(performance.now()); };
 
 const WIDE = [{ at: 0, across: 8, from: [[0, 1.6, 11.5], [0, 0.9, -0.3]], to: [[0, 1.6, 11.5], [0, 0.9, -0.3]] }];
 
-/** slow(ms, scale): is it too slow to watch? Then giveUp(). `webgl`: do not try WebGPU. See open.js. */
-export async function start({ slow, audio, giveUp, webgl = query.has('webgl') }) {
+/** slow(ms, scale): is it too slow to watch? Then giveUp(). loaded(): every file is here. `webgl`: do not try WebGPU. See open.js. */
+export async function start({ slow, audio, loaded, giveUp, webgl = query.has('webgl') }) {
   const want = query.get('show');
   const name = ['walk', 'live', 'unplugged'].includes(want) ? want : 'lever';
   const text = await fetch(file(`performances/${name === 'walk' ? 'courtyard-walk' : name}.ndjson`)).then((r) => r.text());
@@ -46,6 +46,7 @@ export async function start({ slow, audio, giveUp, webgl = query.has('webgl') })
     place === LEVER ? loadTiles() : [],
   ]);
   mark('loaded');
+  loaded();
   const stage = createBlockStage(place, faces[Object.keys(looks).indexOf('scout')]);
   const bodies = new Map();
   const make = (id, look, face, picture) => dressed(id, look, models[look.shape], face, picture);

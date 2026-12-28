@@ -578,6 +578,44 @@ test('a player hears one live voice at a time: the next one ends it', async (t) 
   }
 });
 
+test('a live voice ends the file that plays: its sound stops and its speakers are cut off', async (t) => {
+  const { asked, player, hear, Node } = await browser(t);
+  const file = [
+    { type: 'performance', format: FORMAT, durationMs: 9000 },
+    { at: 0, type: 'voice.start', agent: 'a', data: { utterance: 'u1', text: 'One.' } },
+    { at: 0, type: 'voice.start', agent: 'b', data: { utterance: 'u2', text: 'Two.' } },
+    { at: 5000, type: 'voice.start', agent: 'b', data: { utterance: 'u3', text: 'Three.' } },
+  ].map((x) => JSON.stringify(x)).join('\n');
+  for (const paused of [false, true]) {
+    const p = await player(); await p.load(file);
+    const pressed = p.play(); asked.at(-1).yes(); await pressed;
+    const { out } = p, stops = [];
+    p.sources.push({ stop: (at) => stops.push(at) });
+    for (const f of p.script.frames.slice(0, 2)) p.live.add(f); // as drawing does
+    p.context.currentTime = 1.06;
+    await assert.rejects(hear(p, 'a', Object.assign(new Node(), { foreign: true })), /another context/);
+    assert.ok(p.playing && p.out === out && out.gain.value === 1, 'one that fails leaves the file playing');
+    if (paused) p.pause();
+    const live = await hear(p, 'a', new MediaStream());
+    assert.equal(out.gain.value, 0, 'the sound stops');
+    assert.ok(stops.length === 1 && stops[0] - p.context.currentTime <= 0.15, 'within 150 ms');
+    for (const id of ['u1', 'u2']) {
+      const { end } = p.live.utterances.get(id);
+      assert.equal(end?.reason, 'interrupted');
+      assert.ok(Math.abs(end.heard - 1000) < 100, `${end.heard} ms heard`);
+    }
+    assert.equal(p.live.at('b', p.time).talking, false);
+    assert.equal(p.live.utterances.get(live.utterance).end, null);
+    live.end();
+    assert.deepEqual([...Performance.parse(await p.save()).utterances.keys()], ['u1', 'u2', live.utterance], 'the rest of the file never happened');
+  }
+
+  const p = await player(); await p.load(file);
+  const pressed = p.play(), press = asked.at(-1), live = await hear(p, 'a', new MediaStream());
+  live.end(); press.yes(); await pressed;
+  assert.equal(p.playing, false, 'a play() that was still getting ready does not start afterwards');
+});
+
 test('a live voice that fails changes nothing for the one before', async (t) => {
   const { audioSession, player, hear, typeWith, Node, closeAll } = await browser(t);
   const foreign = Object.assign(new Node(), { foreign: true }); // a Web Audio node of another context

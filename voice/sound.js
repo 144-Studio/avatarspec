@@ -4,26 +4,39 @@
 
 const LINGER = 1000; // ms: a cut fades out first, and an answer straight after it changes nothing
 const page = (globalThis[Symbol.for('avatarspec.sound')] ??= { players: new Set(), ours: false }); // shared, because two scripts on a page may each hold a copy of this file
+page.listeners ??= new Set(); // the first copy may be an older one, which kept only players
+
+/** Sets the page's type to match what is going on. It only ever changes 'auto', and what it set itself. */
+function settle() {
+  const session = globalThis.navigator?.audioSession, media = page.players.size > 0 && !page.listeners.size;
+  if (media && session?.type === 'auto') { // else it is set already, or the page chose a type itself: 'play-and-record' keeps a microphone open
+    session.type = 'playback';
+    page.ours = true;
+  } else if (!media && page.ours) {
+    page.ours = false;
+    if (session?.type === 'playback') session.type = 'auto';
+  }
+}
 
 /** `player` is about to make sound. Call it from the tap that starts it. */
 export function sounding(player) {
   page.players.add(player);
-  const session = globalThis.navigator?.audioSession;
-  if (session?.type !== 'auto') return; // set already, or the page chose a type itself: 'play-and-record' keeps a microphone open
-  session.type = 'playback';
-  page.ours = true;
+  settle();
 }
 
-/** `player` has stopped, paused or been cut off. `now` is for a microphone, which the browser may close while a page only plays. */
+/** `player` is about to take a live voice. That may be a microphone, which the browser may close while a page only plays, so this comes before anything that plays. */
+export function listening(player) {
+  page.players.delete(player);
+  page.listeners.add(player);
+  settle();
+}
+
+/** `player` has stopped, paused, been cut off or heard the last of a live voice. `now` skips the wait. */
 export function quiet(player, now = false) {
   page.players.delete(player);
-  const settle = () => {
-    if (page.players.size || !page.ours) return;
-    page.ours = false;
-    if (navigator.audioSession?.type === 'playback') navigator.audioSession.type = 'auto';
-  };
+  page.listeners.delete(player);
   if (now) settle(); else setTimeout(settle, LINGER);
 }
 
 /** What to tell the listener where a page cannot do this: an iPhone or iPad with an older system. Empty everywhere else. */
-export const silentHint = () => (!navigator.audioSession && 'ongesturestart' in globalThis && navigator.maxTouchPoints > 0 ? 'No sound? Check your phone’s silent switch.' : '');
+export const silentHint = () => (!navigator.audioSession && 'ongesturestart' in globalThis && navigator.maxTouchPoints > 0 ? 'No sound? Check the silent switch.' : '');

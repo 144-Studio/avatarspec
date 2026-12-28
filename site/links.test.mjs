@@ -46,8 +46,8 @@ test('every script the talking pages load is on the site', () => {
     if (seen.has(file) || file.startsWith('demo/3d/vendor/')) return; // three.js is copied in by the build, which checks it
     seen.add(file);
     assert.ok(isServedFile(file), `${file} is not published`);
-    for (const [, , to] of readFileSync(join(ROOT, file), 'utf8').matchAll(/(\bfrom |^import |=> import\()'(\.[^']+)'/gm)) follow(posix.join(posix.dirname(file), to));
+    for (const [, , to] of readFileSync(join(ROOT, file), 'utf8').matchAll(/(\bfrom |^import |=> import\(|^import\()'(\.[^']+)'/gm)) follow(posix.join(posix.dirname(file), to));
   };
-  for (const file of ['demo/wall/wall.js', 'demo/voice/gallery.js', 'voice/dist/as-talk.js']) follow(file);
+  for (const file of ['demo/wall/start.js', 'demo/voice/gallery.js', 'voice/dist/as-talk.js']) follow(file);
   assert.ok(seen.has('voice/listener-model.js') && seen.has('demo/wall/motion.js'));
 });

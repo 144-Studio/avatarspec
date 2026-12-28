@@ -37,15 +37,18 @@
 .lead b { font-weight: inherit; }
 .lead span { display: block; }
 .lead :is(h1, h2) span { font: 400 var(--as-text-md)/1.4 var(--as-font-sans); letter-spacing: 0; color: var(--as-ink-soft); }
+.do { flex: none; display: grid; }
 .act {
-  flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-width: 224px; min-height: 56px; padding: 0 28px;
-  border: 0; border-radius: 28px; background: var(--as-signal); color: var(--as-on-signal); cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-width: 224px; min-height: 56px; padding: 0 28px;
+  border: 0; border-radius: 28px; background: var(--as-signal); color: var(--as-on-signal); cursor: pointer; -webkit-tap-highlight-color: transparent;
   font: 650 21px/1 var(--as-font-mono); letter-spacing: -0.03em;
 }
 .act:hover { background: color-mix(in oklab, var(--as-signal) 88%, var(--as-ink)); }
 .act:focus-visible { outline: 3px solid var(--as-ink); outline-offset: 3px; border-radius: 28px; }
 .act[aria-disabled="true"] { background: var(--as-surface-2); color: var(--as-ink-soft); }
 .act[hidden], .act [hidden] { display: none; }
+.act-note { margin: 0; color: var(--as-ink-soft); font: 400 var(--as-text-sm)/1.4 var(--as-font-sans); text-align: center; }
+.act-note:not(:empty) { margin-top: 6px; }
 .act kbd { padding: 6px 10px; border-radius: 8px; box-shadow: inset 0 0 0 1.5px currentColor; font: 500 14px/1 var(--as-font-mono); letter-spacing: 0; }
 @media (hover: none) { .act kbd { display: none; } }
 

@@ -13,6 +13,7 @@ import { pagesIn } from './paths.mjs';
 import { sourcePattern } from './policy.mjs';
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.apng': 'image/apng', '.webp': 'image/webp', '.woff2': 'font/woff2' };
+const NAMED_WITHIN = 15_000; // ms
 const RULES = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
 
 /** Serve `dist` on this machine only, with the headers of every rule in its vercel.json that matches the address. */
@@ -54,8 +55,10 @@ export async function checkA11y(dist, { known = {}, parallel = 4, launch = {} } 
         // A script or style the policy stops would leave a page half working, which axe-core cannot tell.
         const blocked = [];
         page.on('console', (m) => { if (/Content Security Policy/i.test(m.text())) blocked.push(m.text()); });
-        // Idle, not just loaded: an avatar has no name until its package arrives.
         await page.goto(site.origin + path, { waitUntil: 'networkidle' });
+        // An avatar has no name until its package is read, which a slow machine can still be doing when the network is idle.
+        const unnamed = page.locator('as-avatar:not([aria-label])');
+        try { await unnamed.first().waitFor({ state: 'detached', timeout: NAMED_WITHIN }); } catch { problems.push(`${path} (${scheme}): ${await unnamed.count()} avatar(s) still have no name after ${NAMED_WITHIN / 1000} seconds`); }
         await page.evaluate(axe);
         const { violations } = await page.evaluate((runOnly) => globalThis.axe.run(document, { runOnly, resultTypes: ['violations'] }), RULES);
         for (const v of violations) {

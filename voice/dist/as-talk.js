@@ -1534,9 +1534,20 @@ class AsTalk extends HTMLElement {
     this.hearing = null;
   }
 
+  /** The file gives way to a live voice: its sound stops, and whoever was talking in it is cut off, playing or paused. */
+  #endFile() {
+    this.presses++; // a play() still getting ready comes too late
+    this.#silence(40);
+    const at = this.time;
+    for (const { id, agent, end } of [...this.live.utterances.values()]) {
+      if (!end) this.#add({ at, type: 'voice.end', agent, data: { utterance: id, reason: 'interrupted', heard: Math.round(this.live.speech(agent, at).position) } });
+    }
+  }
+
   /**
    * Gives an agent a live voice: a MediaStream, an <audio> element or a Web Audio node. No timings needed. A player hears
-   * one at a time, so this ends the one before, but only once the new one is ready. If it fails, the one before goes on.
+   * one at a time, so this ends the one before, or the file it plays, but only once the new one is ready. If it fails, what
+   * came before goes on.
    * Rejects with an AbortError if stop() or a later voice came first.
    */
   async listen(agent, voice, { text, ...options } = {}) {
@@ -1559,6 +1570,7 @@ class AsTalk extends HTMLElement {
     this.turn = turn;
     if (!this.live) { this.#begin(new Performance({ type: 'performance', format: FORMAT })); }
     this.#endLive();
+    this.#endFile();
     this.offset = this.time;
     this.startedAt = c.currentTime;
     this.latest = this.offset;

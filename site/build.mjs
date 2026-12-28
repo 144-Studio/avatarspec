@@ -15,7 +15,8 @@ const DIST = join(SITE_DIR, 'dist.partial');
 for (const d of [OUT, DIST]) rmSync(d, { recursive: true, force: true });
 process.on('exit', (code) => { if (code) for (const d of [OUT, DIST]) rmSync(d, { recursive: true, force: true }); });
 
-const { SITE, PAGES, SECTIONS, MOUNTS, REDIRECTS, COPY, COPY_FILES, TEXT_FILES, HOLD, LISTINGS, LISTING_NOTES, folderUrl, RAW_MD, DOC_CONTENT, DOCS_HUB, CSP, HEADERS, ADDRESS_FILES } = await import('./config.mjs');
+const { SITE, PAGES, SECTIONS, MOUNTS, REDIRECTS, COPY, COPY_FILES, TEXT_FILES, HOLD, LISTINGS, LISTING_NOTES, folderUrl, RAW_MD, DOC_CONTENT, DOCS_HUB, CSP, HEADERS, ADDRESS_FILES, PASSING_IDS, LIVE_PAGE, NEXT_LIVE } = await import('./config.mjs');
+const { connectPolicy, connectProblems, splitPolicy } = await import('./policy.mjs');
 const { checkSite, checkHeld } = await import('./check.mjs');
 const { checkAddresses, collect, count, merge } = await import('./addresses.mjs');
 const { checkSeo } = await import('./seo.mjs');
@@ -128,14 +129,14 @@ function sidebar(section, path) {
   return `<nav class="side" aria-label="${esc(s.label)}"><p class="side-title">${esc(s.label)}${section === 'spec' ? ` <span class="side-version">${esc(VERSION)}</span>` : ''}</p><ul>${links}</ul></nav>`;
 }
 
-function page({ path, title, description = SITE.description, nav, body, scripts = [], styles = [], bodyClass = '', bodyAttrs = '' }) {
+function page({ path, title, description = SITE.description, nav, body, scripts = [], styles = [], bodyClass = '', bodyAttrs = '', csp = CSP }) {
   const fullTitle = path === '/' ? `${SITE.name}: avatars that show what an agent is doing` : `${title} · ${SITE.name}`;
   return `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="${CSP}">
+<meta http-equiv="Content-Security-Policy" content="${csp}">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
 <title>${esc(fullTitle)}</title>
@@ -356,8 +357,9 @@ function mountTabs(m, current) {
 
 // A demo page (the minimal-chrome rule: it carries content, data and its own logic) set in the site's shell,
 // written over its own copied index.html so every path it resolves against the page still works.
-// Its stylesheets and scripts keep their order; relative links become site paths; its own header, main and
+// Its stylesheets and scripts keep their order, without the ones marked data-own-page, which are for the page alone; relative links become site paths; its own header, main and
 // footer become plain blocks inside the site's landmarks; its <body> data attributes move to the site's body.
+// A page whose body says data-look="own" keeps its own buttons and text, without the site's styles for demos.
 function wrapDemo(m, dir) {
   const srcFile = `${dir}/index.html`;
   const src = read(srcFile);
@@ -366,7 +368,7 @@ function wrapDemo(m, dir) {
   if (!bodyMatch) throw new Error(`${srcFile}: no <body>`);
   const title = ((/<title>([\s\S]*?)<\/title>/.exec(head) || [, m.label])[1]).trim();
   const abs = (href) => siteHref(href, srcFile);
-  const styles = [...head.matchAll(/<link[^>]+rel="stylesheet"[^>]*href="([^"]+)"[^>]*>/g)].map((x) => abs(x[1]));
+  const styles = [...head.matchAll(/<link[^>]+rel="stylesheet"[^>]*href="([^"]+)"[^>]*>/g)].filter((x) => !/\sdata-own-page[\s>]/.test(x[0])).map((x) => abs(x[1]));
   const scripts = [...src.matchAll(/<script([^>]*)src="([^"]+)"[^>]*><\/script>/g)]
     .map((x) => ({ src: abs(x[2]), module: /type="module"/.test(x[1]) }));
   const bodyAttrs = (bodyMatch[1].match(/\sdata-[a-z0-9-]+="[^"]*"/g) || []).join('');
@@ -380,8 +382,8 @@ function wrapDemo(m, dir) {
     : `<div class="x-${tag}"${attrs}>`));
   inner = inner.replace(/<\/(header|footer|main)>/g, '</div>');
   const path = `${urlFor(dir)}/`;
-  const body = `<main id="content" class="demo">${mountTabs(m, path)}<div class="demo-body">${inner}</div></main>`;
-  write(path, page({ path, title, nav: m.nav, body, styles, scripts, bodyClass: `is-demo is-${m.to}`, bodyAttrs }));
+  const body = `<main id="content" class="demo">${mountTabs(m, path)}<div class="${bodyAttrs.includes('data-look="own"') ? 'demo-own' : 'demo-body'}">${inner}</div></main>`;
+  write(path, page({ path, title, nav: m.nav, body, styles, scripts, bodyClass: `is-demo is-${m.to}`, bodyAttrs, ...(dir === LIVE_PAGE.from && { csp: connectPolicy(CSP, LIVE_PAGE.connect) }) }));
 }
 
 function buildMounts() {
@@ -488,6 +490,8 @@ function buildHeaders() {
       ...TEXT_FILES.map((f) => ({ source: `/${f}(/?)`, headers: [{ key: 'Content-Type', value: 'text/plain; charset=utf-8' }] })),
     ],
   };
+  // With the Next.js pages, site/join.mjs writes every policy that isn't the site's own.
+  if (LIVE_PAGE.on && !NEXT_LIVE) vercel.headers = splitPolicy(vercel.headers, 'Content-Security-Policy', new Map([[LIVE_PAGE.path, connectPolicy(HEADERS['Content-Security-Policy'], LIVE_PAGE.connect)]]));
   writeFileSync(join(DIST, 'vercel.json'), `${JSON.stringify(vercel, null, 2)}\n`);
   const twin = ['/*', ...Object.entries(HEADERS).map(([k, v]) => `  ${k}: ${v}`), '/schema/*', '  Access-Control-Allow-Origin: *', ...CORS.flatMap((dir) => [`/${dir}/*`, '  Access-Control-Allow-Origin: *']), ''].join('\n');
   writeFileSync(join(DIST, '_headers'), twin);
@@ -565,9 +569,10 @@ for (const m of MOUNTS) {
 }
 
 const problems = [...checkSite(DIST, [{ source: SITE.source, root: ROOT }, { source: SITE.packagesSource, root: join(ROOT, 'packages') }]), ...checkHeld(DIST, HOLD, ROOT, MOUNTS)];
+if (!NEXT_LIVE) problems.push(...connectProblems(new Map(readdirSync(DIST, { recursive: true }).map(String).filter((f) => f.endsWith('.html')).map((f) => [`/${f.split('\\').join('/')}`, readFileSync(join(DIST, f), 'utf8')])), JSON.parse(readFileSync(join(DIST, 'vercel.json'), 'utf8')).headers, LIVE_PAGE.on ? LIVE_PAGE.path : null, LIVE_PAGE.connect, { header: HEADERS['Content-Security-Policy'], meta: CSP }));
 const addresses = JSON.parse(readFileSync(join(SITE_DIR, 'addresses.json'), 'utf8'));
 problems.push(...checkAddresses(DIST, addresses), ...checkSeo(DIST, SITE.origin));
-const fresh = count(merge(addresses, collect(DIST, { keep: ADDRESS_FILES }))) - count(addresses);
+const fresh = count(merge(addresses, collect(DIST, { keep: ADDRESS_FILES, passing: PASSING_IDS }))) - count(addresses);
 if (problems.length) {
   console.error(`site: ${problems.length} problem(s)`);
   for (const p of problems) console.error(`  ${p}`);

@@ -6,8 +6,8 @@ import { dirname, join, relative } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { checkAddresses } from './addresses.mjs';
 import { checkHeld, checkSite } from './check.mjs';
-import { HEADERS, HOLD, MOUNTS, NEXT_LIVE, NEXT_PAGES, SITE } from './config.mjs';
-import { inlineParts, isNextScript, nearMisses, pagePolicy, policyProblems, ruleProblems, splitPolicy } from './policy.mjs';
+import { CSP as META, HEADERS, HOLD, LIVE_PAGE, MOUNTS, NEXT_LIVE, NEXT_PAGES, SITE } from './config.mjs';
+import { connectPolicy, connectProblems, inlineParts, isNextScript, nearMisses, pagePolicy, policyProblems, ruleProblems, splitPolicy } from './policy.mjs';
 import { checkSeo } from './seo.mjs';
 
 const SITE_DIR = import.meta.dirname;
@@ -60,7 +60,8 @@ for (const f of files) {
 
 // Each page gets a policy rule that names it alone, and the site's own policy goes to every other address.
 const config = JSON.parse(readFileSync(join(WORK, 'vercel.json'), 'utf8'));
-config.headers = splitPolicy(config.headers, CSP, new Map(NEXT_PAGES.map((path) => [path, pagePolicy(HEADERS[CSP], readFileSync(join(WORK, fileOf(path)), 'utf8'))])));
+const live = LIVE_PAGE.on ? [[LIVE_PAGE.path, connectPolicy(HEADERS[CSP], LIVE_PAGE.connect)]] : [];
+config.headers = splitPolicy(config.headers, CSP, new Map([...NEXT_PAGES.map((path) => [path, pagePolicy(HEADERS[CSP], readFileSync(join(WORK, fileOf(path)), 'utf8'))]), ...live]));
 writeFileSync(join(WORK, 'vercel.json'), `${JSON.stringify(config, null, 2)}\n`);
 
 // From here on, only what was written counts.
@@ -86,10 +87,14 @@ if (styleBlocks.size !== 1) problems.push(`the pages have ${styleBlocks.size} di
 // Every address the site publishes, those that redirect, some that don't exist, and the near misses of each page.
 const addresses = [
   ...filesIn(WORK).flatMap((f) => [`/${f}`, ...(/(^|\/)index\.html$/.test(f) ? [`/${f.replace(/index\.html$/, '')}`] : [])]),
-  ...written.redirects.map((r) => r.source), '/nowhere', '/nowhere/', '/nowhere/x.html', ...NEXT_PAGES.flatMap(nearMisses),
+  ...written.redirects.map((r) => r.source), '/nowhere', '/nowhere/', '/nowhere/x.html', ...[...NEXT_PAGES, LIVE_PAGE.path].flatMap(nearMisses),
 ];
-const own = new Map(NEXT_PAGES.map((path) => [path, written.headers.find((r) => r.source === path)?.headers[0].value]));
+const own = new Map([...NEXT_PAGES.map((path) => [path, written.headers.find((r) => r.source === path)?.headers[0].value]), ...live]);
 problems.push(...ruleProblems(written.headers, CSP, own, HEADERS[CSP], addresses));
+// One page may reach the live service, or none, and no page may use a microphone.
+problems.push(...connectProblems(new Map(filesIn(WORK).filter((f) => f.endsWith('.html')).map((f) => [`/${f}`, readFileSync(join(WORK, f), 'utf8')])), written.headers, LIVE_PAGE.on ? LIVE_PAGE.path : null, LIVE_PAGE.connect, { header: HEADERS[CSP], meta: META }));
+problems.push(...ruleProblems(written.headers, 'Permissions-Policy', new Map(), HEADERS['Permissions-Policy'], addresses));
+if (!/(^|, )microphone=\(\)(,|$)/.test(HEADERS['Permissions-Policy'])) problems.push('the microphone is not refused everywhere');
 const before = JSON.parse(readFileSync(join(DIST, 'vercel.json'), 'utf8'));
 const withoutPolicy = (c) => JSON.stringify({ ...c, headers: c.headers.map((r) => ({ ...r, headers: r.headers.filter((h) => h.key !== CSP) })).filter((r) => r.headers.length) });
 if (withoutPolicy(written) !== withoutPolicy(before)) problems.push('vercel.json: a rule other than the policy changed');

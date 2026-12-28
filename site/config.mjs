@@ -77,13 +77,17 @@ export const SECTIONS = {
   ] },
 };
 
+// The page that talks to the live service (live/). While it is off, its folder is held back whole and nothing on the site
+// may reach the service. While it is on, `path` is the one address that may, and only `connect`. site/policy.mjs checks both.
+export const LIVE_PAGE = { on: false, from: 'demo/live', path: '/gallery/live/', connect: ['https://live.avatarspec.org', 'wss://live.avatarspec.org'] };
+
 // Repository folders served at another site path. Demos resolve their data relative to the page, so each
 // demo's index.html is set in the site's shell in place, in its own folder. A mount whose folder does not
 // exist yet (a demo branch not merged) is skipped. `tabs` is the section's sub-navigation, in order;
 // a tab whose folder is missing is left out.
 export const MOUNTS = [
   { from: 'demo', to: 'gallery', nav: 'gallery', label: 'Gallery', tabs: [
-    ['', 'Faces'], ['voice', 'Talking'], ['sprite', 'Sprite · L2'], ['scene', 'Shared space'], ['3d', '3D · L3'], ['worlds/corner', 'Street corner'], ['worlds', 'Courtyard'],
+    ['', 'Faces'], ['voice', 'Talking'], ['live', 'Live'], ['sprite', 'Sprite · L2'], ['scene', 'Shared space'], ['3d', '3D · L3'], ['worlds/corner', 'Street corner'], ['worlds', 'Courtyard'],
   ] },
   { from: 'examples/stream-adapters', to: 'streams', nav: 'streams', label: 'Streams', tabs: [
     ['', 'Overview'], ['claude-agent-sdk', 'Claude Agent SDK'], ['claude-code-hooks', 'Claude Code hooks'], ['openai-agents', 'OpenAI Agents SDK'],
@@ -118,6 +122,7 @@ export const HOLD = [
   'demo/screenshot.png',
   'demo/index.html', // the site builds its own /demo/ page from it
   'examples/stream-adapters/live-test/', // a harness for a local run against a real gateway; never served
+  ...(LIVE_PAGE.on ? [] : [`${LIVE_PAGE.from}/`]), // needs the live service and a security read before it may be served
   'demo/voice/README.md',
   'demo/wall/index.html', // the site sets it on the home page
   'demo/wall/page.css', // that file's own page
@@ -176,6 +181,9 @@ export const HEADERS = {
 // settings, the files only a page here loads (the parts of the voice player too), and package art, which each listed avatar.json names itself.
 export const ADDRESS_FILES = (p) => !/^\/(assets|gallery|streams)\/|^\/(vercel\.json|_headers|404\.html|voice\/[^/]+\.js)$/.test(p)
   && (!p.startsWith('/packages/') || p.endsWith('/avatar.json'));
+
+// Link targets that will go away, so are never listed: the changelog's "Unreleased" heading, which a release renames.
+export const PASSING_IDS = (page, id) => page === '/changelog/' && id === 'unreleased';
 
 // Accessibility problems the site is known to have, by axe-core rule and page ('*' is every page). None today. `npm run check:a11y`
 // reports anything else, and any entry here that no longer happens. Do not add to the list.

@@ -120,12 +120,38 @@ function createLayer(stage, wanted) {
   return layer;
 }
 
+/** Thrown by compile() when WebGPU cannot build a shader. The scene has to start again, in WebGL. See open.js. */
+export class NoPipeline extends Error { name = 'NoPipeline'; }
+
+/**
+ * Watches every pipeline a WebGPU device builds. Three only writes a failed one to the console and leaves out what it
+ * would have drawn: a street where nobody has a head. `failed` rejects at the first one; settled() waits for the rest.
+ */
+function watchPipelines(device) {
+  const open = new Set();
+  let fail;
+  const failed = new Promise((_, reject) => { fail = (e) => reject(new NoPipeline(e.message)); });
+  failed.catch(() => {}); // whoever cares races against it
+  const watch = (made) => { const p = made.then((e) => { if (e) fail(e); }, fail).finally(() => open.delete(p)); open.add(p); };
+  const later = device.createRenderPipelineAsync.bind(device);
+  const now = device.createRenderPipeline.bind(device);
+  device.createRenderPipelineAsync = (d) => { const made = later(d); watch(made.then(() => null)); return made; };
+  device.createRenderPipeline = (d) => { // this one never throws: what went wrong is only in the error scopes
+    for (const kind of ['validation', 'internal']) device.pushErrorScope(kind);
+    const made = now(d);
+    for (let i = 0; i < 2; i += 1) watch(device.popErrorScope());
+    return made;
+  };
+  return { failed, async settled() { while (open.size) await Promise.all(open); await Promise.race([failed, null]); } };
+}
+
 export async function createView(canvas, stages, { webgl = false, occlusion = true, ratio = null } = {}) {
   const renderer = new THREE.WebGPURenderer({ canvas, antialias: true, forceWebGL: webgl, powerPreference: 'high-performance' });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.toneMapping = THREE.NeutralToneMapping;
   await renderer.init();
+  const pipelines = renderer.backend.device ? watchPipelines(renderer.backend.device) : null;
 
   const layers = [].concat(stages).map((stage) => { stage.environment?.(renderer); return createLayer(stage, occlusion); });
   const pipe = (color) => { const p = new THREE.RenderPipeline(renderer); p.outputNode = vec4(color.add(color.max(0).sqrt().mul(interleavedGradientNoise(screenCoordinate.xy).sub(0.5)).mul(2 / 255)), 1); // a grain too fine to see, so smooth shades do not fall into bands
@@ -174,6 +200,17 @@ export async function createView(canvas, stages, { webgl = false, occlusion = tr
     (split >= 1 || !both ? alone[0] : split <= 0 ? alone[1] : both).render();
   }
 
+  let built = false; // once it has played, nothing starts it again
+  async function build() {
+    const culled = [];
+    for (const { stage } of layers) stage.scene.traverse((o) => { if (o.frustumCulled) { culled.push(o); o.frustumCulled = false; } });
+    await Promise.all(layers.flatMap((layer) => layer.passes.map((p) => p.compileAsync(renderer))));
+    draw(); // the lens needs to know its size
+    for (const p of [...alone, ...(both ? [both] : [])]) p.render(); // the shadows and the full-screen steps
+    for (const o of culled) o.frustumCulled = true;
+    await renderer.backend.device?.queue?.onSubmittedWorkDone(); // WebGPU builds those behind our back; wait, or the first seconds freeze
+  }
+
   return {
     renderer, layers, resize, draw,
     camera: layers[0].camera,
@@ -183,13 +220,12 @@ export async function createView(canvas, stages, { webgl = false, occlusion = tr
      * stops for a moment when somebody new walks in.
      */
     async compile() {
-      const culled = [];
-      for (const { stage } of layers) stage.scene.traverse((o) => { if (o.frustumCulled) { culled.push(o); o.frustumCulled = false; } });
-      await Promise.all(layers.flatMap((layer) => layer.passes.map((p) => p.compileAsync(renderer))));
-      draw(); // the lens needs to know its size
-      for (const p of [...alone, ...(both ? [both] : [])]) p.render(); // the shadows and the full-screen steps
-      for (const o of culled) o.frustumCulled = true;
-      await renderer.backend.device?.queue?.onSubmittedWorkDone(); // WebGPU builds those behind our back; wait, or the first seconds freeze
+      const all = build();
+      if (!pipelines || built) return all;
+      try { await Promise.race([all, pipelines.failed]); await pipelines.settled(); built = true; } catch (e) {
+        if (e instanceof NoPipeline) all.catch(() => {}).then(() => { renderer.dispose(); renderer.backend.device.destroy(); }); // it is still building the rest
+        throw e;
+      }
     },
 
     /** Where the line between the two worlds is, from 0 to 1. At either end only one world is drawn. */

@@ -34,6 +34,8 @@ export function checkSeo(dist, origin) {
     if (title.length !== 1 || !title[0]) say('needs exactly one <title>');
     else if (titles.has(title[0])) say(`same <title> as ${titles.get(title[0])}`);
     else titles.set(title[0], path);
+    const name = meta('og:site_name')[0];
+    if (name && title[0]?.endsWith(`${name} · ${name}`)) say('says the site name twice in its <title>');
     if (h1 !== 1) say(`${h1} <h1> headings, not one`);
     if (canonical.length !== 1 || canonical[0] !== url) say(`canonical link is not ${url}`);
     for (const name of ['description', 'og:title', 'og:description', 'og:type', 'og:site_name', 'twitter:card']) {

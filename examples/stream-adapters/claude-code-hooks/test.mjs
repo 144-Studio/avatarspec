@@ -32,10 +32,9 @@ test('notifications and the rarer events', () => {
 });
 
 test('hook.mjs posts to /claims and the producer applies it; bad claims are refused', async () => {
-  const port = 8560 + Math.floor(Math.random() * 100);
   const producer = new AvatarProducer();
   producer.addAgent('scout');
-  const { close } = await startServer({ producer, port });
+  const { port, close } = await startServer({ producer, port: 0 });
   const base = `http://127.0.0.1:${port}`;
   try {
     const env = { ...process.env, AVATARSPEC_CLAIMS_URL: `${base}/claims`, AVATARSPEC_AGENT: 'scout' };

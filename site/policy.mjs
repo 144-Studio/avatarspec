@@ -33,6 +33,37 @@ export function pagePolicy(base, html) {
   return directives.join('; ');
 }
 
+/** `base`, for a page that may also connect to `hosts`. Nothing else changes. */
+export function connectPolicy(base, hosts) {
+  const own = "connect-src 'self'", directives = base.split('; ');
+  if (directives.filter((d) => d === own).length !== 1) throw new Error(`the site's policy has no "${own}" to add to`);
+  for (const h of hosts) if (!/^(https|wss):\/\/[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(h)) throw new Error(`${h}: not one plain host`);
+  return directives.map((d) => (d === own ? [d, ...hosts].join(' ') : d)).join('; ');
+}
+
+/**
+ * Every place that may connect to `hosts` and isn't the one page that should, and that page if its policy isn't exact.
+ * @param {Map<string, string>} pages each page's file, as an address, and its HTML
+ * @param {string | null} path that one page's address, or null when there is none
+ * @param {{ header: string, meta: string }} base what every other page sends, and has in its <meta>
+ */
+export function connectProblems(pages, rules, path, hosts, base) {
+  const problems = [], names = hosts.map((h) => h.replace(/^\w+:\/\//, '')), reaches = (text) => names.some((n) => text.toLowerCase().includes(n));
+  const file = path && `${path}index.html`;
+  if (file && !pages.has(file)) problems.push(`${path}: isn't in the build`);
+  for (const [f, html] of pages) {
+    const policies = [...html.matchAll(/<meta\b[^>]*http-equiv[^>]*>/gi)].map(([tag]) => tag);
+    if (f === file) { if (policies.length !== 1 || policies[0] !== `<meta http-equiv="Content-Security-Policy" content="${connectPolicy(base.meta, hosts)}">`) problems.push(`${path}: the policy in the page isn't exactly the site's plus the live service`); } else if (policies.some(reaches)) problems.push(`${f}: may connect to the live service`);
+  }
+  let own = 0;
+  for (const r of rules) for (const h of r.headers) {
+    if (path && r.source === path && h.key === 'Content-Security-Policy' && h.value === connectPolicy(base.header, hosts)) own++;
+    else if (reaches(h.value)) problems.push(`${r.source}: a ${h.key} that names the live service`);
+  }
+  if (own !== (path ? 1 : 0)) problems.push(`${path}: has ${own} policy rules of its own, not one`);
+  return problems;
+}
+
 // Markup a browser can only read one way. Anything else could be read differently here and there, so it is refused.
 const ATTRIBUTE = String.raw`\s+[^\s"'<>/=]+(?:="[^"]*")?`;
 const PIECES = new RegExp([

@@ -6,7 +6,7 @@ Instructions for coding agents, and for anyone who wants the short version. Avat
 
 ## Build and test
 
-You need Node 22 or newer.
+The site is built with Node 24. The tests also run on Node 22.
 
 ```sh
 git submodule update --init   # fetches packages/
@@ -33,7 +33,9 @@ npm run compare --prefix site/next           # after both builds and before the 
 npm run check:a11y                           # after the join: accessibility, in Chrome
 ```
 
-Three files are generated and committed. After changing their sources, rebuild them: `npm run build:component` writes `component/dist/as-avatar.js` from the component and the resolver, `npm run build:voice` writes `voice/dist/as-talk.js`, and `node tools/scene/record.mjs` writes the scene demo's recording. Tests catch a stale one.
+To build the whole site as it is published, run `node site/publish.mjs install` once, then `npm run site:record`. It also writes `vercel.json` and `site/published.sha256`, a hash over every file of the site. **Commit both with any change to something the site publishes**, which includes the specification and the docs. CI builds the site again and fails if either differs. After merging `main` into a branch, run it again.
+
+Three more files are generated and committed. After changing their sources, rebuild them: `npm run build:component` writes `component/dist/as-avatar.js` from the component and the resolver, `npm run build:voice` writes `voice/dist/as-talk.js`, and `node tools/scene/record.mjs` writes the scene demo's recording. Tests catch a stale one.
 
 ## Folders
 
@@ -69,7 +71,7 @@ Three files are generated and committed. After changing their sources, rebuild t
 
 ## Changing the site
 
-- **Every published address keeps working**, including `#fragments`. Schema and package addresses are used by software, not only by readers. If you add one, run `npm run site:addresses` straight after `npm run build:site`. Run after the join, it would also record Next.js's own files, which change with every build.
+- **Every published address keeps working**, including `#fragments`. Schema and package addresses are used by software, not only by readers. If you add one, run `npm run site:addresses` straight after `npm run build:site`. Run after the join, it would also record Next.js's own files, whose names change whenever the pages do.
 - **Pages in `site/next/` are listed one by one** in `NEXT_PAGES` (`site/config.mjs`). Adding one needs a maintainer's agreement first.
 - **No inline scripts, styles or event handlers.** The build fails on them. The only exceptions are the ones Next.js writes into its own pages: the join lists each by its hash in that page's policy. Do not loosen a policy to make something work.
 

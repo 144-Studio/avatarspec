@@ -23,7 +23,7 @@ async function open(options, ready = true) {
   page.on('pageerror', (e) => problems.push(e.message));
   page.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/favicon|GPU stall/.test(m.text() + m.location().url) && problems.push(m.text()));
   await page.goto(`${server.url}/demo/wall/`);
-  await page.waitForFunction(() => window.wall);
+  await page.waitForFunction(() => window.wall?.talk); // until the script runs, window.wall is the element with that id
   if (ready) await page.evaluate(() => window.wall.ready);
   return { context, page, problems };
 }

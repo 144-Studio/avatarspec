@@ -333,6 +333,55 @@ test('host moves: `still` and unknown names play nothing, and the moves beside t
   assert.deepEqual(played, [HOST_MOVES.bob.frames]);
 });
 
+// --- Which input drives the avatar (README.md, Attributes) -----------------------------------------------------
+
+/** Runs `fn` with one avatar and a stream that says `working` for the agent `scout`. */
+const withStream = (fn) => {
+  class FakeSource {
+    addEventListener(type, on) {
+      if (type === 'org.avatarspec.snapshot') on({ data: JSON.stringify({ type, seq: 1, data: { agents: [{ agent: 'scout', expression: { state: 'working', since: Date.now() } }] } }) });
+    }
+    close() {}
+  }
+  const el = makeAvatar();
+  const set = (name, value) => {
+    const old = el.getAttribute(name);
+    if (value === null) el.attrs?.delete(name); else el.setAttribute(name, value);
+    el.attributeChangedCallback(name, old, value);
+  };
+  const connect = () => { set('agent', 'scout'); set('stream', '/stream'); };
+  return withGlobals({ document: { baseURI: 'https://host.example/' }, location: { origin: 'https://host.example' }, EventSource: FakeSource },
+    () => { try { fn({ el, set, connect, state: () => el._resolve(null).state }); } finally { el._disconnectStream(); } });
+};
+
+test('inputs: a stream keeps control when state is set after it or before it', () => {
+  withStream(({ set, connect, state }) => { connect(); set('state', 'error'); assert.equal(state(), 'working'); });
+  withStream(({ set, connect, state }) => { set('state', 'error'); assert.equal(state(), 'error'); connect(); assert.equal(state(), 'working'); });
+});
+
+test('inputs: removing the stream hands control to the state attribute', () => {
+  withStream(({ set, connect, state }) => { set('state', 'error'); connect(); set('stream', null); assert.equal(state(), 'error'); });
+});
+
+test('inputs: setExpression, setClaims and expression take over from a stream until state changes or the stream is set again', () => {
+  const now = Date.now();
+  const takeovers = [
+    ({ el }) => el.setExpression({ state: 'speaking', since: now }),
+    ({ el }) => el.setClaims([{ kind: 'state', value: 'speaking', since: now }]),
+    ({ set }) => set('expression', JSON.stringify({ state: 'speaking', since: now })),
+  ];
+  for (const take of takeovers) {
+    withStream((t) => { t.connect(); take(t); assert.equal(t.state(), 'speaking'); t.set('state', 'error'); assert.equal(t.state(), 'working'); });
+    withStream((t) => { t.connect(); take(t); t.set('stream', '/stream?again'); assert.equal(t.state(), 'working'); });
+    withStream((t) => { take(t); t.set('state', 'error'); assert.equal(t.state(), 'error'); });
+  }
+});
+
+test('inputs: removing expression hands control back to the stream, or to the state attribute without one', () => {
+  withStream(({ set, connect, state }) => { set('state', 'error'); connect(); set('expression', '{"state":"speaking"}'); assert.equal(state(), 'speaking'); set('expression', null); assert.equal(state(), 'working'); });
+  withStream(({ set, state }) => { set('state', 'error'); set('expression', '{"state":"speaking"}'); set('expression', null); assert.equal(state(), 'error'); });
+});
+
 test('image swap: two overlapping requests for one image leave it showing, not a blank tile', async () => {
   const el = makeAvatar();
   const still = asset('race-idle');

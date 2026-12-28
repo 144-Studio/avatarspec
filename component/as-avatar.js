@@ -707,7 +707,7 @@ export class AsAvatar extends Base {
   // --- inputs -------------------------------------------------------------------------------------------
 
   _setExpressionAttr(value) {
-    if (value === null) { this._input = 'attr'; return; }
+    if (value === null) { this._input = this.hasAttribute('stream') ? 'stream' : 'attr'; return; }
     try { this._claims = claimsFromExpression(JSON.parse(value), Date.now()); this._input = 'claims'; } catch { this._fail(new AvatarError('expression', 'the expression attribute is not JSON')); }
   }
 

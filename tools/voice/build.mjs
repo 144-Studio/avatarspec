@@ -1,9 +1,10 @@
 // Builds voice/dist/as-talk.js: <as-talk> and everything it needs as one file with no imports.
 //   node tools/voice/build.mjs [--model <trained.json>]   (a model also rewrites voice/listener-model.js)
+//   node tools/voice/build.mjs --check                    exits 1 if the committed file is out of date
 // No bundler: each module runs in its own scope, in order, and hands over its exports. An import or export form it does
 // not know stops the build.
 
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -29,6 +30,12 @@ for (const name of ORDER) {
   done.add(name);
 }
 const text = out.join('\n') + '\n';
-mkdirSync(join(voice, 'dist'), { recursive: true });
-writeFileSync(join(voice, 'dist/as-talk.js'), text);
-console.log(`voice/dist/as-talk.js ${(text.length / 1024).toFixed(0)} KB`);
+const file = join(voice, 'dist/as-talk.js');
+if (process.argv.includes('--check')) {
+  if (!existsSync(file) || readFileSync(file, 'utf8') !== text) { console.error('voice/dist/as-talk.js is out of date; run npm run build:voice'); process.exit(1); }
+  console.log('voice/dist/as-talk.js is up to date');
+} else {
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, text);
+  console.log(`voice/dist/as-talk.js ${(text.length / 1024).toFixed(0)} KB`);
+}

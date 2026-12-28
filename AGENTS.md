@@ -11,7 +11,7 @@ You need Node 22 or newer.
 ```sh
 git submodule update --init   # fetches packages/
 npm ci
-npm run check        # resolver vectors, component and site tests, conformance, schema validation
+npm run check        # resolver vectors, component, voice, site and demo tests, conformance, schema validation
 npm run build:site   # writes site/dist/ and checks links, policy and private strings
 ```
 
@@ -27,14 +27,13 @@ CI runs all of these on every push and pull request. It also runs these, which `
 
 ```sh
 npm test --prefix examples/stream-adapters   # adapters/ or examples/stream-adapters/
-node --test tools/scene/test/                # demo/scene/ or tools/scene/
 node tools/worlds/record.mjs --check         # demo/worlds/ or tools/worlds/: the recordings match their scripts
 npm test --prefix site/next                  # the Markdown rules in site/next/
 npm run compare --prefix site/next           # after both builds and before the join: the two versions of each page agree
 npm run check:a11y                           # after the join: accessibility, in Chrome
 ```
 
-Three files are generated and committed. After changing their sources, rebuild them: `npm run build:component` writes `component/dist/as-avatar.js` from the component and the resolver, `npm run build:voice` writes `voice/dist/as-talk.js`, and `node tools/scene/record.mjs` writes the scene demo's recording. Tests catch a stale component or recording. Nothing checks the voice file yet.
+Three files are generated and committed. After changing their sources, rebuild them: `npm run build:component` writes `component/dist/as-avatar.js` from the component and the resolver, `npm run build:voice` writes `voice/dist/as-talk.js`, and `node tools/scene/record.mjs` writes the scene demo's recording. Tests catch a stale one.
 
 ## Folders
 

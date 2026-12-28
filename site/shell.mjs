@@ -3,8 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DOC_CONTENT, FOOTER, LISTINGS, MOUNTS, NAV, PAGES, SITE, folderUrl } from './config.mjs';
 import { createLinks } from './links.mjs';
-
-const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+import { esc } from './paths.mjs';
 
 // The mark: an avatar tile with eyes and a cut-out state dot (site/brand/mark.svg). Drawn inline so it
 // takes the ink colour; presentation attributes only, so the strict style-src holds.

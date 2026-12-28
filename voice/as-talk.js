@@ -60,7 +60,7 @@ export class AsTalk extends HTMLElement {
     this.captions = el('p', { className: 'caption' });
     this.captions.setAttribute('aria-hidden', 'true'); // the transcript below says the same, once, for screen readers
     this.buttons = {
-      play: el('button', { type: 'button', textContent: 'Play' }),
+      play: el('button', { type: 'button', textContent: 'Play', disabled: true }), // until there is something to play
       interrupt: el('button', { type: 'button', textContent: 'Cut in', disabled: true }),
       captions: el('button', { type: 'button', textContent: 'Captions' }),
       replay: el('button', { type: 'button', textContent: 'Replay this session', disabled: true }),
@@ -87,6 +87,7 @@ export class AsTalk extends HTMLElement {
     this.canvases = new Map();
     this.reducedQuery = matchMedia('(prefers-reduced-motion: reduce)');
     this.playing = false;
+    this.loads = 0; // files asked for so far: only the last one is shown, whichever arrives first
     this.presses = 0; // a play() still getting ready gives up when this changes: after stop(), or another play()
     this.opening = []; // the listen() calls that still wait for the browser's sound, each as how it counts: `listening` or `sounding`
     this.counts = null; // the same for the live voice it hears
@@ -106,37 +107,48 @@ export class AsTalk extends HTMLElement {
 
   attributeChangedCallback(_, before, src) {
     if (!src || src === before) return;
+    const turn = ++this.loads;
     this.ready = (async () => {
       const url = new URL(src, document.baseURI), res = await fetch(url);
       if (!res.ok) throw new Error(`${src}: HTTP ${res.status}`);
-      await this.load(await res.text(), url.href);
+      await this.#load(await res.text(), url.href, turn);
     })();
-    this.ready.catch((e) => { this.note.textContent = `This conversation could not be loaded. ${e.message}`; });
+    this.ready.catch((e) => { if (turn === this.loads) this.note.textContent = `This conversation could not be loaded. ${e.message}`; });
   }
 
-  /** Loads a performance file. `base` is what its audio and face paths are relative to. */
-  async load(text, base = this.base) {
+  /**
+   * Loads a performance file. `base` is what its audio and face paths are relative to. Nothing can be played until its
+   * faces are here too. If another file is asked for meanwhile, this one is dropped.
+   */
+  load(text, base = this.base) { return this.#load(text, base, ++this.loads); }
+
+  async #load(text, base, turn) {
+    if (turn !== this.loads) return;
     this.stop();
+    this.script = null;
+    this.buttons.play.disabled = true;
     this.base = base;
-    this.script = Performance.parse(text);
+    const script = Performance.parse(text);
     this.sounds = new Map(); // the same name can mean another sound in another file
     this.unpacked = 0;
     this.heard = new Set(); // utterances whose shapes were worked out from their sound
-    const cast = this.script.header.cast ?? {};
+    const cast = script.header.cast ?? {};
     if (Object.keys(cast).length > LIMITS.faces) throw new Error('it has too many faces');
-    for (const [id, c] of Object.entries(cast)) if (!c.face && !this.faces.get(id)?.face) this.faces.set(id, { name: c.name ?? id });
-    this.stage.hidden = [...this.faces.values()].every((f) => !f.face) && !Object.values(cast).some((c) => c.face);
     const missing = Object.entries(cast).filter(([id, c]) => c.face && !this.faces.get(id)?.face);
     const data = await Promise.all(missing.map(async ([, c]) => {
       return JSON.parse(new TextDecoder().decode(await this.#fetch(c.face, LIMITS.face)));
     }));
+    if (turn !== this.loads) return;
     let size = 0;
     for (const d of data) if ((size += pictureSize(d)) > LIMITS.pictures) throw new Error('its faces have too many pictures');
+    for (const [id, c] of Object.entries(cast)) if (!c.face && !this.faces.get(id)?.face) this.faces.set(id, { name: c.name ?? id });
     missing.forEach(([id, c], i) => this.addFace(id, data[i], c.name)); // in cast order, whichever file came first
+    this.stage.hidden = [...this.faces.values()].every((f) => !f.face);
     for (const [id, c] of Object.entries(cast)) this.faces.get(id).person = c.kind === 'person';
     await Promise.all([...this.faces.values()].map((f) => f.face?.ready));
-    this.#begin(this.script);
-    this.dispatchEvent(new Event('change'));
+    if (turn !== this.loads) return;
+    this.#begin(script);
+    this.#buttons();
   }
 
   /**
@@ -339,8 +351,9 @@ export class AsTalk extends HTMLElement {
     this.out = null;
   }
 
+  /** Pauses the file. A live voice belongs to the page and goes on, so this leaves it alone: stop() or its `end()` ends it. */
   pause() {
-    if (!this.playing) return;
+    if (!this.playing || this.hearing) return;
     this.offset = this.time;
     this.playing = false;
     this.#silence(15);
@@ -393,8 +406,9 @@ export class AsTalk extends HTMLElement {
     return this.play();
   }
 
-  /** Draws any moment while paused. */
+  /** Draws any moment of the file while paused. A live voice has no other moments. */
   seek(ms) {
+    if (!this.script || this.hearing) return;
     const was = this.playing;
     if (was) this.pause();
     this.#begin(this.script);
@@ -467,7 +481,7 @@ export class AsTalk extends HTMLElement {
     const c = this.context, lateness = () => (c.outputLatency || c.baseLatency || 0) * 1000;
     const unknown = this.counts === listening && this.hearing && !this.hearing.voice.stream; // a Web Audio node may still carry a microphone, and does not say
     this.turn = turn;
-    if (!this.live) { this.#begin(new Performance({ type: 'performance', format: FORMAT })); }
+    if (!this.script) { this.#begin(new Performance({ type: 'performance', format: FORMAT })); }
     this.#endLive();
     this.#endFile();
     this.offset = this.time;
@@ -536,6 +550,7 @@ export class AsTalk extends HTMLElement {
     if (!this.playing && !this.hearing && !this.opening.length) quiet(this);
     const { play, interrupt, replay, save } = this.buttons;
     play.textContent = this.playing ? 'Pause' : this.finished ? 'Play again' : this.offset > 0 ? 'Carry on' : 'Play';
+    play.disabled = !this.script || Boolean(this.hearing); // a live voice cannot be paused here
     interrupt.disabled = !this.playing;
     replay.disabled = save.disabled = this.playing || !(this.finished || this.offset > 0);
     this.dispatchEvent(new Event('change'));

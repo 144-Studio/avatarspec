@@ -6,10 +6,10 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Listener } from '../../../voice/listener.js';
 import { isShut } from '../../../voice/mouth.js';
+import { options } from '../cli.mjs';
 import { readWav } from './wav.mjs';
 
-const args = {};
-for (let i = 2; i < process.argv.length; i += 2) args[process.argv[i].replace(/^--/, '')] = process.argv[i + 1];
+const args = options(['model', 'audio']);
 const model = JSON.parse(readFileSync(args.model, 'utf8')), GAP = 700, noise = Number(args.noise ?? 0);
 for (const voice of (args.voices ?? readdirSync(args.audio).sort().join(',')).split(',')) {
   const names = readdirSync(join(args.audio, voice)).filter((f) => f.endsWith('.wav')).sort();

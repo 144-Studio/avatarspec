@@ -10,11 +10,13 @@ const waiting = new Map();
 function voice() {
   worker ??= new Promise((ok, fail) => {
     const w = new Worker(at('vendor/headtts/worker-tts.mjs'), { type: 'module' });
-    w.onerror = () => { worker = null; fail(new Error('The voice could not start. See tools/voice/copy-voice.mjs.')); };
+    let ready = false;
+    const broke = (e) => { worker = null; w.terminate(); fail(e); for (const line of waiting.values()) line.fail(e); };
+    w.onerror = () => broke(new Error(ready ? 'The voice stopped working. Press Speak to start it again.' : 'The voice could not start. See tools/voice/copy-voice.mjs.'));
     w.onmessage = ({ data: m }) => {
-      if (m.type === 'ready') ok(w);
+      if (m.type === 'ready') { ready = true; ok(w); }
       else if (m.type === 'audio') waiting.get(m.ref)?.ok(m.data);
-      else if (m.type === 'error') { const e = new Error(m.data?.error ?? 'The voice stopped working.'); if (m.ref == null) worker = null; (waiting.get(m.ref)?.fail ?? fail)(e); }
+      else if (m.type === 'error') { const e = new Error(m.data?.error ?? 'The voice stopped working.'); if (m.ref == null) broke(e); else waiting.get(m.ref)?.fail(e); }
     };
     w.postMessage({ type: 'connect', data: {
       transformersModule: at('transformers-local.js'), model: 'met4citizen/Kokoro-82M-v1.0-ONNX-HeadTTS', dtype: 'q8', device: 'wasm',
@@ -31,8 +33,7 @@ export async function perform(text) {
   const { audio, audioEncoding, ...timing } = await new Promise((ok, fail) => {
     waiting.set(id, { ok, fail });
     w.postMessage({ type: 'synthesize', id, data: { input: text, voice: 'af_heart', language: 'en-us', speed: 1, audioEncoding: 'wav' } });
-  });
-  waiting.delete(id);
+  }).finally(() => waiting.delete(id));
   // 16-bit mono WAV with a 44-byte header, as HeadTTS writes it.
   const rate = new DataView(audio).getUint32(24, true), samples = Float32Array.from(new Int16Array(audio.slice(44)), (x) => x / 32768);
   const { cues, text: words } = cuesFrom(timing, samples, rate), length = Math.round((samples.length / rate) * 1000);

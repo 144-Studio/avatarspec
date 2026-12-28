@@ -27,7 +27,7 @@ Version 0.1.0 (2026-12-24). Status: **draft series (0.x), published for review**
 | [`tools/`](tools/) | `validate.mjs` (schema validation with ajv), the component and voice builds, and the tools behind the 3D, scene and voice demos. The converter that builds the packages is in [`packages/`](packages/) |
 | [CHARTER.md](CHARTER.md), [GOVERNANCE.md](GOVERNANCE.md), [MAINTAINERS.md](MAINTAINERS.md), [VERSIONING.md](VERSIONING.md) | How the project is run and how versions change |
 | [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), [CHANGELOG.md](CHANGELOG.md) | How to contribute, how to report a vulnerability, what changed |
-| [LICENSE](LICENSE), [`LICENSES/CC0-1.0.txt`](LICENSES/CC0-1.0.txt), [TRADEMARKS.md](TRADEMARKS.md) | Apache-2.0 for the text, schemas, code and tests; CC0 1.0 for sample art and fixtures; the marks are not licensed |
+| [LICENSE](LICENSE), [`LICENSES/CC0-1.0.txt`](LICENSES/CC0-1.0.txt), [TRADEMARKS.md](TRADEMARKS.md) | Apache-2.0 for the text, schemas, code and tests; CC0 1.0 for sample art and fixtures, except the four people in [`demo/worlds/people/`](demo/worlds/people/), which are Microsoft's under MIT; the marks are not licensed |
 
 ## Names and prefixes
 

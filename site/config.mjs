@@ -83,7 +83,7 @@ export const SECTIONS = {
 // a tab whose folder is missing is left out.
 export const MOUNTS = [
   { from: 'demo', to: 'gallery', nav: 'gallery', label: 'Gallery', tabs: [
-    ['', 'Faces'], ['voice', 'Talking'], ['sprite', 'Sprite · L2'], ['scene', 'Shared space'], ['3d', '3D · L3'],
+    ['', 'Faces'], ['voice', 'Talking'], ['sprite', 'Sprite · L2'], ['scene', 'Shared space'], ['3d', '3D · L3'], ['worlds/corner', 'Street corner'], ['worlds', 'Courtyard'],
   ] },
   { from: 'examples/stream-adapters', to: 'streams', nav: 'streams', label: 'Streams', tabs: [
     ['', 'Overview'], ['claude-agent-sdk', 'Claude Agent SDK'], ['claude-code-hooks', 'Claude Code hooks'], ['openai-agents', 'OpenAI Agents SDK'],
@@ -147,7 +147,7 @@ export const NAV = [
 // Footer columns. Paths that are not built are left out.
 export const FOOTER = [
   ['spec', [['/spec/', 'spec'], ['/stream/', 'stream'], ['/scene/', 'scene'], ['/voice/', 'voice'], ['/mappings/', 'mappings'], ['/schema/0.1', 'schemas'], ['/registry/', 'registries'], ['/conformance/', 'conformance']]],
-  ['examples', [['/gallery/', 'gallery'], ['/gallery/voice/', 'talking'], ['/gallery/sprite/', 'sprite'], ['/gallery/scene/', 'shared space'], ['/gallery/3d/', '3d'], ['/streams/', 'streams'], ['/packages/', 'packages']]],
+  ['examples', [['/gallery/', 'gallery'], ['/gallery/voice/', 'talking'], ['/gallery/sprite/', 'sprite'], ['/gallery/scene/', 'shared space'], ['/gallery/3d/', '3d'], ['/gallery/worlds/corner/', 'street corner'], ['/gallery/worlds/', 'courtyard'], ['/streams/', 'streams'], ['/packages/', 'packages']]],
   ['developers', [['/docs/', 'docs'], ['/docs/hosts/', 'get started'], ['/docs/component/', 'component'], ['/docs/talking/', 'talking'], ['/docs/npm/', 'npm'], ['/llms.txt', 'llms.txt']]],
   ['project', [['/governance/', 'governance'], ['/governance/versioning/', 'versioning'], ['/governance/trademarks/', 'trademarks'], ['/security/', 'security'], ['/changelog/', 'changelog'], ['/contributing/', 'contributing'], ['/brand/', 'brand'], ['/license/', 'licence']]],
 ];

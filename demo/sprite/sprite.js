@@ -10,8 +10,9 @@ const NAME = 'Wren'; // a made-up agent name for the demo
 const STATES = ['idle', 'listening', 'thinking', 'working', 'speaking', 'needs-you', 'error', 'offline'];
 const MOODS = ['glad'];
 const TIMEOUT = 10_000; // ms
-const SCALE = 0.5; // atlas px → CSS px: the 192×256 frames draw at 96×128
-const PX_PER_M = 64; // CSS px per metre on the ground line
+const SIZE = document.getElementById('stage').dataset.size === 'double' ? 2 : 1; // <canvas data-size="double"> draws the body twice as big
+const SCALE = 0.5 * SIZE; // atlas px → CSS px: the 192×256 frames draw at 96×128, or 192×256
+const PX_PER_M = 64 * SIZE; // CSS px per metre on the ground line
 const WALK = 1.2; // m/s
 const RUN = 3.2; // m/s, above the default run threshold of 2.5
 const TAU = 0.08; // s: velocity follows its target critically damped, time constant ~80 ms
@@ -241,12 +242,12 @@ function drawFrame(f, facing, x, ground, alpha, move) {
 
 // A soft contact ellipse under the feet, in the page's ink at low alpha; it shrinks while the body is lifted.
 function shadow(x, ground, lift) {
-  const k = Math.max(0.6, 1 - lift / 40);
+  const k = Math.max(0.6, 1 - lift / (40 * SIZE));
   ctx.save();
   ctx.globalAlpha = 0.14 * k;
   ctx.fillStyle = colors.ink;
   ctx.beginPath();
-  ctx.ellipse(x, ground, 30 * k, 6 * k, 0, 0, Math.PI * 2);
+  ctx.ellipse(x, ground, 30 * SIZE * k, 6 * SIZE * k, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 }

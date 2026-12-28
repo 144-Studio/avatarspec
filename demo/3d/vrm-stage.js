@@ -138,8 +138,7 @@ export async function createStage(canvas, opts) {
 
   const em = vrm.expressionManager;
   const presets = em ? Object.keys(em.expressionMap) : [];
-  const has = (n) => presets.includes(n);
-  const setExpr = (n, v) => { if (em && has(n)) em.setValue(n, v); };
+  const setExpr = (n, v) => { if (presets.includes(n)) em.setValue(n, v); };
 
   // Model numbers the budget table (SPEC §8.4) is checked against.
   let triangles = 0, skinned = 0;
@@ -152,7 +151,6 @@ export async function createStage(canvas, opts) {
       (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => materials.add(m));
     }
   });
-  const bones = vrm.humanoid ? Object.keys(vrm.humanoid.humanBones).length : 0;
 
   const nodes = Object.fromEntries(BONES.map((b) => [b, vrm.humanoid.getNormalizedBoneNode(b)]));
   // Clips are written for VRM 1.0, whose bodies face +z. A VRM 0.x body faces -z: the same turn has x and z negated.
@@ -165,7 +163,7 @@ export async function createStage(canvas, opts) {
   let reduced = !!opts.reducedMotion;
   let clock = 0, stateAt = 0, eventAt = 0; // seconds
   let wantWalk = false, walking = false, speed = 0, lap = 0, stride = 0, turn = 0;
-  let frameMs = 0, lightScale = 1, disposed = false;
+  let lightScale = 1;
 
   // ---------- pose ----------
 
@@ -248,6 +246,7 @@ export async function createStage(canvas, opts) {
     let img = cardImages.get(face);
     if (!img) {
       img = new Image();
+      img.onerror = () => cardImages.delete(face); // the next change to this face asks again
       img.src = opts.card.src(face);
       cardImages.set(face, img);
     }
@@ -285,7 +284,7 @@ export async function createStage(canvas, opts) {
     cardWanted = face;
     const img = cardImage(face);
     img.decode().then(() => {
-      if (disposed || cardWanted !== face || card.shown === face) return;
+      if (cardWanted !== face || card.shown === face) return;
       if (card.shown === null) return drawCard(img, face, 1);
       // Fade from exactly what is up now, so a change in the middle of a fade does not jump.
       card.before.getContext('2d').drawImage(card.face, 0, 0);
@@ -362,9 +361,7 @@ export async function createStage(canvas, opts) {
 
   const timer = new THREE.Timer();
   function tick() {
-    if (disposed) return;
     requestAnimationFrame(tick);
-    const t0 = performance.now();
     timer.update();
     const dt = Math.min(timer.getDelta(), 0.1);
     clock += dt;
@@ -373,15 +370,13 @@ export async function createStage(canvas, opts) {
     apply(sample(), Math.exp(-dt / (reduced ? 0.03 : 0.045)));
     frame(reduced ? 1 : 1 - Math.exp(-dt / 0.25));
     vrm.update(dt);
-    fadeCard(t0);
+    fadeCard(performance.now());
     renderer.render(scene, camera);
-    frameMs = frameMs * 0.9 + (performance.now() - t0) * 0.1;
   }
   if (!opts.manual) tick();
 
   return {
-    presets,
-    stats: () => ({ triangles: Math.round(triangles), skinnedMeshes: skinned, materials: materials.size, bones, height, speed, walking, frameMs }),
+    stats: () => ({ triangles: Math.round(triangles), skinnedMeshes: skinned, materials: materials.size }),
     /** A mood shows only while the state is idle. */
     setState(s, m = null) {
       change(() => { state = clip(s) ? s : 'idle'; mood = m && clip(m) ? m : null; stateAt = clock; });
@@ -392,7 +387,7 @@ export async function createStage(canvas, opts) {
     play(e) { if (!reduced && clip(e)) change(() => { event = e; eventAt = clock; }); },
     setWalking(on) { wantWalk = !!on; },
     setCard: showCard,
-    setReducedMotion(r) { change(() => { reduced = !!r; if (reduced) { event = null; walking = false; wantWalk = false; speed = 0; lap = 0; } }); },
+    setReducedMotion(r) { change(() => { reduced = !!r; if (reduced) { event = null; walking = false; wantWalk = false; speed = 0; lap = 0; turn = 0; actor.position.x = actor.position.z = 0; } }); }, // back where the walk began, or the jump there would count as a step
     setTheme,
     /** Manual mode: draw one exact frame, with no easing. t is seconds into the state's (or mood's) clip. */
     drawAt(s, m, t) {
@@ -403,6 +398,5 @@ export async function createStage(canvas, opts) {
       vrm.update(0);
       renderer.render(scene, camera);
     },
-    dispose() { disposed = true; renderer.dispose(); VRMUtils.deepDispose(vrm.scene); },
   };
 }

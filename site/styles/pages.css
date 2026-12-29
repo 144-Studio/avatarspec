@@ -10,61 +10,28 @@
 .btn.primary { background: var(--as-ink); color: var(--as-page); }
 .btn.primary:hover { background: color-mix(in oklab, var(--as-ink) 86%, var(--as-page)); }
 .state-name { margin: 0; font: 500 var(--as-text-xs)/1.3 var(--as-font-text); color: var(--as-ink-soft); white-space: nowrap; }
-.sec-title { margin: 0 0 var(--as-space-3); font: var(--as-weight-display) var(--as-text-2xl)/1.2 var(--as-font-display); letter-spacing: var(--as-tracking-display); text-wrap: balance; }
-.sec-lede { margin: 0 0 var(--as-space-6); max-width: 60ch; color: var(--as-ink-soft); }
 .caption { margin: var(--as-space-5) 0 0; max-width: 72ch; color: var(--as-ink-faint); font-size: var(--as-text-sm); }
 as-avatar { --as-bg: var(--as-surface); --as-radius: var(--as-radius-tile); }
 /* Line-art styles have no ground of their own: keep them on a light one in the dark theme. */
 :root[data-theme="dark"] .ground as-avatar { --as-bg: var(--ground); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ground as-avatar { --as-bg: var(--ground); } }
 
-/* ---------- home ---------- */
-
-.home { padding-top: clamp(16px, 2.4vw, 32px); display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--as-space-7); }
-.home > * { grid-column: 1 / -1; min-width: 0; }
-.home > .intro { grid-column: 1; }
-.home > .actions { grid-column: 2; align-self: end; }
-.intro h1 {
-  margin: 0 0 var(--as-space-2); font: var(--as-weight-display) clamp(26px, 2.4vw, 32px)/1.15 var(--as-font-display);
-  letter-spacing: var(--as-tracking-display); text-wrap: balance;
-}
 .lede { margin: 0; color: var(--as-ink-soft); font-size: var(--as-text-lg); line-height: 1.45; text-wrap: pretty; }
-.actions { display: flex; flex-wrap: wrap; gap: 10px; list-style: none; margin: 0; padding: 0; }
-@media (max-width: 960px) { .home > .intro, .home > .actions { grid-column: 1 / -1; } .home > .actions { margin-top: var(--as-space-4); } }
 
 /* The wall's own styles are demo/wall/wall.css. Here it takes its place on the page, and gives way on low screens so
    that its captions and buttons stay in view. */
-.wall-sec { margin-top: var(--as-space-5); }
+.wall-sec { margin-block: var(--as-space-5) var(--as-space-8); }
 .wall-sec as-talk { margin-bottom: 0; }
 .wall-sec .caption { margin: var(--as-space-3) auto 0; text-align: center; text-wrap: balance; }
 .wall-sec .caption + .caption { margin-top: 4px; }
 @media (min-width: 721px) { .wall-sec :is(.lead, .wall) { margin-inline: auto; max-width: clamp(560px, 200svh - 890px, 1120px); } }
-/* On a phone the five bodies come first, and the two links after them. Pressing the button puts it at the top of the screen. */
+/* On a phone, pressing the button puts it at the top of the screen. */
 @media (max-width: 720px) {
   .wall-sec { margin-top: var(--as-space-4); }
   .lede { font-size: 15px; }
-  .home > .actions { order: 1; margin-top: var(--as-space-5); }
-  .home > :is(.hero-gallery, .levels-sec, .paths-sec, .next) { order: 2; }
-  html:has(.is-home) { scroll-padding-top: 8px; }
+  html:has(.wall-sec) { scroll-padding-top: 8px; }
 }
 .next { margin: var(--as-space-7) 0 0; font: 700 var(--as-text-lg)/1.4 var(--as-font-text); letter-spacing: 0; }
-
-.paths-sec, .hero-gallery, .levels-sec { margin-top: clamp(64px, 9vw, 120px); }
-.states-scroll { overflow-x: auto; padding-bottom: 8px; }
-.states { display: grid; grid-template-columns: repeat(8, 64px); gap: 20px 24px; list-style: none; margin: 0; padding: 0; width: max-content; }
-.state-col .state-name { margin-bottom: 10px; }
-.state-cells { display: grid; gap: 12px; list-style: none; margin: 0; padding: 0; }
-.state-cells li { line-height: 0; }
-
-.levels { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--as-space-4); list-style: none; margin: var(--as-space-5) 0 0; padding: 0; }
-.levels li { display: grid; align-content: start; gap: 4px; padding: var(--as-space-5); border-radius: var(--as-radius); background: var(--as-surface); }
-.level { font: 600 var(--as-text-xs) var(--as-font-text); color: var(--as-signal); }
-.level-name { font: 700 var(--as-text-lg) var(--as-font-text); letter-spacing: 0; }
-.level-name a { color: var(--as-ink); text-decoration: none; }
-.level-name a::after { content: " →"; color: var(--as-signal); }
-.level-name a:hover { text-decoration: underline; }
-.level-desc { color: var(--as-ink-soft); font-size: var(--as-text-sm); }
-@media (max-width: 860px) { .levels { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* ---------- documents: side nav · prose · contents ---------- */
 

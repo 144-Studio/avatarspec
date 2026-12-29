@@ -28,17 +28,18 @@ export function checkPackages(dir) {
 // also holds ignored files and, on some systems, forgives a wrong letter case. Without git (a build from an
 // unpacked archive) the disk is all there is.
 function repoTree(root) {
-  let files;
+  let files, from = 'git';
   try {
     files = execFileSync('git', ['-C', root, 'ls-files', '-z', '--cached', '--others', '--exclude-standard'], { encoding: 'utf8', maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'ignore'] })
       .split('\0').filter((p) => p && existsSync(join(root, p)));
   } catch {
+    from = 'the disk';
     files = readdirSync(root, { recursive: true }).map((p) => p.split('\\').join('/'))
       .filter((p) => !/(^|\/)(node_modules|\.git)(\/|$)/.test(p) && statSync(join(root, p)).isFile());
   }
   const dirs = new Set(['']);
   for (const p of files) for (let d = posix.dirname(p); d !== '.'; d = posix.dirname(d)) dirs.add(d);
-  return { files: new Set(files), dirs };
+  return { files: new Set(files), dirs, from };
 }
 
 /** Every file under a HOLD entry, spelled exactly as on disk; empty when the entry matches nothing. */
@@ -85,6 +86,7 @@ export function checkHeld(dist, hold, root, mounts = []) {
 export function checkSite(dist, repos, { ownPolicy = new Set() } = {}) {
   const problems = [];
   const trees = repos.map(({ source, root }) => ({ source, tree: repoTree(root) }));
+  console.log(`site: links to source files are checked against ${trees.map(({ source, tree }) => `${tree.from} (${source.split('/').pop()})`).join(' and ')}`);
   const repoLink = (ref) => {
     const repo = trees.find(({ source }) => ref.toLowerCase().startsWith(`${source.toLowerCase()}/`));
     const m = repo && /^(blob|tree)\/main(?:\/([^?#]*))?(?:[?#]|$)/.exec(ref.slice(repo.source.length + 1));

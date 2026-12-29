@@ -106,7 +106,7 @@ async function wall() {
   const { page, context } = await open();
   const quiet = await page.evaluate(() => window.gallery.faces.every((f) => f.now === 'idle' && !f.element.style.transform));
   check('a silent avatar is its own idle picture', quiet);
-  await page.locator('#wall').scrollIntoViewIfNeeded();
+  await page.locator('#faces').scrollIntoViewIfNeeded();
   await shot(page, 'wall-silent', { fullPage: true });
   await page.click('#talk');
   const seen = await page.evaluate(async () => {
@@ -123,6 +123,7 @@ async function wall() {
   if (shots) writeFileSync(join(shots, 'wall-frame-times.json'), JSON.stringify(seen.trace));
   await context.close();
   const b = await open();
+  await b.page.locator('#faces').scrollIntoViewIfNeeded(); // out of sight, the faces are not drawn
   await b.page.click('#talk');
   await b.page.waitForFunction(() => window.gallery.faces[0].now.startsWith('wide'));
   await shot(b.page, 'wall-talking', { fullPage: true });

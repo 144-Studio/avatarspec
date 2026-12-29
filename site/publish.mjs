@@ -78,8 +78,9 @@ function run(commands) {
 }
 
 function check() {
-  const list = listOf(FILES.dist);
-  const problems = publishProblems({ root: json(FILES.config), built: json(join(FILES.dist, 'vercel.json')), list, recorded: readFileSync(FILES.record, 'utf8'), onHost: process.env.VERCEL === '1' });
+  const list = listOf(FILES.dist), root = json(FILES.config);
+  console.log(`publish: vercel.json has ${Object.keys(root).join(', ')}`); // the host can add keys of its own
+  const problems = publishProblems({ root, built: json(join(FILES.dist, 'vercel.json')), list, recorded: readFileSync(FILES.record, 'utf8'), onHost: process.env.VERCEL === '1' });
   if (!problems.length) return console.log(`publish: the site is the recorded one, ${recordOf(list).trim()}`);
   // The list is here so it can be compared with that of a build that passes.
   console.error(`${shortList(list)}\n\npublish: this is not the recorded site\n${problems.map((p) => `  ${p}`).join('\n')}\nIf the change is meant, run \`npm run site:record\` and commit vercel.json and site/published.sha256.`);

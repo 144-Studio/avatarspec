@@ -96,7 +96,7 @@ async function still(name, small) {
   // The first moment Nova's mouth is wide open: worked out from the file, so the picture is the same every time.
   await page.evaluate(() => { const t = document.querySelector('as-talk'); for (let ms = 300; ms < 6000; ms += 20) { t.seek(ms); if (t.faces.get('nova').shown === 'wide') break; } });
   await page.locator('as-talk').screenshot({ path: join(out, `${name}.png`) });
-  if (small) { await page.check('#small'); await page.click('#talk'); await page.waitForFunction(() => window.gallery.faces[0].now.startsWith('wide')); await page.locator('#wall').screenshot({ path: join(out, 'every-face-64px.png') }); }
+  if (small) { await page.check('#small'); await page.click('#talk'); await page.waitForFunction(() => window.gallery.faces[0].now.startsWith('wide')); await page.locator('#faces').screenshot({ path: join(out, 'every-face-64px.png') }); }
   await context.close();
 }
 

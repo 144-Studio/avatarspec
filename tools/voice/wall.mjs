@@ -119,7 +119,7 @@ async function together() {
   await page.evaluate(() => { window.wall.talk.buttons.play.focus(); });
   await page.keyboard.press(' ');
   await page.waitForTimeout(100);
-  ok('after Pause too, and the focus moves to it', (await alone()) && (await state()).says === 'Carry on');
+  ok('after Pause too, and the focus moves to it', (await alone()) && (await state()).says === 'Resume');
   await page.keyboard.press('Escape');
   await page.evaluate(() => { window.presses = 0; window.wall.act.blur(); });
   await page.locator('.buddy .body').click();

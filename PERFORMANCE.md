@@ -8,7 +8,7 @@ The key words MUST, MUST NOT, REQUIRED, SHOULD, SHOULD NOT, RECOMMENDED, MAY and
 
 ---
 
-To see a whole one, open [the file behind the five bodies on the site's home page](demo/wall/wall.ndjson).
+To see a whole one, open [the file behind the five bodies on the site's Talking page](demo/wall/wall.ndjson).
 
 ## 1. Terms
 

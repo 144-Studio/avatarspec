@@ -6,6 +6,7 @@ import { random } from './runtime/math.js';
 
 const VOICE = 0.55; // speech, against everything else
 const PATIENCE = 3000; // ms a browser gets to start its sound
+const LATE = 30000; // ms a line gets to arrive
 
 /** `audio` is an AudioContext opened in the press that started the scene, if that asked for sound. */
 export function createSound({ machine = null, drips = null, audio = null } = {}) {
@@ -17,6 +18,7 @@ export function createSound({ machine = null, drips = null, audio = null } = {})
   const next = { bird: 1.2, tick: 0.4, drip: 0.5 };
   let day = 1; // 1 in the sun, 0 on the street at night
   const files = new Map(); // audio name -> decoded, once there is somewhere to play it
+  const decoding = new Map(); // audio name -> the promise of that
   const playing = new Map(); // utterance id -> { source, gain, panner, from }
   let voices = null; // { show, where(agent), bytes: name -> file }
 
@@ -49,7 +51,10 @@ export function createSound({ machine = null, drips = null, audio = null } = {})
     swell.start();
   }
 
-  const decode = () => Promise.all([...voices.bytes].map(async ([name, b]) => { if (!files.has(name)) try { files.set(name, await ctx.decodeAudioData(b.slice(0))); } catch (error) { console.error(name, error); } })); // without one line, the others still speak
+  const decode = () => Promise.all([...voices.bytes].map(([name, b]) => {
+    if (!decoding.has(name)) decoding.set(name, ctx.decodeAudioData(b.slice(0)).then((d) => { files.set(name, d); }, (error) => console.error(name, error)));
+    return decoding.get(name);
+  }));
 
   function place(x, y, z, reach = 3) {
     const p = new PannerNode(ctx, { panningModel: 'HRTF', distanceModel: 'inverse', refDistance: reach, rolloffFactor: 1.1, positionX: x, positionY: y, positionZ: z });
@@ -128,11 +133,21 @@ export function createSound({ machine = null, drips = null, audio = null } = {})
 
   return {
     get talking() { return playing.size; },
-    /** Speech for a recording: files is a map of audio name to its bytes, where(agent) the place a voice comes from. */
-    async setVoices(show, bytes, where) {
-      voices = { show, where, bytes };
+    /**
+     * Speech for a recording: where(agent) is the place a voice comes from, address(utterance) its file, or nothing. Each
+     * line comes by itself: one that is missing or slow leaves the others speaking, and the captions have its words.
+     */
+    async loadVoices(show, where, address) {
+      voices = { show, where, bytes: new Map() };
       if (audio && !ctx) open();
-      if (ctx) await decode();
+      await Promise.all([...show.voice.utterances.values()].filter(address).map(async (u) => {
+        try {
+          const response = await fetch(address(u), { signal: AbortSignal.timeout(LATE) });
+          if (!response.ok) throw new Error(`${response.status}`);
+          voices.bytes.set(u.audio, await response.arrayBuffer());
+          if (ctx) await decode();
+        } catch (error) { console.error(u.audio, error); }
+      }));
     },
     /** What the machine does: turned by this much, this fast, with a click for every notch passed. */
     turn(angle, was) {

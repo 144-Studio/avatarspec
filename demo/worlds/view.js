@@ -145,6 +145,37 @@ function watchPipelines(device) {
   return { failed, async settled() { while (open.size) await Promise.all(open); await Promise.race([failed, null]); } };
 }
 
+/**
+ * Decides how sharp to draw: 1 is full, 0.5 the least. Call it with the time of every frame; true when `scale` changed.
+ * Some screens simply show 50 or 30 pictures a second, and a smaller one is no faster there. So if the smallest does not
+ * help, it goes back to full and takes that pace as usual.
+ */
+export function createPace() {
+  let scale = 1;
+  let late = 0;
+  let early = 0;
+  let usual = 16.7; // ms
+  let before = 0; // how long frames took when it began to draw less
+  const recent = [];
+  const middle = () => [...recent].sort((a, b) => a - b)[recent.length >> 1];
+  return {
+    get scale() { return scale; },
+    tick(ms) {
+      recent.push(ms);
+      if (recent.length > 25) recent.shift();
+      if (ms > usual * 1.17) { late += 1; early = 0; } else { early += 1; late = Math.max(late - 0.25, 0); }
+      if (late > 24) {
+        late = 0;
+        if (scale === 1) before = middle();
+        if (scale > 0.5) { scale -= 0.125; return true; }
+        if (before < 42 && middle() > before * 0.9) { usual = before; scale = 1; return true; } // slower than that is a slow machine, see open.js
+      }
+      if (early > 1200 && scale < 1) { scale += 0.125; early = 0; return true; }
+      return false;
+    },
+  };
+}
+
 export async function createView(canvas, stages, { webgl = false, occlusion = true, ratio = null } = {}) {
   const renderer = new THREE.WebGPURenderer({ canvas, antialias: true, forceWebGL: webgl, powerPreference: 'high-performance' });
   renderer.shadowMap.enabled = true;
@@ -176,9 +207,7 @@ export async function createView(canvas, stages, { webgl = false, occlusion = tr
 
   const limit = ratio ?? Math.min(window.devicePixelRatio || 1, 2);
   const buffer = new THREE.Vector2();
-  let scale = 1;
-  let late = 0;
-  let early = 0;
+  const pace = createPace();
   let split = 1; // the first world fills the picture up to here, the second one the rest
 
   /** Each world is drawn only on its own side of the line, so two cost about as much as one and a half. */
@@ -201,7 +230,7 @@ export async function createView(canvas, stages, { webgl = false, occlusion = tr
     if (!canvas.parentElement) return; // the page has given up on the scene
     const { clientWidth: w, clientHeight: h } = canvas.parentElement;
     if (!w || !h) return;
-    renderer.setPixelRatio(limit * scale);
+    renderer.setPixelRatio(limit * pace.scale);
     renderer.setSize(w, h, false);
     for (const { camera } of layers) { camera.aspect = w / h; camera.updateProjectionMatrix(); }
     crop();
@@ -250,12 +279,7 @@ export async function createView(canvas, stages, { webgl = false, occlusion = tr
     get split() { return split; },
 
     /** Call once per frame with the time since the last one. */
-    pace(ms) {
-      if (ratio) return;
-      if (ms > 19.5) { late += 1; early = 0; } else { early += 1; late = Math.max(late - 0.25, 0); }
-      if (late > 24 && scale > 0.5) { scale = Math.max(scale - 0.125, 0.5); late = 0; resize(); }
-      if (early > 1200 && scale < 1) { scale = Math.min(scale + 0.125, 1); early = 0; resize(); }
-    },
-    get scale() { return scale; },
+    pace(ms) { if (!ratio && pace.tick(ms)) resize(); },
+    get scale() { return pace.scale; },
   };
 }

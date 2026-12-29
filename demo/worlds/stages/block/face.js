@@ -210,6 +210,8 @@ export function createPatch(face, slot = null, head = null) {
     fade: uniform(1),
     loose: uniform(0), // 1: only the face is left, without the rest of the picture around it
   };
+  const own = []; // the textures made here: nobody else has them
+  const drawn = (canvas, where) => { own.push(asTexture(canvas, face.hard)); return texture(own.at(-1), where); };
   const geometry = slot ? bent(slot, head) : new THREE.PlaneGeometry(1, 1);
   const material = new THREE.MeshStandardNodeMaterial({ metalness: 0, transparent: true });
 
@@ -221,17 +223,17 @@ export function createPatch(face, slot = null, head = null) {
   let color = flat;
   // On a head, whatever is still the picture's background is skin.
   const settle = () => { if (slot && face.skin && !face.clear) color = mix(color, flat, smoothstep(0.1, 0.03, color.distance(vec3(face.edge.r, face.edge.g, face.edge.b)))); };
-  if (!face.whole) { color = over(color, texture(asTexture(face.base, face.hard), at.clamp(0.002, 0.998)), inside(at)); settle(); }
+  if (!face.whole) { color = over(color, drawn(face.base, at.clamp(0.002, 0.998)), inside(at)); settle(); }
   const { rows } = face;
   const m = at.clamp(0.01, 0.99);
   const place = vec2(m.x.add(u.cell.x).div(3), m.y.add(float(rows - 1).sub(u.cell.y)).div(rows));
-  color = over(color, texture(asTexture(face.atlas, face.hard), place), inside(at));
+  color = over(color, drawn(face.atlas, place), inside(at));
   if (face.whole) settle();
   if (slot) { const q = uv().sub(0.5).abs().mul(2); color = mix(color, flat, smoothstep(0.84, 0.96, q.x.pow(5).add(q.y.pow(5)).pow(0.2))); } // the outline of the drawn head stays in the picture
   if (face.eyesBox) {
     const c = vec2(face.eyesBox.x, face.eyesBox.y);
     const q = at.sub(u.gaze).sub(c).div(vec2(1, float(1).sub(u.lid.mul(0.9)))).add(c);
-    color = over(color, texture(asTexture(face.eyes, face.hard), q.clamp(0.002, 0.998)), inside(q));
+    color = over(color, drawn(face.eyes, q.clamp(0.002, 0.998)), inside(q));
   }
   const grey = color.dot(vec3(0.3, 0.59, 0.11));
   const shown = mix(mix(vec3(grey), color, 0.35).mul(0.5), color, u.awake); // asleep: the colour drained out
@@ -257,6 +259,7 @@ export function createPatch(face, slot = null, head = null) {
     u.crop.value.set(features.x - (slot.width * per) / 2, features.y - (slot.height * per) / 2, slot.width * per, slot.height * per);
   }
   return {
+    dispose() { for (const t of own) t.dispose(); },
     mesh, uniforms: u, shapes: face.shapes, per, centre: { x: features.x, y: features.y },
     /** The picture comes closer until its features are `by` times as big; they stay where they are. */
     near(by) { u.crop.value.set(features.x - features.x / by, features.y - features.y / by, 1 / by, 1 / by); },

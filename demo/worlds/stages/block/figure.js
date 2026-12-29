@@ -442,7 +442,7 @@ export async function createFigure(id, model, { colours = {}, face = null, slot 
   const world = new V();
   return {
     id, group, gait, update, vrm, eyeHeight, picture,
-    dispose() { group.removeFromParent(); group.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); for (const m of [].concat(o.material)) { m.map?.dispose(); m.dispose(); } } }); },
+    dispose() { group.removeFromParent(); front?.dispose(); flat?.dispose(); group.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.skeleton?.dispose(); for (const m of [].concat(o.material)) { m.map?.dispose(); m.dispose(); } } }); },
     reset(pose) {
       gait.reset(pose);
       Object.assign(life, { vx: pose.vx, vz: pose.vz, ax: 0, az: 0, gesture: null, held: null, fresh: true });

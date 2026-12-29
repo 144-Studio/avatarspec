@@ -38,15 +38,28 @@ try {
       assert.ok(seen.start.length === 2 && seen.start.every(([, h, bottom]) => h >= 44 && bottom <= seen.screen), 'the buttons are not on the first screen');
       assert.ok(seen.start[0][0] > seen.start[1][0] * 0.9 && seen.start[0][1] > seen.start[1][1], 'sound is not the main button');
       assert.ok(seen.tab !== false && seen.scrolled === 0 && !seen.sideways, 'the current tab is out of sight, or the page moved');
+      // Everything the page says while it loads: [the sentence, the number beside it, where the words begin].
+      await p.evaluate(() => {
+        const [status, amount] = ['loading', 'amount'].map((id) => document.getElementById(id));
+        window.__said = [];
+        new MutationObserver(() => window.__said.push([status.textContent, amount.textContent, status.getBoundingClientRect().left])).observe(status.parentElement, { childList: true, characterData: true, subtree: true });
+      });
       await p.focus(`#${press}`);
       await p.keyboard.press('Enter');
-      await p.waitForFunction(() => /Loading/.test(document.getElementById('loading').textContent), null, { timeout: 2000 });
+      await p.waitForFunction(() => window.__said.length, null, { timeout: 2000 });
       assert.ok(await p.isVisible('.poster img'), 'the picture went before the scene came');
       const t = Date.now();
       await p.waitForFunction(() => window.__world?.marks.first, null, { timeout: 60000 });
       const wait = (Date.now() - t) / 1000;
       await p.waitForFunction(() => !document.getElementById('loading').textContent, null, { timeout: 2000 });
       assert.equal(await p.evaluate(() => document.activeElement.id), 'pause', 'the keyboard is lost');
+      const told = await p.evaluate(() => window.__said);
+      assert.deepEqual([...new Set(told.map(([sentence]) => sentence))], ['Loading the scene…', 'Getting the scene ready…', ''], 'the wrong words while it loads');
+      const counts = told.filter(([, n]) => n).map(([sentence, n]) => { assert.equal(sentence, 'Loading the scene…'); return n.match(/^ (\d+) of (\d+) MB$/).slice(1).map(Number); });
+      const edges = told.filter(([, n]) => n).map(([, , left]) => left);
+      assert.ok(Math.max(...edges) - Math.min(...edges) < 1, 'the words move while the number climbs');
+      const named = Number(seen.text.match(/about (\d+) MB/)[1]);
+      assert.ok(counts.length && counts.every(([n, of], i) => of === named && n <= of && n >= (counts[i - 1]?.[0] ?? 0)), `it counts ${JSON.stringify(counts)}`);
       const loud = () => p.evaluate(async () => {
         const { context, output } = window.__world.sound;
         if (!context) return null;
@@ -71,11 +84,27 @@ try {
       } else assert.deepEqual([heard, word, kind], [null, 'Unmute', 'auto']);
       await p.waitForLoadState('networkidle');
       const heavy = (sum(await Promise.all(loaded)) - sum(before)) / 1e6;
-      const said = Number(seen.text.match(/about (\d+) MB/)[1]);
-      assert.ok(Math.abs(heavy - said) <= Math.max(0.6, said * 0.08), `it says ${said} MB and loads ${heavy.toFixed(1)} MB`);
+      assert.ok(Math.abs(heavy - named) <= Math.max(0.6, named * 0.08), `it says ${named} MB and loads ${heavy.toFixed(1)} MB`);
       assert.deepEqual(problems, []);
       console.log(`ok   ${label}: ${Math.round(sum(before) / 1000)} kB before Play, ${heavy.toFixed(1)} MB after, drawn in ${wait.toFixed(1)} s, ${press === 'play' ? `heard at ${heard.toFixed(2)}` : 'silent'}`);
     } catch (e) { failed += 1; console.log(`FAIL ${label}: ${e.message.split('\n')[0]}`); }
+    await p.close();
+  }
+  // Files the browser still has: nothing is loading, so it does not say so.
+  for (const page of ['', 'corner/']) {
+    const p = await browser.newPage();
+    await p.addInitScript(() => {
+      Object.defineProperty(PerformanceResourceTiming.prototype, 'transferSize', { get: () => 0 });
+      window.__said = [];
+      addEventListener('DOMContentLoaded', () => { const status = document.getElementById('loading'); new MutationObserver(() => window.__said.push(status.parentElement.textContent)).observe(status.parentElement, { childList: true, subtree: true }); });
+    });
+    try {
+      await p.goto(root + page, { waitUntil: 'networkidle' });
+      await p.click('#quiet');
+      await p.waitForFunction(() => window.__world?.marks.first && !document.getElementById('loading').textContent, null, { timeout: 60000 });
+      assert.deepEqual([...new Set(await p.evaluate(() => window.__said))], ['Getting the scene ready…', '']);
+      console.log(`ok   ${page || 'courtyard'} with every file saved: it only says it is getting ready`);
+    } catch (e) { failed += 1; console.log(`FAIL ${page || 'courtyard'} with every file saved: ${e.message.split('\n')[0]}`); }
     await p.close();
   }
 } finally { await browser.close(); }

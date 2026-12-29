@@ -4,7 +4,7 @@
 // ?split=0.5 holds the line.
 
 import * as THREE from './vendor/three.webgpu.js';
-import { asked } from './runtime/math.js';
+import { asked, within } from './runtime/math.js';
 import { soundAddress } from '../../voice/performance.js';
 import { openPerformance } from './runtime/performance.js';
 import { COURTYARD } from './stages/block/place.js';
@@ -38,8 +38,8 @@ async function pick(webgl) {
   return await navigator.gpu?.requestAdapter().catch(() => null) ? 'high' : 'low';
 }
 
-/** slow(ms, scale): is it too slow to watch? Then giveUp(). `webgl`: do not try WebGPU. See open.js. */
-export async function start({ slow, audio, giveUp, webgl = query.has('webgl') }) {
+/** slow(ms, scale): is it too slow to watch? Then giveUp(). loaded(): every file is here. `webgl`: do not try WebGPU. See open.js. */
+export async function start({ slow, audio, loaded, giveUp, webgl = query.has('webgl') }) {
   const show = openPerformance(await fetch(file('performances/corner.ndjson')).then((r) => r.text()));
   const quality = await pick(webgl);
   const looks = LOOKS.corner;
@@ -51,6 +51,7 @@ export async function start({ slow, audio, giveUp, webgl = query.has('webgl') })
     Promise.all(Object.values(looks).map((l) => l.face && loadFace(file(`faces/${l.face}.json`)))),
   ]);
   mark('loaded');
+  loaded();
   const court = createBlockStage(COURTYARD, null);
   const day = await Promise.all(Object.entries(looks).map(([id, look], i) => dressed(id, look, models[look.shape], faces[i])));
   const bodies = [night, day].map((list, i) => { for (const b of list) [city, court][i].scene.add(b.group); return new Map(list.map((b) => [b.id, b])); });
@@ -98,16 +99,12 @@ export async function start({ slow, audio, giveUp, webgl = query.has('webgl') })
   setCalm();
 
   const sound = createSound({ drips: [{ x: -3, z: -1.4 }, { x: -5.5, z: -1.4 }, { x: 0.8, z: -2.2 }, { x: 3.2, z: 0.4 }], audio });
-  const heard = (u) => soundAddress(u.audio, file('performances/')); // nothing outside this folder
-  const lines = [...show.voice.utterances.values()].filter(heard);
-  const voiced = Promise.all(lines.map(async (u) => [u.audio, await (await fetch(heard(u))).arrayBuffer()]))
-    .then((files) => sound.setVoices(show, new Map(files), (agent) => bodies[0].get(agent).eyes()))
-    .catch(console.error); // it still plays, with captions
+  const voiced = sound.loadVoices(show, (agent) => bodies[0].get(agent).eyes(), (u) => soundAddress(u.audio, file('performances/'))); // nothing outside this folder
   const captions = createCaptions(words,document.getElementById('scene'), show, { cuts: shots, ink: INK });
 
   // The line comes when Moss says so, and rests on Nova, who says half a sentence on each side of it. It goes back once
   // they have seen themselves.
-  const said = (words) => show.voice.utterances.values().find((u) => words.test(u.text));
+  const said = (words) => [...show.voice.utterances.values()].find((u) => words.test(u.text));
   const after = (words) => said(words).end.at / 1000;
   const crossing = said(/i was shorter/i);
   const [oh] = crossing.words; // the line stops in the middle of it, while the mouth is open
@@ -153,7 +150,7 @@ export async function start({ slow, audio, giveUp, webgl = query.has('webgl') })
   captions.at(player.time);
   aim(player.time);
   await view.compile();
-  if (audio) await voiced; // the first word is said at once
+  if (audio) await within(voiced, 5000); // the first word is said at once, unless a voice is very late
   mark('compiled');
   handle.hidden = false;
   line.put(line.value);
@@ -209,5 +206,5 @@ export async function start({ slow, audio, giveUp, webgl = query.has('webgl') })
   button('sound', () => { wanted = !wanted; hear(wanted && !paused); });
   button('captions', () => { captions.shown = !captions.shown; label(); });
   document.addEventListener('visibilitychange', () => { was = null; if (wanted) hear(!document.hidden && !paused); });
-  if (audio) hear(true); else label();
+  if (audio) hear(!document.hidden); else label();
 }

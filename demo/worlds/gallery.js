@@ -1,6 +1,7 @@
 // The row of pictures. Press one and it is the next to stand up: from that moment the tile is the character's own face,
 // drawn by the world in exactly the tile's place on the screen, so nothing is swapped when it leans out and walks in.
 
+import { within } from './runtime/math.js';
 import { portrait, readFace } from './stages/block/face.js';
 
 // Those whose face, ears and crown come out of the picture with them.
@@ -10,10 +11,11 @@ const address = (name) => new URL(`faces/${name}.json`, import.meta.url).href;
 
 /**
  * Loads the faces in the row, with the scene and not when the row comes: a browser can take ten seconds to ask for a
- * file on a page that has been playing for a while. Returns the names that came; the others get no tile.
+ * file on a page that has been playing for a while. Returns the names that came; the others get no tile. The scene waits
+ * for them, so one that is stuck counts as not coming.
  */
 export async function loadTiles() {
-  const came = await Promise.all(Object.keys(FACES).map((name) => readFace(address(name)).then(() => name, () => null)));
+  const came = await Promise.all(Object.keys(FACES).map((name) => within(readFace(address(name)), 5000).then((face) => face && name, () => null)));
   return came.filter(Boolean);
 }
 

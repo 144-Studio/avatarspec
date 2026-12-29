@@ -73,6 +73,20 @@ test('a mind is told who came over to it, where everybody is, and what a gesture
   assert.ok(others[0].agent === 'echo' && others[0].at === 'spot:machine' && others[0].metres < 1.4 && !others[0].walking);
 });
 
+test('a cancelled gesture ends once, and whoever makes it walks on', () => {
+  const events = [];
+  const world = createWorld(COURTYARD, { onEvent: (e) => events.push(e) });
+  world.addBody('a', { x: 0, z: 0 });
+  world.intend('a', { id: 'walk', verb: 'go-to', target: { x: 1.5, z: 0 } });
+  world.intend('a', { id: 'wave', verb: 'gesture', target: 'wave' });
+  for (let i = 0; i < 10; i += 1) world.step();
+  world.intend('a', { cancel: 'wave' });
+  for (let i = 0; i < 600; i += 1) world.step();
+  const told = (id) => events.filter((e) => e.type === 'act.result' && e.data.id === id).map((e) => e.data.status);
+  assert.deepEqual(told('wave'), ['running', 'cancelled']);
+  assert.deepEqual(told('walk'), ['running', 'done']);
+});
+
 test('odd input never reaches a body', () => {
   assert.equal(cleanIntent({ verb: 'go-to', target: { x: 'NaN', z: 1 } }), null);
   assert.equal(cleanIntent({ verb: '../x' }), null);

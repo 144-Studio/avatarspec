@@ -11,7 +11,7 @@ import { gzipSync } from 'node:zlib';
 import { MeshoptDecoder } from '../../node_modules/three/examples/jsm/libs/meshopt_decoder.module.js';
 
 const PEOPLE = ['dana', 'sam', 'walter', 'robin'];
-const CLIPS = ['idle_breathe', 'listen', 'talk', 'walk', 'stroll'];
+const CLIPS = ['walk', 'stroll']; // person.js plays no others: standing, listening and gestures are worked out in body.js
 const from = process.argv[2];
 if (!from) throw new Error('which folder holds the people?');
 const to = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'demo', 'worlds', 'people');
@@ -45,11 +45,40 @@ function plain(bytes, clips) {
   });
   j.buffers = [{ byteLength: at }];
   for (const k of ['extensionsUsed', 'extensionsRequired']) if (j[k]) { j[k] = j[k].filter((x) => x !== 'EXT_meshopt_compression'); if (!j[k].length) delete j[k]; }
+  if (clips) return write(onlyUsed(j, Buffer.concat(parts), used));
   // An accessor nobody reads still has to be a valid one.
   j.accessors = j.accessors.map((a, i) => (used.has(i) ? a : { bufferView: a.bufferView, componentType: 5121, count: 1, type: 'SCALAR' }));
+  return write([j, Buffer.concat(parts)]);
+}
+
+/** All clips of a file share a few long lists of numbers. This keeps only the stretches that are still used, one after another. */
+function onlyUsed(j, bin, used) {
+  const parts = [];
+  let at = 0;
+  const views = [];
+  const accessors = [];
+  const place = new Map(); // where an accessor went
+  for (const i of [...used].sort((a, b) => a - b)) {
+    const { bufferView, byteOffset = 0, ...a } = j.accessors[i];
+    if (a.sparse) throw new Error('a clip with sparse numbers');
+    const v = j.bufferViews[bufferView];
+    const size = { SCALAR: 1, VEC3: 3, VEC4: 4 }[a.type] * { 5120: 1, 5121: 1, 5122: 2, 5123: 2, 5126: 4 }[a.componentType];
+    const step = v.byteStride || size;
+    const data = Buffer.alloc(Math.ceil((size * a.count) / 4) * 4);
+    for (let k = 0; k < a.count; k += 1) bin.copy(data, k * size, v.byteOffset + byteOffset + k * step, v.byteOffset + byteOffset + k * step + size);
+    place.set(i, accessors.length);
+    accessors.push({ ...a, bufferView: views.length });
+    views.push({ buffer: 0, byteOffset: at, byteLength: data.length });
+    parts.push(data);
+    at += data.length;
+  }
+  const animations = j.animations.map((a) => ({ ...a, samplers: a.samplers.map((s) => ({ ...s, input: place.get(s.input), output: place.get(s.output) })) }));
+  return [{ ...j, animations, accessors, bufferViews: views, buffers: [{ byteLength: at }] }, Buffer.concat(parts)];
+}
+
+function write([j, body]) {
   let text = Buffer.from(JSON.stringify(j));
   text = Buffer.concat([text, Buffer.alloc((4 - (text.length % 4)) % 4, 32)]);
-  const body = Buffer.concat(parts);
   const head = Buffer.alloc(20);
   head.write('glTF', 0); head.writeUInt32LE(2, 4); head.writeUInt32LE(28 + text.length + body.length, 8); head.writeUInt32LE(text.length, 12); head.write('JSON', 16);
   const mid = Buffer.alloc(8);

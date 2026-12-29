@@ -43,12 +43,16 @@ export function foldSections(html, ids) {
   return out;
 }
 
-/** Split text at each "§3.2" that names a heading in `numbered`: strings, and `{ text, id }` for a link. */
-export function splitSections(text, numbered) {
+// What comes before a section of another document: its file name, then perhaps more sections of it ("SPEC.md §6, §7.1–").
+const ELSEWHERE = /\.md\s+(?:§\d+(?:\.\d+)*(?:\s*[,–-]\s*|,?\s+(?:and|or|to)\s+))*$/;
+
+/** Split text at each "§3.2" that names a heading in `numbered`: strings, and `{ text, id }` for a link. A section of
+ *  another document stays text. `before` is what the reader sees just before `text`, such as a file name in a link. */
+export function splitSections(text, numbered, before = '') {
   const parts = [];
   let end = 0;
   for (const m of text.matchAll(/§(\d+(?:\.\d+)*)/g)) {
-    if (!numbered.has(m[1])) continue;
+    if (!numbered.has(m[1]) || ELSEWHERE.test(before + text.slice(0, m.index))) continue;
     if (m.index > end) parts.push(text.slice(end, m.index));
     parts.push({ text: m[0], id: numbered.get(m[1]) });
     end = m.index + m[0].length;
@@ -59,15 +63,18 @@ export function splitSections(text, numbered) {
 
 /** Link bare "§3.2" references in HTML to the heading with that number, outside code, links and headings. */
 export function linkSections(html, numbered) {
-  let skip = 0;
+  let skip = 0, before = ''; // the words so far in this paragraph, cell or list item
   return html.split(/(<[^>]+>)/).map((part) => {
     if (part.startsWith('<')) {
       if (/^<(a|code|pre|h[1-6])[\s>]/.test(part)) skip++;
       else if (/^<\/(a|code|pre|h[1-6])>/.test(part)) skip = Math.max(0, skip - 1);
+      if (!/^<\/?(a|b|code|em|i|strong)[\s>]/.test(part)) before = '';
       return part;
     }
+    const said = before;
+    before += part;
     if (skip) return part;
-    return splitSections(part, numbered).map((x) => (typeof x === 'string' ? x : `<a href="#${x.id}">${x.text}</a>`)).join('');
+    return splitSections(part, numbered, said).map((x) => (typeof x === 'string' ? x : `<a href="#${x.id}">${x.text}</a>`)).join('');
   }).join('');
 }
 

@@ -56,3 +56,11 @@ test('a list item is closed under its summary, and a missing one stops the build
   assert.deepEqual(second.children?.[0].children?.map((n) => n.type), ['summary', 'paragraph']);
   assert.throws(() => foldItems([['Third', 'x']])(tree), /no list item starts with "Third"/);
 });
+
+test('a section of another document is not linked to this page', () => {
+  const named = paragraph({ type: 'link', url: '/voice/', children: [text('VOICE.md')] }, text(' §3 and §3, then ours: §3'));
+  const tree = root(heading(2, '3. Order', '3-order'), paragraph(text('VOICE.md §3')), named);
+  linkSections()(tree);
+  assert.deepEqual(tree.children?.[1], paragraph(text('VOICE.md §3')));
+  assert.deepEqual(tree.children?.[2].children?.slice(1), [text(' §3 and §3, then ours: '), { type: 'link', url: '#3-order', children: [text('§3')] }]);
+});

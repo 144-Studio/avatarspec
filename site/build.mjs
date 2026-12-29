@@ -368,6 +368,8 @@ function buildGallery() {
 // A mounted section's tabs: its overview and each demo folder that exists. A world's page lists only the worlds.
 function mountTabs(m, current) {
   const worlds = m.from === 'demo' && WORLDS.some((w) => current === `/${m.to}/${w.dir}/`);
+  // The gallery's own demo page leads back to it, like a package's page.
+  if (m.from === 'demo' && !worlds) return `<p class="back"><a href="/gallery/">${esc(JSON.parse(read('site/gallery/words.json')).package.back)}</a></p>`;
   const tabs = (worlds ? WORLDS.map((w) => [w.dir, w.name]) : m.tabs).filter(([dir]) => !dir || hasDemo(`${m.from}/${dir}`));
   if (tabs.length < 2) return '';
   const links = tabs.map(([dir, label]) => {

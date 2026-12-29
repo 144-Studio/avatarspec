@@ -156,6 +156,20 @@ const checks = {
     await v.until(() => document.getElementById('status').textContent.includes('used its money'), 'the reason');
     await recording(v);
   }),
+  'the recording is slow to arrive: no button for it until a press would play it': () => visit({ provider: fakeProvider({ fault: 'day-is-spent' }), limits: { statusMs: { open: 0, closed: 0, unavailable: 0 } } }, PHONE, async (v) => {
+    await v.ask('Hello?');
+    await v.until(() => window.live.last.state === 'offline', 'offline');
+    let arrive;
+    const held = new Promise((ok) => { arrive = ok; });
+    await v.page.route('**/wall.ndjson', async (r) => { await held; await r.continue(); });
+    await v.page.reload();
+    await v.until(() => /resting for today/.test(document.getElementById('status').textContent), 'the reason');
+    assert.equal(await v.page.isVisible('#play'), false, 'nothing to play yet');
+    arrive();
+    await v.until(() => !document.getElementById('play').hidden, 'the button');
+    await v.page.evaluate(() => window.live.ready);
+    await recording(v);
+  }),
   'voice is full: a plain line, typing still works, and the recording plays': () => visit({ limits: { atOnce: { voice: 0, text: 10 } } }, PHONE, async (v) => {
     await v.page.click('#mic');
     await v.until(() => document.getElementById('status').textContent.includes('Type to Juno instead'), 'the reason');

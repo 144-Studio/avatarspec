@@ -45,6 +45,7 @@
 .gal .main { min-height: 52px; min-width: 156px; padding: 0 20px; border-radius: var(--as-radius); background: var(--as-signal); color: var(--as-on-signal); box-shadow: none; font-weight: 600; }
 .gal .main:hover { background: color-mix(in oklab, var(--as-signal) 88%, var(--as-ink)); }
 .gal :is(.main, .acts button, .call button):active { transform: scale(0.98); }
+.gal .acts [data-do]:disabled { background: var(--as-surface); opacity: .55; cursor: default; transform: none; }
 .line { min-height: 2.9em; margin-top: 10px !important; }
 .line.live { display: block; padding: 0; background: none; color: var(--as-ink); }
 .line mark { background: none; color: inherit; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }

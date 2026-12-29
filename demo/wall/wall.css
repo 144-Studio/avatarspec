@@ -52,6 +52,8 @@
 
 as-talk { margin: 0 0 40px; }
 as-talk:not(:defined) { display: block; min-height: 180px; }
+/* Until wall.js has put the player's plain buttons in the site's look: out of sight, at the height it will have. */
+.wall + as-talk:not(.dressed) { visibility: hidden; height: 159.2px; min-height: 0; margin-top: 12px; overflow: hidden; }
 
 @media (max-width: 720px) {
   .wall { grid-template-columns: repeat(3, 1fr); gap: 8px; }

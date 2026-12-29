@@ -21,6 +21,7 @@ const wall = $('#wall'), act = $('#act'), actNote = $('#act-note'), talk = $('as
 const { play, interrupt, replay, save } = talk.buttons;
 interrupt.hidden = replay.hidden = save.hidden = true;
 dress(talk);
+talk.classList.add('dressed');
 
 /* ---------- the bodies ---------- */
 

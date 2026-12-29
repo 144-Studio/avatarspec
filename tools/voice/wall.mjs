@@ -3,10 +3,13 @@
 //   node tools/voice/wall.mjs posters --playwright <...> --out demo/wall
 //   node tools/voice/wall.mjs film    --playwright <...> --out <dir>
 // Each takes --browser <executable> to use a Chromium other than Playwright's own.
+// Run `node tools/3d/copy-vendor.mjs` once first: the 3D character needs its files.
 // The phone-size film is a desktop browser window at a phone's size, not a real phone.
 
 import { writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { verifyVendor } from '../3d/copy-vendor.mjs';
 import { chosen, options, playwright } from './cli.mjs';
 import { serve } from './serve.mjs';
 
@@ -15,6 +18,8 @@ if (!jobs.includes(job)) throw new Error('check, posters or film');
 const args = options(job === 'check' ? ['playwright'] : ['playwright', 'out'], process.argv.slice(3));
 const parts = chosen(args.only, ['laptop', 'phone', 'together', 'access']);
 const { chromium } = playwright(args);
+try { verifyVendor(fileURLToPath(new URL('../../', import.meta.url))); } catch (e) { throw new Error(`the 3D character needs its files: run node tools/3d/copy-vendor.mjs first (${e.message})`); }
+const BODIES = ['toy', 'line', 'buddy', 'drawn', 'pixels'];
 const server = await serve(), browser = await chromium.launch({ ...(args.browser ? { executablePath: args.browser } : { channel: 'chromium' }), args: ['--mute-audio', '--auto-accept-this-tab-capture'] });
 const DESK = { viewport: { width: 1280, height: 800 } }, PHONE = { viewport: { width: 390, height: 700 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 
@@ -24,7 +29,13 @@ async function open(options, ready = true) {
   page.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/favicon|GPU stall/.test(m.text() + m.location().url) && problems.push(m.text()));
   await page.goto(`${server.url}/demo/wall/`);
   await page.waitForFunction(() => window.wall?.talk); // until the script runs, window.wall is the element with that id
-  if (ready) await page.evaluate(() => window.wall.ready);
+  if (ready) {
+    await page.evaluate(() => window.wall.ready);
+    await page.waitForFunction((all) => all.every((n) => n in (window.wall.last.moving ?? {})), BODIES, { timeout: 5000 }).catch(async () => {
+      const there = await page.evaluate(() => Object.keys(window.wall.last.moving ?? {}));
+      throw new Error(`the wall is missing ${BODIES.filter((n) => !there.includes(n)).join(', ')}: ${problems.join(' | ')}`);
+    });
+  }
   return { context, page, problems };
 }
 
@@ -51,6 +62,12 @@ const watch = (page, { cutAfter = null, seconds }) => page.evaluate(async ({ cut
 
 const spread = (frames) => { const g = frames.slice(1).map((f, i) => f.now - frames[i].now).sort((a, b) => a - b), c = frames.map((f) => f.costMs).sort((a, b) => a - b), at = (l, p) => l[Math.floor((l.length - 1) * p)]; return { middle: at(g, 0.5), late: g.filter((x) => x > 25).length, n: g.length, worst: g.at(-1), when: frames.slice(1).filter((f, i) => f.now - frames[i].now > 25).map((f) => Math.round(f.now)), cost: at(c, 0.95) }; };
 
+/** When a body has stopped: the time of the first frame after the last one, before `until`, in which its mouth moved. */
+const stopped = (frames, clock, body, until) => {
+  const last = frames.filter((f) => f[clock] < until && f.moving[body]).at(-1);
+  return last && frames.find((f) => f[clock] > last[clock])?.[clock];
+};
+
 async function check(name, options) {
   const { context, page, problems } = await open(options);
   ok(`${name}: silent until a press`, await page.evaluate(() => !window.wall.talk.context));
@@ -67,17 +84,17 @@ async function check(name, options) {
   ok(`${name}: the text body stays inside its tile`, spare >= 0, `${Math.round(spare)} px spare`);
   const pages = [...new Set(a.frames.map((f) => f.caption).filter(Boolean))];
   ok(`${name}: no caption is one or two words alone`, pages.every((p) => p.split(' ').length > 2 || p === 'Wait. Stop!'), pages.join(' / '));
-  for (const b of ['toy', 'line', 'buddy', 'drawn', 'pixels']) {
-    const last = a.frames.filter((f) => f.t < end + 1200 && f.moving[b]).at(-1), first = a.frames.find((f) => f.t > last.t);
-    ok(`${name}: recorded cut, ${b} has stopped`, first.t - end <= 150, `${Math.max(0, Math.round(first.t - end))} ms`);
+  for (const body of BODIES) {
+    const at = stopped(a.frames, 't', body, end + 1200);
+    ok(`${name}: recorded cut, ${body} has stopped`, at - end <= 150, at === undefined ? 'it never moved, or never stopped' : `${Math.max(0, Math.round(at - end))} ms`);
   }
   ok(`${name}: no caption gives the cut away`, pages.every((p) => !/we all/.test(p)));
   const freeze = a.frames.filter((f) => f.t > end - 100 && f.t < end + 700), first = freeze.findIndex((f) => f.startled);
   ok(`${name}: at the cut every eye is on you`, first > 0 && freeze.slice(first).every((f) => Object.values(f.gaze).every(([x, y]) => x === 0 && y === 0)));
   const b = await watch(page, { seconds: 5, cutAfter: 3 });
-  for (const body of ['toy', 'line', 'buddy', 'drawn', 'pixels']) {
-    const last = b.frames.filter((f) => f.now < b.cut + 350 && f.moving[body]).at(-1), first = b.frames.find((f) => f.now > last.now);
-    ok(`${name}: visitor's cut, ${body} has stopped`, b.cut !== null && first && first.now - b.cut <= 150, `${Math.round(first.now - b.cut)} ms`);
+  for (const body of BODIES) {
+    const at = stopped(b.frames, 'now', body, b.cut + 350);
+    ok(`${name}: visitor's cut, ${body} has stopped`, b.cut !== null && at - b.cut <= 150, at === undefined ? 'it never moved, or never stopped' : `${Math.round(at - b.cut)} ms`);
   }
   const held = b.frames.filter((f) => f.startled && f.now < b.cut + 350).at(-1) ?? {}, was = b.frames.filter((f) => f.now < b.cut).at(-1);
   ok(`${name}: the caption and the text body end on the same broken word`, /—$/.test(held.caption) && held.caption.endsWith(held.words) && held.caption.split(' ')[0] === was.caption.split(' ')[0], `${held.caption} / ${held.words}`);

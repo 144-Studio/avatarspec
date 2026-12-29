@@ -71,7 +71,8 @@ function story({ origin: { steps, note } }, talks, words) {
 
 const pic = (src, px, pack) => `<span class="pic"${pack ? ` data-pack="${pack}"` : ''}><img src="${src}" alt="" width="${px}" height="${px}" loading="lazy"></span>`;
 const term = (words, capability) => `<p class="term">${esc(words.capabilities[capability].means)}</p>`;
-const button = (action, text, more = '') => `<button type="button" data-do="${action}"${more}>${esc(text)}</button>`;
+// Off until the avatar has loaded and can answer: its script turns them on.
+const button = (action, text, more = '') => `<button type="button" data-do="${action}"${more} disabled>${esc(text)}</button>`;
 const hint = (text) => `<span class="hint">${esc(text)}</span>`;
 const KEYS = '<p class="note keys" id="keys">Keys: <kbd>←</kbd> <kbd>→</kbd> walk, <kbd>Shift</kbd> runs, <kbd>Space</kbd> waves.</p>';
 

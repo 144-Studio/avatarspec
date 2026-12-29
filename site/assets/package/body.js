@@ -57,7 +57,8 @@ talks({
     if (!stage) throw new Error('no model');
     walking(false);
     mark('speaking');
-    set('listening'); // its own speaking state moves the mouth to a loop, not to the voice
+    set('speaking');
+    stage.setMouth(mouth); // the voice moves the mouth, not the state's own loop
     last = 0;
     box.classList.add('used');
   },

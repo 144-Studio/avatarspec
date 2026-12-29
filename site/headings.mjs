@@ -70,3 +70,18 @@ export function linkSections(html, numbered) {
     return splitSections(part, numbered).map((x) => (typeof x === 'string' ? x : `<a href="#${x.id}">${x.text}</a>`)).join('');
   }).join('');
 }
+
+/** Tables that stack on a phone (STACKED_TABLES in config.mjs): each cell carries its column's name, and the parts say what
+ *  they are, because a table that is not laid out as one loses its roles. */
+export function stackTables(html) {
+  return html.replace(/<div class="table-wrap"([^>]*)><table>([\s\S]*?)<\/table>/g, (_, attrs, inside) => {
+    const names = [...inside.matchAll(/<th(?: [^>]*)?>([\s\S]*?)<\/th>/g)].map((m) => m[1].replace(/<[^>]+>/g, '').replace(/"/g, '&quot;'));
+    let column = 0;
+    const cells = inside.replace(/<(thead|tbody|tr|th|td)(?=[ >])/g, (tag, name) => {
+      if (name === 'tr') column = 0;
+      if (name === 'td') return `<td role="cell" data-column="${names[column++] ?? ''}"`;
+      return `${tag} role="${{ thead: 'rowgroup', tbody: 'rowgroup', tr: 'row', th: 'columnheader' }[name]}"`;
+    });
+    return `<div class="table-wrap is-stacked"${attrs}><table role="table">${cells}</table>`;
+  });
+}

@@ -83,6 +83,7 @@
   ],
   "/docs/packages/": [
    "content",
+   "corrected-pictures",
    "rebuilding",
    "the-generator-packages",
    "the-l2-sprite-package",

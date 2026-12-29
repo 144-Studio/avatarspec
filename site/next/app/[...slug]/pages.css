@@ -35,13 +35,6 @@
   .stacked td:last-child { display: block; padding: 4px 0 0; overflow-wrap: anywhere; }
 }
 
-/* On a touch screen the copy button sits beside the first line of code, on a solid ground, and the code keeps clear of it. */
-@media (hover: none) {
-  .prose figure:has(pre) > div:has(> button) { top: 0; right: 0; background: var(--as-surface); backdrop-filter: none; border-radius: var(--as-radius); }
-  .prose figure pre { min-height: 44px; padding-block: 12px; box-sizing: border-box; }
-  .prose figure pre code { padding-right: 48px; }
-}
-
 /* A group inside a section: it lines up with the section's pages, and its own pages sit one step in. */
 #nd-sidebar div:has(> div > div > button[aria-expanded]) div:has(> div > div > button[aria-expanded]) { padding-left: 0; }
 :is(#nd-sidebar, #nd-sidebar-mobile) button[aria-expanded] + div button[aria-expanded] + div { padding-left: 12px; }

@@ -102,6 +102,9 @@
   .play { gap: 16px; margin-top: 16px; }
   .doing > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } .play .doing button { min-height: 48px; padding: 0 4px; }
   .crowd { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; } .crowd .tag { padding: 1px 8px; font-size: 12px; }
+  /* At either edge a long name moves in, to end 8px past its picture. Half a picture: the page less its margins and three gaps, over eight. */
+  .crowd { --half: calc((100vw - 2 * var(--pad) - 36px) / 8); }
+  .crowd li:nth-child(4n + 1) .tag { translate: max(-50%, calc(-8px - var(--half))) 0; } .crowd li:nth-child(4n) .tag { translate: min(-50%, calc(var(--half) + 8px - 100%)) 0; }
   .more .btn { flex: 1 0 auto; justify-content: center; padding: 0 14px; white-space: nowrap; } .more .quiet { margin-left: 0; }
 }
 

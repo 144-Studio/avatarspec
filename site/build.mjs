@@ -15,7 +15,7 @@ const DIST = join(SITE_DIR, 'dist.partial');
 for (const d of [OUT, DIST]) rmSync(d, { recursive: true, force: true });
 process.on('exit', (code) => { if (code) for (const d of [OUT, DIST]) rmSync(d, { recursive: true, force: true }); });
 
-const { SITE, PAGES, SECTIONS, MOUNTS, WORLDS, REDIRECTS, COPY, COPY_FILES, TEXT_FILES, HOLD, LISTINGS, LISTING_NOTES, LISTING_TITLES, folderUrl, RAW_MD, DOC_CONTENT, DOCS_HUB, CSP, HEADERS, ADDRESS_FILES, PASSING_IDS, LIVE_PAGE, NEXT_LIVE, KEPT_IDS } = await import('./config.mjs');
+const { SITE, PAGES, SECTIONS, MOUNTS, WORLDS, REDIRECTS, COPY, COPY_FILES, TEXT_FILES, HOLD, LISTINGS, LISTING_NOTES, LISTING_TITLES, folderUrl, RAW_MD, DOC_CONTENT, DOCS_HUB, CSP, HEADERS, ADDRESS_FILES, PASSING_IDS, LIVE_PAGE, NEXT_LIVE, KEPT_IDS, STACKED_TABLES } = await import('./config.mjs');
 const { connectPolicy, connectProblems, splitPolicy } = await import('./policy.mjs');
 const { checkSite, checkHeld } = await import('./check.mjs');
 const { checkAddresses, collect, count, merge } = await import('./addresses.mjs');
@@ -29,7 +29,7 @@ const { picture, readCatalog, sharp, stageCss } = await import('./gallery/catalo
 const { edges } = await import('./gallery/edges.mjs');
 const { DESCRIPTION: HOME_DESCRIPTION, homePage } = await import('./front/front.mjs');
 const { mouthsFor } = await import('./gallery/mouths.mjs');
-const { foldSections, headingIds, linkSections, plainText, sectionNumber } = await import('./headings.mjs');
+const { foldSections, headingIds, linkSections, plainText, sectionNumber, stackTables } = await import('./headings.mjs');
 const { copyVendor } = await import('../tools/3d/copy-vendor.mjs');
 const { copyVendor: copyWorldsVendor } = await import('../tools/worlds/copy-vendor.mjs');
 const read = (p) => readDocument(ROOT, p);
@@ -426,7 +426,8 @@ function overview(m) {
     return found;
   });
   const { html, title } = renderMarkdown(source, file, KEPT_IDS[short]); // its links are the README's
-  return { html: foldSections(html, m.folded ?? []), title };
+  const folded = foldSections(html, m.folded ?? []);
+  return { html: STACKED_TABLES.includes(`/${m.to}/`) ? stackTables(folded) : folded, title };
 }
 
 function buildMounts() {

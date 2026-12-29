@@ -1,7 +1,7 @@
 // Tests for heading addresses and section links. Run: node --test site/headings.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { headingIds, linkSections, plainText, sectionNumber, splitSections } from './headings.mjs';
+import { foldSections, headingIds, linkSections, plainText, sectionNumber, splitSections } from './headings.mjs';
 
 test('a heading keeps the address it was published with', () => {
   const id = headingIds();
@@ -10,6 +10,18 @@ test('a heading keeps the address it was published with', () => {
   assert.equal(id('8.6 The <as-avatar> element (informative)'), '8-6-the-as-avatar-element-informative');
   assert.equal(id('Moods & events: "one-shot"'), 'moods-events-one-shot');
   assert.equal(id('§'), 'section');
+});
+
+test('a heading whose words changed keeps its old address', () => {
+  const id = headingIds({ license: 'licence' });
+  assert.deepEqual([id('License'), id('Licence'), id('Constructor')], ['licence', 'licence-1', 'constructor']);
+});
+
+test('closes the named sections, and no others', () => {
+  const html = '<p>Top</p><h2 id="a">A<a class="anchor" href="#a">#</a></h2><p>1</p><h3 id="a1">A1</h3><h2 id="b">B</h2><p>2</p>';
+  assert.equal(foldSections(html, ['a']), '<p>Top</p><details class="fold"><summary><h2 id="a">A</h2></summary><p>1</p><h3 id="a1">A1</h3></details>\n<h2 id="b">B</h2><p>2</p>');
+  assert.equal(foldSections(html, []), html);
+  assert.throws(() => foldSections(html, ['b', 'c']), /no section to close: c/);
 });
 
 test('repeated headings on a page get their own addresses, and each page starts afresh', () => {

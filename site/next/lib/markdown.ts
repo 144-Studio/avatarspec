@@ -6,7 +6,7 @@ import { remarkGfm } from 'fumadocs-core/mdx-plugins/remark-gfm';
 import { remarkHeading } from 'fumadocs-core/mdx-plugins/remark-heading';
 import type { TOCItemType } from 'fumadocs-core/toc';
 import { headingIds } from '../../headings.mjs';
-import { htmlAsText, linkSections, rewriteLinks, searchText, takeTitle, type SearchText } from './remark.ts';
+import { foldItems, htmlAsText, linkSections, rewriteLinks, searchText, takeTitle, type SearchText } from './remark.ts';
 
 type File = { value: unknown; data: { toc?: TOCItemType[] } };
 
@@ -16,11 +16,15 @@ type Options = {
   link: (href: string) => string;
   /** Link bare "§3.2" references to the section with that number. */
   sections?: boolean;
+  /** Addresses to keep for headings whose words changed (KEPT_IDS in site/config.mjs). */
+  kept?: Record<string, string>;
+  /** List items to close, each with the line that stands for it (FOLDED_ITEMS in site/config.mjs). */
+  folded?: string[][];
   components: ComponentProps<ReturnType<typeof createMarkdownRenderer>['MarkdownServer']>['components'];
 };
 
-export async function renderMarkdown(source: string, { link, sections = false, components }: Options): Promise<Rendered> {
-  const idFor = headingIds();
+export async function renderMarkdown(source: string, { link, sections = false, kept, folded = [], components }: Options): Promise<Rendered> {
+  const idFor = headingIds(kept);
   const found = { title: null as string | null, source: '' };
   const structuredData: SearchText = { headings: [], contents: [] };
   let data: File['data'] = {};
@@ -33,6 +37,7 @@ export async function renderMarkdown(source: string, { link, sections = false, c
       [remarkHeading, { slug: (_root: unknown, _heading: unknown, text: string) => idFor(text), customId: false }],
       [searchText, structuredData],
       ...(sections ? [linkSections] : []),
+      [foldItems, folded],
       () => (_tree: unknown, file: File) => { data = file.data; },
     ],
   });

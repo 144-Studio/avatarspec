@@ -9,10 +9,9 @@
 </head>
 <body data-adapter="claude-agent-sdk" data-fixture="fixtures/claude-agent-sdk-weather-openrouter-live.jsonl" data-interval="400">
 <header>
-  <h1>Claude Agent SDK → Avatar Spec</h1>
-  <p>Source column: the <code>SDKMessage</code> stream from <code>query()</code> (with partial messages and session-state events), replayed from a recording. Avatar column: <code>&lt;as-avatar&gt;</code>. Claims column: the state claims the adapter derived.</p>
-  <p class="mode" id="mode">…</p>
-  <p class="muted small">The default fixture is a recording: on 2026-12-25 the SDK was run once through OpenRouter (model <code>anthropic/claude-haiku-5.5</code>), in a container, with one fake weather tool, and the stream was scrubbed of ids, times, paths, cost and provider fields. That run pre-allowed the tool, so it never reached the permission prompt: <code>needs-you</code> (the host's <code>canUseTool</code> callback) is shown by the hand-written permission fixture, <code>node run.mjs --fixture fixtures/claude-agent-sdk-permission.jsonl</code>, which is not a recording. A third fixture is a sandbox run of the SDK with made-up inputs.</p>
+  <h1>Claude Agent SDK</h1>
+  <p>The SDK’s messages, the avatar, and what the avatar is told.</p>
+  <p>The agent uses a tool, then answers.</p>
 </header>
 <main>
   <section class="col">
@@ -25,13 +24,21 @@
       <as-avatar id="hero" src="../../../packages/moods-states/avatar.json" name="Scout" seed="scout" agent="scout" size="160" hero></as-avatar>
       <div class="caption"><span id="state" class="state">…</span> <span id="detail" class="muted"></span></div>
     </div>
-    <p class="muted small">The label comes from the element's <code>as-state</code> event; the badge is the element's own.</p>
+    <p class="kind" id="kind">Recorded</p>
   </section>
   <section class="col">
-    <h2>Avatar Spec claims</h2>
+    <h2>What the avatar is told</h2>
     <ol id="frames" class="log" reversed></ol>
   </section>
 </main>
+<details class="fold about">
+  <summary>About this recording</summary>
+  <p class="mode" id="mode">…</p>
+  <p>A real run through OpenRouter on 2026-12-25, with a made-up weather tool.</p>
+  <p>We removed ids, times, paths and costs.</p>
+  <p>The tool was allowed in advance, so you won’t see <code>needs-you</code> here.</p>
+  <p>A hand-written example shows it.</p>
+</details>
 <footer><a href="README.md">README</a> · <a href="../README.md">all stream adapters</a> · <a href="../../../STREAM.md">STREAM.md</a></footer>
 <script type="module" src="../../../component/as-avatar.js"></script>
 <script type="module" src="../lib/page.js"></script>

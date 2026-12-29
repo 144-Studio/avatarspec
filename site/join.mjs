@@ -69,7 +69,7 @@ const written = JSON.parse(readFileSync(join(WORK, 'vercel.json'), 'utf8'));
 const problems = [];
 let longest = 0;
 const hasFile = (path) => existsSync(join(WORK, path));
-const isSource = (src) => (/^\/_next\/static\/chunks\/[\w.-]+\.js$/.test(src) || ['/assets/theme.js', '/component/as-avatar.js'].includes(src)) && hasFile(src);
+const isSource = (src) => (/^\/_next\/static\/chunks\/[\w.-]+\.js$/.test(src) || ['/assets/theme.js', '/assets/folds.js', '/component/as-avatar.js'].includes(src)) && hasFile(src);
 const styleBlocks = new Set();
 for (const path of NEXT_PAGES) {
   const rules = written.headers.filter((r) => r.source === path);

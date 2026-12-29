@@ -1,10 +1,10 @@
 # Get started
 
-Show a live agent avatar in a web page. You need a static file server and nothing else: no build step and no dependencies.
+Put a live avatar on your web page. You need a web server, but no build step.
 
 ## 1. Copy three folders
 
-Put the reference component, the reference resolver and one package on your own site, in this layout:
+Copy these to your site, laid out like this:
 
 ```text
 your-site/
@@ -13,7 +13,11 @@ your-site/
   packages/moods-states/      the whole folder
 ```
 
-All three come from the [source repository](https://github.com/144-Studio/avatarspec): `component/`, `resolver/` and `packages/`. Clone it with `git clone --recurse-submodules` rather than downloading a ZIP, which can leave `packages/` empty. Or fetch a package from this site, which serves every sample package in the [gallery](/gallery/) under `/packages/`. Keep the layout. The component imports `../resolver/resolver.mjs`, and it loads packages only from its own origin, so your site serves all three.
+Get all three from the [source repository](https://github.com/144-Studio/avatarspec) with `git clone --recurse-submodules`. A ZIP can leave `packages/` empty.
+
+Or take an avatar from this site: every one in the [gallery](/gallery/) is served under `/packages/`.
+
+Keep this layout, and serve all three from your own site.
 
 ## 2. Load the component
 
@@ -28,13 +32,17 @@ All three come from the [source repository](https://github.com/144-Studio/avatar
            name="scout" state="working" size="96"></as-avatar>
 ```
 
-`name` goes into the label people hear and, for a generator package like this one, seeds the face. This sample package ships pre-rendered faces for `scout`, `nova`, `echo` and `moss`. `state` is one of the eight core states.
+`name` is what screen readers say. Here it also picks the face.
+
+This avatar comes with faces for eight names: `scout`, `nova`, `echo`, `moss`, `pip`, `quill`, `juniper` and `atlas`.
+
+`state` is what the agent is doing: one of eight words.
 
 {{live}}
 
 ## 4. Change its state
 
-Set an attribute, or pass claims, which lapse by their time to live:
+Set an attribute. Or send a *claim*: a fact that expires on its own.
 
 ```js
 const avatar = document.querySelector('as-avatar');
@@ -49,20 +57,20 @@ avatar.setClaims([{
 }]);
 ```
 
-The component resolves claims with the reference resolver, so precedence, time to live and moods behave as the [specification](/spec/#3-the-core-vocabulary) says. It draws the attention badge and the accessible label itself, and it honours the reduced-motion setting.
+If two claims disagree, the component picks one by [the spec’s rules](/spec/#3-the-core-vocabulary). It also adds the badge and the screen reader label, and respects reduced motion.
 
 ## 5. Or follow a stream
 
-If your agent publishes its state as Server-Sent Events, as [STREAM.md](/stream/) describes, point the avatar at the stream and it follows on its own:
+If your agent publishes a stream (Server-Sent Events, as in [the stream spec](/stream/)), give the avatar its address:
 
 ```html
 <as-avatar src="/packages/moods-states/avatar.json" name="scout"
            stream="/agents/events" agent="scout"></as-avatar>
 ```
 
-Every avatar on the page that names the same stream shares one connection.
+Avatars that use the same stream share one connection.
 
-## Under a strict policy
+## If your site has a strict security policy
 
 The component runs under a strict Content Security Policy with no `'unsafe-inline'`. This site uses the policy below. The component needs `img-src blob:` for its images and `connect-src 'self'` for packages and streams:
 
@@ -76,4 +84,4 @@ img-src 'self' data: blob:; connect-src 'self'
 - See every package in the [gallery](/gallery/).
 - Read the [component reference](/docs/component/): attributes, events, the JavaScript API and its limits.
 - Make your own package: [the avatar package](/spec/#7-the-avatar-package), checked against [`avatar.json`](/schema/0.1/avatar.json).
-- Write a host of your own: [the host contract](/spec/#8-the-host-contract).
+- Build your own app that shows avatars: [the host contract](/spec/#8-the-host-contract).

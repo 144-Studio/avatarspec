@@ -1,8 +1,11 @@
 // How headings get their addresses, and how "§3.2" in the text finds its heading. Readers have saved these addresses,
 // so changing a rule here breaks links. Nothing here is particular to this site or to one Markdown library.
 
-/** A function that names the headings of one page: give it each heading's plain text, in order. */
-export function headingIds() {
+/**
+ * A function that names the headings of one page: give it each heading's plain text, in order. A heading whose words
+ * changed keeps the address it had: `kept` gives the old one for the new.
+ */
+export function headingIds(kept = {}) {
   const used = new Set();
   return (text) => {
     let id = text.toLowerCase()
@@ -11,6 +14,7 @@ export function headingIds() {
       .replace(/[\s.]+/g, '-')
       .replace(/-+/g, '-')
       .replace(/^-|-$/g, '') || 'section';
+    if (Object.hasOwn(kept, id)) id = kept[id];
     while (used.has(id)) id += '-1';
     used.add(id);
     return id;
@@ -23,6 +27,21 @@ export const sectionNumber = (text) => /^(?:Appendix\s+)?([A-Z]|\d+(?:\.\d+)*)\.
 const ENTITIES = { '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&amp;': '&' };
 /** The text of an HTML fragment. */
 export const plainText = (html) => html.replace(/<[^>]+>/g, '').replace(/&(?:lt|gt|quot|#39|amp);/g, (m) => ENTITIES[m]);
+
+/**
+ * Close the sections under these level-two headings, each up to the next one: native <details>, with the heading as the
+ * summary, so its address stays in sight. site/assets/folds.js opens the section a link leads to.
+ */
+export function foldSections(html, ids) {
+  const left = new Set(ids);
+  const out = html.split(/(?=<h2 id=")/).map((section) => {
+    const [, heading, id, words, inner] = /^(<h2 id="([^"]+)">)([\s\S]*?)<\/h2>([\s\S]*)$/.exec(section) ?? [];
+    if (!left.delete(id)) return section;
+    return `<details class="fold"><summary>${heading}${words.replace(/<a class="anchor"[^>]*>#<\/a>$/, '')}</h2></summary>${inner}</details>\n`;
+  }).join('');
+  if (left.size) throw new Error(`no section to close: ${[...left].join(', ')}`);
+  return out;
+}
 
 /** Split text at each "§3.2" that names a heading in `numbered`: strings, and `{ text, id }` for a link. */
 export function splitSections(text, numbered) {

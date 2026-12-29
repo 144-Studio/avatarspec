@@ -1124,6 +1124,7 @@ const CSS = `
 :host { display: block; color: inherit; font: inherit; }
 [hidden] { display: none !important; }
 .stage { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; }
+.waiting:empty::before { content: ""; width: var(--as-size, clamp(96px, 38%, 260px)); aspect-ratio: 1; margin-bottom: calc(8px + 1lh + 1.25em); } /* a row of faces and their names, so the page does not jump when they arrive */
 figure { margin: 0; width: var(--as-size, clamp(96px, 38%, 260px)); text-align: center; }
 .face { display: block; position: relative; width: 100%; aspect-ratio: 1; border-radius: 18%; overflow: hidden; background: var(--as-bg, #f4f1ea); }
 .face img { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -1164,7 +1165,7 @@ class AsTalk extends HTMLElement {
       play: el('button', { type: 'button', textContent: 'Play', disabled: true }), // until there is something to play
       interrupt: el('button', { type: 'button', textContent: 'Cut in', disabled: true }),
       captions: el('button', { type: 'button', textContent: 'Captions' }),
-      replay: el('button', { type: 'button', textContent: 'Replay this session', disabled: true }),
+      replay: el('button', { type: 'button', textContent: 'Replay', disabled: true }),
       save: el('button', { type: 'button', textContent: 'Save session', disabled: true }),
     };
     this.buttons.captions.setAttribute('aria-pressed', 'true');
@@ -1209,12 +1210,17 @@ class AsTalk extends HTMLElement {
   attributeChangedCallback(_, before, src) {
     if (!src || src === before) return;
     const turn = ++this.loads;
+    this.stage.className = 'stage waiting';
     this.ready = (async () => {
       const url = new URL(src, document.baseURI), res = await fetch(url);
       if (!res.ok) throw new Error(`${src}: HTTP ${res.status}`);
       await this.#load(await res.text(), url.href, turn);
     })();
-    this.ready.catch((e) => { if (turn === this.loads) this.note.textContent = `This conversation could not be loaded. ${e.message}`; });
+    this.ready.catch(() => {
+      if (turn !== this.loads) return;
+      this.stage.className = 'stage';
+      this.note.textContent = 'This conversation didn’t load.';
+    });
   }
 
   /**
@@ -1248,7 +1254,10 @@ class AsTalk extends HTMLElement {
     for (const [id, c] of Object.entries(cast)) this.faces.get(id).person = c.kind === 'person';
     await Promise.all([...this.faces.values()].map((f) => f.face?.ready));
     if (turn !== this.loads) return;
-    this.#begin(script);
+    if (this.hearing) { // a live voice began while this was loading: it goes on, and the file is ready for the next play()
+      this.script = script;
+      this.live.header = { ...script.header, durationMs: undefined };
+    } else this.#begin(script);
     this.#buttons();
   }
 
@@ -1379,10 +1388,10 @@ class AsTalk extends HTMLElement {
     if (!(await this.#started())) {
       if (!wanted()) return;
       if (!this.hearing && !this.opening.length) { quiet(this); this.context.close().catch(() => {}); this.context = null; } // the next press starts afresh, unless a live voice needs the sound
-      this.note.textContent = 'The sound did not start. Press again to retry.';
+      this.note.textContent = 'The sound didn’t start. Press Play to try again.';
       return;
     }
-    if (this.note.textContent.startsWith('The sound did not start')) this.note.textContent = '';
+    if (this.note.textContent.startsWith('The sound didn’t start')) this.note.textContent = '';
     // One sound can be used many times, and each use costs as much as another sound: count uses, not names.
     const lines = [...this.script.utterances.values()].filter((u) => u.audio), list = lines.slice(0, LIMITS.sounds);
     let used = 0, missing = lines.length > list.length;
@@ -1393,7 +1402,7 @@ class AsTalk extends HTMLElement {
       return null;
     });
     if (!wanted()) return;
-    if (missing) this.note.textContent = 'Some of the sound could not be played.'; // the mouths and captions still run
+    if (missing) this.note.textContent = 'Some of the sound didn’t play.'; // the mouths and captions still run
     await this.#hear(list, buffers, wanted);
     if (this.playing || !wanted()) return; // stopped, or pressed twice, while it was loading
     this.note.textContent ||= silentHint();
@@ -1650,7 +1659,7 @@ class AsTalk extends HTMLElement {
   #buttons() {
     if (!this.playing && !this.hearing && !this.opening.length) quiet(this);
     const { play, interrupt, replay, save } = this.buttons;
-    play.textContent = this.playing ? 'Pause' : this.finished ? 'Play again' : this.offset > 0 ? 'Carry on' : 'Play';
+    play.textContent = this.playing ? 'Pause' : this.finished ? 'Play again' : this.offset > 0 ? 'Resume' : 'Play';
     play.disabled = !this.script || Boolean(this.hearing); // a live voice cannot be paused here
     interrupt.disabled = !this.playing;
     replay.disabled = save.disabled = this.playing || !(this.finished || this.offset > 0);

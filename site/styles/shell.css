@@ -92,7 +92,9 @@
 .site-foot { margin-top: var(--as-space-9); background: var(--as-surface); color: var(--as-ink-soft); font-size: var(--as-text-sm); }
 .site-foot-in { padding-top: var(--as-space-7); padding-bottom: var(--as-space-7); }
 .foot-cols { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--as-space-6); }
-.foot-col h2 { margin: 0 0 var(--as-space-3); font: 600 var(--as-text-xs)/1 var(--as-font-text); letter-spacing: 0; color: var(--as-ink-faint); opacity: 1; }
+.foot-col summary { margin: 0 0 var(--as-space-3); list-style: none; pointer-events: none; }
+.foot-col summary::-webkit-details-marker { display: none; }
+.foot-col h2 { margin: 0; font: 600 var(--as-text-xs)/1 var(--as-font-text); letter-spacing: 0; color: var(--as-ink-faint); opacity: 1; }
 .foot-col ul { list-style: none; margin: 0; padding: 0; }
 .foot-col a { display: inline-block; padding: 5px 0; color: var(--as-ink-soft); text-decoration: none; font-family: var(--as-font-text); }
 .foot-col a:hover { color: var(--as-ink); text-decoration: underline; }
@@ -105,4 +107,15 @@
   .foot-col a { padding: 10px 0; }
   .foot-base { flex-direction: column; align-items: flex-start; gap: var(--as-space-3); }
 }
+/* On a phone the groups start closed (assets/folds.js). Without scripts they stay open. */
+@media (max-width: 719.98px) {
+  .foot-cols { display: block; }
+  .foot-col summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin: 0; cursor: pointer; pointer-events: auto; }
+  .foot-col summary::after { content: ''; width: 8px; height: 8px; margin-right: 6px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-2px, -2px); }
+  .foot-col[open] summary::after { transform: rotate(-135deg); }
+  .foot-col h2 { font-size: var(--as-text-sm); color: inherit; }
+  .foot-col ul { padding-bottom: var(--as-space-3); }
+  .foot-col a { display: flex; align-items: center; min-height: 44px; padding: 0; }
+}
+@media (max-width: 719.98px) and (scripting: enabled) { .foot-col:not([data-ready]) ul { display: none; } } /* so nothing moves as they close */
 

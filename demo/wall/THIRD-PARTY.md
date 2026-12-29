@@ -1,8 +1,8 @@
-# Sources and licences
+# Sources and licenses
 
 For the five bodies on the site's home page. They use the voice player, which is a draft.
 
-| What | Source | Licence |
+| What | Source | License |
 |---|---|---|
 | `understudy-stack.vrm`, `poster.webp`, `poster-wide.webp` | Our own 3D character, made by script with no third-party art | CC0 1.0 |
 | The Block Buddy, the 2D face (Bears, by DiceBear) and the pixel sprite (Pixel Art, by DiceBear). The page draws their eyes itself, so that they can follow you | `demo/voice/faces/`; see its [sources](../voice/THIRD-PARTY.md) | CC0 1.0. The Block Buddies names and marks are not licensed |

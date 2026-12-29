@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { htmlAsText, linkSections, rewriteLinks, takeTitle, type Node } from './remark.ts';
+import { foldItems, htmlAsText, linkSections, rewriteLinks, takeTitle, type Node } from './remark.ts';
 
 const text = (value: string): Node => ({ type: 'text', value });
 const heading = (depth: number, value: string, id?: string): Node => ({ type: 'heading', depth, children: [text(value)], data: { hProperties: { id } } });
@@ -43,4 +43,16 @@ test('section references are linked, but not in code, links or headings', () => 
   linkSections()(tree);
   assert.deepEqual(tree.children?.[1], paragraph(text('see '), { type: 'link', url: '#3-order', children: [text('§3')] }, text(' and §9'), link, code));
   assert.deepEqual(tree.children?.[0].children, [text('3. Order, see §3')]);
+});
+
+test('a list item is closed under its summary, and a missing one stops the build', () => {
+  const item = (value: string): Node => ({ type: 'listItem', children: [paragraph(text(value))] });
+  const tree = root({ type: 'list', children: [item('First thing.'), item('Second thing.')] });
+  foldItems([['Second', 'What the second covers']])(tree);
+  const [first, second] = tree.children?.[0].children ?? [];
+  assert.deepEqual(first, item('First thing.'));
+  assert.equal(second.type, 'listItem');
+  assert.equal(second.children?.[0].type, 'details');
+  assert.deepEqual(second.children?.[0].children?.map((n) => n.type), ['summary', 'paragraph']);
+  assert.throws(() => foldItems([['Third', 'x']])(tree), /no list item starts with "Third"/);
 });

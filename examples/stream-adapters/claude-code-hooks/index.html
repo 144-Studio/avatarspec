@@ -9,10 +9,9 @@
 </head>
 <body data-adapter="claude-code-hooks" data-fixture="fixtures/claude-code-hooks-session.jsonl" data-interval="500">
 <header>
-  <h1>Claude Code hooks → Avatar Spec</h1>
-  <p>Left: the hook inputs a Claude Code session hands to its hook commands (<code>SessionStart</code>, <code>UserPromptSubmit</code>, <code>PreToolUse</code>, <code>PermissionRequest</code>, <code>PostToolUse</code>, <code>Stop</code>, <code>Notification</code>): a prompt, a file read, a permission prompt for a shell command, the command, the answer. Middle: <code>&lt;as-avatar&gt;</code>. Right: the claims each hook posted to the producer's <code>/claims</code> route. Hooks are push, not a stream: each event is its own short process, so this demo is also the claim-ingest binding in action.</p>
-  <p class="mode" id="mode">…</p>
-  <p class="muted small">Test data, not a live run: this fixture is hand-written from the hooks reference's documented input shapes. Nothing on this page has been checked against a live session yet.</p>
+  <h1>Claude Code hooks</h1>
+  <p>What each hook sends, the avatar, and what the avatar is told.</p>
+  <p>A prompt, a file read, a permission question, a command, the answer.</p>
 </header>
 <main>
   <section class="col">
@@ -25,13 +24,19 @@
       <as-avatar id="hero" src="../../../packages/moods-states/avatar.json" name="Scout" seed="scout" agent="scout" size="160" hero></as-avatar>
       <div class="caption"><span id="state" class="state">…</span> <span id="detail" class="muted"></span></div>
     </div>
-    <p class="muted small">The label comes from the element's <code>as-state</code> event; the badge is the element's own.</p>
+    <p class="kind" id="kind">Hand-written example</p>
   </section>
   <section class="col">
-    <h2>Avatar Spec claims</h2>
+    <h2>What the avatar is told</h2>
     <ol id="frames" class="log" reversed></ol>
   </section>
 </main>
+<details class="fold about">
+  <summary>About this example</summary>
+  <p class="mode" id="mode">…</p>
+  <p>This is a hand-written example, made from the hooks documentation.</p>
+  <p>We haven’t checked it against a live session yet.</p>
+</details>
 <footer><a href="README.md">README</a> · <a href="../README.md">all stream adapters</a> · <a href="../../../STREAM.md">STREAM.md</a></footer>
 <script type="module" src="../../../component/as-avatar.js"></script>
 <script type="module" src="../lib/page.js"></script>

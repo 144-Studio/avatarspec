@@ -354,7 +354,7 @@ try {
     await page.waitForSelector('.told p:nth-of-type(11)');
     const read = () => page.evaluate(() => ({ why: document.querySelector('.told [role=status]').textContent, said: [...document.querySelectorAll('.words p')].map((p) => p.textContent), wide: document.documentElement.scrollWidth <= innerWidth, picture: document.querySelector('.instead img')?.naturalWidth || 0, controls: document.querySelectorAll('.controls, canvas').length }));
     const a = await read();
-    assert.match(a.why, /cannot start/);
+    assert.match(a.why, /can’t start/);
     assert.ok(a.wide && a.picture >= 1000 && a.controls === 0, JSON.stringify(a));
     const clear = await page.evaluate(contrast);
     assert.ok(clear >= 7, `the words cannot be read: ${clear.toFixed(1)} to 1`);
@@ -376,7 +376,7 @@ try {
       const t = Date.now();
       const left = await slow.waitForSelector('.told .words p', { timeout: asked ? 6000 : 15000 }).then(() => true, () => false);
       assert.equal(left, !asked, asked ? 'it gave up on somebody who asked for the live scene' : 'it never gave up');
-      if (left) { assert.match(await slow.textContent('.told [role=status]'), /too slowly/); assert.equal(await slow.textContent('.told button, .told a'), 'Try the live scene'); notes.push(`gives up after ${((Date.now() - t) / 1000).toFixed(1)} s at 4 pictures a second`); }
+      if (left) { assert.match(await slow.textContent('.told [role=status]'), /too slowly/); assert.equal(await slow.textContent('.told button, .told a'), 'Play it anyway'); notes.push(`gives up after ${((Date.now() - t) / 1000).toFixed(1)} s at 4 pictures a second`); }
       await slow.setViewportSize({ width: 700, height: 420 });
       await slow.waitForTimeout(100);
       assert.deepEqual(wrong, []);

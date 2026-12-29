@@ -1,7 +1,7 @@
 // The site's own rules for Markdown, as remark plugins: titles, links, raw HTML and section references.
 import { sectionNumber, splitSections } from '../../headings.mjs';
 
-export type Node = { type: string; value?: string; url?: string; depth?: number; children?: Node[]; data?: { hProperties?: Record<string, unknown> }; position?: { start: { offset?: number }; end: { offset?: number } } };
+export type Node = { type: string; value?: string; url?: string; depth?: number; children?: Node[]; data?: { hName?: string; hProperties?: Record<string, unknown> }; position?: { start: { offset?: number }; end: { offset?: number } } };
 
 const visit = (node: Node, change: (child: Node, parent: Node) => Node[] | void) => {
   if (!node.children) return;
@@ -58,6 +58,22 @@ export function linkSections() {
         ? { type: 'text', value: part }
         : { type: 'link', url: `#${part.id}`, children: [{ type: 'text', value: part.text }] }));
     });
+  };
+}
+
+/** Closes the list items that start with these words: native <details>, with a line that says what is inside. */
+export function foldItems(folded: string[][]) {
+  return (tree: Node) => {
+    const left = new Map(folded.map(([start, summary]) => [start, summary]));
+    visit(tree, (node) => {
+      const start = node.type === 'listItem' && [...left.keys()].find((s) => textOf(node).startsWith(s));
+      if (!start) return;
+      const summary: Node = { type: 'summary', data: { hName: 'summary' }, children: [{ type: 'text', value: left.get(start) }] };
+      node.children = [{ type: 'details', data: { hName: 'details', hProperties: { className: ['fold'] } }, children: [summary, ...node.children ?? []] }];
+      left.delete(start);
+      return [node];
+    });
+    if (left.size) throw new Error(`no list item starts with ${[...left.keys()].map((s) => JSON.stringify(s)).join(', ')}`);
   };
 }
 

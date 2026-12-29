@@ -1,9 +1,12 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { DocsBody, DocsPage } from 'fumadocs-ui/layouts/docs/page';
+import { TOCPopover, TOCProvider } from 'fumadocs-ui/layouts/docs/page/slots/toc';
+import { Contents } from '@/components/contents';
 import { FileTable, NextPage, Source } from '@/components/own-pages';
 import { loadPage, paths } from '@/lib/pages';
 import { SITE } from '../../../config.mjs';
+import './pages.css';
 
 type Props = { params: Promise<{ slug: string[] }> };
 const pathOf = async (params: Props['params']) => {
@@ -27,7 +30,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     },
     openGraph: {
       type: 'website', siteName: SITE.name, title, description: SITE.description, url: path,
-      images: [{ url: '/brand/social-card.png', width: 1200, height: 630, alt: 'Avatar Spec: avatars that show what an agent is doing. Six sample avatars, each labelled with its state.' }],
+      images: [{ url: '/brand/social-card.png', width: 1200, height: 630, alt: 'Avatar Spec: avatars that show what an agent is doing. Six sample avatars, each labeled with its state.' }],
     },
     twitter: { card: 'summary_large_image' },
   };
@@ -36,10 +39,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function Page({ params }: Props) {
   const page = await loadPage(await pathOf(params));
   if (!page) notFound();
+  const long = page.path === '/spec/'; // its contents would be longer than the screen
   const files = page.files && { id: 'files', title: 'Files' };
   return (
-    <DocsPage breadcrumb={{ enabled: false }} footer={{ enabled: false }} toc={[...page.toc, ...(files ? [{ title: files.title, url: `#${files.id}`, depth: 2 }] : [])]}>
-      <DocsBody id="content">
+    <DocsPage breadcrumb={{ enabled: false }} footer={{ enabled: false }} slots={long ? { toc: { provider: TOCProvider, main: Contents, popover: TOCPopover } } : undefined} toc={[...page.toc, ...(files ? [{ title: files.title, url: `#${files.id}`, depth: 2 }] : [])]}>
+      <DocsBody id="content" className={page.stacked ? 'stacked' : undefined}>
         <h1>
           {page.subtitle ? <>{page.title}<span className="doc-subtitle">{page.subtitle}</span></> : (page.heading ?? page.title)}
         </h1>

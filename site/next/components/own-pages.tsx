@@ -36,7 +36,7 @@ export function Source({ href, name, raw }: { href: string; name: string; raw?: 
 export function DocsHub({ has }: { has: (path: string) => boolean }) {
   return (
     <>
-      <p className="lede">Avatar Spec has three kinds of implementer. Pick yours.</p>
+      <p className="lede">What would you like to do?</p>
       <ul className="paths paths-docs">
         {DOCS_HUB.map(({ kicker, title, text, links }) => (
           <li key={kicker} className="path">
@@ -56,11 +56,18 @@ const Mark = ({ id, eyes }: { id: string; eyes?: boolean }) => <span className="
 
 export function BrandMarks() {
   return (
+    <>
     <div className="brand-marks">
       <figure><div className="brand-tile"><Mark id="mark-brand-a" /></div><figcaption><a href="/brand/mark.svg">mark.svg</a> · 20 px and up</figcaption></figure>
       <figure><div className="brand-tile"><Mark id="mark-brand-b" eyes={false} /></div><figcaption><a href="/brand/mark-16.svg">mark-16.svg</a> · under 20 px</figcaption></figure>
-      <figure><div className="brand-tile brand-word"><span className="brand"><Mark id="mark-brand-c" /><span>avatarspec</span></span></div><figcaption>The wordmark, set in Anybody</figcaption></figure>
+      <figure className="brand-wide"><div className="brand-tile brand-word"><span className="brand"><Mark id="mark-brand-c" /><span>avatarspec</span></span></div><figcaption>The wordmark, set in Anybody</figcaption></figure>
     </div>
+    <div className="brand-type">
+      <figure><div className="brand-tile"><span className="is-headline">Give any agent a face</span></div><figcaption>Anybody, for headlines</figcaption></figure>
+      <figure><div className="brand-tile"><span className="is-text">See what it’s doing at a glance.</span></div><figcaption>Atkinson Hyperlegible Next, for everything else</figcaption></figure>
+      <figure><div className="brand-tile"><code className="is-code">state="thinking"</code></div><figcaption>Atkinson Hyperlegible Mono, for code</figcaption></figure>
+    </div>
+    </>
   );
 }
 
@@ -69,7 +76,7 @@ export function BrandFiles() {
   return (
     <p className="doc-source">
       Files: {files.map(([href, name]): ReactNode => <span key={name}><a href={href}><code>{name}</code></a> · </span>)}
-      fonts under the SIL Open Font License: <a href="/type/licenses/Anybody-OFL.txt">Anybody</a>, <a href="/type/licenses/Atkinson-Hyperlegible-Next-OFL.txt">Atkinson Hyperlegible Next</a>, <a href="/type/licenses/Atkinson-Hyperlegible-Mono-OFL.txt">Atkinson Hyperlegible Mono</a>
+      fonts, all under the SIL Open Font License: <a href="/type/licenses/Anybody-OFL.txt">Anybody</a>, <a href="/type/licenses/Atkinson-Hyperlegible-Next-OFL.txt">Atkinson Hyperlegible Next</a>, <a href="/type/licenses/Atkinson-Hyperlegible-Mono-OFL.txt">Atkinson Hyperlegible Mono</a>
     </p>
   );
 }
@@ -80,7 +87,7 @@ export function Licence({ text }: { text: string }) {
       <p>
         The specification text, schemas, code and tests are under the Apache License 2.0, below. The sample art and fixtures are
         under <a href="/LICENSES/CC0-1.0.txt">CC0 1.0</a>, except the four people in the <a href="/gallery/worlds/corner/">street corner</a>: they are Microsoft's,
-        under the <a href="/gallery/worlds/people/LICENSE.md">MIT licence</a>. Neither licence covers the Avatar Spec name: see <SiteLink href="/governance/trademarks/">Trademarks</SiteLink>.
+        under the <a href="/gallery/worlds/people/LICENSE.md">MIT license</a>. Neither license covers the Avatar Spec name: see <SiteLink href="/governance/trademarks/">Trademarks</SiteLink>.
       </p>
       <pre className="license">{text}</pre>
     </>

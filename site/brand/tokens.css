@@ -1,6 +1,6 @@
 /* Avatar Spec brand tokens, v1.0 (2026-12-24).
-   The fonts are in /type/type.css: load it straight after this file. Colour: off-white and near-black,
-   one accent (signal ultramarine), spent on the mark, links and focus. The avatars bring the colour.
+   The fonts are in /type/type.css: load it straight after this file. Color: off-white and near-black,
+   one accent (signal ultramarine), spent on the mark, links and focus. The avatars bring the color.
    Light by default; dark follows the system unless [data-theme] overrides it. */
 
 :root {

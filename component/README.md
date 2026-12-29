@@ -1,23 +1,23 @@
 # `<as-avatar>`
 
-The reference web component for Avatar Spec 0.1 (SPEC.md §8.6). One element renders any L0 or L1 package, instance or generator, draws the host's attention badge and accessible label itself, and never runs package code.
+One HTML tag that shows an avatar, still or animated. It adds the badge and the screen reader label itself.
+
+It never runs code from a package. (Rules: SPEC.md §8.6.)
 
 ```html
 <script type="module" src="component/as-avatar.js"></script>
 <as-avatar src="packages/moods-states/avatar.json" name="scout" state="working" size="64"></as-avatar>
 ```
 
-It is a plain ES module with no dependencies. It imports the reference resolver from `../resolver/resolver.mjs`, so serve it from the repository layout (or keep that relative path when you copy it). It works under a strict Content Security Policy with no `'unsafe-inline'`: styles are a constructed stylesheet, images are `blob:` URLs, and nothing is evaluated. The gallery in [`../demo/`](../demo/) runs it under `default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'`.
+It’s one JavaScript module with no dependencies. It loads the resolver from `../resolver/resolver.mjs`, so keep that path when you copy it.
+
+It works under a strict Content Security Policy: no `'unsafe-inline'`, nothing evaluated.
 
 ## From npm
 
-Not published yet: this command works once the package is on npm.
+Not on npm yet. Copy the files instead.
 
-```sh
-npm install --save-exact @avatarspec/as-avatar
-```
-
-The package is one file, `dist/as-avatar.js`, with no dependencies and no imports: the reference resolver is inlined into it. Bundlers resolve `@avatarspec/as-avatar` to it. Without a bundler, serve that one file and load it with a plain `<script type="module">`; it needs no import map, so the strict policy above still holds. The file is generated from `as-avatar.js` and `../resolver/resolver.mjs` by `node tools/build-component.mjs`, which records both sources' SHA-256 in its first lines, and a test fails if it is out of date. To use the resolver on its own, install `@avatarspec/resolver`.
+One file, `dist/as-avatar.js`, with the resolver built in. Load it with `<script type="module">`, or use a bundler.
 
 ## Attributes
 
@@ -46,7 +46,7 @@ One input drives the avatar at a time:
 - **Removing `stream`** hands control to `state`, `mood` and `attention`.
 - **Adding the element to the page** connects its stream, which then has control.
 
-Set `agent` whenever you set `stream`: without it nothing connects, and the avatar may show `idle` instead of its `state`.
+Always set `agent` with `stream`. Without it, nothing connects and the avatar may just look idle.
 
 ## Events
 
@@ -123,8 +123,8 @@ Claims take the shape the reference resolver's `resolve()` takes. The element re
 node --test component/test/
 ```
 
-Run it from the repository root. The tests cover the pure parts: seed derivation, candidate picks, level and size selection, badge glyphs, host-move mapping, `display.minPx`, the loop budget order, labels, paths, and claims made from an expression. They also drive the image swap against a minimal fake DOM: overlapping requests for one image, an outdated request that fails, the emoji fallback overtaking a request in flight, and removal from the page (both object URLs freed, a request still decoding dropped, and an element attached again drawing again).
+Run it from the repository root.
 
-## Licence
+## License
 
 Apache-2.0, like the rest of this repository.

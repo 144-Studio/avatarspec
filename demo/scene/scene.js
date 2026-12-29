@@ -826,14 +826,14 @@ async function init() {
     rec = parseRecording(new TextDecoder().decode(await readCapped(res, MAX_RECORDING_BYTES)));
   } catch (err) {
     console.error('Scene demo: the recording did not load.', err);
-    fail("The recording didn't load. Reload the page to try again.");
+    fail('The recording didn’t load. Reload the page to try again.');
     return;
   }
   // A recording with any invalid frame, or one that breaks the timing rules, is refused whole.
   const problems = [...rec.dropped, ...lintRecording(rec)];
   if (problems.length) {
     console.warn('recording refused', problems);
-    fail(`The recording was refused: ${problems.length} problem${problems.length === 1 ? '' : 's'} (see the console).`);
+    fail('This recording is broken and can’t play. The browser console has details.');
     return;
   }
   tracks = buildTracks(rec).agents;

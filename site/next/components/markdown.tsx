@@ -12,13 +12,13 @@ const textOf = (node: ReactNode): string => {
 const firstRow = (node: ReactNode): ReactNode[] => {
   if (Array.isArray(node)) return node.flatMap(firstRow);
   if (!node || typeof node !== 'object' || !('props' in node)) return [];
-  if (node.type === 'thead') return firstCells((node.props as { children?: ReactNode }).children);
+  if (node.type === components.thead) return firstCells((node.props as { children?: ReactNode }).children);
   return [];
 };
 const firstCells = (node: ReactNode): ReactNode[] => {
   if (Array.isArray(node)) return node.flatMap(firstCells);
   if (!node || typeof node !== 'object' || !('props' in node)) return [];
-  return node.type === 'th' ? [node] : firstCells((node.props as { children?: ReactNode }).children);
+  return node.type === components.th ? [node] : firstCells((node.props as { children?: ReactNode }).children);
 };
 
 /** A wide table scrolls, from the keyboard too, and is announced by its column names. */
@@ -26,7 +26,7 @@ function Table(props: ComponentProps<'table'>) {
   const columns = firstRow(props.children).map(textOf).filter(Boolean).join(', ');
   return (
     <div className="table-wrap" role="group" aria-label={`Table: ${columns}`} tabIndex={0}>
-      <table {...props} />
+      <table role="table" {...props} />
     </div>
   );
 }
@@ -49,4 +49,10 @@ export const components = {
   img: (props: ComponentProps<'img'>) => <img alt="" {...props} />,
   p: Paragraph,
   table: Table,
+  // A stacked table (STACKED_TABLES in site/config.mjs) is not laid out as one, so its parts say what they are.
+  thead: (props: ComponentProps<'thead'>) => <thead role="rowgroup" {...props} />,
+  tbody: (props: ComponentProps<'tbody'>) => <tbody role="rowgroup" {...props} />,
+  tr: (props: ComponentProps<'tr'>) => <tr role="row" {...props} />,
+  th: (props: ComponentProps<'th'>) => <th role="columnheader" {...props} />,
+  td: (props: ComponentProps<'td'>) => <td role="cell" {...props} />,
 };

@@ -15,7 +15,7 @@ const DIST = join(SITE_DIR, 'dist.partial');
 for (const d of [OUT, DIST]) rmSync(d, { recursive: true, force: true });
 process.on('exit', (code) => { if (code) for (const d of [OUT, DIST]) rmSync(d, { recursive: true, force: true }); });
 
-const { SITE, PAGES, SECTIONS, MOUNTS, REDIRECTS, COPY, COPY_FILES, TEXT_FILES, HOLD, LISTINGS, LISTING_NOTES, folderUrl, RAW_MD, DOC_CONTENT, DOCS_HUB, CSP, HEADERS, ADDRESS_FILES, PASSING_IDS, LIVE_PAGE, NEXT_LIVE } = await import('./config.mjs');
+const { SITE, PAGES, SECTIONS, MOUNTS, WORLDS, REDIRECTS, COPY, COPY_FILES, TEXT_FILES, HOLD, LISTINGS, LISTING_NOTES, LISTING_TITLES, folderUrl, RAW_MD, DOC_CONTENT, DOCS_HUB, CSP, HEADERS, ADDRESS_FILES, PASSING_IDS, LIVE_PAGE, NEXT_LIVE, KEPT_IDS } = await import('./config.mjs');
 const { connectPolicy, connectProblems, splitPolicy } = await import('./policy.mjs');
 const { checkSite, checkHeld } = await import('./check.mjs');
 const { checkAddresses, collect, count, merge } = await import('./addresses.mjs');
@@ -28,7 +28,7 @@ const { REQUEST_LIMIT, galleryHtml, mostPictures } = await import('./gallery/gal
 const { picture, readCatalog, sharp, stageCss } = await import('./gallery/catalog.mjs');
 const { edges } = await import('./gallery/edges.mjs');
 const { mouthsFor } = await import('./gallery/mouths.mjs');
-const { headingIds, linkSections, plainText, sectionNumber } = await import('./headings.mjs');
+const { foldSections, headingIds, linkSections, plainText, sectionNumber } = await import('./headings.mjs');
 const { copyVendor } = await import('../tools/3d/copy-vendor.mjs');
 const { copyVendor: copyWorldsVendor } = await import('../tools/worlds/copy-vendor.mjs');
 const read = (p) => readDocument(ROOT, p);
@@ -54,9 +54,9 @@ const { VERSION, has } = shell;
 
 // ---------- markdown ----------
 
-function renderMarkdown(source, fromFile) {
+function renderMarkdown(source, fromFile, kept = KEPT_IDS[fromFile]) {
   const headings = [];
-  const idFor = headingIds();
+  const idFor = headingIds(kept);
   const numbered = new Map();
   const renderer = new Renderer();
   renderer.heading = function ({ tokens, depth }) {
@@ -158,7 +158,7 @@ function page({ path, title, description = SITE.description, nav, body, scripts 
 <meta property="og:image" content="${SITE.origin}/brand/social-card.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Avatar Spec: avatars that show what an agent is doing. Six sample avatars, each labelled with its state.">
+<meta property="og:image:alt" content="Avatar Spec: avatars that show what an agent is doing. Six sample avatars, each labeled with its state.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="/type/anybody-headline.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/type/atkinson-text.woff2" as="font" type="font/woff2" crossorigin>
@@ -167,6 +167,7 @@ function page({ path, title, description = SITE.description, nav, body, scripts 
 ${styles.map((s) => `<link rel="stylesheet" href="${s}">`).join('\n')}
 <link rel="stylesheet" href="/assets/site.css">
 <script src="/assets/theme.js"></script>
+<script type="module" src="/assets/folds.js"></script>
 ${scripts.map((s) => (typeof s === 'string' ? `<script type="module" src="${s}"></script>` : `<script${s.module ? ' type="module"' : ' defer'} src="${s.src}"></script>`)).join('\n')}
 </head>
 <body${bodyClass ? ` class="${bodyClass}"` : ''}${bodyAttrs}>
@@ -229,8 +230,8 @@ function buildListing(dir) {
   const nav = dir.startsWith('schema') ? 'spec' : undefined;
   const inner = `${LISTING_NOTES[dir] ? `<p>${esc(LISTING_NOTES[dir])}</p>` : ''}${listingHtml(dir)}
     <p class="doc-source">Source: <a href="${sourceHref(dir)}" rel="noreferrer"><code>${esc(dir)}/</code></a></p>`;
-  const content = docLayout({ section, path, h1: `<code>${esc(dir)}/</code>`, inner });
-  write(`/${dir}/`, page({ path, title: `${dir}/`, nav, body: content }), path);
+  const content = docLayout({ section, path, h1: LISTING_TITLES[dir] ? esc(LISTING_TITLES[dir]) : `<code>${esc(dir)}/</code>`, inner });
+  write(`/${dir}/`, page({ path, title: LISTING_TITLES[dir] ?? `${dir}/`, nav, body: content }), path);
 }
 
 // ---------- home, getting started, gallery ----------
@@ -333,7 +334,7 @@ function buildDocContent() {
 function buildDocsHub() {
   const cards = DOCS_HUB.map(({ kicker: k, title: h, text: d, links }) => `<li class="path"><p class="path-kicker">${k}</p><h2>${h}</h2><p>${d}</p><ul>${links.filter(([href]) => has(href.split('#')[0])).map(([href, t]) => `<li><a href="${href}">${esc(t)}</a></li>`).join('')}</ul></li>`).join('');
   const npm = has('/docs/npm/') ? '<p>Install from npm: see <a href="/docs/npm/">npm packages</a>.</p>' : '';
-  const inner = `<p class="lede">Avatar Spec has three kinds of implementer. Pick yours.</p><ul class="paths paths-docs">${cards}</ul>${npm}`;
+  const inner = `<p class="lede">What would you like to do?</p><ul class="paths paths-docs">${cards}</ul>${npm}`;
   write('/docs/', page({ path: '/docs/', title: 'Docs', nav: 'docs', body: docLayout({ section: 'docs', path: '/docs/', h1: 'Docs', inner }) }));
 }
 
@@ -343,9 +344,14 @@ function buildBrand() {
   const marks = `<div class="brand-marks">
     <figure><div class="brand-tile">${markSvg('mark-brand-a')}</div><figcaption><a href="/brand/mark.svg">mark.svg</a> · 20 px and up</figcaption></figure>
     <figure><div class="brand-tile">${markSvg('mark-brand-b', false)}</div><figcaption><a href="/brand/mark-16.svg">mark-16.svg</a> · under 20 px</figcaption></figure>
-    <figure><div class="brand-tile brand-word"><span class="brand">${markSvg('mark-brand-c')}<span>avatarspec</span></span></div><figcaption>The wordmark, set in Anybody</figcaption></figure>
+    <figure class="brand-wide"><div class="brand-tile brand-word"><span class="brand">${markSvg('mark-brand-c')}<span>avatarspec</span></span></div><figcaption>The wordmark, set in Anybody</figcaption></figure>
+  </div>
+  <div class="brand-type">
+    <figure><div class="brand-tile"><span class="is-headline">Give any agent a face</span></div><figcaption>Anybody, for headlines</figcaption></figure>
+    <figure><div class="brand-tile"><span class="is-text">See what it’s doing at a glance.</span></div><figcaption>Atkinson Hyperlegible Next, for everything else</figcaption></figure>
+    <figure><div class="brand-tile"><code class="is-code">state="thinking"</code></div><figcaption>Atkinson Hyperlegible Mono, for code</figcaption></figure>
   </div>`;
-  const inner = `${marks}${html}<p class="doc-source">Files: <a href="/brand/tokens.css"><code>tokens.css</code></a> · <a href="/brand/mark.svg"><code>mark.svg</code></a> · <a href="/brand/mark-16.svg"><code>mark-16.svg</code></a> · <a href="/favicon.svg"><code>favicon.svg</code></a> · fonts under the SIL Open Font License: <a href="/type/licenses/Anybody-OFL.txt">Anybody</a>, <a href="/type/licenses/Atkinson-Hyperlegible-Next-OFL.txt">Atkinson Hyperlegible Next</a>, <a href="/type/licenses/Atkinson-Hyperlegible-Mono-OFL.txt">Atkinson Hyperlegible Mono</a></p>`;
+  const inner = `${marks}${html}<p class="doc-source">Files: <a href="/brand/tokens.css"><code>tokens.css</code></a> · <a href="/brand/mark.svg"><code>mark.svg</code></a> · <a href="/brand/mark-16.svg"><code>mark-16.svg</code></a> · <a href="/favicon.svg"><code>favicon.svg</code></a> · fonts, all under the SIL Open Font License: <a href="/type/licenses/Anybody-OFL.txt">Anybody</a>, <a href="/type/licenses/Atkinson-Hyperlegible-Next-OFL.txt">Atkinson Hyperlegible Next</a>, <a href="/type/licenses/Atkinson-Hyperlegible-Mono-OFL.txt">Atkinson Hyperlegible Mono</a></p>`;
   write('/brand/', page({ path: '/brand/', title: 'Brand', body: docLayout({ section: 'project', path: '/brand/', h1: 'Brand', inner }) }));
 }
 
@@ -403,15 +409,16 @@ function buildGallery() {
   }
 }
 
-// A mounted section's tabs: its overview and each demo folder that exists.
+// A mounted section's tabs: its overview and each demo folder that exists. A world's page lists only the worlds.
 function mountTabs(m, current) {
-  const tabs = m.tabs.filter(([dir]) => !dir || hasDemo(`${m.from}/${dir}`));
+  const worlds = m.from === 'demo' && WORLDS.some((w) => current === `/${m.to}/${w.dir}/`);
+  const tabs = (worlds ? WORLDS.map((w) => [w.dir, w.name]) : m.tabs).filter(([dir]) => !dir || hasDemo(`${m.from}/${dir}`));
   if (tabs.length < 2) return '';
   const links = tabs.map(([dir, label]) => {
     const href = `/${m.to}/${dir ? `${dir}/` : ''}`;
     return `<li><a href="${href}"${href === current ? ' aria-current="page"' : ''}>${esc(label)}</a></li>`;
   }).join('');
-  return `<nav class="tabs" aria-label="${esc(m.label)}"><ul>${links}</ul></nav>`;
+  return `<nav class="tabs" aria-label="${worlds ? 'Worlds' : esc(m.label)}"><ul>${links}</ul></nav>`;
 }
 
 // A demo page (the minimal-chrome rule: it carries content, data and its own logic) set in the site's shell,
@@ -442,7 +449,22 @@ function wrapDemo(m, dir) {
   inner = inner.replace(/<\/(header|footer|main)>/g, '</div>');
   const path = `${urlFor(dir)}/`;
   const body = `<main id="content" class="demo">${mountTabs(m, path)}<div class="${bodyAttrs.includes('data-look="own"') ? 'demo-own' : 'demo-body'}">${inner}</div></main>`;
-  write(path, page({ path, title, nav: m.nav, body, styles, scripts, bodyClass: `is-demo is-${m.to}`, bodyAttrs, ...(dir === LIVE_PAGE.from && { csp: connectPolicy(CSP, LIVE_PAGE.connect) }) }));
+  write(path, page({ path, title, nav: WORLDS.some((w) => `${m.from}/${w.dir}` === dir) ? 'worlds' : m.nav, body, styles, scripts, bodyClass: `is-demo is-${m.to}`, bodyAttrs, ...(dir === LIVE_PAGE.from && { csp: connectPolicy(CSP, LIVE_PAGE.connect) }) }));
+}
+
+// The overview of a mounted folder is its README, or the shorter page in site/content/ named after the mount. That page
+// takes what it shares with the README from there: {{first words}} stands for the README's block that starts with them.
+function overview(m) {
+  const file = `${m.from}/README.md`, short = `site/content/${m.to}.md`, readme = read(file);
+  if (!existsSync(join(ROOT, short))) return renderMarkdown(readme, file);
+  const blocks = readme.split(/\n{2,}/);
+  const source = read(short).replace(/^\{\{(.+)\}\}$/gm, (all, start) => {
+    const found = blocks.find((b) => b.startsWith(start));
+    if (!found) throw new Error(`${short}: nothing in ${file} starts with ${JSON.stringify(start)}`);
+    return found;
+  });
+  const { html, title } = renderMarkdown(source, file, KEPT_IDS[short]); // its links are the README's
+  return { html: foldSections(html, m.folded ?? []), title };
 }
 
 function buildMounts() {
@@ -450,7 +472,7 @@ function buildMounts() {
     if (!existsSync(join(ROOT, m.from))) continue;
     if (existsSync(join(ROOT, m.from, 'README.md'))) {
       const file = `${m.from}/README.md`;
-      const { html, title } = renderMarkdown(read(file), file);
+      const { html, title } = overview(m);
       const inner = `${mountTabs(m, `/${m.to}/`)}<article class="prose">${title ? `<h1>${new Marked().parseInline(title)}</h1>` : ''}${html}<p class="doc-source">Source: <a href="${sourceHref(file)}" rel="noreferrer"><code>${esc(file)}</code></a></p></article>`;
       write(`/${m.to}/`, page({ path: `/${m.to}/`, title: m.label, nav: m.nav, body: `<main id="content" class="demo is-hub">${inner}</main>` }));
     }
@@ -458,25 +480,33 @@ function buildMounts() {
   }
 }
 
+// The places where avatars meet, one card each.
+function buildWorlds() {
+  const lede = 'Places where avatars meet, move and talk to each other.';
+  const image = (src, size, only = '') => `<img${only && ` class="${only}"`} src="/gallery/${src}" alt="" width="${size[0]}" height="${size[1]}" loading="lazy">`;
+  const cards = WORLDS.filter((w) => hasDemo(`demo/${w.dir}`)).map((w) => `<li><a href="/gallery/${w.dir}/">${w.dark ? image(w.picture, w.size, 'in-light') + image(w.dark, w.size, 'in-dark') : image(w.picture, w.size)}<span class="name">${esc(w.name)}</span><span class="text">${esc(w.text)}</span></a></li>`).join('');
+  write('/worlds/', page({ path: '/worlds/', title: 'Worlds', description: lede, nav: 'worlds', body: `<main id="content" class="demo worlds-page"><h1>Worlds</h1><p class="lede">${lede}</p><ul class="worlds">${cards}</ul></main>` }));
+}
+
 function buildLicense() {
   const content = `<main id="content" class="doc">
   <article class="prose">
-    <h1>Licence</h1>
-    <p>The specification text, schemas, code and tests are under the Apache License 2.0, below. The sample art and fixtures are under <a href="/LICENSES/CC0-1.0.txt">CC0 1.0</a>, except the four people in the <a href="/gallery/worlds/corner/">street corner</a>: they are Microsoft's, under the <a href="/gallery/worlds/people/LICENSE.md">MIT licence</a>. Neither licence covers the Avatar Spec name: see <a href="/governance/trademarks/">Trademarks</a>.</p>
+    <h1>License</h1>
+    <p>The specification text, schemas, code and tests are under the Apache License 2.0, below. The sample art and fixtures are under <a href="/LICENSES/CC0-1.0.txt">CC0 1.0</a>, except the four people in the <a href="/gallery/worlds/corner/">street corner</a>: they are Microsoft's, under the <a href="/gallery/worlds/people/LICENSE.md">MIT license</a>. Neither license covers the Avatar Spec name: see <a href="/governance/trademarks/">Trademarks</a>.</p>
     <pre class="license">${esc(read('LICENSE'))}</pre>
   </article>
 </main>`;
-  write('/license/', page({ path: '/license/', title: 'Licence', body: content }));
+  write('/license/', page({ path: '/license/', title: 'License', body: content }));
 }
 
 function buildNotFound() {
   const content = `<main id="content" class="doc">
   <article class="prose">
-    <h1>Not found</h1>
-    <p>Nothing lives at this address. Try the <a href="/spec/">specification</a> or the <a href="/">home page</a>.</p>
+    <h1>Page not found</h1>
+    <p>There’s no page here. Try the <a href="/">home page</a> or the <a href="/gallery/">gallery</a>.</p>
   </article>
 </main>`;
-  writeFileSync(join(DIST, '404.html'), page({ path: '/404.html', title: 'Not found', body: content }));
+  writeFileSync(join(DIST, '404.html'), page({ path: '/404.html', title: 'Page not found', body: content }));
 }
 
 // ---------- llms.txt, headers ----------
@@ -557,7 +587,7 @@ function buildHeaders() {
 
 // ---------- copy ----------
 
-const STYLES = ['base.css', 'shell.css', 'pages.css', 'cards.css', 'prose.css', 'more.css'];
+const STYLES = ['base.css', 'shell.css', 'pages.css', 'cards.css', 'prose.css', 'more.css', 'folds.css', 'worlds.css'];
 function copyRepoFiles() {
   const filter = (src) => {
     const rel = relative(ROOT, src).split('\\').join('/');
@@ -612,6 +642,7 @@ buildDocsHub();
 buildBrand();
 buildMounts();
 buildGallery();
+buildWorlds();
 buildLicense();
 buildNotFound();
 buildLlms();

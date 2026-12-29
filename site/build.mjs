@@ -23,6 +23,11 @@ const { checkSeo } = await import('./seo.mjs');
 const { createLinks, readDocument, sizeLabel } = await import('./links.mjs');
 const { createShell, markSvg } = await import('./shell.mjs');
 const { esc } = await import('./paths.mjs');
+const { descriptionOf, drawsLetter, kindOf, packageHtml, scriptsOf } = await import('./gallery/package.mjs');
+const { REQUEST_LIMIT, galleryHtml, mostPictures } = await import('./gallery/gallery.mjs');
+const { picture, readCatalog, sharp, stageCss } = await import('./gallery/catalog.mjs');
+const { edges } = await import('./gallery/edges.mjs');
+const { mouthsFor } = await import('./gallery/mouths.mjs');
 const { headingIds, linkSections, plainText, sectionNumber } = await import('./headings.mjs');
 const { copyVendor } = await import('../tools/3d/copy-vendor.mjs');
 const { copyVendor: copyWorldsVendor } = await import('../tools/worlds/copy-vendor.mjs');
@@ -221,7 +226,7 @@ function buildListing(dir) {
   if (PAGES.some((p) => p.path === `/${dir}/`)) return;
   const path = folderUrl(dir);
   const section = dir.startsWith('schema') ? 'spec' : undefined;
-  const nav = dir.startsWith('schema') ? 'spec' : dir.startsWith('packages') ? 'gallery' : undefined;
+  const nav = dir.startsWith('schema') ? 'spec' : undefined;
   const inner = `${LISTING_NOTES[dir] ? `<p>${esc(LISTING_NOTES[dir])}</p>` : ''}${listingHtml(dir)}
     <p class="doc-source">Source: <a href="${sourceHref(dir)}" rel="noreferrer"><code>${esc(dir)}/</code></a></p>`;
   const content = docLayout({ section, path, h1: `<code>${esc(dir)}/</code>`, inner });
@@ -253,15 +258,15 @@ function buildHome() {
       </li>`).join('\n      ');
   const paths = [
     ['hosts', 'Render avatars', 'Show any agent\'s avatar in your app: one component, any package.', has('/docs/hosts/') ? '/docs/hosts/' : '/spec/#8-the-host-contract', 'get started'],
-    ['authors', 'Make an avatar', 'Ship a package: an avatar.json and art, from one still image to a rigged 3D body.', has('/docs/authors/') ? '/docs/authors/' : '/packages/', has('/docs/authors/') ? 'make a package' : 'see the packages'],
+    ['authors', 'Make an avatar', 'Ship a package: an avatar.json and art, from one still image to a rigged 3D body.', has('/docs/authors/') ? '/docs/authors/' : '/gallery/', has('/docs/authors/') ? 'make a package' : 'see the packages'],
     ['producers', 'Emit state', 'Let your agent drive its avatar: six-field frames over Server-Sent Events.', has('/streams/') ? '/streams/' : '/stream/', has('/streams/') ? 'see the streams' : 'read the stream spec'],
   ].map(([k, h, d, href, cta]) => `<li class="path"><p class="path-kicker">${k}</p><h3>${h}</h3><p>${d}</p><a href="${href}">${cta}<span aria-hidden="true"> →</span></a></li>`).join('');
   // The four levels in order, then talking, which is not a level. A card needs its page.
   const levels = [
     ['L0', 'Still', 'One image per state.', '/gallery/'],
     ['L1', 'Animated face', '25 faces that blink and change mood.', '/gallery/'],
-    ['L2', 'Sprite', 'A body that walks and gestures.', '/gallery/sprite/'],
-    ['L3', '3D', 'A rigged model with poses.', '/gallery/3d/'],
+    ['L2', 'Sprite', 'A body that walks and gestures.', '/packages/toon-adventurer/'],
+    ['L3', '3D', 'A rigged model with poses.', '/packages/understudy/'],
     ['draft', 'Talking', 'The same 25 faces and five more, with a voice.', '/gallery/voice/'],
   ].filter(([,,, href]) => has(href)).map(([l, h, d, href]) => `<li><span class="level">${l}</span><span class="level-name"><a href="${href}">${h}</a></span><span class="level-desc">${d}</span></li>`).join('');
   const body = `<main id="content" class="home">
@@ -338,13 +343,66 @@ function buildBrand() {
   const marks = `<div class="brand-marks">
     <figure><div class="brand-tile">${markSvg('mark-brand-a')}</div><figcaption><a href="/brand/mark.svg">mark.svg</a> · 20 px and up</figcaption></figure>
     <figure><div class="brand-tile">${markSvg('mark-brand-b', false)}</div><figcaption><a href="/brand/mark-16.svg">mark-16.svg</a> · under 20 px</figcaption></figure>
-    <figure><div class="brand-tile brand-word"><span class="brand">${markSvg('mark-brand-c')}<span>avatarspec</span></span></div><figcaption>The wordmark, set in Atkinson Hyperlegible Mono</figcaption></figure>
+    <figure><div class="brand-tile brand-word"><span class="brand">${markSvg('mark-brand-c')}<span>avatarspec</span></span></div><figcaption>The wordmark, set in Anybody</figcaption></figure>
   </div>`;
   const inner = `${marks}${html}<p class="doc-source">Files: <a href="/brand/tokens.css"><code>tokens.css</code></a> · <a href="/brand/mark.svg"><code>mark.svg</code></a> · <a href="/brand/mark-16.svg"><code>mark-16.svg</code></a> · <a href="/favicon.svg"><code>favicon.svg</code></a> · fonts under the SIL Open Font License: <a href="/type/licenses/Anybody-OFL.txt">Anybody</a>, <a href="/type/licenses/Atkinson-Hyperlegible-Next-OFL.txt">Atkinson Hyperlegible Next</a>, <a href="/type/licenses/Atkinson-Hyperlegible-Mono-OFL.txt">Atkinson Hyperlegible Mono</a></p>`;
   write('/brand/', page({ path: '/brand/', title: 'Brand', body: docLayout({ section: 'project', path: '/brand/', h1: 'Brand', inner }) }));
 }
 
-// The gallery page is the repository's demo/index.html, set inside the site's shell.
+// The gallery and a page for each package, from the packages' own catalog (site/gallery/).
+const inRepo = (p) => existsSync(join(ROOT, p));
+
+// The colour behind an avatar: the package's own, or the one its picture ends in. `open` is a picture that needs no tile.
+function withStage(p) {
+  const { colour, open } = edges(readFileSync(join(ROOT, picture(p, 'still', 'idle').slice(1))));
+  return { ...p, open, stage: p.stage ?? p.ground ?? colour ?? undefined };
+}
+
+/** A character of ours can come with a picture for its stage and a line of its own, in demo/3d/<name>/. */
+function toyPage(p, manifest) {
+  const own = (file) => (inRepo(`demo/3d/${p.slug}/${file}`) ? `/gallery/3d/${p.slug}/${file}` : undefined);
+  const { file } = manifest.body.model, model = listFolder(`packages/${p.slug}`).find((f) => f.name === file);
+  if (!model) throw new Error(`${p.slug}: its model, ${file}, is not in its folder`);
+  return { poster: own('poster.webp'), line: own('hello.ndjson'), model: { href: model.href, size: sizeLabel(model) } };
+}
+
+/** What a package's page needs from the package's folder. */
+function packagePage(p, manifest) {
+  const dir = `packages/${p.slug}`, kind = kindOf(p, manifest), folder = p.slug.split('/').pop();
+  const file = `demo/voice/faces/${folder.replace(/-states$/, '')}.json`, face = inRepo(file) ? JSON.parse(read(file)) : null;
+  const generative = kind === 'generative', { renderer } = manifest, style = generative ? JSON.parse(read(`${dir}/${renderer.definition}`)) : null;
+  const list = (at) => listFolder(`${dir}/${at}`.replace(/\/$/, '')).map((f) => ({ name: `${at}${f.name}`, href: f.href, size: sizeLabel(f) }));
+  const inside = readdirSync(join(ROOT, dir), { withFileTypes: true }).filter((e) => e.isDirectory() && e.name !== 'samples').map((e) => `${e.name}/`);
+  const mouths = generative && face && p.capabilities.includes('talks') ? mouthsFor(face, renderer, style) : null;
+  return {
+    kind, seed: p.preview.seed ?? p.name, mouths, letter: generative && drawsLetter(style), source: sourceHref(dir),
+    talks: generative ? !!mouths : p.format === '3d' ? p.capabilities.includes('talks') : !!face,
+    ...(kind === 'toy' && toyPage(p, manifest)),
+    face: face && urlFor(file),
+    samples: generative ? JSON.parse(read(`${dir}/samples/index.json`)).avatars.filter((a) => /^[0-9a-f]{64}$/.test(a.hash)).map((a) => ({ name: a.name, picture: `/${dir}/samples/${a.hash}/idle.svg` })) : [],
+    files: ['', ...inside].flatMap(list),
+    sharp: (state) => sharp(p, state, inRepo),
+  };
+}
+
+function buildGallery() {
+  const words = JSON.parse(read('site/gallery/words.json'));
+  const packages = readCatalog(ROOT, words).map(withStage);
+  if (mostPictures(packages) > REQUEST_LIMIT) throw new Error(`/gallery/: a visit could ask for ${mostPictures(packages)} pictures, over the limit of ${REQUEST_LIMIT}`);
+  // The old packages page moved to /docs/packages/, and its link targets answer here too.
+  const { headings } = renderMarkdown(read('packages/PACKAGES.md'), 'packages/PACKAGES.md');
+  const made = [['howto-title', '/docs/hosts/', 'Use one in your app'], ...headings.filter((h) => h.depth > 1).map((h) => [h.id, `/docs/packages/#${h.id}`, plainText(h.html)])];
+  const styles = ['/assets/gallery.css'];
+  write('/assets/gallery.css', `${read('site/gallery/gallery.css')}${stageCss(packages)}`);
+  write('/gallery/', page({ path: '/gallery/', title: words.gallery.title, description: words.gallery.description.replace('{count}', packages.length), nav: 'gallery', body: galleryHtml(packages, words, made), styles, scripts: ['/assets/gallery.js'] }));
+  write('/assets/package.css', read('site/gallery/package.css'));
+  write('/as-avatar.js', read('component/dist/as-avatar.js')); // the component as one file, for other people's pages
+  for (const p of packages) {
+    const manifest = JSON.parse(read(`packages/${p.slug}/avatar.json`)), found = packagePage(p, manifest);
+    write(`/packages/${p.slug}/`, page({ path: `/packages/${p.slug}/`, title: p.name, description: descriptionOf(p, manifest, words), nav: 'gallery', body: packageHtml(p, manifest, packages, words, found), styles: [...styles, '/assets/package.css'], scripts: scriptsOf(found.kind) }));
+  }
+}
+
 // A mounted section's tabs: its overview and each demo folder that exists.
 function mountTabs(m, current) {
   const tabs = m.tabs.filter(([dir]) => !dir || hasDemo(`${m.from}/${dir}`));
@@ -390,8 +448,7 @@ function wrapDemo(m, dir) {
 function buildMounts() {
   for (const m of MOUNTS) {
     if (!existsSync(join(ROOT, m.from))) continue;
-    if (hasDemo(m.from)) wrapDemo(m, m.from);
-    else if (existsSync(join(ROOT, m.from, 'README.md'))) {
+    if (existsSync(join(ROOT, m.from, 'README.md'))) {
       const file = `${m.from}/README.md`;
       const { html, title } = renderMarkdown(read(file), file);
       const inner = `${mountTabs(m, `/${m.to}/`)}<article class="prose">${title ? `<h1>${new Marked().parseInline(title)}</h1>` : ''}${html}<p class="doc-source">Source: <a href="${sourceHref(file)}" rel="noreferrer"><code>${esc(file)}</code></a></p></article>`;
@@ -480,7 +537,7 @@ function buildHeaders() {
     $schema: 'https://openapi.vercel.sh/vercel.json',
     cleanUrls: false,
     trailingSlash: true,
-    redirects: REDIRECTS.map(([source, destination]) => ({ source, destination, permanent: true })),
+    redirects: REDIRECTS.map(([source, destination, permanent = true]) => ({ source, destination, permanent })),
     headers: [
       { source: '/(.*)', headers },
       { source: '/schema/(.*)', headers: [{ key: 'Access-Control-Allow-Origin', value: '*' }] },
@@ -554,6 +611,7 @@ buildDocContent();
 buildDocsHub();
 buildBrand();
 buildMounts();
+buildGallery();
 buildLicense();
 buildNotFound();
 buildLlms();

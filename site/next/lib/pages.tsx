@@ -71,9 +71,9 @@ export const loadPage = cache(async (path: string) => {
 /** The header link each page belongs under, by its address with a slash at the end. */
 export const navOf = Object.fromEntries(pages.map((p) => [p.path.replace(/\/?$/, '/'), NAV.find((n) => n.key === p.nav)?.href ?? null]));
 
-/** The sidebar: the same sections and labels as the rest of the site, and the packages page, which has no section. */
+/** The sidebar: the same sections and labels as the rest of the site. */
 export function pageTree(): Root {
   const item = (url: string, name: string): Node[] => (shell.has(url) ? [{ type: 'page', name, url, external: false }] : []);
   const sections = Object.values(SECTIONS).map((s): Node => ({ type: 'folder', name: s.label, defaultOpen: true, children: s.items.flatMap(([url, label]) => item(url, label)) }));
-  return { name: 'Avatar Spec', children: [...sections, ...item('/packages/', 'Packages')] };
+  return { name: 'Avatar Spec', children: sections };
 }

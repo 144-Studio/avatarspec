@@ -24,7 +24,7 @@ export const PAGES = [
   { file: 'registry/well-known.md', path: '/registry/well-known/', title: 'Well-known document', nav: 'spec', section: 'spec' },
   { file: 'conformance/README.md', path: '/conformance/', title: 'Conformance', listing: 'conformance', nav: 'spec', section: 'spec' },
   { file: 'conformance/voice/README.md', path: '/conformance/voice/', title: 'Voice conformance', listing: 'conformance/voice', nav: 'spec', section: 'spec' },
-  { file: 'packages/PACKAGES.md', path: '/packages/', title: 'Packages', nav: 'gallery' },
+  { file: 'packages/PACKAGES.md', path: '/docs/packages/', title: 'How the packages were made', nav: 'docs', section: 'docs' },
   { file: 'component/README.md', path: '/docs/component/', title: 'The <as-avatar> component', nav: 'docs', section: 'docs' },
   { file: 'voice/README.md', path: '/docs/talking/', title: 'The <as-talk> player', nav: 'docs', section: 'docs', next: ['/voice/', 'the voice standard'] },
   { file: 'demo/voice/THIRD-PARTY.md', path: '/voice/sources/', title: 'Talking faces: sources', nav: 'gallery' },
@@ -52,7 +52,7 @@ export const DOCS_HUB = [
   { kicker: 'hosts', title: 'Render avatars', text: 'Load the component, point it at a package, set a state.',
     links: [['/docs/hosts/', 'Get started'], ['/docs/component/', 'The <as-avatar> component'], ['/docs/talking/', 'Make avatars talk'], ['/spec/#8-the-host-contract', 'The host contract']] },
   { kicker: 'authors', title: 'Make an avatar', text: 'A package is a folder: an avatar.json manifest and its art.',
-    links: [['/docs/authors/', 'Make a package'], ['/packages/', 'The sample packages'], ['/examples/', 'Example manifests'], ['/spec/#7-the-avatar-package', 'The package format']] },
+    links: [['/docs/authors/', 'Make a package'], ['/gallery/', 'The sample packages'], ['/examples/', 'Example manifests'], ['/spec/#7-the-avatar-package', 'The package format']] },
   { kicker: 'producers', title: 'Emit state', text: 'An agent publishes six-field frames; any front end follows them.',
     links: [['/docs/producers/', 'Emit state'], ['/streams/', 'SDK streams'], ['/stream/', 'The stream spec']] },
 ];
@@ -68,7 +68,7 @@ export const SECTIONS = {
   docs: { label: 'Docs', items: [
     ['/docs/', 'Overview'], ['/docs/hosts/', 'Hosts: render avatars'], ['/docs/authors/', 'Authors: make a package'],
     ['/docs/producers/', 'Producers: emit state'], ['/docs/component/', 'The <as-avatar> component'], ['/docs/talking/', 'The <as-talk> player'],
-    ['/docs/npm/', 'npm packages'],
+    ['/docs/packages/', 'How the packages were made'], ['/docs/npm/', 'npm packages'],
   ] },
   project: { label: 'Project', items: [
     ['/governance/', 'Governance'], ['/governance/charter/', 'Charter'], ['/governance/versioning/', 'Versioning'],
@@ -87,7 +87,7 @@ export const LIVE_PAGE = { on: false, from: 'demo/live', path: '/gallery/live/',
 // a tab whose folder is missing is left out.
 export const MOUNTS = [
   { from: 'demo', to: 'gallery', nav: 'gallery', label: 'Gallery', tabs: [
-    ['', 'Faces'], ['voice', 'Talking'], ['live', 'Live'], ['sprite', 'Sprite · L2'], ['scene', 'Shared space'], ['3d', '3D · L3'], ['worlds/corner', 'Street corner'], ['worlds', 'Courtyard'],
+    ['', 'Faces'], ['voice', 'Talking'], ['live', 'Live'], ['scene', 'Shared space'], ['worlds/corner', 'Street corner'], ['worlds', 'Courtyard'],
   ] },
   { from: 'examples/stream-adapters', to: 'streams', nav: 'streams', label: 'Streams', tabs: [
     ['', 'Overview'], ['claude-agent-sdk', 'Claude Agent SDK'], ['claude-code-hooks', 'Claude Code hooks'], ['openai-agents', 'OpenAI Agents SDK'],
@@ -95,12 +95,17 @@ export const MOUNTS = [
   ] },
 ];
 
-// Old addresses → new ones, so links written against earlier drafts keep working.
+// Old addresses → new ones, so links written against earlier drafts keep working. Permanent, unless the third value is
+// `false`: browsers keep a permanent one for good, so a new move starts as a temporary one.
 export const REDIRECTS = [
   ['/adapters/', '/mappings/'],
   ['/getting-started/', '/docs/hosts/'],
   ['/demo/', '/gallery/'],
   ['/component/', '/docs/component/'],
+  ['/packages/', '/gallery/', false],
+  ['/packages/blockbuddies/', '/gallery/', false],
+  ['/gallery/sprite/', '/packages/toon-adventurer/', false],
+  ['/gallery/3d/', '/packages/understudy/', false],
 ];
 
 // Folders copied as they are, at the same path, so `$schema` references and package `urls` resolve.
@@ -119,7 +124,8 @@ export const TEXT_FILES = ['adapters/LICENSE', 'registry/LICENSE', 'resolver/LIC
 export const HOLD = [
   'demo/README.md',
   'demo/screenshot.png',
-  'demo/index.html', // the site builds its own /gallery/ page from it
+  'demo/index.html', // the site has its own /gallery/ page (site/gallery/)
+  'demo/demo.js', // that file's own script
   'examples/stream-adapters/live-test/', // a harness for a local run against a real gateway; never served
   ...(LIVE_PAGE.on ? [] : [`${LIVE_PAGE.from}/`]), // needs the live service and a security read before it may be served
   'demo/voice/README.md',
@@ -132,7 +138,7 @@ export const HOLD = [
 export const folderUrl = (dir) => pageAddress(`/${dir}/`);
 
 // Folders that get a generated file listing at their own path (when no page sits there).
-export const LISTINGS = ['schema/0.1', 'schema/voice/0.1', 'resolver', 'examples', 'examples/module-demo', 'packages/moods-states', 'packages/lorelei-states', 'packages/open-peeps-states', 'packages/bears-states', 'packages/clay-states', 'packages/critters-states', 'packages/cutouts-states', 'packages/dogs-states', 'packages/initial-face-states', 'packages/jonna-states', 'packages/jonna-kids-states', 'packages/line-face-states', 'packages/lorelei-neutral-states', 'packages/notionists-states', 'packages/notionists-neutral-states', 'packages/pixel-art-states', 'packages/pixel-art-neutral-states', 'packages/pixelbot-states', 'packages/shape-face-states', 'packages/sprouts-states', 'packages/thumbs-states', 'packages/voxel-art-states', 'packages/voxel-bot-states', 'packages/cats-states', 'packages/marbles-states', 'packages/minimal-l0', 'packages/toon-adventurer', 'packages/blockbuddies', 'packages/blockbuddies/heavy-kakapo', 'packages/blockbuddies/gritty-sphinx', 'packages/blockbuddies/trench-trawler', 'packages/polybot-l3'];
+export const LISTINGS = ['schema/0.1', 'schema/voice/0.1', 'resolver', 'examples', 'examples/module-demo'];
 
 // A line above a listing.
 export const LISTING_NOTES = { 'schema/voice/0.1': 'Draft: these change with the voice companion until it is released.' };
@@ -152,7 +158,7 @@ export const NAV = [
 // Footer columns. Paths that are not built are left out.
 export const FOOTER = [
   ['spec', [['/spec/', 'spec'], ['/stream/', 'stream'], ['/scene/', 'scene'], ['/voice/', 'voice'], ['/mappings/', 'mappings'], ['/schema/0.1', 'schemas'], ['/registry/', 'registries'], ['/conformance/', 'conformance']]],
-  ['examples', [['/gallery/', 'gallery'], ['/gallery/voice/', 'talking'], ['/gallery/sprite/', 'sprite'], ['/gallery/scene/', 'shared space'], ['/gallery/3d/', '3d'], ['/gallery/worlds/corner/', 'street corner'], ['/gallery/worlds/', 'courtyard'], ['/streams/', 'streams'], ['/packages/', 'packages']]],
+  ['examples', [['/gallery/', 'gallery'], ['/gallery/voice/', 'talking'], ['/packages/toon-adventurer/', 'sprite'], ['/gallery/scene/', 'shared space'], ['/packages/understudy/', '3d'], ['/gallery/worlds/corner/', 'street corner'], ['/gallery/worlds/', 'courtyard'], ['/streams/', 'streams']]],
   ['developers', [['/docs/', 'docs'], ['/docs/hosts/', 'get started'], ['/docs/component/', 'component'], ['/docs/talking/', 'talking'], ['/docs/npm/', 'npm'], ['/llms.txt', 'llms.txt']]],
   ['project', [['/governance/', 'governance'], ['/governance/versioning/', 'versioning'], ['/governance/trademarks/', 'trademarks'], ['/security/', 'security'], ['/changelog/', 'changelog'], ['/contributing/', 'contributing'], ['/brand/', 'brand'], ['/license/', 'licence']]],
 ];
@@ -163,8 +169,7 @@ export const NEXT_LIVE = true;
 export const NEXT_PAGES = [
   '/spec/', '/stream/', '/scene/', '/mappings/', '/schema/0.1', '/registry/', '/registry/well-known/', '/conformance/',
   '/voice/', '/voice/performance/', '/voice/services/', '/voice/sources/', '/voice/sources/five-bodies/', '/schema/voice/0.1', '/conformance/voice/',
-  '/packages/',
-  '/docs/', '/docs/hosts/', '/docs/authors/', '/docs/producers/', '/docs/component/', '/docs/talking/',
+  '/docs/', '/docs/packages/', '/docs/hosts/', '/docs/authors/', '/docs/producers/', '/docs/component/', '/docs/talking/',
   '/governance/', '/governance/charter/', '/governance/versioning/', '/governance/trademarks/', '/governance/maintainers/',
   '/security/', '/changelog/', '/contributing/', '/brand/', '/license/',
 ];

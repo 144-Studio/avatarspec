@@ -1,6 +1,6 @@
 // Which files under packages/ the site publishes. packages/ is the sample packages repository, a git submodule, so
 // what may leave it is a closed list, decided before anything is copied:
-//   - PACKAGES.md, README.md and LICENCES.md at its root, and the .txt files of LICENSES/;
+//   - PACKAGES.md, README.md, LICENCES.md and avatar-catalog.json at its root, and the .txt files of LICENSES/;
 //   - the files of each package folder: a folder with an avatar.json, at the root or directly under a folder that
 //     groups packages (a grouping folder's own files are not published).
 // tools/, node_modules and every name starting with a dot (.git, .github) are never published. In a folder that is
@@ -9,7 +9,7 @@
 import { lstatSync, readdirSync } from 'node:fs';
 import { extname, join } from 'node:path';
 
-const DOCUMENTS = new Set(['PACKAGES.md', 'README.md', 'LICENCES.md']);
+const DOCUMENTS = new Set(['PACKAGES.md', 'README.md', 'LICENCES.md', 'avatar-catalog.json']);
 const PACKAGE_TYPES = new Set(['.json', '.svg', '.png', '.apng', '.webp', '.md', '.vrm', '.vrma']); // exactly as written: .SVG is not .svg
 const LICENCE_TYPES = new Set(['.txt']);
 

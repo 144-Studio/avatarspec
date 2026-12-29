@@ -1,5 +1,5 @@
 // The only file in the 3D demo that touches three.js and three-vrm. Everything library-specific lives here, behind
-// createStage(); three-demo.js drives it by state, mood and event names and never imports a library.
+// createStage(); site/assets/package/body.js drives it by state, mood and event names and never imports a library.
 //
 // Poses and motion come from clips.json through clips.js. A change of state, mood, event or walk
 // never rebuilds the scene and never snaps: the difference between the old and the new pose decays over about
@@ -164,6 +164,8 @@ export async function createStage(canvas, opts) {
   let clock = 0, stateAt = 0, eventAt = 0; // seconds
   let wantWalk = false, walking = false, speed = 0, lap = 0, stride = 0, turn = 0;
   let lightScale = 1;
+  let spin = 0; // a turn from outside, on top of the way it faces, in radians
+  let spoken = null; // mouth shapes from outside, in place of the state's own
 
   // ---------- pose ----------
 
@@ -206,7 +208,8 @@ export async function createStage(canvas, opts) {
       if (nodes[b]) nodes[b].rotation.set(shown[b][0] * facing, shown[b][1], shown[b][2] * facing);
     }
     for (const n of presets) setExpr(n, 0);
-    if (p.mouth) setExpr(p.mouth, p.mouthWeight);
+    if (spoken) for (const [n, w] of Object.entries(spoken)) setExpr(n, w);
+    else if (p.mouth) setExpr(p.mouth, p.mouthWeight);
     const face = state === 'idle' && mood ? mood : state;
     if (Object.hasOwn(expressions, face)) for (const [n, w] of expressions[face]) setExpr(n, w);
     if (p.blink > 0) setExpr('blink', p.blink);
@@ -235,7 +238,7 @@ export async function createStage(canvas, opts) {
     const face = walking ? Math.atan2(vx, vz) : 0;
     const d = Math.atan2(Math.sin(face - turn), Math.cos(face - turn));
     turn += d * (reduced ? 1 : 1 - Math.exp(-dt / 0.12));
-    actor.rotation.y = turn;
+    actor.rotation.y = turn + spin;
   }
 
   // ---------- 2D package as a card ----------
@@ -322,7 +325,7 @@ export async function createStage(canvas, opts) {
 
   const view = { x: 0, y: 0, w: 0, h: 0 }; // what the camera frames, in metres
   function wantedView() {
-    const f = opts.framing || { size: 1.25, y: 0.52 };
+    const f = spoken ? { size: 0.62, y: 0.77 } : opts.framing || { size: 1.25, y: 0.52 }; // talking is a close-up
     let left = -height * f.size / 2, right = -left, h = height * f.size;
     if (card && card.group.visible) right = card.group.position.x + opts.card.height * 0.62;
     if (wantWalk || speed > 0 || Math.abs(Math.sin(lap / 2)) > 0.02) left = Math.min(left, -WALK.radius * 2 - height * 0.4);
@@ -387,6 +390,10 @@ export async function createStage(canvas, opts) {
     play(e) { if (!reduced && clip(e)) change(() => { event = e; eventAt = clock; }); },
     setWalking(on) { wantWalk = !!on; },
     setCard: showCard,
+    /** Turns the body by this many radians, on top of the way it faces. */
+    setSpin(radians) { spin = radians; },
+    /** Mouth shapes by the model's own names, such as { aa: 0.8 }, and a closer view of the face; null gives both back. */
+    setMouth(shapes) { spoken = shapes; },
     setReducedMotion(r) { change(() => { reduced = !!r; if (reduced) { event = null; walking = false; wantWalk = false; speed = 0; lap = 0; turn = 0; actor.position.x = actor.position.z = 0; } }); }, // back where the walk began, or the jump there would count as a step
     setTheme,
     /** Manual mode: draw one exact frame, with no easing. t is seconds into the state's (or mood's) clip. */

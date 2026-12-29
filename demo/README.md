@@ -21,11 +21,11 @@ The page sets a strict Content Security Policy (`default-src 'none'; script-src 
 | `index.html` | The page and its policy |
 | `demo.js` | Builds the grid, mounts the avatars of the rows within one screen of the viewport (and removes them again), wires the controls; plays a short scripted session on the hero avatar through `setClaims()` |
 | `demo.css` | Page styles, light and dark |
-| `sprite/` | The L2 demo: [`../packages/toon-adventurer/`](../packages/toon-adventurer/) drawn from its sprite atlas on one canvas. `atlas.js` checks an atlas, for this demo and `scene/` |
+| `sprite/` | Draws an L2 body, [`../packages/toon-adventurer/`](../packages/toon-adventurer/), from its sprite atlas on one canvas, for its package page. `atlas.js` checks an atlas, for this and `scene/` |
 | `scene/` | Six made-up agents in one room, replayed from a recorded stream. [`../tools/scene/README.md`](../tools/scene/README.md) has the details |
 | `voice/` | Two avatars talk, and 30 faces follow one mouth track: [`voice/README.md`](voice/README.md) |
 | `wall/` | One voice in five bodies, the wall on the site's home page. Sources and licences: [`wall/THIRD-PARTY.md`](wall/THIRD-PARTY.md) |
-| `3d/` | The L3 demo: [`../packages/polybot-l3/`](../packages/polybot-l3/) in three.js, with a 2D package as a card. Run `npm ci --ignore-scripts` and `node tools/3d/copy-vendor.mjs` once first, to copy its pinned libraries into place |
-| `3d/understudy/` | What Understudy says at the top of that page. `tools/3d/hello.json` holds the words. Speak them with `tools/voice/synthesize.mjs`, then run `tools/3d/make-hello.mjs`. The voice is Kokoro-82M's stock voice `am_michael` (Apache-2.0), through HeadTTS (MIT). The character is `wall/understudy-stack.vrm`, our own, CC0 1.0 |
+| `3d/` | Draws the L3 bodies on their package pages. `vrm-stage.js` is Polybot’s scene, in three.js; `vrma.js` plays a VRM 1.0 package’s own clips. Run `npm ci --ignore-scripts` and `node tools/3d/copy-vendor.mjs` once first, to copy its pinned libraries into place |
+| `3d/understudy/` | What Understudy says on its package page, and the picture that stands there until it is drawn. `tools/3d/hello.json` holds the words. Speak them with `tools/voice/synthesize.mjs`, then run `tools/3d/make-hello.mjs`. The voice is Kokoro-82M's stock voice `am_michael` (Apache-2.0), through HeadTTS (MIT). The character is `wall/understudy-stack.vrm`, our own, CC0 1.0 |
 | `worlds/` | Two small 3D worlds that play recordings: a courtyard (`worlds/`) and a street corner (`worlds/corner/`). Run `npm ci --ignore-scripts` and `node tools/worlds/copy-vendor.mjs` once, then `node tools/worlds/serve.mjs`. Sources and licences: [`worlds/THIRD-PARTY.md`](worlds/THIRD-PARTY.md) |
 | `screenshot.png` | A capture of the gallery at 0.1 draft 3. The site does not publish it |

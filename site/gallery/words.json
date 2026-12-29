@@ -1,0 +1,166 @@
+{
+  "formats": {
+    "2d": {
+      "label": "2D",
+      "onCard": false,
+      "means": "A flat picture. It works anywhere an image does."
+    },
+    "3d": {
+      "label": "3D",
+      "onCard": true,
+      "means": "A model you can turn around and put in a 3D scene."
+    }
+  },
+  "capabilities": {
+    "generative": {
+      "label": "generative",
+      "means": "Type any name to get a face. Same name, same face."
+    },
+    "talks": {
+      "label": "talks",
+      "means": "Its mouth moves with the words."
+    },
+    "walks": {
+      "label": "walks",
+      "means": "It can walk around."
+    }
+  },
+  "gallery": {
+    "title": "Gallery",
+    "lede": "Every avatar here shows what its agent is doing. Pick one to try it.",
+    "format": "Format",
+    "capabilities": "Abilities",
+    "all": "all",
+    "hint": "Pick a filter to see what it means.",
+    "none": "No avatar does all of that.",
+    "clear": "Clear filters",
+    "made": "How these were made",
+    "description": "Browse {count} avatars for AI agents, in 2D and 3D. Pick one and try it."
+  },
+  "licenses": {
+    "CC0-1.0": {
+      "label": "CC0 1.0"
+    },
+    "CC-BY-4.0": {
+      "label": "CC BY 4.0",
+      "credit": true
+    }
+  },
+  "rights": {
+    "free": "Free to use, change and sell. No credit needed.",
+    "credit": "Free to use, change and sell. Credit {names}.",
+    "unknown": "Part of this avatar’s license isn’t known. Check the full story before you use it.",
+    "marks": "This doesn’t cover the name or logo."
+  },
+  "states": {
+    "idle": "Nothing to do right now.",
+    "listening": "It’s hearing what you say.",
+    "thinking": "It’s working out what to do.",
+    "working": "It’s doing the job.",
+    "speaking": "It’s answering you.",
+    "needs-you": "It’s stuck until you reply.",
+    "error": "Something went wrong.",
+    "offline": "It isn’t connected.",
+    "glad": "It went well.",
+    "curious": "It wants to know more.",
+    "sheepish": "It made a small mistake."
+  },
+  "package": {
+    "back": "← All avatars",
+    "description": "{name}, a {format} avatar that shows what your agent is doing. License: {license}.",
+    "name": "Type a name",
+    "shuffle": "Shuffle",
+    "talk": "Hear it talk",
+    "stop": "Stop",
+    "cannotDraw": "This face didn’t load. Reload the page to try again.",
+    "cannotTalk": "The sound didn’t load. Press the button to try again.",
+    "doing": "What it’s doing",
+    "others": "Same style, other names",
+    "othersNote": "Pick one to see it up close.",
+    "faces": "More faces",
+    "face": "Face {n}",
+    "letter": "Its letter comes from a code made from the name, so it usually isn’t the name’s first letter.",
+    "follows": "It looks where you point",
+    "tap": "Tap where it should go",
+    "drag": "Drag to turn it",
+    "press": "Press one to see it up close.",
+    "walkLeft": "← Walk",
+    "walkRight": "Walk →",
+    "walk": "Walk",
+    "wave": "Wave",
+    "celebrate": "Celebrate",
+    "turn": "Turn {name}",
+    "loading": "{name}, loading",
+    "failed": "This avatar didn’t load. Reload the page to try again.",
+    "author": "Author",
+    "format": "Format",
+    "license": "License",
+    "story": "Full story",
+    "details": "Details",
+    "oldest": "Where it came from, oldest first.",
+    "unknown": "not known",
+    "made": "Made by",
+    "adapted": "Adapted by",
+    "source": "Source",
+    "changed": "What changed",
+    "use": "Use it",
+    "sizes": "Sizes",
+    "best": "Best at {px} px or larger.",
+    "anySize": "Clear at small sizes too.",
+    "files": "Files",
+    "more": "More avatars",
+    "previous": "Previous",
+    "next": "Next",
+    "cannotTag": "The tag can’t draw “{name}” yet. Use the JavaScript tab instead.",
+    "js": "Add the HTML first. Then change what it’s doing:",
+    "any": "Draw any name, with DiceBear’s free library.",
+    "copy": "Copy",
+    "copied": "Copied",
+    "select": "Select it to copy",
+    "feels": "How it feels",
+    "download": "Download {name}",
+    "vrm": "{size}. VRM is a 3D character format.",
+    "voice": "The voice is computer-made, with Kokoro. Its makers don’t say where each voice comes from. We recorded nobody.",
+    "voiceSources": "Sources and licenses"
+  },
+  "names": [
+    "ada",
+    "biscuit",
+    "juno",
+    "marlow",
+    "pixel",
+    "saffron",
+    "otis",
+    "wren",
+    "fig",
+    "hazel",
+    "ziggy",
+    "noodle",
+    "comet",
+    "olive",
+    "rook",
+    "tango",
+    "basil",
+    "maple",
+    "ferris",
+    "clover",
+    "dune",
+    "inka",
+    "mango",
+    "quartz",
+    "poppy",
+    "sable",
+    "tofu",
+    "vesper",
+    "yarrow",
+    "zephyr"
+  ],
+  "emotions": {
+    "none": "calm",
+    "happy": "happy",
+    "surprised": "surprised",
+    "relaxed": "relaxed",
+    "sad": "sad",
+    "angry": "angry"
+  }
+}

@@ -23,6 +23,7 @@
     "site:record": "node site/publish.mjs record",
     "site:addresses": "node site/addresses.mjs update",
     "check:a11y": "node site/a11y.mjs",
+    "check:browsers": "node site/browsers.mjs",
     "build:voice": "node tools/voice/build.mjs"
   },
   "devDependencies": {

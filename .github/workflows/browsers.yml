@@ -1,0 +1,68 @@
+name: browsers
+
+# One page of each kind in WebKit and Firefox. Not a required check: read its result before merging.
+on:
+  pull_request:
+    paths:
+      # What the pages are built from and what they load. Text-only changes to the documents are left out.
+      - 'site/**'
+      - 'demo/**'
+      - 'component/**'
+      - 'voice/**'
+      - 'adapters/**'
+      - 'examples/**'
+      - 'resolver/**'
+      - 'packages'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'vercel.json'
+      - '.github/workflows/browsers.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: browsers-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  browsers:
+    # A fixed version: Playwright skips the system libraries on a system newer than it knows.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          submodules: true
+
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+
+      - name: Install the dependencies, without running their scripts
+        run: node site/publish.mjs install
+
+      # The lockfile pins playwright-core, and that version names the exact browser builds.
+      - name: Install WebKit and Firefox
+        run: node node_modules/playwright-core/cli.js install --with-deps webkit firefox
+
+      # The runner has no sound device, and Firefox starts no sound without one. PulseAudio offers a silent one.
+      - name: Start a silent sound device
+        run: |
+          sudo apt-get install -y --no-install-recommends pulseaudio
+          pulseaudio --start --exit-idle-time=-1
+
+      - name: Build the main site
+        run: npm run build:site
+
+      - name: Build the document pages
+        run: npm run build --prefix site/next
+
+      - name: Join them
+        run: npm run join:site
+
+      - name: Open the pages
+        run: npm run check:browsers

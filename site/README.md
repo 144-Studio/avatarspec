@@ -18,7 +18,7 @@ Run these in this order. `build:site` starts `site/dist` again from nothing, so 
 
 `packages/` is the sample packages repository, mounted as a git submodule pinned by commit. Check it out before building: clone with `git clone --recurse-submodules`, or run `git submodule update --init` in an existing clone. The CI checkout needs `submodules: true`. A build without it fails its check: `site/check.mjs` refuses a site with no package in `packages/`. From it the site publishes only the package folders, `PACKAGES.md`, `README.md`, `LICENCES.md` and `LICENSES/`: never its `tools/`, `.github/`, `.git` file or any other dotfile. `site/packages.mjs` also lists the file types a package folder may publish; any other type, or a symbolic link, fails the build.
 
-Serve `site/dist` from its root: links are root-relative. `site/dist/` is not committed. The site is built and checked before it is deployed, and the host publishes those files as they are, without building anything: the response headers come only from the `vercel.json` the build writes into it.
+Serve `site/dist` from its root: links are root-relative. `site/dist/` is not committed. When a commit reaches `main`, the host builds the site from it with `node site/publish.mjs build`, and publishes `site/dist` only if it matches the two recorded files. The redirects and response headers come from the `vercel.json` at the root, which has to match the one the build writes. [AGENTS.md](../AGENTS.md#publishing-the-site) has the steps for a pull request.
 
 ## What the build does
 

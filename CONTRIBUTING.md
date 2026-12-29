@@ -9,6 +9,11 @@ Thank you for helping. This repository holds the specification, its JSON Schemas
 3. **Add one line to `CHANGELOG.md`** under the next version. Say what changed and where, in plain words.
 4. **Schema and resolver changes come with vectors.** A resolver change adds or updates cases in `resolver/vectors.json`. A schema change comes with an example under `examples/` or `packages/` that exercises it, and the conformance runner and the validator must stay green. A change without its vectors will not be merged.
 5. **Run `npm run check` before you push.** It runs the resolver vectors, the component, voice and site tests, the conformance cases and the schema validator. CI runs these and a few more, which [AGENTS.md](AGENTS.md#build-and-test) lists. Run `npm ci` first. You need Node 22 or newer.
+6. **If your change affects the site, record it.** The site publishes the specification, these documents, the schemas, the examples and the sample packages. On Node 24, run `node site/publish.mjs install` once, then `npm run site:record`, and commit `vercel.json` and `site/published.sha256`. Never edit or merge those two by hand. [AGENTS.md](AGENTS.md#publishing-the-site) says what to do when they conflict.
+
+Work on a branch or in a fork, and open a pull request against `main`. Two CI jobs, `check` and `site-next`, must pass before it can be merged, and the branch must be up to date with `main`. **Merging publishes the site**, so a pull request should be ready to go live.
+
+Sample packages have [their own repository](https://github.com/144-Studio/avatarspec-packages). A change merged there reaches the site only when a later pull request here moves the `packages` submodule to it.
 
 Keep each pull request to one idea. Small changes are reviewed faster. Maintainers decide by rough consensus, as [GOVERNANCE.md](GOVERNANCE.md) describes.
 

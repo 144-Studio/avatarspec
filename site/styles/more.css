@@ -1,6 +1,9 @@
 /* ---------- demo pages (gallery, streams): their content inside the shell ---------- */
 
 .demo { padding-top: clamp(16px, 3vw, 32px); }
+.demo > .back { margin: 0 0 var(--as-space-3); font: 500 var(--as-text-sm) var(--as-font-text); }
+.demo > .back a { display: inline-flex; align-items: center; min-height: 44px; color: var(--as-ink-soft); text-decoration: none; }
+.demo > .back a:hover { color: var(--as-ink); text-decoration: underline; }
 .tabs { margin: 0 0 var(--as-space-6); }
 .tabs ul { display: flex; flex-wrap: wrap; gap: 2px; list-style: none; margin: 0 0 0 -10px; padding: 0; }
 .tabs a {

@@ -94,6 +94,7 @@ function show(f) {
   if (before) { tile(before).className = ''; tile(before).firstChild.removeAttribute('aria-current'); }
   if (f) { tile(f).className = 'one'; tile(f).firstChild.setAttribute('aria-current', 'true'); }
   everyone.hidden = !f;
+  small.closest('label').hidden = !!f; // one picked face is always large
   status.textContent = f ? `${f.data.name}, on its own.` : 'Everyone is back.';
   tile(f ?? before).scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' });
 }

@@ -1,11 +1,13 @@
-// <as-avatar>: the Avatar Spec reference web component, version 0.1.0 (SPEC.md §8.6).
+// <as-avatar>: the reference web component for Avatar Spec 0.1 (SPEC.md §8.6).
 // A plain ES module with no dependencies beyond the reference resolver. It renders L0 and L1 packages
 // through <img> elements only, draws the attention badge and labels itself, and never runs package code.
 // The pure helpers are exported so they can be tested without a browser (see test/).
 
 import { resolve, glyphFor, STATES, MOODS } from '../resolver/resolver.mjs';
 
-export const VERSION = '0.1.0';
+// The element's own version, not the specification's. This is the only place to change it: raise it with every
+// change to this file or the resolver, then run `npm run build:component`.
+export const VERSION = '0.1.1';
 export const MAX_LOOPS = 8; // concurrent loops per document (SPEC.md §8.4)
 
 const BUSY = new Set(['listening', 'thinking', 'working', 'speaking']);

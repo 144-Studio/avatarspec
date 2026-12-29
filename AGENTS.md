@@ -35,7 +35,7 @@ npm run check:a11y                           # after the join: accessibility, in
 
 To build the whole site as it is published, run `node site/publish.mjs install` once, then `npm run site:record`, both on Node 24. The second also writes the two recorded files, which [Publishing the site](#publishing-the-site) explains.
 
-Three more files are generated and committed. After changing their sources, rebuild them: `npm run build:component` writes `component/dist/as-avatar.js` from the component and the resolver, `npm run build:voice` writes `voice/dist/as-talk.js`, and `node tools/scene/record.mjs` writes the scene demo's recording. Tests catch a stale one.
+Three more files are generated and committed. After changing their sources, rebuild them: `npm run build:component` writes `component/dist/as-avatar.js` from the component and the resolver, `npm run build:voice` writes `voice/dist/as-talk.js`, and `node tools/scene/record.mjs` writes the scene demo's recording. Tests catch a stale one. A change to the component or the resolver also needs a higher `VERSION` in `component/as-avatar.js`: the build refuses changed code under a version it has already recorded.
 
 ## Folders
 

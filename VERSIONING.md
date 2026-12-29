@@ -11,6 +11,7 @@ This file says how Avatar Spec numbers its versions and what may change in each.
 - Hosts accept any `0.x` they know and ignore unknown members (SPEC.md §10.3).
 - Version 1.0 comes when two independent hosts and two independent packages conform. From then on, minors are additive and breaking changes happen only at a major (SPEC.md §10.1).
 - Drafts before the first tag are working copies. These rules bind from `v0.1.0`.
+- The `<as-avatar>` element has its own version number, which goes up with every change to its built file (`component/versions.json`). It says nothing about the specification's version.
 
 ## Breaking changes
 

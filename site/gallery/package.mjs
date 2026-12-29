@@ -117,7 +117,7 @@ function use(p, kind, page, words) {
   const tab = (id, text, on) => `<button type="button" role="tab" id="tab-${id}" aria-controls="use-${id}" aria-selected="${on}"${on ? '' : ' tabindex="-1"'}>${text}</button>`;
   return `<section class="use" aria-labelledby="use"><h2 id="use">${esc(w.use)}</h2>
 <div role="tablist" aria-labelledby="use">${tab('html', 'HTML', true)}${tab('js', 'JavaScript', false)}</div>
-<div role="tabpanel" id="use-html" aria-labelledby="tab-html"><p class="note">Copy <a href="/as-avatar.js" download>as-avatar.js</a> and the <a href="${esc(page.source)}" rel="noopener noreferrer">${esc(folder)} folder</a> to your site first.</p>${code('code', html, w)}${moves.length ? `<p class="note">${esc(say(w.flat, { moves: moves.join(' or ') }))}</p>` : ''}${any ? `<p class="note" id="only" role="status" hidden>${before}<span id="only-name"></span>${after}</p>` : ''}</div>
+<div role="tabpanel" id="use-html" aria-labelledby="tab-html"><p class="note">Copy <a href="/as-avatar.js" download>as-avatar.js</a> <span class="element-version">${esc(say(w.version, { version: page.element }))}</span> and the <a href="${esc(page.source)}" rel="noopener noreferrer">${esc(folder)} folder</a> to your site first.</p>${code('code', html, w)}${moves.length ? `<p class="note">${esc(say(w.flat, { moves: moves.join(' or ') }))}</p>` : ''}${any ? `<p class="note" id="only" role="status" hidden>${before}<span id="only-name"></span>${after}</p>` : ''}</div>
 <div role="tabpanel" id="use-js" aria-labelledby="tab-js"><p class="note">${esc(w.js)}</p>${code('code-js', js, w)}${any ? `<p class="note">${esc(w.any)}</p>${code('code-any', draw, w)}` : ''}</div>${page.model ? `<div class="take"><a class="btn" href="${esc(page.model.href)}" download>${esc(say(w.download, { name: p.name }))}</a><p class="note">${esc(say(w.vrm, { size: page.model.size }))}</p></div>` : ''}</section>`;
 }
 
@@ -160,7 +160,7 @@ export const scriptsOf = (kind) => [`/assets/package/${kind}.js`, '/assets/packa
  * @param {object[]} packages every entry, in the gallery's order
  * @param {object} words site/gallery/words.json
  * @param {{ kind: string, seed: string, talks: boolean, face?: string, mouths?: object, letter?: boolean, samples: { name: string, picture: string }[],
- *   poster?: string, line?: string, model?: { href: string, size: string }, files: { name: string, href: string, size: string }[], source: string, sharp: (state: string) => string }} page what the build
+ *   element: string, poster?: string, line?: string, model?: { href: string, size: string }, files: { name: string, href: string, size: string }[], source: string, sharp: (state: string) => string }} page what the build
  *   found in the package's folder
  */
 export function packageHtml(p, manifest, packages, words, page) {

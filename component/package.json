@@ -1,6 +1,6 @@
 {
   "name": "@avatarspec/as-avatar",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The Avatar Spec reference web component: <as-avatar> renders any L0 or L1 package and never runs package code.",
   "license": "Apache-2.0",
   "homepage": "https://avatarspec.org/component/",

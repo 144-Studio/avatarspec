@@ -337,7 +337,7 @@ function packagePage(p, manifest) {
   const inside = readdirSync(join(ROOT, dir), { withFileTypes: true }).filter((e) => e.isDirectory() && e.name !== 'samples').map((e) => `${e.name}/`);
   const mouths = generative && face && p.capabilities.includes('talks') ? mouthsFor(face, renderer, style) : null;
   return {
-    kind, seed: p.preview.seed ?? p.name, mouths, letter: generative && drawsLetter(style), source: sourceHref(dir),
+    kind, element: JSON.parse(read('component/package.json')).version, seed: p.preview.seed ?? p.name, mouths, letter: generative && drawsLetter(style), source: sourceHref(dir),
     talks: generative ? !!mouths : p.format === '3d' ? p.capabilities.includes('talks') : !!face,
     ...(kind === 'toy' && toyPage(p, manifest)),
     face: face && urlFor(file),

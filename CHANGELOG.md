@@ -4,6 +4,7 @@ All notable changes to Avatar Spec are listed here, newest first. Versions befor
 
 ## Unreleased
 
+- `<as-avatar>` now has its own version number, starting at 0.1.1. It goes up with every change to the element's file and is apart from the specification's version, which stays 0.1.0 (`component/versions.json`).
 - New optional, experimental members of `avatar.json`: `version`, `summary`, `tags`, `samples`, `mouth`, `color.stage` and `origin`, which tells where the art came from, step by step. Every package that was valid still is (`SPEC.md` §7.10, `schema/0.1/avatar-experimental.json`).
 - `<as-avatar>`: removing the `expression` attribute gives control back to the stream when one is set, as changing `state` already did (`component/as-avatar.js`).
 - `<as-avatar>` reports every fault while rendering as `as-error`, with the code `internal` for one it did not expect, and a request that gets no answer as `fetch`. `as-below-min` fires each time the element becomes too small, not only the first time (`component/as-avatar.js`).

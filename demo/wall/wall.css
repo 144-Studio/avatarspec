@@ -34,9 +34,7 @@
 /* What it is, and the one thing to press. It is above the pictures, so it covers no face and is on the first screen. */
 .lead { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; margin: 0 auto 12px; }
 .lead h1, .lead h2 { margin: 0; font: 700 var(--as-text-lg)/1.35 var(--as-font-text); letter-spacing: 0; }
-.lead b { font-weight: inherit; }
-.lead span { display: block; }
-.lead :is(h1, h2) span { font: 400 var(--as-text-md)/1.4 var(--as-font-text); letter-spacing: 0; color: var(--as-ink-soft); }
+.lead .say { margin: 0; max-width: none; font: 400 var(--as-text-md)/1.4 var(--as-font-text); letter-spacing: 0; color: var(--as-ink-soft); }
 .do { flex: none; display: grid; }
 .act {
   display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-width: 224px; min-height: 56px; padding: 0 28px;
@@ -67,7 +65,7 @@ as-talk:not(:defined) { display: block; min-height: 180px; }
   .line .body { aspect-ratio: auto; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 10px; white-space: nowrap; }
   .line p, .line .who, .line .words { margin: 0; padding: 0; font-size: 13px; }
   .lead { flex-direction: column; align-items: stretch; gap: 8px; margin-bottom: 8px; }
-  .lead :is(h1, h2) span { font-size: 15px; }
+  .lead .say { font-size: 15px; }
   .act { min-height: 52px; }
 }
 @media (forced-colors: active) { .wall .body, .act { border: 1px solid CanvasText; } }

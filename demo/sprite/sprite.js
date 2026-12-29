@@ -3,7 +3,7 @@
 // No inline script or style (strict CSP), no network beyond same-origin package files, no package code.
 
 import { badgeFor, cleanName, substituteName } from '../../component/as-avatar.js';
-import { LIMITS, checkTexturePacker, pngSize } from './atlas.js';
+import { LIMITS, checkTexturePacker, frameIndex, pngSize } from './atlas.js';
 
 const TIMEOUT = 10_000; // ms
 const TALL = 330; // atlas px: a frame and some room above it
@@ -188,8 +188,7 @@ export async function createBody(canvas, { manifest, badge, name }) {
   function frameOf(clip, since, now) {
     const list = pkg.clips.get(clip);
     if (reduced()) return list[0];
-    const i = Math.floor(((now - since) * pkg.fps) / 1000);
-    return clip === GREET ? list[Math.min(i, list.length - 1)] : list[i % list.length];
+    return list[frameIndex(now - since, pkg.fps, list.length, clip !== GREET)];
   }
 
   function step(now, dt) {

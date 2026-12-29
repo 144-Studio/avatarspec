@@ -108,6 +108,7 @@ const code = (id, html, w) => `<div class="code"><pre id="${id}" tabindex="0"><c
 
 function use(p, kind, page, words) {
   const w = words.package, folder = p.slug.split('/').pop(), any = kind === 'generative', seed = page.seed;
+  const moves = [p.capabilities.includes('walks') && 'walk', p.format === '3d' && 'turn'].filter(Boolean); // on this page, but not with the tag
   const html = `&lt;script type="module" src="/as-avatar.js"&gt;&lt;/script&gt;\n&lt;as-avatar src="/${folder}/avatar.json"\n  name="${fill('html-name', quote.html(seed))}" ${fill('html-mode', 'state="idle"')} size="128"&gt;&lt;/as-avatar&gt;`;
   const js = `const avatar = document.querySelector('as-avatar');\navatar.setExpression({ ${fill('js-mode', "state: 'idle'")} });`;
   const draw = `import { Avatar, Style } from '@dicebear/core'; // version 11, from npm\n\nconst get = async (file) =&gt; (await fetch(\`/${folder}/\${file}\`)).json();\nconst { renderer } = await get('avatar.json');\nconst style = new Style(await get(renderer.definition));\n\nconst bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(${fill('js-name', quote.js(seed))}));\nconst seed = [...new Uint8Array(bytes)].map((b) =&gt; b.toString(16).padStart(2, '0')).join('');\n\nconst svg = new Avatar(style, { ...renderer.options, ...renderer.expressions${fill('js-key', "['idle']")}, seed }).toString();\ndocument.querySelector('img').src = \`data:image/svg+xml,\${encodeURIComponent(svg)}\`;`;
@@ -115,7 +116,7 @@ function use(p, kind, page, words) {
   const tab = (id, text, on) => `<button type="button" role="tab" id="tab-${id}" aria-controls="use-${id}" aria-selected="${on}"${on ? '' : ' tabindex="-1"'}>${text}</button>`;
   return `<section class="use" aria-labelledby="use"><h2 id="use">${esc(w.use)}</h2>
 <div role="tablist" aria-labelledby="use">${tab('html', 'HTML', true)}${tab('js', 'JavaScript', false)}</div>
-<div role="tabpanel" id="use-html" aria-labelledby="tab-html"><p class="note">Copy <a href="/as-avatar.js" download>as-avatar.js</a> and the <a href="${esc(page.source)}" rel="noopener noreferrer">${esc(folder)} folder</a> to your site first.</p>${code('code', html, w)}${any ? `<p class="note" id="only" role="status" hidden>${before}<span id="only-name"></span>${after}</p>` : ''}</div>
+<div role="tabpanel" id="use-html" aria-labelledby="tab-html"><p class="note">Copy <a href="/as-avatar.js" download>as-avatar.js</a> and the <a href="${esc(page.source)}" rel="noopener noreferrer">${esc(folder)} folder</a> to your site first.</p>${code('code', html, w)}${moves.length ? `<p class="note">${esc(say(w.flat, { moves: moves.join(' or ') }))}</p>` : ''}${any ? `<p class="note" id="only" role="status" hidden>${before}<span id="only-name"></span>${after}</p>` : ''}</div>
 <div role="tabpanel" id="use-js" aria-labelledby="tab-js"><p class="note">${esc(w.js)}</p>${code('code-js', js, w)}${any ? `<p class="note">${esc(w.any)}</p>${code('code-any', draw, w)}` : ''}</div>${page.model ? `<div class="take"><a class="btn" href="${esc(page.model.href)}" download>${esc(say(w.download, { name: p.name }))}</a><p class="note">${esc(say(w.vrm, { size: page.model.size }))}</p></div>` : ''}</section>`;
 }
 

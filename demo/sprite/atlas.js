@@ -59,3 +59,12 @@ export function pngSize(bytes) {
   const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
   return { w: dv.getUint32(16), h: dv.getUint32(20) };
 }
+
+/**
+ * Which frame of a clip shows after `ms`. A clip that loops starts again; any other stays on its last frame.
+ * `ms` can be a little below 0: a press is timed when it happens, and the picture being drawn began just before it.
+ */
+export function frameIndex(ms, fps, count, loops) {
+  const i = Math.max(0, Math.floor((ms * fps) / 1000));
+  return loops ? i % count : Math.min(i, count - 1);
+}

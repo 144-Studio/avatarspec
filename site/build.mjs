@@ -241,7 +241,7 @@ function buildListing(dir) {
 // addresses made site paths and its heading one level down. Its script finds everything else from its own address.
 // demo/voice/index.html says where it goes. It sits outside .demo-body, whose button styles are not for it.
 const WALL_HERE = /<!-- the wall:[^>]*-->/;
-const WALL = { styles: ['/gallery/wall/wall.css'], scripts: [{ src: '/gallery/wall/start.js', module: true }] };
+const WALL = { styles: ['/gallery/wall/wall.css'] }; // its script is in that part, just before the button
 function wallSection() {
   return `<section class="wall-sec" aria-labelledby="wall-title">
     ${wallHtml()}
@@ -406,7 +406,6 @@ function wrapDemo(m, dir) {
   if (WALL_HERE.test(inner)) {
     inner = inner.replace(WALL_HERE, () => `</div>${wallSection()}<div class="demo-body">`);
     styles.unshift(...WALL.styles);
-    scripts.push(...WALL.scripts);
   }
   const path = `${urlFor(dir)}/`;
   const body = `<main id="content" class="demo">${mountTabs(m, path)}<div class="${bodyAttrs.includes('data-look="own"') ? 'demo-own' : 'demo-body'}">${inner}</div></main>`;

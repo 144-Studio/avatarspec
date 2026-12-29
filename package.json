@@ -5,7 +5,7 @@
   "license": "Apache-2.0",
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": "24.x"
   },
   "scripts": {
     "test": "node resolver/test.mjs",
@@ -20,6 +20,7 @@
     "build:site": "node site/build.mjs",
     "join:site": "node site/join.mjs",
     "build:component": "node tools/build-component.mjs",
+    "site:record": "node site/publish.mjs record",
     "site:addresses": "node site/addresses.mjs update",
     "check:a11y": "node site/a11y.mjs",
     "build:voice": "node tools/voice/build.mjs"

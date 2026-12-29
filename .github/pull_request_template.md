@@ -5,7 +5,8 @@
 ## Checks
 
 - [ ] `npm run check` passes
-- [ ] `npm run build:site` passes, and for a change to the site or a document it publishes, the Next.js build and `npm run join:site` too
+- [ ] `npm run build:site` passes
+- [ ] For a change to anything the site publishes: `npm run site:record` passes, on top of the latest `main`, and `vercel.json` and `site/published.sha256` are committed
 - [ ] `CHANGELOG.md` has a line, if the change is to the specification, schemas, resolver or registries
 - [ ] Resolver and schema changes come with vectors or example documents
 - [ ] Nothing private is in the files or commit messages: no secrets, personal data or local paths

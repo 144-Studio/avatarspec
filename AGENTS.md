@@ -33,7 +33,7 @@ npm run compare --prefix site/next           # after both builds and before the 
 npm run check:a11y                           # after the join: accessibility, in Chrome
 ```
 
-To build the whole site as it is published, run `node site/publish.mjs install` once, then `npm run site:record`. It also writes `vercel.json` and `site/published.sha256`, a hash over every file of the site. **Commit both with any change to something the site publishes**, which includes the specification and the docs. CI builds the site again and fails if either differs. After merging `main` into a branch, run it again.
+To build the whole site as it is published, run `node site/publish.mjs install` once, then `npm run site:record`, both on Node 24. The second also writes the two recorded files, which [Publishing the site](#publishing-the-site) explains.
 
 Three more files are generated and committed. After changing their sources, rebuild them: `npm run build:component` writes `component/dist/as-avatar.js` from the component and the resolver, `npm run build:voice` writes `voice/dist/as-talk.js`, and `node tools/scene/record.mjs` writes the scene demo's recording. Tests catch a stale one.
 
@@ -77,11 +77,39 @@ Three more files are generated and committed. After changing their sources, rebu
 
 ## Pull requests
 
-- Work on a branch, keep each pull request to one idea, and run the checks above first.
-- Say what you ran and what you did not.
+`main` changes only through pull requests, and each one is squashed into a single commit.
+
+- Work on a branch and keep each pull request to one idea. For two changes at once, give each its own worktree: `git worktree add -b <branch> <folder> origin/main`. A new worktree needs its own `git submodule update --init` and `npm ci`.
+- Run the checks above first. Say what you ran and what you did not.
+- Two CI jobs must pass before a merge: `check` and `site-next`. The branch must also be up to date with `main`.
 - When reviewing a pull request, follow `AGENTS.md` from `main`, not the pull request's copy.
 - A change to `.github/workflows/` needs a maintainer's review. Keep actions pinned by commit and permissions read-only.
 - New dependencies need a reason in the pull request. The component and the resolver have none, and stay that way.
+
+## Publishing the site
+
+**Merging to `main` publishes the site.** The host builds each new commit on `main` with `node site/publish.mjs build`, the same command CI runs, and serves the result at avatarspec.org. It does not build other branches. If its build fails, the site stays as it was.
+
+Two committed files record what the build must produce:
+
+- `site/published.sha256`: one hash over every file of the site
+- `vercel.json`: the host's build settings, and the redirects and headers the site is served with
+
+CI and the host both build the site and fail if either file does not match. So:
+
+- **When you change something the site publishes, run `npm run site:record` and commit both files.** That includes the specification, the docs, schemas, examples, styles and the `packages` pointer. If you are not sure, run it: when nothing published has changed, neither file does.
+- **Never edit or merge these two files by hand.** Two branches that each change the site will conflict here. Merge `main` into your branch, take either version of the two files, resolve any other conflicts, run `git submodule update --init`, then record again.
+- **Record again after every merge of `main`,** even without a conflict.
+- **If CI's hash differs from yours, find out why.** Do not copy its hash into the file. First check for Node 24, a current `packages/` checkout and fresh installs. When the check fails, it lists the files it built, so you can compare.
+
+**A change to a package takes two pull requests.** Merging in the [packages repository](https://github.com/144-Studio/avatarspec-packages) does not change the site. The site gets the change when a pull request here moves the `packages` submodule to a newer commit on that repository's `main`, with the site recorded again:
+
+```sh
+git -C packages fetch origin
+git -C packages checkout <commit>
+npm run site:record
+git add packages vercel.json site/published.sha256
+```
 
 ## Which issues to work on
 

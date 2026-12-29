@@ -17,7 +17,7 @@ const port = Number(process.argv[2] || 8144);
 createServer((req, res) => {
   let path;
   try { path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)); } catch { res.writeHead(400).end(); return; }
-  let file = join(ROOT, /^[\\/]brand[\\/]/.test(path) ? join('site', path) : path); // the site keeps its fonts at /brand/
+  let file = join(ROOT, /^[\\/](brand|type)[\\/]/.test(path) ? join('site', path) : path); // the site keeps its colours at /brand/ and its fonts at /type/
   if (path.endsWith('/') || path.endsWith(sep)) file = join(file, 'index.html');
   const hidden = path.split(/[\\/]/).some((part) => part.startsWith('.'));
   if (hidden || !file.startsWith(ROOT + sep)) { res.writeHead(404).end(); return; }

@@ -1,5 +1,5 @@
-body { max-width: 1160px; margin: 0 auto; padding: 24px 16px; background: var(--as-page); color: var(--as-ink); font: var(--as-text-md)/1.5 var(--as-font-sans); }
-h1 { margin: 0; font: 600 var(--as-text-lg)/1.35 var(--as-font-mono); }
+body { max-width: 1160px; margin: 0 auto; padding: 24px 16px; background: var(--as-page); color: var(--as-ink); font: var(--as-text-md)/1.5 var(--as-font-text); }
+h1 { margin: 0; font: 700 var(--as-text-lg)/1.35 var(--as-font-text); }
 p { margin: 8px 0; }
 button, select { min-height: 40px; padding: 0 16px; border: 0; border-radius: 20px; background: var(--as-surface); color: inherit; font: inherit; cursor: pointer; }
 button[aria-pressed="true"] { background: var(--as-signal); color: var(--as-on-signal); }

@@ -10,7 +10,7 @@
 .take { margin: 24px 0 16px; }
 .take .get {
   display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; margin-bottom: 8px; border-radius: 10px;
-  background: var(--as-ink, var(--ink)); color: var(--as-page, var(--page)); text-decoration: none; font: 600 var(--as-text-sm, 14px)/1 var(--as-font-mono, monospace);
+  background: var(--as-ink, var(--ink)); color: var(--as-page, var(--page)); text-decoration: none; font: 600 var(--as-text-sm, 14px)/1 var(--as-font-text, system-ui, sans-serif);
 }
 .take .get:hover { text-decoration: underline; text-underline-offset: 3px; }
 .take .get:focus-visible { outline: 2px solid var(--as-signal, var(--accent)); outline-offset: 3px; }

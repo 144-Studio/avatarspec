@@ -39,10 +39,10 @@ body {
   margin: 0;
   background: var(--as-page);
   color: var(--as-ink);
-  font: var(--as-text-md) / var(--as-leading-body) var(--as-font-sans);
+  font: var(--as-text-md) / var(--as-leading-body) var(--as-font-text);
   -webkit-font-smoothing: antialiased;
 }
-code, pre, kbd { font-family: var(--as-font-mono); font-size: 0.875em; }
+code, pre, kbd { font-family: var(--as-font-code); font-size: 0.875em; }
 :focus-visible { outline: 2px solid var(--as-signal); outline-offset: 2px; }
 /* Fumadocs fades every colour on its links and buttons. The focus outline is blue at once. */
 .transition-colors { transition-property: color, background-color, border-color; }
@@ -58,17 +58,17 @@ main[data-layout-main] { max-width: none; margin: 0; padding: 0; }
 #nd-subnav { background: var(--as-page); padding-inline: calc(var(--pad) - 8px); }
 :is(#nd-subnav, #nd-sidebar-mobile) button { min-width: 44px; min-height: 44px; justify-content: center; }
 #nd-sidebar-mobile button[aria-expanded]:not([aria-controls='nd-sidebar-mobile']) { justify-content: start; }
-#nd-subnav button { font: 600 var(--as-text-sm) / 1 var(--as-font-mono); }
+#nd-subnav button { font: 600 var(--as-text-sm) / 1 var(--as-font-text); }
 [data-fd-search-dialog-input]:focus-visible { outline: none; } /* the dialog's only field, focused as it opens */
 
 /* The sidebar, and the same menu on a phone: tint, not lines. Signal marks the current page. */
 :is(#nd-sidebar, #nd-sidebar-mobile) { border: 0; }
-:is(#nd-sidebar, #nd-sidebar-mobile) a[data-active] { font-family: var(--as-font-mono); font-weight: 500; }
-:is(#nd-sidebar, #nd-sidebar-mobile) button { font-family: var(--as-font-mono); }
+:is(#nd-sidebar, #nd-sidebar-mobile) a[data-active] { font-family: var(--as-font-text); font-weight: 500; }
+:is(#nd-sidebar, #nd-sidebar-mobile) button { font-family: var(--as-font-text); }
 :is(#nd-sidebar, #nd-sidebar-mobile) div::before { display: none; }
 :is(#nd-sidebar, #nd-sidebar-mobile) a[data-active='true'] { background: var(--as-surface); color: var(--as-ink); }
 :is(#nd-sidebar, #nd-sidebar-mobile) a[data-active='true']::before { background: var(--as-signal); width: 2px; }
-:is(#nd-sidebar, #nd-sidebar-mobile) button[aria-expanded]:not([data-search-full]) { font: 600 var(--as-text-xs) / 1 var(--as-font-mono); letter-spacing: var(--as-tracking-label); color: var(--as-ink-faint); }
+:is(#nd-sidebar, #nd-sidebar-mobile) button[aria-expanded]:not([data-search-full]) { font: 600 var(--as-text-xs) / 1 var(--as-font-text); letter-spacing: 0; color: var(--as-ink-faint); }
 #nd-sidebar a[data-active] { padding-block: 5px; }
 #nd-sidebar a[data-active='true']::before { inset-block: 6px; }
 #nd-sidebar-mobile a[data-active] { min-height: 44px; }
@@ -82,7 +82,7 @@ main[data-layout-main] { max-width: none; margin: 0; padding: 0; }
 :is([data-search-full], [data-search-full] kbd) { border: 0; }
 
 /* The contents: a label, the links, and a marker beside the current ones. */
-#nd-toc h3 { font: 600 var(--as-text-xs) / 1 var(--as-font-mono); letter-spacing: var(--as-tracking-label); color: var(--as-ink-faint); }
+#nd-toc h3 { font: 600 var(--as-text-xs) / 1 var(--as-font-text); letter-spacing: 0; color: var(--as-ink-faint); }
 #nd-toc h3 svg { display: none; }
 :is(#nd-toc, [data-toc-popover]) a > svg { display: none; }
 :is(#nd-toc, [data-toc-popover]) path.stroke-fd-primary { stroke: var(--as-signal); stroke-width: 2; }
@@ -93,7 +93,7 @@ main[data-layout-main] { max-width: none; margin: 0; padding: 0; }
 
 /* The search dialog borrows the page's text styles, but not their spacing. */
 [role='dialog'] .prose p { margin: 0; }
-[role='dialog'] button { font-family: var(--as-font-mono); }
+[role='dialog'] button { font-family: var(--as-font-text); }
 @media (pointer: coarse) { [role='dialog'] button { min-height: 44px; } }
 
 /* A narrower contents column, so the text is as wide as on the rest of the site. */
@@ -110,7 +110,7 @@ main[data-layout-main] { max-width: none; margin: 0; padding: 0; }
 .prose :is(figure pre, table) { margin: 0; }
 .prose code { border: 0; }
 .prose h1 code { font-weight: inherit; }
-.state-name { font: 500 var(--as-text-xs) / 1.3 var(--as-font-mono); color: var(--as-ink-soft); }
+.state-name { font: 500 var(--as-text-xs) / 1.3 var(--as-font-text); color: var(--as-ink-soft); }
 .prose :is(table, thead, tbody, tr, th, td) { border: 0; }
 /* Code in a table breaks at a hyphen, a slash or a space, so only a table with many columns scrolls on a desktop screen. */
 .prose :is(th, td) { padding-inline: 10px; }

@@ -11,7 +11,7 @@ export async function serve({ port = 0, mounts = {} } = {}) {
     let path;
     try { path = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch { res.writeHead(400).end(); return; }
     if (path.endsWith('/')) path += 'index.html';
-    path = path.replace(/^\/brand\//, '/site/brand/'); // where the site serves it
+    path = path.replace(/^\/(brand|type)\//, '/site/$1/'); // where the site serves it
     const mount = Object.keys(mounts).find((m) => path.startsWith(`/${m}/`)), base = mount ? mounts[mount] : ROOT;
     const file = normalize(join(base, mount ? path.slice(mount.length + 2) : path));
     if (!file.startsWith(normalize(base + sep))) { res.writeHead(403).end(); return; }

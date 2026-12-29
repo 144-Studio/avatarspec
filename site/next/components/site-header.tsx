@@ -12,15 +12,17 @@ type Props = { html: string; navOf: Record<string, string | null> };
  */
 export function SiteHeader({ html, navOf }: Props) {
   const path = usePathname();
-  const current = navOf[path.endsWith('/') ? path : `${path}/`];
+  const here = path.endsWith('/') ? path : `${path}/`;
+  const current = navOf[here];
+  const mark = here === current ? 'page' : 'true'; // the link's own page, or one in its section
   const ref = useRef<HTMLDivElement>(null);
-  const [first] = useState(() => (current ? html.replace(`<li><a href="${current}"`, `$& aria-current="page"`) : html));
+  const [first] = useState(() => (current ? html.replace(`<li><a href="${current}"`, `$& aria-current="${mark}"`) : html));
   useEffect(() => {
     for (const link of ref.current?.querySelectorAll('.site-nav a') ?? []) {
-      if (link.getAttribute('href') === current) link.setAttribute('aria-current', 'page');
+      if (link.getAttribute('href') === current) link.setAttribute('aria-current', mark);
       else link.removeAttribute('aria-current');
     }
-  }, [current]);
+  }, [current, mark]);
   return <div ref={ref} className="contents" dangerouslySetInnerHTML={{ __html: first }} />;
 }
 

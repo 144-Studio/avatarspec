@@ -1,0 +1,21 @@
+/* Avatar Spec type. Load it straight after brand/tokens.css.
+   Headline: Anybody, from 20px up, and the wordmark. Text: Atkinson, everything else. Code: real code, file names, ids and event names only. */
+@font-face { font-family: "AS Headline"; src: url("/type/anybody-headline.woff2") format("woff2"); font-weight: 100 1000; font-display: swap; size-adjust: 90%; ascent-override: 109%; descent-override: 33%; line-gap-override: 0%; }
+@font-face { font-family: "AS Headline"; src: url("/type/anybody-headline-ext.woff2") format("woff2"); font-weight: 100 1000; font-display: swap; size-adjust: 90%; ascent-override: 109%; descent-override: 33%; line-gap-override: 0%; unicode-range: U+0100-0151, U+0154-017F, U+0218-021B, U+1E9E; }
+@font-face { font-family: "AS Text"; src: url("/type/atkinson-text.woff2") format("woff2"); font-weight: 400 700; font-display: swap;  }
+@font-face { font-family: "AS Text"; src: url("/type/atkinson-text-ext.woff2") format("woff2"); font-weight: 400 700; font-display: swap; unicode-range: U+0100-0151, U+0154-017F, U+0218-021B, U+1E9E; }
+@font-face { font-family: "AS Text"; font-style: italic; src: url("/type/atkinson-text-italic.woff2") format("woff2"); font-weight: 400 700; font-display: swap;  }
+@font-face { font-family: "AS Code"; src: url("/type/atkinson-code.woff2") format("woff2"); font-weight: 400 700; font-display: swap;  }
+@font-face { font-family: "AS Arrows"; src: url("/type/arrows.woff2") format("woff2"); font-weight: 100 599; font-display: swap; unicode-range: U+2190-2193, U+2197; }
+@font-face { font-family: "AS Arrows"; src: url("/type/arrows-bold.woff2") format("woff2"); font-weight: 600 1000; font-display: swap; unicode-range: U+2190-2193, U+2197; }
+@font-face { font-family: "AS Headline Fallback"; src: local("Arial Bold"), local("Arimo Bold"), local("Liberation Sans Bold"); font-weight: 100 1000; size-adjust: 109.1%; ascent-override: 90%; descent-override: 27%; line-gap-override: 0%; }
+@font-face { font-family: "AS Text Fallback"; src: local("Arial"), local("Arimo"), local("Liberation Sans"); font-weight: 100 1000; size-adjust: 98.5%; ascent-override: 100%; descent-override: 32%; line-gap-override: 0%; }
+:root {
+  --as-font-display: "AS Arrows", "AS Headline", "AS Headline Fallback", system-ui, sans-serif;
+  --as-font-text: "AS Arrows", "AS Text", "AS Text Fallback", system-ui, sans-serif;
+  --as-font-code: "AS Code", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --as-weight-display: 700;
+  --as-tracking-display: -0.03em;
+  /* The old names, until nothing uses them. */
+  --as-font-sans: var(--as-font-text); --as-font-mono: var(--as-font-code); --as-tracking-mono-display: var(--as-tracking-display); --as-tracking-label: 0em;
+}

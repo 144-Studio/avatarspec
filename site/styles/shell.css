@@ -4,7 +4,7 @@
 }
 .skip {
   position: absolute; left: 8px; top: -48px; z-index: 20; padding: 10px 14px; border-radius: var(--as-radius);
-  background: var(--as-ink); color: var(--as-page); font: 600 var(--as-text-sm) var(--as-font-mono); text-decoration: none;
+  background: var(--as-ink); color: var(--as-page); font: 600 var(--as-text-sm) var(--as-font-text); text-decoration: none;
 }
 .skip:focus { top: 8px; }
 
@@ -15,7 +15,7 @@
 .mark-dot { fill: var(--as-signal); }
 .brand {
   display: inline-flex; align-items: center; gap: 0.38em; min-height: 44px;
-  color: var(--as-ink); text-decoration: none; font: 650 19px/1 var(--as-font-mono); letter-spacing: -0.04em;
+  color: var(--as-ink); text-decoration: none; font: var(--as-weight-display) 19px/1 var(--as-font-display); letter-spacing: var(--as-tracking-display);
 }
 .brand .mark { transform: translateY(-0.02em); }
 .brand:hover { text-decoration: none; }
@@ -35,17 +35,17 @@
   max-width: 1280px; margin: 0 auto; padding-left: var(--pad); padding-right: var(--pad);
 }
 .site-head-in { display: flex; align-items: center; gap: 8px 20px; min-height: var(--head-h); flex-wrap: wrap; }
-.version { font: 500 var(--as-text-xs) var(--as-font-mono); color: var(--as-ink-faint); font-variant-numeric: tabular-nums; }
+.version { font: 500 var(--as-text-xs) var(--as-font-text); color: var(--as-ink-faint); font-variant-numeric: tabular-nums; }
 .site-nav { margin-left: auto; }
 .site-nav ul, .head-tools { display: flex; align-items: center; gap: 2px; list-style: none; margin: 0; padding: 0; }
 .site-nav a, .tool {
   display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px; border-radius: 8px;
-  color: var(--as-ink-soft); text-decoration: none; font: 500 var(--as-text-sm)/1 var(--as-font-mono);
+  color: var(--as-ink-soft); text-decoration: none; font: 500 var(--as-text-sm)/1 var(--as-font-text);
   background: none; border: 0; cursor: pointer;
   transition: color var(--as-dur-fast) var(--as-ease-out), background-color var(--as-dur-fast) var(--as-ease-out);
 }
 .site-nav a:hover, .tool:hover { color: var(--as-ink); background: var(--as-surface); }
-.site-nav a[aria-current="page"] { color: var(--as-ink); background: var(--as-surface); box-shadow: inset 0 -2px 0 var(--as-signal); }
+.site-nav a[aria-current] { color: var(--as-ink); background: var(--as-surface); box-shadow: inset 0 -2px 0 var(--as-signal); }
 .tool svg { width: 16px; height: 16px; }
 .head-tools { gap: 2px; }
 
@@ -60,17 +60,41 @@
 }
 @media (max-width: 420px) {
   .version { display: none; }
-  .theme-label { display: none; }
 }
+
+/* The header's two tools: GitHub's own mark, and one sun/moon switch. */
+.site-head .tool { justify-content: center; min-width: 44px; min-height: 44px; padding: 0; position: relative; }
+.tool.gh svg { width: 20px; height: 20px; }
+.tool.theme, .tool.theme:hover { background: none; }
+.switch { position: relative; display: block; width: 48px; height: 26px; border-radius: 13px; background: var(--as-surface-2); transition: background-color var(--as-dur-fast) var(--as-ease-out); }
+.tool.theme:hover .switch { background: color-mix(in oklab, var(--as-surface-2) 82%, var(--as-ink)); }
+.tool.theme { min-width: 60px; }
+.tool.theme { border-radius: 22px; } .tool.theme:focus-visible { outline: 2px solid var(--as-signal); outline-offset: -5px; }
+.switch::before { content: ""; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--as-page); transition: transform var(--as-dur-normal) var(--as-ease-out); }
+.switch svg { position: absolute; top: 6px; width: 14px; height: 14px; color: var(--as-ink-soft); }
+.switch .sun { left: 6px; } .switch .moon { right: 6px; }
+.theme[aria-checked="false"] .sun, .theme[aria-checked="true"] .moon { color: var(--as-ink); }
+.theme[aria-checked="true"] .switch::before { transform: translateX(22px); }
+/* Its name on hover or focus, for a mouse or a keyboard. The accessible name is in the markup. */
+.tool[data-tip]::after { content: attr(data-tip); position: absolute; z-index: 30; top: calc(100% + 2px); left: 50%; translate: -50% 0; padding: 4px 10px; border-radius: 8px; background: var(--as-ink); color: var(--as-page); font: 500 13px/20px var(--as-font-text); white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity var(--as-dur-instant) var(--as-ease-out); }
+.tool.theme[data-tip]::after { left: auto; right: 0; translate: none; }
+@media (hover: hover) { .tool[data-tip]:hover::after { opacity: 1; transition-delay: 300ms; } } .tool[data-tip]:focus-visible::after { opacity: 1; }
+/* Phones: two rows of 44 px targets with nothing between them, 96 px in all. The package page needs the rest for the avatar (limit 102). */
+@media (max-width: 900px) { .site-head-in { row-gap: 0; padding-block: 4px; min-height: 0; } }
+@media (max-width: 374px) { .site-nav ul { margin-left: -5px; } .site-nav a { padding: 0 5px; font-size: 13px; } }
+@media (prefers-reduced-motion: reduce) { .switch, .switch::before, .tool::after { transition: none !important; } }
+@media (forced-colors: active) { .switch { border: 1px solid ButtonText; } .switch::before { background: ButtonText; } }
+/* Until its script runs the switch does nothing: it keeps its place, unseen. */
+.tool.theme[hidden] { visibility: hidden; }
 
 /* ---------- footer ---------- */
 
 .site-foot { margin-top: var(--as-space-9); background: var(--as-surface); color: var(--as-ink-soft); font-size: var(--as-text-sm); }
 .site-foot-in { padding-top: var(--as-space-7); padding-bottom: var(--as-space-7); }
 .foot-cols { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--as-space-6); }
-.foot-col h2 { margin: 0 0 var(--as-space-3); font: 600 var(--as-text-xs)/1 var(--as-font-mono); letter-spacing: var(--as-tracking-label); color: var(--as-ink-faint); opacity: 1; }
+.foot-col h2 { margin: 0 0 var(--as-space-3); font: 600 var(--as-text-xs)/1 var(--as-font-text); letter-spacing: 0; color: var(--as-ink-faint); opacity: 1; }
 .foot-col ul { list-style: none; margin: 0; padding: 0; }
-.foot-col a { display: inline-block; padding: 5px 0; color: var(--as-ink-soft); text-decoration: none; font-family: var(--as-font-mono); }
+.foot-col a { display: inline-block; padding: 5px 0; color: var(--as-ink-soft); text-decoration: none; font-family: var(--as-font-text); }
 .foot-col a:hover { color: var(--as-ink); text-decoration: underline; }
 .foot-base { display: flex; gap: var(--as-space-5); align-items: center; margin-top: var(--as-space-7); }
 .foot-base p { margin: 0; max-width: 80ch; color: var(--as-ink-faint); font-size: var(--as-text-xs); line-height: 1.6; }

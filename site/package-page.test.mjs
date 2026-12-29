@@ -65,6 +65,16 @@ test('the tag\'s limits are told for avatars that walk or turn, and for no other
   assert.equal(line({}), undefined);
 });
 
+test('buttons that need the loaded avatar are off until its script turns them on', () => {
+  for (const kind of ['sprite', 'body']) {
+    const it = entry({ capabilities: ['walks'] });
+    const buttons = packageHtml(it, { license: { art: CC0 }, origin: { steps: [step()] } }, [it], words, { ...page, kind, talks: false, sharp: () => '/x.png' }).match(/<button[^>]*data-do=[^>]*>/g);
+    assert.equal(buttons.length, 3, kind);
+    for (const b of buttons) assert.match(b, / disabled>$/);
+  }
+  assert.match(readFileSync(new URL('gallery/package.css', import.meta.url), 'utf8'), /\[data-do\]:disabled \{[^}]*opacity/, 'and they look off');
+});
+
 test('the order is title, stage, controls, facts', () => {
   const h = html(), at = ['<h1>', 'id="stage"', 'class="toy"', 'class="id"', 'class="strip"', 'class="quiet"', 'id="details"'].map((s) => h.indexOf(s));
   assert.ok(at.every((v, i) => v > (at[i - 1] ?? -1)), at.join());

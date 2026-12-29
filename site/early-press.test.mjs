@@ -1,4 +1,4 @@
-// "Hear Juno" on the Talking page answers a press made before the wall has loaded.
+// "Hear Juno" on the Talking page answers a press made before the wall, or the faces further down, have loaded.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -51,4 +51,16 @@ test('if the wall never loads, an early press ends in "Try again"', async () => 
   assert.equal(page.act.firstElementChild.textContent, 'Try again');
   assert.match(page.note.textContent, /didn’t load/);
   assert.ok(page.sounds[0].closed && !page.attributes.has('aria-disabled'));
+});
+
+test('a voice that starts before the faces have loaded finds nothing else to stop, and no error', () => {
+  const text = read('demo/voice/gallery.js'), cut = text.indexOf('await (await json('); // everything before the first download
+  const code = text.slice(0, text.lastIndexOf('\n', cut)).replace(/^import .*$/gm, '');
+  const player = () => { const heard = []; return { playing: false, paused: 0, buttons: { play: {}, replay: { addEventListener() {} }, save: { disabled: true } }, pause() { this.paused++; }, addEventListener: (type, f) => heard.push(f), change: () => heard.forEach((f) => f()) }; };
+  const wall = player(), lower = player(), other = { append() {}, addEventListener() {} };
+  const document = { getElementById: (id) => (id === 'player' ? lower : other), querySelectorAll: () => [wall, lower] };
+  new Function('document', 'matchMedia', 'dress', code)(document, () => ({ matches: false }), () => {});
+  wall.playing = lower.playing = true;
+  wall.change();
+  assert.deepEqual([wall.paused, lower.paused], [0, 1]);
 });

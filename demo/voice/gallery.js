@@ -18,6 +18,9 @@ session.append(replay, save);
 player.addEventListener('change', () => { if (!save.disabled) session.hidden = false; });
 replay.addEventListener('click', () => player.scrollIntoView({ block: 'center', behavior: system.matches ? 'auto' : 'smooth' }));
 
+// The line all the faces say, and the sound that is playing. The players below can start before the faces have loaded.
+let p, tracks, context, playing = null, words = -2;
+
 // One voice at a time: whatever starts, the rest of the page goes quiet.
 const players = [...document.querySelectorAll('as-talk')];
 const hush = (but) => { for (const p of players) if (p !== but && p.playing) p.pause(); };
@@ -39,7 +42,6 @@ for (const f of faces) {
 await Promise.all(faces.map((f) => f.ready));
 
 // The utterance on its own, starting at 0 and spoken by one shared agent.
-let p, tracks, context, playing = null, words = -2;
 function fresh() {
   p = new Performance({ type: 'performance', format: file.header.format });
   p.add({ at: 0, type: 'voice.start', agent: 'all', data: { utterance: 'u', text: source.text } });

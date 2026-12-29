@@ -45,6 +45,7 @@ try {
     free();
     body.edge(b.dataset.do === 'left' ? -1 : 1);
   });
+  for (const b of all('[data-do]')) b.disabled = false;
   box.classList.add('ready');
 } catch (e) {
   console.error('sprite:', e);

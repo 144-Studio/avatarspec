@@ -54,7 +54,9 @@ export function createLinks(root) {
     const page = PAGES.find((x) => x.file.startsWith(`${d}/`) && x.path === `/${d}/`);
     if (page) return page.path;
     if (LISTINGS.includes(d)) return folderUrl(d);
-    if (d === 'packages') return '/packages/';
+    // A package has a page of its own, and a folder of packages is the gallery.
+    if (planned.has(`${d}/avatar.json`)) return `/${d}/`;
+    if (d === 'packages' || [...planned].some((f) => f.startsWith(`${d}/`) && d.startsWith('packages/') && f.endsWith('/avatar.json'))) return '/gallery/';
     return null;
   };
 
@@ -110,4 +112,4 @@ export function createLinks(root) {
  * A listing's size column: "folder", or bytes or kilobytes.
  * @param {{ size?: number }} row
  */
-export const sizeLabel = ({ size }) => (size === undefined ? 'folder' : size < 1024 ? `${size} B` : `${(size / 1024).toFixed(1)} KB`);
+export const sizeLabel = ({ size }) => (size === undefined ? 'folder' : size < 1024 ? `${size} B` : size < 1024 ** 2 ? `${(size / 1024).toFixed(1)} KB` : `${(size / 1024 ** 2).toFixed(1)} MB`);

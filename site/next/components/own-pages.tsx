@@ -59,7 +59,7 @@ export function BrandMarks() {
     <div className="brand-marks">
       <figure><div className="brand-tile"><Mark id="mark-brand-a" /></div><figcaption><a href="/brand/mark.svg">mark.svg</a> · 20 px and up</figcaption></figure>
       <figure><div className="brand-tile"><Mark id="mark-brand-b" eyes={false} /></div><figcaption><a href="/brand/mark-16.svg">mark-16.svg</a> · under 20 px</figcaption></figure>
-      <figure><div className="brand-tile brand-word"><span className="brand"><Mark id="mark-brand-c" /><span>avatarspec</span></span></div><figcaption>The wordmark, set in Atkinson Hyperlegible Mono</figcaption></figure>
+      <figure><div className="brand-tile brand-word"><span className="brand"><Mark id="mark-brand-c" /><span>avatarspec</span></span></div><figcaption>The wordmark, set in Anybody</figcaption></figure>
     </div>
   );
 }

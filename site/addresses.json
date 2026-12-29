@@ -81,6 +81,14 @@
    "next",
    "under-a-strict-policy"
   ],
+  "/docs/packages/": [
+   "content",
+   "rebuilding",
+   "the-generator-packages",
+   "the-l2-sprite-package",
+   "the-minimal-l0-package",
+   "what-the-converter-checks"
+  ],
   "/docs/producers/": [
    "checklist-before-you-call-it-conforming",
    "content",
@@ -105,7 +113,8 @@
   ],
   "/gallery/": [
    "content",
-   "howto-title"
+   "howto-title",
+   "made"
   ],
   "/gallery/3d/": [
    "content",
@@ -199,100 +208,287 @@
    "what-the-converter-checks"
   ],
   "/packages/bears-states/": [
-   "content"
+   "content",
+   "details",
+   "doing",
+   "others",
+   "sizes",
+   "story",
+   "use"
   ],
   "/packages/blockbuddies/": [
    "content"
   ],
   "/packages/blockbuddies/gritty-sphinx/": [
-   "content"
+   "content",
+   "details",
+   "doing",
+   "sizes",
+   "story",
+   "use"
   ],
   "/packages/blockbuddies/heavy-kakapo/": [
-   "content"
+   "content",
+   "details",
+   "doing",
+   "sizes",
+   "story",
+   "use"
   ],
   "/packages/blockbuddies/trench-trawler/": [
-   "content"
+   "content",
+   "details",
+   "doing",
+   "sizes",
+   "story",
+   "use"
   ],
   "/packages/cats-states/": [
-   "content"
+   "content",
+   "details",
+   "doing",
+   "others",
+   "sizes",
+   "story",
+   "use"
   ],
   "/packages/clay-states/": [
-   "content"
+   "content",
+   "details",
+   "doing",
+   "others",
+   "sizes",
+   "story",
+   "use"
   ],
   "/packages/critters-states/": [
-   "content"
+   "content",
+   "details",
+   "doing",
+   "others",
+   "sizes",
+   "story",
+   "use"
   ],
   "/packages/cutouts-states/": [
-   "content"
+   "content",
+   "details",
+   "doing",
+   "others",
+   "sizes",
+   "story",
+   "use"
   ],
   "/packages/dogs-states/": [
-   "content"
+   "content",
+   "details",
+   "doing",
+   "others",
+   "sizes",
+   "story",
+   "use"
   ],
   "/packages/initial-face-states/": [
-   "content"
+   "content",
+   "details",
+   "doing",
+   "others",
+   "sizes",
+   "story",
+   "use"
   ],
   "/packages/jonna-kids-states/": [
-   "content"
+   "content",
+   "details",
+   "doing",
+   "others",
+   "sizes",
+   "story",
+   "use"
   ],
   "/packages/jonna-states/": [
-   "content"
+   "content",
+   "details",
+   "doing",
+   "others",
+   "sizes",
+   "story",
+   "use"
   ],
   "/packages/line-face-states/": [
-   "content"
+   "content",
+   "details",
+   "doing",
+   "others",
+   "sizes",
+   "story",
+   "use"
   ],
   "/packages/lorelei-neutral-states/": [
-   "content"
+   "content",
+   "details",
+   "doing",
+   "others",
+   "sizes",
+   "story",
+   "use"
   ],
   "/packages/lorelei-states/": [
-   "content"
+   "content",
+   "details",
+   "doing",
+   "others",
+   "sizes",
+   "story",
+   "use"
   ],
   "/packages/marbles-states/": [
-   "content"
+   "content",
+   "details",
+   "doing",
+   "others",
+   "sizes",
+   "story",
+   "use"
   ],
   "/packages/minimal-l0/": [
-   "content"
+   "content",
+   "details",
+   "sizes",
+   "story",
+   "use"
   ],
   "/packages/moods-states/": [
-   "content"
+   "content",
+   "details",
+   "doing",
+   "others",
+   "sizes",
+   "story",
+   "use"
   ],
   "/packages/notionists-neutral-states/": [
-   "content"
+   "content",
+   "details",
+   "doing",
+   "others",
+   "sizes",
+   "story",
+   "use"
   ],
   "/packages/notionists-states/": [
-   "content"
+   "content",
+   "details",
+   "doing",
+   "others",
+   "sizes",
+   "story",
+   "use"
   ],
   "/packages/open-peeps-states/": [
-   "content"
+   "content",
+   "details",
+   "doing",
+   "others",
+   "sizes",
+   "story",
+   "use"
   ],
   "/packages/pixel-art-neutral-states/": [
-   "content"
+   "content",
+   "details",
+   "doing",
+   "others",
+   "sizes",
+   "story",
+   "use"
   ],
   "/packages/pixel-art-states/": [
-   "content"
+   "content",
+   "details",
+   "doing",
+   "others",
+   "sizes",
+   "story",
+   "use"
   ],
   "/packages/pixelbot-states/": [
-   "content"
+   "content",
+   "details",
+   "doing",
+   "others",
+   "sizes",
+   "story",
+   "use"
   ],
   "/packages/polybot-l3/": [
-   "content"
+   "content",
+   "details",
+   "doing",
+   "sizes",
+   "story",
+   "use"
   ],
   "/packages/shape-face-states/": [
-   "content"
+   "content",
+   "details",
+   "doing",
+   "others",
+   "sizes",
+   "story",
+   "use"
   ],
   "/packages/sprouts-states/": [
-   "content"
+   "content",
+   "details",
+   "doing",
+   "others",
+   "sizes",
+   "story",
+   "use"
   ],
   "/packages/thumbs-states/": [
-   "content"
+   "content",
+   "details",
+   "doing",
+   "others",
+   "sizes",
+   "story",
+   "use"
   ],
   "/packages/toon-adventurer/": [
-   "content"
+   "content",
+   "details",
+   "doing",
+   "sizes",
+   "story",
+   "use"
+  ],
+  "/packages/understudy/": [
+   "content",
+   "details",
+   "doing",
+   "sizes",
+   "story",
+   "use"
   ],
   "/packages/voxel-art-states/": [
-   "content"
+   "content",
+   "details",
+   "doing",
+   "others",
+   "sizes",
+   "story",
+   "use"
   ],
   "/packages/voxel-bot-states/": [
-   "content"
+   "content",
+   "details",
+   "doing",
+   "others",
+   "sizes",
+   "story",
+   "use"
   ],
   "/registry/": [
    "content",
@@ -522,6 +718,7 @@
   "/adapters/package.json",
   "/adapters/producer.mjs",
   "/adapters/vercel-ui-stream.mjs",
+  "/as-avatar.js",
   "/brand/apple-touch-icon.png",
   "/brand/favicon.svg",
   "/brand/fonts/OFL-mono.txt",
@@ -635,6 +832,7 @@
   "/packages/sprouts-states/avatar.json",
   "/packages/thumbs-states/avatar.json",
   "/packages/toon-adventurer/avatar.json",
+  "/packages/understudy/avatar.json",
   "/packages/voxel-art-states/avatar.json",
   "/packages/voxel-bot-states/avatar.json",
   "/registry/LICENSE",
@@ -689,6 +887,10 @@
   "/adapters/": "/mappings/",
   "/component/": "/docs/component/",
   "/demo/": "/gallery/",
-  "/getting-started/": "/docs/hosts/"
+  "/gallery/3d/": "/packages/understudy/",
+  "/gallery/sprite/": "/packages/toon-adventurer/",
+  "/getting-started/": "/docs/hosts/",
+  "/packages/": "/gallery/",
+  "/packages/blockbuddies/": "/gallery/"
  }
 }

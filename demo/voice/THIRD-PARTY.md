@@ -11,6 +11,7 @@ For the talking faces and their player, which are a draft.
 | `faces/{gritty-sphinx,heavy-kakapo,trench-trawler}.json` | The Block Buddies package (art CC0 1.0, code MIT). The names and marks are not licensed | CC0 1.0 |
 | `faces/minimal-l0.json` | This repository | CC0 1.0 |
 | `exchange/*.flac` | Speech made with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M), stock voices `af_heart` and `am_puck` | Model and voices: Apache-2.0 |
+| `line.flac` | Speech made with Kokoro-82M, stock voice `am_puck` | Model and voice: Apache-2.0 |
 | `voice/listener-model.js` | Trained here on computer-made speech: 18 stock Kokoro voices, and the Piper voices `ljspeech`, `norman` and `kristin` | Ours. Training voices: Apache-2.0, and public domain per their model cards |
 
 Each face file names its creator and licence. Its mouths are the style's own, or drawn for this project and CC0 1.0 too. No voice is a clone made for this project.

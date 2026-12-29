@@ -12,7 +12,7 @@ There are four fidelity levels. L0, Still, is one still per core state. L1, Anim
 
 ## The smallest package
 
-L0 is a still per core state, `idle`, `listening`, `thinking`, `working`, `speaking`, `needs-you`, `error` and `offline`: PNG at 64 and 512 px, SVG optional beside it. `label` is what a host reads out, with `{name}` for the agent's name. This is adapted from the `minimal-l0` [sample package](/packages/):
+L0 is a still per core state, `idle`, `listening`, `thinking`, `working`, `speaking`, `needs-you`, `error` and `offline`: PNG at 64 and 512 px, SVG optional beside it. `label` is what a host reads out, with `{name}` for the agent's name. This is adapted from the `minimal-l0` [sample package](/gallery/):
 
 ```json
 {
@@ -65,4 +65,4 @@ A package carries its own licence: the required `license` member gives `code` an
 
 ## Publish it
 
-Serve the folder from any `https:` origin with `avatar.json` at the root; hosts accept only `https:` and `data:` sources. Keep the URLs stable: a changed hash is a changed avatar. An agent names its package in its own manifest or card, or at `/.well-known/avatarspec.json` on its host. The [reference component](/docs/component/) loads packages only from its own origin; a host of your own follows the [host contract](/docs/hosts/). The sample packages live at [/packages/](/packages/); the [gallery](/gallery/) shows them at every size and mood.
+Serve the folder from any `https:` origin with `avatar.json` at the root; hosts accept only `https:` and `data:` sources. Keep the URLs stable: a changed hash is a changed avatar. An agent names its package in its own manifest or card, or at `/.well-known/avatarspec.json` on its host. The [reference component](/docs/component/) loads packages only from its own origin; a host of your own follows the [host contract](/docs/hosts/). The [gallery](/gallery/) shows the sample packages.

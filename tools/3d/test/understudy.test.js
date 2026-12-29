@@ -1,4 +1,4 @@
-// What the 3D page says about Understudy must be true of the file it offers.  node --test tools/3d/test/
+// What its package page says about Understudy must be true of the file it offers.  node --test tools/3d/test/
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -7,15 +7,16 @@ import { join } from 'node:path';
 import { EXPRESSION } from '../../../demo/wall/motion.js';
 import { Performance } from '../../../voice/performance.js';
 
-const dir = join(import.meta.dirname, '../../../demo/3d'), page = readFileSync(join(dir, 'index.html'), 'utf8');
-const file = readFileSync(join(dir, /href="([^"]+\.vrm)" download/.exec(page)[1]));
+const root = join(import.meta.dirname, '../../..'), dir = join(root, 'demo/3d'), pack = join(root, 'packages/understudy');
+const manifest = JSON.parse(readFileSync(join(pack, 'avatar.json'), 'utf8')), file = readFileSync(join(pack, manifest.body.model.file));
 const gltf = JSON.parse(file.subarray(20, 20 + file.readUInt32LE(12))), vrm = gltf.extensions.VRMC_vrm;
 
 test('it is a VRM 1.0 file, released under CC0', () => {
   assert.equal(vrm.specVersion, '1.0');
   assert.equal(vrm.meta.otherLicenseUrl, 'https://creativecommons.org/publicdomain/zero/1.0/');
   assert.equal(vrm.meta.creditNotation, 'unnecessary');
-  assert.match(page, /CC0 character with all 15 mouth shapes/);
+  assert.equal(manifest.license.art, 'CC0-1.0');
+  assert.match(manifest.summary, /fifteen mouth shapes and five emotions/);
 });
 
 test('all 15 mouth shapes are there, and each is its own', () => {
@@ -25,9 +26,13 @@ test('all 15 mouth shapes are there, and each is its own', () => {
   assert.equal(new Set(binds.map((b) => JSON.stringify(b))).size, 15);
 });
 
-test('the size on the page is the size of the file', () => {
-  assert.equal(/([\d.]+ MB), VRM 1\.0/.exec(page)[1], `${(file.length / 1e6).toFixed(1)} MB`);
+test('it has five emotions, and the page offers each', () => {
+  const words = JSON.parse(readFileSync(join(root, 'site/gallery/words.json'), 'utf8'));
+  assert.deepEqual(Object.keys(words.emotions).slice(1).sort(), ['angry', 'happy', 'relaxed', 'sad', 'surprised']);
+  assert.ok(Object.keys(words.emotions).slice(1).every((e) => vrm.expressions.preset[e]?.morphTargetBinds.length));
 });
+
+test('the home page uses the same file', () => assert.ok(file.equals(readFileSync(join(root, 'demo/wall/understudy-stack.vrm')))));
 
 test('the recording uses every mouth shape before it says so', () => {
   const [u] = Performance.parse(readFileSync(join(dir, 'understudy/hello.ndjson'), 'utf8')).utterances.values();

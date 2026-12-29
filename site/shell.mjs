@@ -1,6 +1,7 @@
 // The header and footer every page on the site shares, whichever builder makes it, and the pages they may link to.
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { planPackages } from './packages.mjs';
 import { DOC_CONTENT, FOOTER, LISTINGS, MOUNTS, NAV, PAGES, SITE, folderUrl } from './config.mjs';
 import { createLinks } from './links.mjs';
 import { esc } from './paths.mjs';
@@ -28,7 +29,8 @@ export function createShell(root) {
   // Every page the site will have, known up front so the nav, sidebars and footer never link to a page
   // that is not built (a demo branch that has not merged yet, a docs page nobody has written).
   const { hasDemo } = createLinks(root);
-  const planned = new Set(['/', '/docs/', '/docs/hosts/', '/brand/', '/license/', ...PAGES.map((p) => p.path)]);
+  const packagePages = planPackages(root, () => false).files.filter((f) => f.endsWith('/avatar.json')).map((f) => `/${f.slice(0, -'avatar.json'.length)}`);
+  const planned = new Set(['/', '/gallery/', ...packagePages, '/docs/', '/docs/hosts/', '/brand/', '/license/', ...PAGES.map((p) => p.path)]);
   const has = (href) => planned.has(href) || /\.(txt|json|md)$/.test(href);
   for (const dir of LISTINGS) if (existsSync(join(root, dir))) planned.add(folderUrl(dir));
   for (const mount of MOUNTS) for (const [dir] of mount.tabs) {

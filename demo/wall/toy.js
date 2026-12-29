@@ -4,37 +4,38 @@
 import * as THREE from '../3d/vendor/three.module.js';
 import { GLTFLoader } from '../3d/vendor/GLTFLoader.js';
 import { VRMLoaderPlugin, VRMUtils } from '../3d/vendor/three-vrm.module.min.js';
+import { fetchModel } from '../3d/fetch-model.js';
 import { EXPRESSION, planSpeech, smoothstep } from './motion.js';
 
 const REST = [0, 0.3, 0.2], TALK = [-0.62, 0.34, 1.05]; // an arm, in radians from hanging straight: forward, to the side, elbow
 const GROUND = 0xbfe0ef;
 const EMOTIONS = ['happy', 'surprised', 'relaxed', 'sad', 'angry'];
 
-async function loadCharacter(url) {
+async function loadCharacter(url, integrity) {
   // A model file can name outside images and buffers. Refuse every address except the blob: ones made for pictures inside
   // the file, and decode those through an <img>, which the page's policy allows.
   const manager = new THREE.LoadingManager();
   manager.setURLModifier((u) => { if (!u.startsWith('blob:')) throw new Error('the model names a file outside itself'); return u; });
   const loader = new GLTFLoader(manager);
   loader.register((parser) => { parser.textureLoader = new THREE.TextureLoader(manager); return new VRMLoaderPlugin(parser); });
-  const res = await fetch(url, { mode: 'same-origin', redirect: 'error', referrerPolicy: 'no-referrer' });
-  if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
-  const { userData: { vrm } } = await loader.parseAsync(await res.arrayBuffer(), '');
+  const { userData: { vrm } } = await loader.parseAsync(await fetchModel(url, { integrity }), '');
   if (!vrm) throw new Error('not a VRM file');
   VRMUtils.removeUnnecessaryVertices(vrm.scene);
   return vrm;
 }
 
 /**
- * Returns draw(s, t, { reduced, gaze, wide, blink, plain, turn, emotion }), which says whether the mouth is open or moving: s is Performance.at()
+ * Returns draw(s, t, { reduced, gaze, wide, blink, plain, turn, emotion, pose }), which says whether the mouth is open or moving: s is Performance.at()
  * for the agent, t the moment in milliseconds, gaze where to look (-1 to 1 each way), wide how wide the eyes are.
  * With plain it does not smile: its mouth is level, a little concerned, and its hand stays down.
  * turn is how far the whole body is turned, in radians (to its left is more). emotion is one of EMOTIONS, held until it
  * changes, in place of the page's own smile and brows; it goes on talking and blinking.
+ * pose(vrm, { reduced }) may change the pose and the face before they are drawn (demo/3d/vrma.js).
  * `shot` frames it another way: [metres from top to bottom, height of the middle].
+ * `integrity` is the model's hash in its package's manifest; without one it is not checked.
  */
-export async function createToy(canvas, url, { shot } = {}) {
-  const vrm = await loadCharacter(url);
+export async function createToy(canvas, url, { shot, integrity } = {}) {
+  const vrm = await loadCharacter(url, integrity);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
   renderer.shadowMap.enabled = true;
@@ -81,7 +82,7 @@ export async function createToy(canvas, url, { shot } = {}) {
     camera.updateProjectionMatrix();
   }
 
-  return (s, t, { reduced = false, gaze = { x: 0, y: 0 }, wide = 0, blink = false, plain = false, turn: around = 0, emotion = null } = {}) => {
+  return (s, t, { reduced = false, gaze = { x: 0, y: 0 }, wide = 0, blink = false, plain = false, turn: around = 0, emotion = null, pose = null } = {}) => {
     frame();
     const now = performance.now(), dt = Math.min(0.1, (now - life.at) / 1000);
     life.at = now;
@@ -131,6 +132,7 @@ export async function createToy(canvas, url, { shot } = {}) {
     show('lookRight', Math.max(0, -gaze.x));
     show('lookUp', Math.max(0, -gaze.y));
     show('lookDown', Math.max(0, gaze.y));
+    pose?.(vrm, { reduced });
     vrm.update(dt);
     renderer.render(scene, camera);
     return Object.values(talk.weights).some((w) => w > 0.03);

@@ -218,6 +218,15 @@ async function press() {
   talk.play();
 }
 
+/** The first press, when it came before the wall could answer it. `sound` was opened during that press. */
+export async function begin(sound) {
+  if (trouble) { sound?.close().catch(() => {}); return; } // the button now offers to try again
+  talk.context ??= sound;
+  trying = started = true;
+  show();
+  try { await talk.play(); } finally { trying = false; }
+}
+
 act.addEventListener('click', press);
 wall.addEventListener('click', () => { if (talk.playing || !talk.finished) press(); });
 // The space bar cuts in at once, on the way down. The button would also answer it on the way up: that one is dropped.
@@ -258,8 +267,10 @@ async function converse(again = false) {
   }
 }
 
+/** Settles once the button can answer a press. */
+export const loaded = converse().then(frame);
 const ready = Promise.all([
-  converse().then(frame),
+  loaded,
   add('buddy', () => drawnFace('.buddy', 'gritty-sphinx', {
     at: [[54.67, 33.33], [78.67, 33.33]], art: '<circle r="7.5" fill="#1d1721"/>', grow: 1.22,
   })),

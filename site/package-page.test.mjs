@@ -57,6 +57,14 @@ test('a name with quotes or tags in it stays a name in the code people copy', ()
   }
 });
 
+test('the tag\'s limits are told for avatars that walk or turn, and for no others', () => {
+  const at = words.package.flat.split('{')[0], line = (p) => html({ p }).match(new RegExp(`${at}([^<]*)`))?.[1];
+  assert.equal(line({ capabilities: ['walks'] }), 'walk.');
+  assert.equal(line({ capabilities: ['talks'], format: '3d' }), 'turn.');
+  assert.equal(line({ capabilities: ['walks'], format: '3d' }), 'walk or turn.');
+  assert.equal(line({}), undefined);
+});
+
 test('the order is title, stage, controls, facts', () => {
   const h = html(), at = ['<h1>', 'id="stage"', 'class="toy"', 'class="id"', 'class="strip"', 'class="quiet"', 'id="details"'].map((s) => h.indexOf(s));
   assert.ok(at.every((v, i) => v > (at[i - 1] ?? -1)), at.join());

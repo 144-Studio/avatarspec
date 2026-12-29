@@ -15,6 +15,7 @@
   .tabs::-webkit-scrollbar { display: none; }
   .tabs ul { flex-wrap: nowrap; gap: 25px; margin: 0; padding: 0 calc(var(--pad) - 8px); width: max-content; }
   .tabs a { min-height: 44px; padding: 0 8px; white-space: nowrap; }
+  .tabs a:focus-visible { outline-offset: -2px; border-radius: 8px; } /* inside the tab: a row that scrolls cuts off what is outside it */
   .tabs a[aria-current="page"] { scroll-initial-target: nearest; } /* where supported, the row opens on the current tab */
 }
 

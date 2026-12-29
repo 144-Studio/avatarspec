@@ -12,6 +12,8 @@ cd site/dist
 python3 -m http.server 8137                  # then open http://localhost:8137/
 ```
 
+`node site/publish.mjs install` and `node site/publish.mjs build` run all of these, as CI and the host do. Then they check `site/dist` against the two files `npm run site:record` writes: `vercel.json` at the root and `site/published.sha256`.
+
 Run these in this order. `build:site` starts `site/dist` again from nothing, so join again after each one: without the join, the site has its own plainer version of the document pages.
 
 `packages/` is the sample packages repository, mounted as a git submodule pinned by commit. Check it out before building: clone with `git clone --recurse-submodules`, or run `git submodule update --init` in an existing clone. The CI checkout needs `submodules: true`. A build without it fails its check: `site/check.mjs` refuses a site with no package in `packages/`. From it the site publishes only the package folders, `PACKAGES.md`, `README.md`, `LICENCES.md` and `LICENSES/`: never its `tools/`, `.github/`, `.git` file or any other dotfile. `site/packages.mjs` also lists the file types a package folder may publish; any other type, or a symbolic link, fails the build.

@@ -3,15 +3,14 @@
 // Each voice plays in its own page at real speed, so a run takes about as long as one voice's clips.
 
 import { readdirSync, readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
+import { options, playwright } from '../cli.mjs';
 import { serve } from '../serve.mjs';
 import { scoreSentence, total, truthOf } from './score.mjs';
 import { loudness, readWav } from './wav.mjs';
 
-const args = {};
-for (let i = 2; i < process.argv.length; i += 2) args[process.argv[i].replace(/^--/, '')] = process.argv[i + 1];
-const { chromium } = createRequire(import.meta.url)(resolve(args.playwright));
+const args = options(['playwright', 'audio']);
+const { chromium } = playwright(args);
 const server = await serve({ mounts: { audio: resolve(args.audio) } });
 const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--mute-audio'] });
 const pct = (list, q) => [...list].sort((a, b) => a - b)[Math.min(list.length - 1, Math.floor(list.length * q))];

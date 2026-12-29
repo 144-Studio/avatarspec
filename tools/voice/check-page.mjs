@@ -3,19 +3,19 @@
 // Exits 1 if any check fails.
 
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
 import { Performance } from '../../voice/performance.js';
+import { chosen, options, playwright } from './cli.mjs';
 import { serve } from './serve.mjs';
 
-const args = {};
-for (let i = 2; i < process.argv.length; i += 2) args[process.argv[i].replace(/^--/, '')] = process.argv[i + 1];
-const { chromium } = createRequire(import.meta.url)(resolve(args.playwright));
+const args = options(['playwright']);
+const { chromium } = playwright(args);
 const shots = args.shots && resolve(args.shots);
 if (shots) mkdirSync(shots, { recursive: true });
 const server = await serve(), url = `${server.url}/demo/voice/`;
 const browser = await chromium.launch({ executablePath: args.browser, args: ['--autoplay-policy=no-user-gesture-required', '--mute-audio'] });
 let failed = 0;
+const parts = { exchange, wall, phone, live, canvas }, run = chosen(args.only, Object.keys(parts));
 const check = (name, ok, detail = '') => { if (!ok) failed++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail === '' ? '' : `: ${detail}`}`); };
 const errors = [];
 async function open(options = {}) {
@@ -204,8 +204,7 @@ async function canvas() {
   await context.close();
 }
 
-const parts = { exchange, wall, phone, live, canvas };
-await Promise.all((args.only ?? Object.keys(parts).join(',')).split(',').map((k) => parts[k]().catch((e) => check('ran to the end', false, e.message))));
+await Promise.all(run.map((k) => parts[k]().catch((e) => check('ran to the end', false, e.message))));
 check('no page errors', !errors.length, errors.slice(0, 5).join(' | '));
 await browser.close();
 server.close();

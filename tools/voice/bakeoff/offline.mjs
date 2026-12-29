@@ -10,13 +10,13 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { options } from '../cli.mjs';
 import { scoreSentence, total, truthOf } from './score.mjs';
 import { readWav, loudness } from './wav.mjs';
 import { loadWawa, to48k } from './wawa.mjs';
 import { Listener } from '../../../voice/listener.js';
 
-const args = {};
-for (let i = 2; i < process.argv.length; i += 2) args[process.argv[i].replace(/^--/, '')] = process.argv[i + 1];
+const args = options(['headaudio', 'wawa', 'audio']);
 const ha = resolve(args.headaudio);
 const { Processor } = await import(pathToFileURL(join(ha, 'modules/processor.mjs')));
 const { Training } = await import(pathToFileURL(join(ha, 'modules/training.mjs')));
@@ -87,6 +87,7 @@ const METHODS = {
 };
 
 if (args.only) for (const k of Object.keys(METHODS)) if (!k.startsWith(args.only)) delete METHODS[k];
+if (!Object.keys(METHODS).length) throw new Error(`no method starts with "${args.only}"`);
 // One audio delay per method for every voice: a player can't pick a different one for each speaker. --delay fixes it.
 const delays = args.delay ? [Number(args.delay)] : [0, 20, 40, 60, 80, 100, 120];
 const voices = [];

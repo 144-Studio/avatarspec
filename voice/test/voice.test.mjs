@@ -616,6 +616,71 @@ test('a live voice ends the file that plays: its sound stops and its speakers ar
   assert.equal(p.playing, false, 'a play() that was still getting ready does not start afterwards');
 });
 
+test('a live voice cannot be paused, and its mouth keeps moving', async (t) => {
+  const { player, hear } = await browser(t), p = await player();
+  assert.equal(p.buttons.play.disabled, false, 'the file can be played');
+  const voice = await hear(p, 'a', new MediaStream()), { live } = p;
+  assert.equal(p.buttons.play.disabled, true);
+  p.context.currentTime = 1;
+  p.pause(); p.seek(0);
+  assert.ok(p.playing && p.hearing && p.live === live, 'nothing changes');
+  assert.equal(p.live.utterances.get(voice.utterance).end, null);
+  voice.end();
+  assert.equal(p.buttons.play.disabled, false);
+  assert.ok(!p.playing && !p.hearing);
+});
+
+/** Answers for the network: `give(name, body)` ends the wait for that file, and no body means it failed. */
+function network(t) {
+  const real = globalThis.fetch, waiting = new Map();
+  t.after(() => { globalThis.fetch = real; });
+  globalThis.fetch = (url) => new Promise((yes) => { waiting.set(new URL(url).pathname.slice(1), yes); });
+  return (name, body) => waiting.get(name)(new Response(body ?? '', { status: body === undefined ? 404 : 200 }));
+}
+const settled = () => new Promise((r) => { setImmediate(r); });
+const talkFile = (id, cast) => [{ type: 'performance', format: FORMAT, durationMs: 1000, cast }, { at: 0, type: 'voice.start', agent: 'a', data: { utterance: id, text: 'One.' } }].map((x) => JSON.stringify(x)).join('\n');
+
+test('a file whose face does not load cannot be played, and the next one can', async (t) => {
+  const { asked, player } = await browser(t), give = network(t), p = await player();
+  const loading = p.load(talkFile('u1', { a: { face: 'a.json' } }), 'https://example.org/');
+  assert.equal(p.buttons.play.disabled, true, 'its face is still on the way');
+  await p.play();
+  give('a.json');
+  await assert.rejects(loading, /a\.json: HTTP 404/);
+  await p.play();
+  assert.ok(!p.playing && !asked.length, 'no sound was asked for');
+  assert.equal(p.buttons.play.disabled, true);
+  await p.load(talkFile('u2', { a: {} }));
+  assert.equal(p.buttons.play.disabled, false);
+  const pressed = p.play(); asked.at(-1).yes(); await pressed;
+  assert.equal(p.playing, true);
+  p.stop();
+});
+
+test('of two files the later one is shown, whichever arrives first', async (t) => {
+  const { player } = await browser(t), give = network(t), shown = (p) => [...p.script.utterances.keys()].join();
+  let p = await player();
+  p.attributeChangedCallback('src', null, 'one.ndjson'); const first = p.ready;
+  p.attributeChangedCallback('src', 'one.ndjson', 'two.ndjson');
+  give('two.ndjson', talkFile('u2')); await p.ready;
+  give('one.ndjson', talkFile('u1')); await first;
+  assert.equal(shown(p), 'u2', 'the first file arrived last');
+
+  p = await player();
+  const slow = p.load(talkFile('u1', { a: { face: 'a.json' } }), 'https://example.org/');
+  await p.load(talkFile('u2'));
+  give('a.json', '{}'); await slow;
+  assert.equal(shown(p), 'u2', 'the face of the first arrived last');
+  assert.equal(p.faces.size, 0);
+
+  p = await player();
+  p.attributeChangedCallback('src', null, 'one.ndjson'); const failing = p.ready;
+  await p.load(talkFile('u2'));
+  give('one.ndjson'); await assert.rejects(failing); await settled();
+  assert.equal(p.note.textContent, '', 'and a late failure is not shown beside it');
+  assert.equal(shown(p), 'u2');
+});
+
 test('a live voice that fails changes nothing for the one before', async (t) => {
   const { audioSession, player, hear, typeWith, Node, closeAll } = await browser(t);
   const foreign = Object.assign(new Node(), { foreign: true }); // a Web Audio node of another context

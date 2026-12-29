@@ -2,14 +2,13 @@
 //   node tools/voice/check-limits.mjs --playwright <playwright-core folder> [--browser <executable>]
 import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
-import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { options, playwright } from './cli.mjs';
+import { LIMITS } from '../../voice/performance.js';
 import { serve } from './serve.mjs';
 
-const args = {};
-for (let i = 2; i < process.argv.length; i += 2) args[process.argv[i].replace(/^--/, '')] = process.argv[i + 1];
-const { chromium } = createRequire(import.meta.url)(resolve(args.playwright));
+const args = options(['playwright']);
+const { chromium } = playwright(args);
 const root = new URL('../../', import.meta.url), asked = [], speech = readFileSync(new URL('demo/voice/exchange/u2.flac', root));
 const wav = (seconds, rate = 8000) => { const n = seconds * rate, b = Buffer.alloc(44 + n * 2); b.write('RIFF', 0); b.writeUInt32LE(36 + n * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(rate, 24); b.writeUInt32LE(rate * 2, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 2, 40); return b; };
 /** Face files past a limit: too many drawings, a blink style that makes every picture huge, and a picture that is large sixty-four times over. */
@@ -33,7 +32,7 @@ const server = createServer((req, res) => {
   else if (req.url === '/speech.flac') res.writeHead(200).end(speech);
   else if (req.url === '/away.wav') res.writeHead(302, { location: '/landed.wav' }).end();
   else if (req.url === '/short.wav') res.writeHead(200).end(wav(1));
-  else if (/^\/long\d+\.wav$/.test(req.url)) res.writeHead(200).end(wav(800)); // 13 MB here, about 146 MB unpacked
+  else if (/^\/long\d+\.wav$/.test(req.url)) res.writeHead(200).end(wav(800)); // 13 MB here, about 146 MB unpacked where sound plays at 48 kHz
   else if (req.url === '/dense.wav') res.writeHead(200).end(wav(100, 48000)); // 9 MB here, about 18 MB unpacked
   else if (req.url === '/many.json' || req.url === '/blinks.json' || req.url === '/seam.json' || req.url === '/large.json' || req.url === '/parts.json' || req.url === '/heavy.json' || req.url === '/own.json') res.writeHead(200).end(face(req.url));
   else if (req.url === '/endless.wav' || req.url === '/endless.json') { res.writeHead(200); const chunk = Buffer.alloc(2 ** 20, 32), more = () => { while (!res.destroyed && res.write(chunk)); }; res.on('drain', more); more(); }
@@ -58,7 +57,7 @@ const attempt = (sounds, cast, on = page) => on.evaluate(async ({ sounds, cast, 
   talk.note.textContent = '';
   try { await talk.load(lines.map((l) => JSON.stringify(l)).join('\n'), url); await talk.play(); } catch (e) { error = e.message; }
   const played = (await Promise.allSettled([...talk.sounds.values()])).filter((s) => s.status === 'fulfilled').length;
-  const r = { error, played, note: talk.note.textContent, ms: Math.round(performance.now() - began), unpacked: talk.unpacked };
+  const r = { error, played, note: talk.note.textContent, ms: Math.round(performance.now() - began), unpacked: talk.unpacked, rate: talk.context?.sampleRate };
   talk.stop();
   return r;
 }, { sounds, cast, url });
@@ -85,8 +84,9 @@ asked.length = 0;
 r = await attempt(Array.from({ length: 600 }, (_, i) => `short${i}.wav`), cast);
 const names = new Set(asked.filter((a) => /short/.test(a.path)).map((a) => a.path)).size;
 ok('no more than 500 sounds are asked for', names === 500, names);
-r = await attempt([1, 2, 3, 4, 5, 6].map((n) => `long${n}.wav`), cast);
-ok('sound that unpacks to too much is stopped', r.played > 0 && r.played < 5, `${r.played} of 6 unpacked, ${Math.round(r.unpacked / 2 ** 20)} MB`);
+r = await attempt(Array.from({ length: 12 }, (_, i) => `long${i + 1}.wav`), cast);
+const fit = Math.floor(LIMITS.unpacked / (800 * r.rate * 4)); // a browser unpacks sound at the speed of the speakers: 3 fit at 48 kHz, 6 at the 24 kHz of some headsets
+ok('sound that unpacks to too much is stopped', fit > 0 && fit < 12 && r.played === fit, `${r.played} of 12 unpacked at ${r.rate / 1000} kHz, where ${fit} fit`);
 
 /** Loads and plays a file with one sound used `uses` times, and says how much of it was used and how long the page was busy. */
 const reuse = (audio, uses, { save = false, faces = cast } = {}) => page.evaluate(async ({ audio, uses, save, url, faces }) => {
@@ -108,7 +108,7 @@ const reuse = (audio, uses, { save = false, faces = cast } = {}) => page.evaluat
 r = await reuse('speech.flac', 20_000);
 ok('one sound used 20,000 times is played no more than 500 times, and the page answers', r.playing && r.used > 0 && r.used <= 500 && /could not be played/.test(r.note) && r.worst < 1000, `${r.used} times, longest wait for a frame ${r.worst} ms`);
 r = await reuse('long1.wav', 20);
-ok('each use of a long sound counts towards what is unpacked', r.playing && r.used === 3 && /could not be played/.test(r.note), `${r.used} of 20, longest wait for a frame ${r.worst} ms`);
+ok('each use of a long sound counts towards what is unpacked', r.playing && r.used === fit && /could not be played/.test(r.note), `${r.used} of 20, longest wait for a frame ${r.worst} ms`);
 r = await reuse('dense.wav', 12, { save: true });
 ok('a saved session is never too big to open again', r.used === 12 && r.saved > 2 ** 20 && r.saved <= 64 * 2 ** 20, `${Math.round(r.saved / 2 ** 20)} MB`);
 for (const [name, faces] of [['too many drawings', { many: { name: 'A', face: 'many.json' } }], ['a blink that makes them huge', { blinks: { name: 'A', face: 'blinks.json' } }], ['a blink style that starts where two parts meet', { seam: { name: 'A', face: 'seam.json' } }], ['pictures that are too much together', Object.fromEntries(Array.from({ length: 64 }, (_, i) => [`g${i}`, { name: 'G', face: 'large.json' }]))],

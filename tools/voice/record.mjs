@@ -3,13 +3,13 @@
 // The phone-size recording is a desktop browser window at a phone's size, not a real phone.
 
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
+import { chosen, options, playwright } from './cli.mjs';
 import { serve } from './serve.mjs';
 
-const args = {};
-for (let i = 2; i < process.argv.length; i += 2) args[process.argv[i].replace(/^--/, '')] = process.argv[i + 1];
-const { chromium } = createRequire(import.meta.url)(resolve(args.playwright)), out = resolve(args.out);
+const args = options(['playwright', 'out']);
+if (args.only) chosen(args.only, ['wall']);
+const { chromium } = playwright(args), out = resolve(args.out);
 mkdirSync(out, { recursive: true });
 const server = await serve();
 const browser = await chromium.launch({ channel: 'chromium', args: ['--mute-audio', '--auto-accept-this-tab-capture'] });
@@ -100,7 +100,7 @@ async function still(name, small) {
   await context.close();
 }
 
-if (args.only === 'wall') await filmWall();
+if (args.only) await filmWall();
 else await Promise.all([
   still('still', false), still('still-64px', true),
   film('ten-seconds', { viewport: { width: 1100, height: 900 } }),

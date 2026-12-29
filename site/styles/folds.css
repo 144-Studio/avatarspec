@@ -12,3 +12,15 @@
 .is-streams .about { margin-top: var(--as-space-5); }
 .is-streams .about p { margin: 0 0 var(--as-space-2); }
 .is-streams .about p:last-child { padding-bottom: var(--as-space-3); }
+
+/* On a phone a table marked to stack shows each row as a block: its name, then every other value under its column's name. */
+@media (max-width: 639.98px) {
+  .prose .is-stacked { overflow: visible; mask-image: none; animation: none; }
+  .is-stacked :is(table, tbody, tr, td) { display: block; width: auto; min-width: 0; }
+  .is-stacked thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .is-stacked tr { padding: var(--as-space-3); }
+  .is-stacked td { padding: 0; overflow-wrap: anywhere; }
+  .is-stacked td code { white-space: normal; }
+  .is-stacked td + td { margin-top: var(--as-space-2); }
+  .is-stacked td + td::before { content: attr(data-column); content: attr(data-column) / ""; display: block; font-size: var(--as-text-sm); color: var(--as-ink-soft); }
+}

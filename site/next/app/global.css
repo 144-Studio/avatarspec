@@ -140,11 +140,13 @@ main[data-layout-main] { max-width: none; margin: 0; padding: 0; }
 @media (hover: hover) {
   .prose figure:not(:hover, :focus-within) > div:has(> button) { opacity: 0; }
 }
-/* On a touch screen it is always there, so it gets a strip of its own above the code. */
+/* On a touch screen it is always there, so it gets a column of its own and the code scrolls beside it, never under it. */
 @media (hover: none) {
-  .prose figure:has(pre) > div:has(> button) { top: 0; right: 0; }
-  .prose figure:has(pre) > div > button { min-width: 44px; min-height: 44px; }
-  .prose figure pre { padding-top: 44px; }
+  .prose figure:has(> div > button) { background: var(--as-surface); border-radius: var(--as-radius); }
+  .prose figure > div:has(> button) { top: 0; right: 0; backdrop-filter: none; }
+  .prose figure > div > button { min-width: 44px; min-height: 44px; }
+  .prose figure > div:has(> button) + div { margin-right: 44px; }
+  .prose figure > div:has(> button) + div > pre { min-height: 44px; padding-block: 12px; box-sizing: border-box; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; }

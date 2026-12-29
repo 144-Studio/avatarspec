@@ -437,18 +437,26 @@ function bubble(ctx, x, y, kind, { alpha = 1, muted = false } = {}) {
 
 /**
  * A state chip with its bottom edge at y, centred on x. With `beside`, it goes next to a name tag of that width
- * instead: on the left, or on the right when the room's edge or one of the `others` (screen positions) is there.
+ * instead: on the left, on the right when the room's edge or one of the `others` (screen positions) is there, or
+ * above the tag when both sides are taken, or below the `feet`. Returns how far up it went, so a bubble can clear it.
  */
-function chip(ctx, x, y, state, beside = null, others = []) {
+function chip(ctx, x, y, state, beside = null, others = [], feet = y) {
   const text = state;
+  let up = 0;
   ctx.save();
   ctx.font = '500 12px system-ui, sans-serif';
   const w = ctx.measureText(text).width + 12;
   if (beside !== null) {
     const off = beside / 2 + 3 + w / 2;
-    const free = (cx) => cx - w / 2 >= 2 && cx + w / 2 <= view.w - 2 && !others.some(([ox, oy]) =>
-      Math.abs(ox - cx) < (view.card + w) / 2 && y > oy - view.card - LABEL - 2 && y - 16 < oy);
-    x += !free(x - off) && free(x + off) ? off : -off;
+    const free = (cx, cy = y) => cx - w / 2 >= 2 && cx + w / 2 <= view.w - 2 && !others.some(([ox, oy]) =>
+      Math.abs(ox - cx) < (view.card + w) / 2 && cy > oy - view.card - LABEL - 2 && cy - 16 < oy);
+    if (free(x - off)) x -= off;
+    else if (free(x + off)) x += off;
+    else {
+      const aside = [0, 4, -4, 8, -8, 12, -12, 16, -16, 20, -20, 24, -24], clear = (cy) => aside.find((d) => free(x + d, cy)); // clear of a neighbour
+      const over = clear(y - LABEL), under = feet + 28;
+      if (over === undefined && under <= view.h && clear(under) !== undefined) { x += clear(under); y = under; } else { up = LABEL; y -= up; x += over ?? 0; }
+    }
   }
   x = Math.min(view.w - w / 2 - 2, Math.max(w / 2 + 2, x));
   ctx.fillStyle = colors.page;
@@ -462,6 +470,7 @@ function chip(ctx, x, y, state, beside = null, others = []) {
   ctx.textBaseline = 'middle';
   ctx.fillText(text, x, y - 8);
   ctx.restore();
+  return up;
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -590,9 +599,10 @@ function render() {
       }
       const label = badgeText(exprs.get(id)?.expression);
       // In a narrow room a chip at the sprite's shoulder would cover its face, so it goes up beside the name tag.
+      b.up = 0;
       if (label && view.w < FULL_ROOM) {
         const others = [...where.values()].filter((o) => o.id !== id).map((o) => o.xy);
-        chip(octx, w.xy[0], top - 5, label, b.name.offsetWidth, others);
+        b.up = chip(octx, w.xy[0], top - 5, label, b.name.offsetWidth, others, w.xy[1]);
       } else if (label) chip(octx, w.xy[0] + view.cell * 0.55, top + 18, label);
       b.el.style.transform = `translate(${(w.xy[0] - 36).toFixed(1)}px, ${(top - LABEL - 2).toFixed(1)}px)`;
       b.el.style.zIndex = String(Math.round(w.p[2] * 100));
@@ -607,7 +617,7 @@ function render() {
     const b = where.get(ix.to);
     if (!a || !b) continue;
     const headOf = (id, w) => (bodies.get(id)?.body.kind === 'sprite' && bodies.get(id).top !== undefined ? bodies.get(id).top : w.xy[1] - view.card);
-    const above = (w) => [w.xy[0], headOf(w.id, w) - LABEL - 8];
+    const above = (w) => [w.xy[0], headOf(w.id, w) - LABEL - 8 - (bodies.get(w.id)?.up ?? 0)];
     if (ix.phase === 'proposed' || ix.phase === 'accepted' || ix.phase === 'anchored' || ix.phase === 'scheduled') {
       bubble(octx, ...above(a), ix.verb);
     } else if (ix.phase === 'playing') {

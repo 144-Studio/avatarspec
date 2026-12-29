@@ -1,6 +1,7 @@
 // Runs axe-core on every page of a built site, in light and dark, under the headers its vercel.json gives each address.
 //   npm run check:a11y                after the site is built and joined (site/README.md)
 //   node site/a11y.mjs site/joined    checks another build, such as the preview from site/join.mjs
+// It also points at every avatar in the home page's crowd on two narrow screens: no name may make the page scroll sideways.
 // It drives the Chrome already on the machine and downloads nothing. Set CHROME to use another Chromium.
 
 import { existsSync, readFileSync, statSync } from 'node:fs';
@@ -9,11 +10,12 @@ import { createRequire } from 'node:module';
 import { dirname, extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
-import { pagesIn } from './paths.mjs';
+import { pageAddress, pagesIn } from './paths.mjs';
 import { sourcePattern } from './policy.mjs';
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.apng': 'image/apng', '.webp': 'image/webp', '.woff2': 'font/woff2' };
 const NAMED_WITHIN = 15_000; // ms
+const EDGE = 4; // px between a name and the edge of the screen
 const RULES = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
 
 /** Serve `dist` on this machine only, with the headers of every rule in its vercel.json that matches the address. */
@@ -22,6 +24,8 @@ export async function serve(dist) {
   const rules = JSON.parse(readFileSync(join(root, 'vercel.json'), 'utf8')).headers.map((r) => ({ pattern: sourcePattern(r.source), headers: r.headers }));
   const server = createServer((req, res) => {
     const { pathname } = new URL(req.url, 'http://localhost');
+    const address = pageAddress(pathname);
+    if (address !== pathname) { res.writeHead(308, { Location: address }).end(); return; } // as the host does
     let file = join(root, normalize(decodeURIComponent(pathname)));
     if (file.startsWith(root) && existsSync(file) && statSync(file).isDirectory()) file = join(file, 'index.html');
     const found = file.startsWith(root) && existsSync(file) && statSync(file).isFile();
@@ -97,6 +101,36 @@ export async function checkA11y(dist, { known = {}, parallel = 4, launch = {} } 
   return { problems: problems.sort(), runs };
 }
 
+/** The names in the home page's crowd that do not fit on a narrow screen (WCAG 1.4.10 asks for no sideways scroll at 320). */
+export async function checkNames(dist, { widths = [320, 359], launch = {} } = {}) {
+  const browser = await chromium.launch({ ...launch, chromiumSandbox: true });
+  const site = await serve(dist);
+  const problems = [];
+  try {
+    await Promise.all(widths.map(async (width) => {
+      const page = await browser.newPage({ viewport: { width, height: 800 }, reducedMotion: 'reduce' });
+      await page.goto(`${site.origin}/`, { waitUntil: 'networkidle' });
+      const tiles = await page.locator('#crowd a').all();
+      if (!tiles.length) problems.push(`/ (${width} wide): the crowd has no avatars to check`);
+      for (const tile of tiles) {
+        await tile.hover();
+        const { name, shown, room } = await tile.evaluate((a) => {
+          const tag = a.querySelector('.tag'), { left, right } = tag.getBoundingClientRect();
+          return { name: a.getAttribute('aria-label').split(',')[0], shown: tag.textContent, room: Math.min(left, document.documentElement.clientWidth - right) };
+        });
+        if (shown !== name) problems.push(`/ (${width} wide): pointing at ${name} shows "${shown}"`);
+        if (room < EDGE) problems.push(`/ (${width} wide): the name ${name} is ${room.toFixed(1)} px from the edge of the screen, and needs ${EDGE}`);
+      }
+      const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      if (over > 0) problems.push(`/ (${width} wide): the page scrolls sideways by ${over} px once every name has been shown`);
+    }));
+  } finally {
+    await browser.close();
+    site.close();
+  }
+  return problems.sort();
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const { A11Y_KNOWN } = await import('./config.mjs');
   const dist = process.argv[2] ? resolve(process.argv[2]) : join(dirname(fileURLToPath(import.meta.url)), 'dist');
@@ -105,7 +139,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     process.exit(1);
   }
   const launch = process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: 'chrome' };
-  const { problems, runs } = await checkA11y(dist, { known: A11Y_KNOWN, launch });
+  const [{ problems, runs }, names] = await Promise.all([checkA11y(dist, { known: A11Y_KNOWN, launch }), checkNames(dist, { launch })]);
+  problems.push(...names);
   for (const p of problems) console.error(`  ${p}`);
   console.log(problems.length ? `a11y: ${problems.length} new problem(s) in ${runs} runs` : `a11y: no new problems in ${runs} runs`);
   process.exitCode = problems.length ? 1 : 0;

@@ -100,7 +100,7 @@ export const FOLDED_ITEMS = {
 };
 
 // Docs pages whose tables stack on a phone. The others are easier to read as tables.
-export const STACKED_TABLES = ['/docs/component/', '/conformance/'];
+export const STACKED_TABLES = ['/docs/component/', '/conformance/', '/streams/'];
 
 // Repository folders served at another site path. Demos resolve their data relative to the page, so each
 // demo's index.html is set in the site's shell in place, in its own folder. A mount whose folder does not

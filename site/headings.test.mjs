@@ -1,7 +1,7 @@
 // Tests for heading addresses and section links. Run: node --test site/headings.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { foldSections, headingIds, linkSections, plainText, sectionNumber, splitSections } from './headings.mjs';
+import { foldSections, headingIds, linkSections, plainText, sectionNumber, splitSections, stackTables } from './headings.mjs';
 
 test('a heading keeps the address it was published with', () => {
   const id = headingIds();
@@ -44,4 +44,14 @@ test('links section references to headings that exist, outside code, links and h
   assert.deepEqual(splitSections('See §3.2, not §9.', numbered), ['See ', { text: '§3.2', id: '3-2-precedence' }, ', not §9.']);
   assert.equal(linkSections('<p>§3.2 <code>§3.2</code> <a href="/x">§3.2</a></p><h2>§3.2</h2>', numbered),
     '<p><a href="#3-2-precedence">§3.2</a> <code>§3.2</code> <a href="/x">§3.2</a></p><h2>§3.2</h2>');
+});
+
+test('a stacked table names each value and keeps its roles', () => {
+  const html = '<div class="table-wrap" tabindex="0"><table>\n<thead>\n<tr>\n<th>Demo</th>\n<th>What <em>it</em> shows</th>\n</tr>\n</thead>\n<tbody><tr>\n<td>a</td>\n<td>b</td>\n</tr>\n<tr>\n<td>c</td>\n<td>d</td>\n</tr>\n</tbody></table></div>';
+  const out = stackTables(html);
+  assert.match(out, /^<div class="table-wrap is-stacked" tabindex="0"><table role="table">/);
+  assert.deepEqual([...out.matchAll(/<td role="cell" data-column="([^"]*)">(\w)/g)].map((m) => [m[1], m[2]]), [['Demo', 'a'], ['What it shows', 'b'], ['Demo', 'c'], ['What it shows', 'd']]);
+  assert.equal(out.match(/role="row"/g).length, 3);
+  assert.equal(out.match(/role="columnheader"/g).length, 2);
+  assert.equal(stackTables('<table><tr><td>x</td></tr></table>'), '<table><tr><td>x</td></tr></table>', 'only tables in a wrap');
 });

@@ -399,6 +399,47 @@ When a package or declaration points at an asset elsewhere, a host MUST accept o
 
 **Server-side fetches.** When the fetching party is a server (a proxying host, the well-known lookup of §7.8 step 3, a `package.url` in a stream snapshot), a stranger's URL can point it at its own local services or its network. Such a host MUST resolve the name first and refuse loopback, private ([RFC 1918](https://www.rfc-editor.org/rfc/rfc1918)), carrier-grade NAT (`100.64.0.0/10`, which Tailscale uses), link-local, unique-local, multicast and unspecified addresses, IPv4-mapped IPv6 (`::ffff:a.b.c.d`), NAT64 prefixes (`64:ff9b::/96`) and the host's own public addresses, MUST connect to the exact address it checked (never resolve a second time), MUST re-apply the check to every redirect and follow at most three, MUST cap response size (§8.4) and time (about 10 s), and SHOULD fetch from an egress that cannot reach its own network.
 
+### 7.10 Experimental members
+
+These members of `avatar.json` are OPTIONAL and `experimental`: they may change or go before 1.0. A package without them is complete, and one that uses them stays valid for a host that does not know them. Their shapes are in [`schema/0.1/avatar-experimental.json`](schema/0.1/avatar-experimental.json), apart from the manifest schema. A host MUST ignore a member that does not have its shape, and MUST NOT refuse the package for it.
+
+| Member | Type | Meaning |
+|---|---|---|
+| `version` | string | the package's own version; semantic versioning RECOMMENDED |
+| `summary` | string | one short line in plain words, at most 120 characters, for a card or the top of a page; `description` stays the full text |
+| `tags` | array of strings | words to search by, lower case |
+| `samples` | relative path | generators: the file that lists the sample avatars |
+| `mouth` | object | a drawn face whose mouth can follow speech. `set`: the mouth set it draws (VOICE.md §6.1). `file`: the mouth pictures, one `.json` file of at most 128 KB, in the draft face-file format of the reference voice player |
+| `color.stage` | `#RRGGBB` | the background that suits this avatar; without it, a host MAY use `color.ground` |
+| `origin` | object | where the art came from, below |
+
+**Origin.** Art is often passed on: one person draws it, a project adapts it, a package adapts it again. `origin.steps` lists those steps, oldest first, and the last one is this package. Each step has `by` (REQUIRED: one or more `{ "name", "url" }`, the `url` OPTIONAL) and, all OPTIONAL, `title` (the work's name), `url` (where it is), `license` (an SPDX id), `licenseUrl` and `changes` (what these people changed). `origin.note` holds anything that does not fit a step.
+
+```json
+"origin": {
+  "steps": [
+    { "by": [{ "name": "Pablo Stanley" }], "title": "Open Peeps", "url": "https://www.openpeeps.com/", "license": "CC0-1.0" },
+    { "by": [{ "name": "DiceBear" }], "url": "https://www.dicebear.com/styles/open-peeps/", "license": "CC0-1.0", "changes": null },
+    { "by": [{ "name": "Avatar Spec contributors" }], "license": "CC0-1.0", "changes": "Added small marks that show a state." }
+  ]
+}
+```
+
+- `null` means "not recorded": someone looked and found nothing. A missing member says nothing either way. An author MUST NOT guess.
+- A step whose `license` is missing or `null` is treated as one whose licence is not known. A host MUST NOT say that no credit is needed unless that is true of every step.
+- `license.art` (§7.2) stays the licence of the package. `origin` explains it and never overrides it.
+- A short credit is the names in the first step, then the other names as those who adapted it: "Pablo Stanley, adapted by DiceBear and Avatar Spec contributors".
+- `origin` is what the package says about itself. Anyone can write any name in it, and it proves neither who made the art nor its licence. A host MUST NOT present it with a mark or wording that suggests someone checked it, and SHOULD show which catalog or address the package came from beside it.
+
+**Text.** Every string here is untrusted text (§8.2), shown as text and never as markup. `version`, `summary`, `name`, `title` and `license` are one line. They hold no control characters, line breaks, direction controls (U+061C, U+200E, U+200F, U+202A to U+202E), zero-width spaces (U+200B, U+FEFF), invisible marks (U+2060 to U+206F) or tag characters (U+E0000 to U+E007F), and at least one character that shows. `note` and `changes` follow the same rule, but may also hold new lines. The joiners U+200C and U+200D are allowed, because some languages and emoji need them. A host SHOULD cut a long text it shows.
+
+**Links.** `url` and `licenseUrl` are `https:` addresses with a host and no user part (nothing before an `@`), written only in the characters a URL allows.
+
+- Where a link's text is a name or a title, a host MUST show the address's real host next to it, in its `xn--` form when it is not plain ASCII.
+- A host opens a link only when a person chooses it, and sends no referrer.
+- A host MUST NOT fetch these addresses by itself, not even for a preview or an icon.
+- An address inside `note` or `changes` stays plain text.
+
 ---
 
 ## 8. The host contract

@@ -15,6 +15,8 @@ const root = dirname(here); // the repository root
 const show = (p) => relative(root, p).split(sep).join('/');
 const readJson = (p) => JSON.parse(readFileSync(p, 'utf8'));
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+/** The mouth pictures' file. mouth is experimental (SPEC.md §7.10): one that names no .json file is ignored, and accounts for no file. */
+const mouthFile = (m) => (isObj(m.mouth) && typeof m.mouth.file === 'string' && m.mouth.file.endsWith('.json') ? m.mouth.file : null);
 const has = (o, k) => isObj(o) && Object.prototype.hasOwnProperty.call(o, k);
 const byCodeUnit = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -498,6 +500,10 @@ function selfChecks() {
       ['an atlas and its data over 2 MB together fail', (m, f) => { m.body = { atlas: { image: 'a.png', data: 'a.json' } }; f['a.png'] = png(2048, 1_900_000); f['a.json'] = Buffer.alloc(100_001, ' '); }],
       ['an atlas that is no raster fails', (m, f) => { m.body = { atlas: { image: 'a.bin' } }; f['a.bin'] = 'x'; }],
       ['a machine over 50 KB fails', (m, f) => { m.body = { machine: 'm.json' }; f['m.json'] = Buffer.alloc(50_001, ' '); }],
+      ['a mouth over 128 KB fails', (m, f) => { m.mouth = { set: 'shapes-6', file: 'mouth.json' }; f['mouth.json'] = Buffer.from('{}'.padEnd(128_001)); }],
+      ...['page.html', 'x.js', 'mouth.json.html'].map((file) => [`a mouth file named ${file} fails`, (m, f) => { m.mouth = { set: 'shapes-6', file }; m.integrity = { [file]: 'sha256-' }; f[file] = '{}'; }]),
+      ...['<script>1</script>', '[]', 'null', ''].map((body) => [`a mouth file holding ${JSON.stringify(body)} fails`, (m, f) => { m.mouth = { set: 'shapes-6', file: 'mouth.json' }; f['mouth.json'] = body; }]),
+      ['a mouth file no mouth member names fails', (m, f) => listed(m, f, 1, 'mouth', '.json', () => Buffer.from('{}'))],
       ['a 90 KB still of 50,000 px fails', (m, f) => { m.assets.L0.files.glad = 'glad.png'; f['glad.png'] = png(50_000, 90_000); }],
       ['a still 2049 px high fails', (m, f) => { m.assets.L0.files.glad = 'glad.png'; f['glad.png'] = png(64, 10_000, [], 2049); }],
       ['a loop over 2048 px fails', (m, f) => { l1(m, { idle: 'l.webp' }); f['l.webp'] = webp(2049, 1_000, 'animated'); }],
@@ -538,6 +544,8 @@ function selfChecks() {
       ['samples with the pixels their names say', (m, f) => samples(m, f, 10_000, named(256))],
       ['an L3 package at its tier cap', (m, f) => model(m, f, 'lite', 2_500_000)],
       ['an L2 body with its atlas at 2 MB and its machine at 50 KB', (m, f) => { m.body = { atlas: { image: 'a.png', data: 'a.json' }, machine: 'm.json' }; f['a.png'] = png(2048, 1_900_000); f['a.json'] = Buffer.alloc(100_000, ' '); f['m.json'] = Buffer.alloc(50_000, ' '); }],
+      ['a mouth at 128 KB', (m, f) => { m.mouth = { set: 'shapes-6', file: 'mouth.json' }; f['mouth.json'] = Buffer.from('{}'.padEnd(128_000)); }],
+      ['a mouth of another shape is ignored', (m) => { m.mouth = 'smile'; }],
       ['a generator whose index lists its samples', (m, f) => samples(m, f, 64_000)],
       ['an SVG, an L1 set, a Lottie file and an atlas at their exact caps', (m, f) => { f['idle.svg'] = Buffer.alloc(128_000, ' '); l1(m, { greet: 'l.json' }); f['l.json'] = Buffer.alloc(64_000, ' '); for (let i = 0; i < 5; i++) { m.assets.L1.files[`x-${i}`] = `l${i}.webp`; f[`l${i}.webp`] = webp(256, 400_000, 'animated'); } m.body = { atlas: { image: 'atlas.png' } }; f['atlas.png'] = png(2048, 2_000_000); }],
       ['an animated WebP (VP8X flag) is a loop', (m, f) => { m.assets.L1 = { formats: ['image/webp'], files: { idle: 'idle.webp' } }; f['idle.webp'] = webp(256, 400_000, 'animated'); }],
@@ -685,6 +693,7 @@ function fileReferences(m) {
     if (has(m.body, 'machine')) add('body.machine', m.body.machine);
     addMap('body.clips', m.body.clips, false);
   }
+  if (mouthFile(m)) add('mouth.file', m.mouth.file);
   // license.marks is a relative file or a URL; only the file form is a path.
   if (isObj(m.license) && typeof m.license.marks === 'string' && !/^[A-Za-z][A-Za-z0-9+.-]*:/.test(m.license.marks)) add('license.marks', m.license.marks);
   return refs;
@@ -982,7 +991,7 @@ function manifestChecks() {
 // The closed list of root documents: README, LICENCES, LICENSE, THIRD-PARTY or VENDOR as .md or .txt, and checks.json.
 const PACKAGE_DOC = /^(avatar\.json|checks\.json|(README|LICENCES|LICENSE|THIRD-PARTY|VENDOR)\.(md|txt))$/i;
 const FORMAT_EXT = { 'image/png': '.png', 'image/apng': '.apng', 'image/webp': '.webp', 'image/jpeg': '.jpg', 'image/svg+xml': '.svg', 'image/gif': '.gif', 'image/avif': '.avif', 'application/json': '.json', 'application/json+lottie': '.json', 'application/zip+dotlottie': '.lottie', 'application/x-rive': '.riv' };
-const BUDGET = { stillSmall: 20_000, stillLarge: 100_000, svg: 128_000, l0Set: 512_000, l0All: 2_000_000, loop: 512 * 1024, lottie: 64_000, l1Package: 2_000_000, l1Clips: 12, atlas: 2_000_000, machine: 50_000, unlisted: 2_000_000, side: 2048 };
+const BUDGET = { stillSmall: 20_000, stillLarge: 100_000, svg: 128_000, l0Set: 512_000, l0All: 2_000_000, loop: 512 * 1024, lottie: 64_000, l1Package: 2_000_000, l1Clips: 12, atlas: 2_000_000, machine: 50_000, mouth: 128_000, unlisted: 2_000_000, side: 2048 };
 const L3_DOWNLOAD = { lite: 5_000_000, standard: 10_000_000, rich: 50_000_000 }; // by budget.L3.tier
 const MODEL_EXT = ['.glb', '.gltf', '.vrm', '.vrma']; // a model, its variants and its animation files
 // The raster extensions and the format their bytes must be. GIF and AVIF are formats of no L0 or L1 set and the
@@ -1188,7 +1197,7 @@ function memoryTree(contents, links = []) {
 /**
  * The files outside every set (SPEC.md §8.4): each is an image, which counts toward one 2 MB total for the package,
  * or is reached by a member that accounts for it. The atlas image and its data are together at most 2 MB, the
- * machine 50 KB, and the model files (body.model.file and every other .glb, .gltf, .vrm or .vrma) together the
+ * machine 50 KB, the mouth pictures (§7.10) 128 KB, and the model files (body.model.file and every other .glb, .gltf, .vrm or .vrma) together the
  * download cap of budget.L3.tier. Renderer files, index files and documents have no cap in §8.4. Any other file,
  * such as one only an integrity key names, belongs to no budget and is a failure.
  */
@@ -1202,6 +1211,13 @@ function outsideSetProblems(m, tree, outside, indexFiles) {
   if (total(atlasFiles) > BUDGET.atlas) problems.push(`body.atlas: image and data are ${kb(total(atlasFiles))}, over 2 MB`);
   const machine = members(body, ['machine']);
   if (total(machine) > BUDGET.machine) problems.push(`${machine[0]}: machine ${kb(total(machine))} is over 50 KB`);
+  const mouth = [mouthFile(m)].filter((p) => tree.files.has(p));
+  if (total(mouth) > BUDGET.mouth) problems.push(`${mouth[0]}: mouth ${kb(total(mouth))} is over 128 KB`);
+  else for (const p of mouth) {
+    let holds = null;
+    try { holds = JSON.parse(tree.files.get(p).read().toString('utf8')); } catch { /* reported below */ }
+    if (!isObj(holds)) problems.push(`${p}: the mouth file does not hold a JSON object`);
+  }
 
   const modelMember = members(body.model, ['file']);
   const models = [...tree.files.keys()].filter((p) => modelMember.includes(p) || MODEL_EXT.includes(extOf(p)));
@@ -1213,7 +1229,7 @@ function outsideSetProblems(m, tree, outside, indexFiles) {
   }
 
   const marks = members(m.license, ['marks']).filter((p) => /\.(md|txt)$/i.test(p));
-  const accounted = new Set([...atlasFiles, ...machine, ...models, ...marks, ...indexFiles, ...members(m.renderer, ['entry', 'definition', 'descriptor'])]);
+  const accounted = new Set([...atlasFiles, ...machine, ...mouth, ...models, ...marks, ...indexFiles, ...members(m.renderer, ['entry', 'definition', 'descriptor'])]);
   const images = outside.filter((p) => isImage(p) && !atlasFiles.includes(p));
   if (total(images) > BUDGET.unlisted) problems.push(`package: ${count(images.length, 'image')} outside every set, ${kb(total(images))} in total, over 2 MB`);
   for (const p of outside) {

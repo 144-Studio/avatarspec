@@ -7,7 +7,8 @@
 //   2. Every example manifest validates against schema/0.1/avatar.json: the files
 //      examples/**/*.avatar.json, examples/**/avatar.json and the avatar.json of every
 //      folder under packages/, at any depth, that holds one (node_modules, dist and packages/.git skipped;
-//      only when a packages/ folder exists).
+//      only when a packages/ folder exists). Our own manifests must also match schema/0.1/avatar-experimental.json;
+//      for anyone else's, a host ignores an experimental member that does not (SPEC.md §7.10).
 //   3. Every examples/**/*.sse transcript is read line by line. Each data payload is
 //      checked against the schema for its `type`. A type with no schema here is
 //      skipped and named in the line for that file.
@@ -177,10 +178,10 @@ const manifests = [
   ...examples.filter((file) => file.endsWith('.avatar.json') || basename(file) === 'avatar.json'),
   ...packageManifests()
 ];
-const validateManifest = compiled(`${SCHEMA_BASE}avatar.json`);
+const validateManifest = compiled(`${SCHEMA_BASE}avatar.json`), validateExperimental = compiled(`${SCHEMA_BASE}avatar-experimental.json`);
 for (const file of manifests) {
-  if (!validateManifest) {
-    line(false, show(file), 'schema/0.1/avatar.json did not compile');
+  if (!validateManifest || !validateExperimental) {
+    line(false, show(file), 'schema/0.1/avatar.json or avatar-experimental.json did not compile');
     continue;
   }
   let manifest;
@@ -190,9 +191,34 @@ for (const file of manifests) {
     line(false, show(file), `not valid JSON: ${oneLine(error.message)}`);
     continue;
   }
-  if (validateManifest(manifest)) line(true, show(file));
-  else line(false, show(file), summarize(validateManifest.errors));
+  if (!validateManifest(manifest)) line(false, show(file), summarize(validateManifest.errors));
+  else if (!validateExperimental(manifest)) line(false, show(file), `experimental member: ${summarize(validateExperimental.errors)}`);
+  else line(true, show(file));
 }
+
+// What the experimental schema takes and refuses (SPEC.md §7.10).
+const by = (name, more = {}) => ({ origin: { steps: [{ by: [{ name, ...more }] }] } });
+const EXPERIMENTAL = [
+  [true, 'names in any alphabet, joiners and emoji', ...['Zoë', '王小明', 'علی‌رضا', '👩‍🚀 Studio', 'O’Neil & Co.'].map((n) => by(n))],
+  [false, 'a name with a control character, a line break, a direction control, a zero-width space, an invisible mark or a tag character', ...['a\u0007b', 'a\nb', 'a\u2028b', 'a\u202Eb', 'a\u2066b', 'a\u061Cb', 'a\u200Bb', 'a\uFEFFb', 'a\u2060b', 'a\u206Fb', 'a\u{E0041}b', 'a\u{E007F}'].map((n) => by(n))],
+  [false, 'a name that shows nothing', ...['', '   ', '\u200D', '\u3164', '\u2800', '\u{E0100}'].map((n) => by(n))],
+  [true, 'a new line in a note and in changes', { origin: { note: 'a\nb', steps: [{ by: [{ name: 'a' }], changes: 'a\nb' }] } }],
+  [false, 'a direction control in a note, changes, title, license, version or summary, or a summary too long', { origin: { ...by('a').origin, note: 'a\u202Eb' } }, ...['changes', 'title', 'license'].map((k) => ({ origin: { steps: [{ by: [{ name: 'a' }], [k]: 'a\u202Eb' }] } })), { version: '1\u202E0' }, { summary: 'a\u202Eb' }, { summary: 'a\nb' }, { summary: 'a'.repeat(121) }],
+  [true, 'null for not recorded', { origin: { steps: [{ by: [{ name: 'a' }], title: null, url: null, license: null, licenseUrl: null, changes: null }] } }],
+  [true, 'plain https: links', ...['https://example.com', 'https://example.com:8443/a?b#c', 'https://xn--bcher-kva.example/', 'https://example.com/@name', "https://example.com/a_(b)/~c%20d?e=1&f='g'#h"].map((url) => by('a', { url }))],
+  [false, 'a link with a user part, without a host or not https:', ...['https://example.com@other.example/', 'https://a:b@other.example/', 'https://', 'https:///a', 'https://:443/', 'https://@/', 'http://example.com/', 'javascript:alert(1)', 'https://bücher.example/'].map((url) => by('a', { url }))],
+  [true, 'a mouth in a .json file', { mouth: { set: 'shapes-6', file: 'art/mouth.json' } }],
+  [false, 'a mouth in any other file', ...['page.html', 'x.js', 'mouth.json.html', '../mouth.json'].map((file) => ({ mouth: { set: 'shapes-6', file } }))]
+];
+for (const [ok, name, ...cases] of EXPERIMENTAL) {
+  const wrong = validateExperimental ? cases.filter((c) => validateExperimental(c) !== ok) : cases;
+  line(wrong.length === 0, `avatar-experimental.json ${ok ? 'takes' : 'refuses'} ${name}`, wrong.length ? JSON.stringify(wrong[0]) : '');
+}
+
+// A validator may skip format, so the pattern alone has to refuse a bad address.
+const address = new RegExp(readJson(join(schemaDir, 'avatar-experimental.json')).$defs.webAddress.pattern, 'u');
+const badAddresses = ['a\nb', 'a\n', 'a b', 'a\u202Eb', 'a"b', 'a<b', 'a\\b', 'a[b', 'bü'].map((path) => `https://example.com/${path}`).filter((url) => address.test(url));
+line(badAddresses.length === 0, 'avatar-experimental.json refuses a link with other characters, by its pattern alone', badAddresses.length ? JSON.stringify(badAddresses[0]) : '');
 
 // 3. The example stream transcripts.
 const streamValidators = new Map();

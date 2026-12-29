@@ -1,0 +1,20 @@
+/* ---------- worlds ---------- */
+
+.worlds-page h1 { margin: 0 0 var(--as-space-2); font: var(--as-weight-display) var(--as-text-3xl)/1.12 var(--as-font-display); letter-spacing: var(--as-tracking-display); }
+.worlds-page .lede { margin: 0 0 var(--as-space-5); max-width: 48ch; }
+.worlds { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 32px 24px; list-style: none; margin: 0; padding: 0; }
+.worlds a { display: grid; color: var(--as-ink); text-decoration: none; border-radius: 16px; }
+.worlds a:focus-visible { outline-offset: 6px; }
+.worlds img { width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 16px; background: var(--as-surface); margin-bottom: 12px; }
+.worlds .name { font: 600 var(--as-text-lg)/1.3 var(--as-font-text); }
+.worlds .text { color: var(--as-ink-soft); }
+.worlds a:hover .name { text-decoration: underline; text-underline-offset: 4px; }
+
+/* A picture with a light and a dark version shows the one the page is in. The other is not downloaded. */
+.worlds .in-dark { display: none; }
+:root[data-theme="dark"] .worlds .in-dark { display: block; }
+:root[data-theme="dark"] .worlds .in-light { display: none; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .worlds .in-dark { display: block; }
+  :root:not([data-theme="light"]) .worlds .in-light { display: none; }
+}

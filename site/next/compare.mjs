@@ -13,8 +13,8 @@ const decode = (s) => s.replace(/&(?:#x([0-9a-f]+)|#(\d+)|(\w+));/gi, (m, hex, d
   hex ? String.fromCodePoint(parseInt(hex, 16)) : dec ? String.fromCodePoint(Number(dec)) : ENTITIES[name] ?? m));
 const attributes = (tag) => Object.fromEntries([...tag.matchAll(/\s([\w:-]+)(?:="([^"]*)")?/g)].map((m) => [m[1].toLowerCase(), decode(m[2] ?? '')]));
 
-// Parts of a page that are not its text: menus, buttons, icons and scripts.
-const SKIP = new Set(['nav', 'details', 'button', 'svg', 'script', 'style']);
+// Parts of a page that are not its text: menus, buttons, icons and scripts, and the line on a part that opens. What is inside one counts.
+const SKIP = new Set(['nav', 'summary', 'button', 'svg', 'script', 'style']);
 const VOID = new Set(['br', 'img', 'hr', 'input', 'meta', 'link', 'wbr']);
 
 /** What a page says, read from its HTML. */
@@ -40,7 +40,8 @@ export function readPage(html) {
   const start = html.search(/<article[\s>]/);
   let skip = 0;
   let heading = null;
-  const article = html.slice(start, html.indexOf('</article>', start)).replace(/<a class="anchor"[^>]*>#<\/a>/g, '');
+  const article = html.slice(start, html.indexOf('</article>', start)).replace(/<a class="anchor"[^>]*>#<\/a>/g, '')
+    .replace(/<details class="fold (?:side|toc)-fold">[\s\S]*?<\/details>/g, '');
   for (const [token] of article.matchAll(/<[^>]+>|[^<]+/g)) {
     const name = /^<\/?([\w-]+)/.exec(token)?.[1];
     if (!name) {

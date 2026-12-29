@@ -30,7 +30,7 @@ export function createShell(root) {
   // that is not built (a demo branch that has not merged yet, a docs page nobody has written).
   const { hasDemo } = createLinks(root);
   const packagePages = planPackages(root, () => false).files.filter((f) => f.endsWith('/avatar.json')).map((f) => `/${f.slice(0, -'avatar.json'.length)}`);
-  const planned = new Set(['/', '/gallery/', ...packagePages, '/docs/', '/docs/hosts/', '/brand/', '/license/', ...PAGES.map((p) => p.path)]);
+  const planned = new Set(['/', '/gallery/', ...packagePages, '/docs/', '/docs/hosts/', '/brand/', '/license/', '/worlds/', ...PAGES.map((p) => p.path)]);
   const has = (href) => planned.has(href) || /\.(txt|json|md)$/.test(href);
   for (const dir of LISTINGS) if (existsSync(join(root, dir))) planned.add(folderUrl(dir));
   for (const mount of MOUNTS) for (const [dir] of mount.tabs) {
@@ -56,7 +56,7 @@ export function createShell(root) {
 
   const foot = FOOTER.map(([label, links]) => {
     const li = links.filter(([href]) => has(href)).map(([href, text]) => `<li><a href="${href}">${esc(text)}</a></li>`).join('');
-    return li ? `<div class="foot-col"><h2>${esc(label)}</h2><ul>${li}</ul></div>` : '';
+    return li ? `<details class="foot-col" open><summary><h2>${esc(label)}</h2></summary><ul>${li}</ul></details>` : ''; // assets/folds.js closes them on a phone
   }).join('');
   const footer = `<footer class="site-foot">
   <div class="site-foot-in">

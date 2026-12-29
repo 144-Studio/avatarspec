@@ -7,7 +7,7 @@ export const SITE = {
   origin: 'https://avatarspec.org',
   source: 'https://github.com/144-Studio/avatarspec',
   packagesSource: 'https://github.com/144-Studio/avatarspec-packages', // mounted at packages/ as a submodule
-  description: 'An open specification for agent avatars that show what the agent is doing. Any agent, any host, any fidelity, with no code written for the pair.',
+  description: 'An open standard for agent avatars. Give any agent a face, and see what it’s doing at a glance.',
 };
 
 // Markdown files rendered as pages: repository path → site path, title for the tab and nav. `next` is the page to read
@@ -42,38 +42,39 @@ export const PAGES = [
 // Docs pages written as markdown in site/content/: each is built only when its file exists, and the sidebar,
 // footer and /docs/ cards pick it up on their own. The first # heading is the page title.
 export const DOC_CONTENT = [
-  ['authors.md', '/docs/authors/', 'Authors: make a package'],
-  ['producers.md', '/docs/producers/', 'Producers: emit state', '/streams/'], // walks through the demos there: no page without them
+  ['authors.md', '/docs/authors/', 'Make an avatar'],
+  ['producers.md', '/docs/producers/', 'Connect your agent', '/streams/'], // walks through the demos there: no page without them
   ['npm.md', '/docs/npm/', 'npm packages'],
 ];
 
 // The cards on /docs/: the three ways in. A link to a page that is not built is left out.
 export const DOCS_HUB = [
-  { kicker: 'hosts', title: 'Render avatars', text: 'Load the component, point it at a package, set a state.',
-    links: [['/docs/hosts/', 'Get started'], ['/docs/component/', 'The <as-avatar> component'], ['/docs/talking/', 'Make avatars talk'], ['/spec/#8-the-host-contract', 'The host contract']] },
-  { kicker: 'authors', title: 'Make an avatar', text: 'A package is a folder: an avatar.json manifest and its art.',
-    links: [['/docs/authors/', 'Make a package'], ['/gallery/', 'The sample packages'], ['/examples/', 'Example manifests'], ['/spec/#7-the-avatar-package', 'The package format']] },
-  { kicker: 'producers', title: 'Emit state', text: 'An agent publishes six-field frames; any front end follows them.',
-    links: [['/docs/producers/', 'Emit state'], ['/streams/', 'SDK streams'], ['/stream/', 'The stream spec']] },
+  { kicker: 'for apps', title: 'Show an avatar', text: 'Copy a few files, add one HTML tag, pick an avatar.',
+    links: [['/docs/hosts/', 'Get started'], ['/docs/component/', 'The <as-avatar> component'], ['/docs/talking/', 'Make avatars talk'], ['/spec/#8-the-host-contract', 'Rules for apps']] },
+  { kicker: 'for artists', title: 'Make an avatar', text: 'A folder with your art and one file that describes it.',
+    links: [['/docs/authors/', 'Make a package'], ['/gallery/', 'Sample avatars'], ['/examples/', 'Example avatar.json files'], ['/spec/#7-the-avatar-package', 'The package format']] },
+  { kicker: 'for agents', title: 'Connect your agent', text: 'Your agent sends small updates, and its avatar follows.',
+    links: [['/docs/producers/', 'Connect your agent'], ['/streams/', 'Demos for popular AI SDKs'], ['/stream/', 'The stream spec']] },
 ];
 
 // Section sidebars, in order. A path that is not built is left out, so a sidebar never links nowhere.
+// In the docs pages' menu, the pages in a section's `group` share one closed entry.
 export const SECTIONS = {
-  spec: { label: 'Specification', items: [
+  spec: { label: 'Specification', group: { label: 'Voice (draft)', paths: ['/voice/', '/voice/performance/', '/voice/services/', '/schema/voice/0.1', '/conformance/voice/'] }, items: [
     ['/spec/', 'Spec'], ['/stream/', 'Stream'], ['/scene/', 'Scene'], ['/mappings/', 'Mappings'],
     ['/schema/0.1', 'Schemas'], ['/registry/', 'Registries'], ['/conformance/', 'Conformance'],
     ['/voice/', 'Voice (draft)'], ['/voice/performance/', 'Performance file (draft)'], ['/voice/services/', 'Voice services (draft)'],
     ['/schema/voice/0.1', 'Voice schemas (draft)'], ['/conformance/voice/', 'Voice tests (draft)'],
   ] },
   docs: { label: 'Docs', items: [
-    ['/docs/', 'Overview'], ['/docs/hosts/', 'Hosts: render avatars'], ['/docs/authors/', 'Authors: make a package'],
-    ['/docs/producers/', 'Producers: emit state'], ['/docs/component/', 'The <as-avatar> component'], ['/docs/talking/', 'The <as-talk> player'],
+    ['/docs/', 'Overview'], ['/docs/hosts/', 'Get started'], ['/docs/authors/', 'Make an avatar'],
+    ['/docs/producers/', 'Connect your agent'], ['/docs/component/', 'The <as-avatar> component'], ['/docs/talking/', 'The <as-talk> player'],
     ['/docs/packages/', 'How the packages were made'], ['/docs/npm/', 'npm packages'],
   ] },
   project: { label: 'Project', items: [
     ['/governance/', 'Governance'], ['/governance/charter/', 'Charter'], ['/governance/versioning/', 'Versioning'],
     ['/governance/trademarks/', 'Trademarks'], ['/governance/maintainers/', 'Maintainers'], ['/security/', 'Security'],
-    ['/changelog/', 'Changelog'], ['/contributing/', 'Contributing'], ['/brand/', 'Brand'], ['/license/', 'Licence'],
+    ['/changelog/', 'Changelog'], ['/contributing/', 'Contributing'], ['/brand/', 'Brand'], ['/license/', 'License'],
   ] },
 };
 
@@ -81,18 +82,45 @@ export const SECTIONS = {
 // may reach the service. While it is on, `path` is the one address that may, and only `connect`. site/policy.mjs checks both.
 export const LIVE_PAGE = { on: false, from: 'demo/live', path: '/gallery/live/', connect: ['https://live.avatarspec.org', 'wss://live.avatarspec.org'] };
 
+// Headings whose words changed, by file: the address the new words would get, and the published one the heading keeps.
+export const KEPT_IDS = {
+  'site/content/getting-started.md': { 'if-your-site-has-a-strict-security-policy': 'under-a-strict-policy' },
+  'site/content/authors.md': { licenses: 'licences' },
+  'site/brand/BRAND.md': { color: 'colour' },
+  'component/README.md': { license: 'licence' },
+  'site/content/streams.md': { 'what-you-have-to-add-yourself': 'what-the-streams-cannot-say', license: 'licence' },
+};
+
+// Long items in a docs page's lists that start closed, by file: how the item starts, and the line that stands for it.
+export const FOLDED_ITEMS = {
+  'conformance/README.md': [
+    ['every manifest under', 'Every manifest: required fields, safe paths, and files that match their checksums.'],
+    ['a sweep of every file', 'Every file in a package: nothing missing, nothing extra, nothing over its size limit.'],
+  ],
+};
+
+// Docs pages whose tables stack on a phone. The others are easier to read as tables.
+export const STACKED_TABLES = ['/docs/component/', '/conformance/'];
+
 // Repository folders served at another site path. Demos resolve their data relative to the page, so each
 // demo's index.html is set in the site's shell in place, in its own folder. A mount whose folder does not
 // exist yet (a demo branch not merged) is skipped. `tabs` is the section's sub-navigation, in order;
-// a tab whose folder is missing is left out.
+// a tab whose folder is missing is left out. `folded` names the sections of the overview that start closed.
 export const MOUNTS = [
   { from: 'demo', to: 'gallery', nav: 'gallery', label: 'Gallery', tabs: [
     ['', 'Faces'], ['voice', 'Talking'], ['live', 'Live'], ['scene', 'Shared space'], ['worlds/corner', 'Street corner'], ['worlds', 'Courtyard'],
   ] },
-  { from: 'examples/stream-adapters', to: 'streams', nav: 'streams', label: 'Streams', tabs: [
+  { from: 'examples/stream-adapters', to: 'streams', nav: 'streams', label: 'Streams', folded: ['what-has-been-tested', 'layout', 'tests'], tabs: [
     ['', 'Overview'], ['claude-agent-sdk', 'Claude Agent SDK'], ['claude-code-hooks', 'Claude Code hooks'], ['openai-agents', 'OpenAI Agents SDK'],
     ['openai-responses', 'OpenAI Responses'], ['vercel-ai-chat', 'Vercel AI SDK'], ['openai-compatible-gateway', 'OpenAI-compatible'], ['anthropic-messages', 'Anthropic Messages'],
   ] },
+];
+
+// The cards on /worlds/, each one a demo folder: the picture of it, its name and a line about it.
+export const WORLDS = [
+  { dir: 'worlds/corner', picture: 'worlds/people/still.webp', size: [1600, 900], name: 'Street corner', text: 'One scene, two looks: realistic people or blocks.' },
+  { dir: 'worlds', picture: 'worlds/still.webp', size: [1600, 900], name: 'Courtyard', text: 'A blocky world where you pick who joins next.' },
+  { dir: 'scene', picture: 'scene/still.webp', dark: 'scene/still-dark.webp', size: [1280, 800], name: 'Shared space', text: 'Six avatars meet in one room.' },
 ];
 
 // Old addresses → new ones, so links written against earlier drafts keep working. Permanent, unless the third value is
@@ -140,8 +168,12 @@ export const folderUrl = (dir) => pageAddress(`/${dir}/`);
 // Folders that get a generated file listing at their own path (when no page sits there).
 export const LISTINGS = ['schema/0.1', 'schema/voice/0.1', 'resolver', 'examples', 'examples/module-demo'];
 
-// A line above a listing.
-export const LISTING_NOTES = { 'schema/voice/0.1': 'Draft: these change with the voice companion until it is released.' };
+// A listing's title, where the folder's path says too little, and a line above it.
+export const LISTING_TITLES = { 'schema/0.1': 'Schemas, version 0.1', 'schema/voice/0.1': 'Voice schemas, version 0.1', resolver: 'Resolver', examples: 'Examples' };
+export const LISTING_NOTES = {
+  'schema/0.1': 'Files that check your avatar.json and your stream messages.',
+  'schema/voice/0.1': 'Draft: these change with the voice companion until it is released.',
+};
 
 // Raw markdown served for llms.txt, at /<FILE>.md.
 export const RAW_MD = ['SPEC.md', 'STREAM.md', 'SCENE.md', 'VOICE.md', 'PERFORMANCE.md', 'VOICE-ADAPTERS.md', 'ADAPTERS.md', 'CHARTER.md', 'GOVERNANCE.md', 'VERSIONING.md', 'TRADEMARKS.md'];
@@ -155,12 +187,12 @@ export const NAV = [
   { key: 'docs', href: '/docs/', label: 'Docs' },
 ];
 
-// Footer columns. Paths that are not built are left out.
+// Footer columns, each a group that opens on a phone. Paths that are not built are left out.
 export const FOOTER = [
-  ['spec', [['/spec/', 'spec'], ['/stream/', 'stream'], ['/scene/', 'scene'], ['/voice/', 'voice'], ['/mappings/', 'mappings'], ['/schema/0.1', 'schemas'], ['/registry/', 'registries'], ['/conformance/', 'conformance']]],
-  ['examples', [['/gallery/', 'gallery'], ['/gallery/voice/', 'talking'], ['/packages/toon-adventurer/', 'sprite'], ['/gallery/scene/', 'shared space'], ['/packages/understudy/', '3d'], ['/gallery/worlds/corner/', 'street corner'], ['/gallery/worlds/', 'courtyard'], ['/streams/', 'streams']]],
-  ['developers', [['/docs/', 'docs'], ['/docs/hosts/', 'get started'], ['/docs/component/', 'component'], ['/docs/talking/', 'talking'], ['/docs/npm/', 'npm'], ['/llms.txt', 'llms.txt']]],
-  ['project', [['/governance/', 'governance'], ['/governance/versioning/', 'versioning'], ['/governance/trademarks/', 'trademarks'], ['/security/', 'security'], ['/changelog/', 'changelog'], ['/contributing/', 'contributing'], ['/brand/', 'brand'], ['/license/', 'licence']]],
+  ['Spec', [['/spec/', 'Spec'], ['/stream/', 'Stream'], ['/scene/', 'Scene'], ['/voice/', 'Voice'], ['/mappings/', 'Mappings'], ['/schema/0.1', 'Schemas'], ['/registry/', 'Registries'], ['/conformance/', 'Conformance']]],
+  ['Examples', [['/gallery/', 'Gallery'], ['/worlds/', 'Worlds'], ['/gallery/voice/', 'Talking'], ['/packages/toon-adventurer/', 'Sprite'], ['/gallery/scene/', 'Shared space'], ['/packages/understudy/', '3D'], ['/gallery/worlds/corner/', 'Street corner'], ['/gallery/worlds/', 'Courtyard'], ['/streams/', 'Streams']]],
+  ['Developers', [['/docs/', 'Docs'], ['/docs/hosts/', 'Get started'], ['/docs/component/', 'Web component'], ['/docs/talking/', 'Talking'], ['/docs/npm/', 'npm'], ['/llms.txt', 'llms.txt']]],
+  ['Project', [['/governance/', 'Governance'], ['/governance/versioning/', 'Versioning'], ['/governance/trademarks/', 'Trademarks'], ['/security/', 'Security'], ['/changelog/', 'Changelog'], ['/contributing/', 'Contributing'], ['/brand/', 'Brand'], ['/license/', 'License']]],
 ];
 
 // The pages site/next/ builds, by their exact addresses. site/join.mjs gives each its own policy header, and fails if

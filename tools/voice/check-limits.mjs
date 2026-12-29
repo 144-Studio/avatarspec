@@ -29,6 +29,8 @@ const server = createServer((req, res) => {
   if (req.url === '/') res.writeHead(200, { 'content-type': 'text/html' }).end('<!doctype html><script type="module" src="/as-talk.js"></script><as-talk></as-talk>');
   else if (req.url === '/as-talk.js') res.writeHead(200, { 'content-type': 'text/javascript' }).end(readFileSync(new URL('voice/dist/as-talk.js', root)));
   else if (req.url === '/moods.json') res.writeHead(200).end(readFileSync(new URL('demo/voice/faces/moods.json', root)));
+  else if (req.url === '/slow.ndjson') res.writeHead(200).end(JSON.stringify({ type: 'performance', format: 'avatarspec-performance/0.1-draft', cast: { a: { name: 'A', face: 'slow.json' } } }));
+  else if (req.url === '/slow.json') setTimeout(() => res.writeHead(200).end(readFileSync(new URL('demo/voice/faces/moods.json', root))), 1500);
   else if (req.url === '/speech.flac') res.writeHead(200).end(speech);
   else if (req.url === '/away.wav') res.writeHead(302, { location: '/landed.wav' }).end();
   else if (req.url === '/short.wav') res.writeHead(200).end(wav(1));
@@ -106,9 +108,9 @@ const reuse = (audio, uses, { save = false, faces = cast } = {}) => page.evaluat
   return { worst: Math.round(worst), used, note, playing, error, saved };
 }, { audio, uses, save, url, faces });
 r = await reuse('speech.flac', 20_000);
-ok('one sound used 20,000 times is played no more than 500 times, and the page answers', r.playing && r.used > 0 && r.used <= 500 && /could not be played/.test(r.note) && r.worst < 1000, `${r.used} times, longest wait for a frame ${r.worst} ms`);
+ok('one sound used 20,000 times is played no more than 500 times, and the page answers', r.playing && r.used > 0 && r.used <= 500 && /didn’t play/.test(r.note) && r.worst < 1000, `${r.used} times, longest wait for a frame ${r.worst} ms`);
 r = await reuse('long1.wav', 20);
-ok('each use of a long sound counts towards what is unpacked', r.playing && r.used === fit && /could not be played/.test(r.note), `${r.used} of 20, longest wait for a frame ${r.worst} ms`);
+ok('each use of a long sound counts towards what is unpacked', r.playing && r.used === fit && /didn’t play/.test(r.note), `${r.used} of 20, longest wait for a frame ${r.worst} ms`);
 r = await reuse('dense.wav', 12, { save: true });
 ok('a saved session is never too big to open again', r.used === 12 && r.saved > 2 ** 20 && r.saved <= 64 * 2 ** 20, `${Math.round(r.saved / 2 ** 20)} MB`);
 for (const [name, faces] of [['too many drawings', { many: { name: 'A', face: 'many.json' } }], ['a blink that makes them huge', { blinks: { name: 'A', face: 'blinks.json' } }], ['a blink style that starts where two parts meet', { seam: { name: 'A', face: 'seam.json' } }], ['pictures that are too much together', Object.fromEntries(Array.from({ length: 64 }, (_, i) => [`g${i}`, { name: 'G', face: 'large.json' }]))],
@@ -170,7 +172,7 @@ await mute.waitForFunction(() => customElements.get('as-talk'));
 const first = await attempt(['short.wav'], cast, mute);
 await mute.evaluate(() => { window.stuck = false; });
 const second = await mute.evaluate(async () => { const talk = document.querySelector('as-talk'); await talk.play(); const r = { playing: talk.playing, note: talk.note.textContent }; talk.stop(); return r; });
-ok('if the sound never starts the player says so, and the next press tries again', first.ms < 5000 && /Press again/.test(first.note) && second.playing && second.note === '', `${first.ms} ms, ${first.note}`);
+ok('if the sound never starts the player says so, and the next press tries again', first.ms < 5000 && /Press Play to try again/.test(first.note) && second.playing && second.note === '', `${first.ms} ms, ${first.note}`);
 
 r = await page.evaluate(async ({ url, cast }) => {
   const talk = document.querySelector('as-talk'), line = (at, type, agent, data) => JSON.stringify({ at, type, agent, data });
@@ -214,7 +216,7 @@ const speak = (sha256) => page.evaluate(async ({ sha256, url, cast }) => {
 r = await speak(createHash('sha256').update(speech).digest('hex'));
 ok('a sound with no cues still moves the mouth', r.seen.length >= 4 && r.cues === 1, `${r.seen.join(' ')}; ready after ${r.ms} ms`);
 r = await speak('0'.repeat(64));
-ok('a sound that is not the one named is left out, and the page says so', /could not be played/.test(r.note) && r.cues === 0);
+ok('a sound that is not the one named is left out, and the page says so', /didn’t play/.test(r.note) && r.cues === 0);
 
 // As many frames as the limits allow, each with one cue, the last cue first: the slowest file we know of.
 r = await page.evaluate(async ({ url, cast }) => {
@@ -243,8 +245,53 @@ const shown = await page.evaluate(async () => {
 });
 ok('face pictures belong to no site', shown.src.length > 20 && shown.src.every((s) => s === 'data:image/svg+xml,') && shown.ran === false);
 
+// A live voice that begins while a file is still loading: it is kept, and the file plays after it.
+const early = await browser.newPage();
+await early.goto(url);
+await early.waitForFunction(() => customElements.get('as-talk'));
+r = await early.evaluate(async (url) => {
+  const talk = document.querySelector('as-talk'), c = new AudioContext(), tone = new OscillatorNode(c), into = new MediaStreamAudioDestinationNode(c), pause = (ms) => new Promise((ok) => { setTimeout(ok, ms); });
+  tone.connect(into);
+  tone.start();
+  const file = [{ type: 'performance', format: 'avatarspec-performance/0.1-draft', cast: { a: { name: 'A', face: 'slow.json' } } }, { at: 0, type: 'voice.start', agent: 'a', data: { utterance: 'u', text: 'From the file.' } }, { at: 900, type: 'voice.end', agent: 'a', data: { utterance: 'u', reason: 'completed' } }];
+  const loading = talk.load(file.map((l) => JSON.stringify(l)).join('\n'), url);
+  await pause(300);
+  const voice = await talk.listen('a', into.stream, { text: 'Live.' }), soon = !talk.script?.utterances.has('u');
+  await loading;
+  const at = talk.time;
+  await pause(500);
+  const kept = talk.live.utterances.has(voice.utterance) && talk.hearing !== null, runs = talk.time > at + 300;
+  voice.end();
+  const saved = await talk.save();
+  await talk.play();
+  await pause(400);
+  const r = { soon, kept, runs, saved: saved.includes('"Live."') && saved.includes('"name":"A"'), then: talk.playing && talk.live.utterances.has('u') && !talk.live.utterances.has(voice.utterance) };
+  talk.stop();
+  return r;
+}, url);
+ok('a live voice that begins while a file loads is kept, and the file plays after it', Object.values(r).every(Boolean), JSON.stringify(r));
+
+// Room for the faces while a page's file loads, and none left behind when it fails.
+r = await early.evaluate(async () => {
+  const talk = document.createElement('as-talk'), height = () => Math.round(talk.stage.getBoundingClientRect().height);
+  document.body.append(talk);
+  talk.setAttribute('src', '/slow.ndjson');
+  const before = height();
+  await talk.ready;
+  const after = height();
+  talk.remove();
+  const broken = document.createElement('as-talk');
+  document.body.append(broken);
+  broken.setAttribute('src', '/nowhere.ndjson');
+  await broken.ready.catch(() => {});
+  await new Promise(requestAnimationFrame);
+  return { before, after, broken: Math.round(broken.stage.getBoundingClientRect().height), note: broken.note.textContent };
+});
+ok('the page does not jump when the faces arrive', r.before > 100 && Math.abs(r.after - r.before) <= 4, `${r.before} px, then ${r.after} px`);
+ok('a file that is not there leaves no gap, and the page says so', r.broken === 0 && r.note === 'This conversation didn’t load.', r.note);
+
 r = await waited;
-ok('a server that never answers is given up on, and the rest plays', r.played === 1 && /could not be played/.test(r.note) && r.ms > 25_000 && r.ms < 40_000, `${Math.round(r.ms / 1000)} s`);
+ok('a server that never answers is given up on, and the rest plays', r.played === 1 && /didn’t play/.test(r.note) && r.ms > 25_000 && r.ms < 40_000, `${Math.round(r.ms / 1000)} s`);
 
 await browser.close();
 server.closeAllConnections();

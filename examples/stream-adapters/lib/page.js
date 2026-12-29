@@ -16,6 +16,7 @@ const hero = document.getElementById('hero');
 const stateEl = document.getElementById('state');
 const detailEl = document.getElementById('detail');
 const modeEl = document.getElementById('mode');
+const kindEl = document.getElementById('kind'); // what this page replays, in sight beside the avatar
 const sourceLog = document.getElementById('source');
 const framesLog = document.getElementById('frames');
 const MAX = 40;
@@ -69,7 +70,7 @@ function tryServerMode() {
   // Absolute, with the page's own origin in front: a path that itself starts with // would otherwise be read as
   // another host by EventSource. No query or fragment is carried.
   const streamUrl = u.origin + u.pathname;
-  modeEl.textContent = `server mode: <as-avatar stream="${streamUrl}"> follows the producer over SSE`;
+  modeEl.textContent = kindEl.textContent = 'Following the server’s stream.'; // it may be live, so never “Recorded”
   hero.setAttribute('stream', streamUrl);
   const frames = new EventSource(streamUrl);
   for (const t of ['snapshot', 'state.changed', 'mood.set', 'mood.cleared', 'event', 'agent.added', 'agent.removed', 'heartbeat']) {
@@ -98,7 +99,7 @@ function tryServerMode() {
 
 // ---- mode 2: static; the adapter runs here and drives the element directly
 async function staticMode() {
-  modeEl.textContent = 'static mode: the adapter runs in this page and calls setClaims(); no server';
+  modeEl.textContent = 'Replaying a saved stream in this page.';
   const text = await (await fetch(fixtureUrl, { credentials: 'same-origin' })).text();
   const lines = text.split('\n').filter((l) => l.trim()).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
   let seq = 0;

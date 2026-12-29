@@ -1,6 +1,8 @@
-# Talking faces (draft)
+# Make avatars talk (draft)
 
-One script tag gives a page 2D avatars that talk, with captions, a Cut in button and a session you can save and replay. The rules it follows are in [VOICE.md](../VOICE.md) and [PERFORMANCE.md](../PERFORMANCE.md), also drafts.
+Add talking 2D avatars to a page, with captions and a Cut in button. People can save and replay a session.
+
+It follows two drafts, [VOICE.md](../VOICE.md) and [PERFORMANCE.md](../PERFORMANCE.md).
 
 ```html
 <script type="module" src="https://avatarspec.org/voice/dist/as-talk.js"></script>
@@ -67,4 +69,4 @@ npm run build:voice
 node tools/voice/check-page.mjs --playwright <playwright-core folder>
 ```
 
-`dist/as-talk.js` and `listener-model.js` are built files. Sources and licences are in [`demo/voice/THIRD-PARTY.md`](../demo/voice/THIRD-PARTY.md).
+`dist/as-talk.js` and `listener-model.js` are built files. Sources and licenses are in [`demo/voice/THIRD-PARTY.md`](../demo/voice/THIRD-PARTY.md).

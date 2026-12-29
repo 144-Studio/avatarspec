@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
-import { DocsLayout } from 'fumadocs-ui/layouts/docs';
+import { DocsShell } from '@/components/docs-shell';
 import { Provider } from '@/components/provider';
-import { NoTitle, PhoneBar, SiteHeader } from '@/components/site-header';
+import { SiteHeader } from '@/components/site-header';
 import { inAppPaths, navOf, pageTree, shell } from '@/lib/pages';
 import { SITE } from '../../config.mjs';
 import './global.css';
@@ -21,12 +21,13 @@ export default function Layout({ children }: { children: ReactNode }) {
         <link rel="stylesheet" href="/brand/tokens.css" />
         <link rel="stylesheet" href="/type/type.css" />
         <script src="/assets/theme.js" />
+        <script type="module" src="/assets/folds.js" />
       </head>
       <body>
         <a className="skip" href="#content">Skip to content</a>
         <Provider paths={inAppPaths}>
           <SiteHeader html={shell.header(null)} navOf={navOf} />
-          <DocsLayout tree={pageTree()} slots={{ navTitle: NoTitle, header: PhoneBar }} sidebar={{ collapsible: false }} themeSwitch={{ enabled: false }}>{children}</DocsLayout>
+          <DocsShell tree={pageTree()}>{children}</DocsShell>
         </Provider>
         <div dangerouslySetInnerHTML={{ __html: shell.footer }} />
       </body>

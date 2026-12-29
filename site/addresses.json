@@ -621,6 +621,7 @@
    "layout",
    "licence",
    "tests",
+   "what-has-been-tested",
    "what-the-streams-cannot-say"
   ],
   "/streams/anthropic-messages/": [
@@ -691,6 +692,9 @@
   "/voice/sources/five-bodies/": [
    "content",
    "making-it-again"
+  ],
+  "/worlds/": [
+   "content"
   ]
  },
  "files": [

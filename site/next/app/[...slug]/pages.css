@@ -1,0 +1,47 @@
+/* What single docs pages need, on top of app/global.css. */
+
+/* A part that opens. */
+.prose .fold { margin: 0 0 var(--as-space-3); padding: 0 16px; border-radius: var(--as-radius); background: var(--as-surface); }
+.prose .fold > summary { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 8px 0; cursor: pointer; list-style: none; }
+.prose .fold > summary::-webkit-details-marker { display: none; }
+.prose .fold > summary::after { content: '+'; margin-left: auto; color: var(--as-ink-soft); font-size: 18px; }
+.prose .fold[open] > summary::after { content: '\2212'; }
+.prose .fold > :last-child:not(summary) { margin-bottom: 0; padding-bottom: var(--as-space-4); }
+.prose .fold code { background: var(--as-page); }
+@media (forced-colors: active) { .prose .fold { border: 1px solid CanvasText; } }
+
+/* The spec's contents: the main sections, with the current one open. */
+.contents-list ol { list-style: none; margin: 0; padding: 0; font-size: var(--as-text-sm); line-height: 1.4; }
+.contents-list > ol { margin-top: 12px; overflow-y: auto; }
+.contents-list a { display: block; padding: 5px 0 5px 12px; color: var(--as-ink-soft); text-decoration: none; }
+.contents-list ol ol a { padding-left: 24px; }
+.contents-list [data-depth='4'] a { padding-left: 36px; }
+.contents-list a:hover { color: var(--as-ink); }
+.contents-list [data-current='true'] > a { color: var(--as-ink); font-weight: 600; }
+.contents-list a[data-active='true'] { color: var(--as-ink); box-shadow: inset 2px 0 0 var(--as-signal); }
+.contents-list a:focus-visible { outline-offset: -2px; } /* the list clips anything outside a row */
+
+/* A docs card's links, big enough for a thumb. */
+@media (max-width: 719.98px) { .path li a { display: flex; align-items: center; min-height: 44px; } }
+
+/* On a phone these tables stack: the name and what it takes on one line, the meaning below. Their roles are in the markup, */
+/* because a table that is not laid out as one loses its own. */
+@media (max-width: 639.98px) {
+  .stacked .table-wrap { overflow: visible; mask-image: none; animation: none; }
+  .stacked :is(table, tbody, tr) { display: block; width: 100%; }
+  .stacked thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .stacked tr { padding: 10px 12px; }
+  .stacked td { display: inline; padding: 0 8px 0 0; }
+  .stacked td:last-child { display: block; padding: 4px 0 0; overflow-wrap: anywhere; }
+}
+
+/* On a touch screen the copy button sits beside the first line of code, on a solid ground, and the code keeps clear of it. */
+@media (hover: none) {
+  .prose figure:has(pre) > div:has(> button) { top: 0; right: 0; background: var(--as-surface); backdrop-filter: none; border-radius: var(--as-radius); }
+  .prose figure pre { min-height: 44px; padding-block: 12px; box-sizing: border-box; }
+  .prose figure pre code { padding-right: 48px; }
+}
+
+/* A group inside a section: it lines up with the section's pages, and its own pages sit one step in. */
+#nd-sidebar div:has(> div > div > button[aria-expanded]) div:has(> div > div > button[aria-expanded]) { padding-left: 0; }
+:is(#nd-sidebar, #nd-sidebar-mobile) button[aria-expanded] + div button[aria-expanded] + div { padding-left: 12px; }

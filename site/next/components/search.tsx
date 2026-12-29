@@ -27,7 +27,7 @@ export default function Search({ typed, ...props }: SharedProps & { typed: RefOb
             <span className="not-pointer-coarse:hidden">close</span>
           </SearchDialogClose>
         </SearchDialogHeader>
-        <SearchDialogList Item={(item) => <SearchResult {...item} query={search.data?.query} />} />
+        <SearchDialogList Empty={() => <p className="py-12 text-center text-sm">No matches. Try another word.</p>} Item={(item) => <SearchResult {...item} query={search.data?.query} />} />
       </SearchDialogContent>
     </SearchDialog>
   );

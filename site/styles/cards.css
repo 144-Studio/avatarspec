@@ -22,11 +22,20 @@
 
 /* ---------- brand page ---------- */
 
-.brand-marks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--as-space-4); margin: 0 0 var(--as-space-7); }
-.brand-marks figure { margin: 0; }
-.brand-tile { display: grid; place-items: center; aspect-ratio: 4 / 3; border-radius: var(--as-radius); background: var(--as-surface); font-size: 56px; color: var(--as-ink); }
-.brand-word { font-size: 18px; }
-.brand-word .brand { font-size: 22px; }
-.brand-marks figcaption { margin-top: 8px; font: 500 var(--as-text-xs) var(--as-font-text); color: var(--as-ink-faint); }
-@media (max-width: 640px) { .brand-marks { grid-template-columns: 1fr; } }
+.brand-marks, .brand-type { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--as-space-5) var(--as-space-4); margin: 0 0 var(--as-space-5); }
+.brand-type { margin-bottom: var(--as-space-7); }
+.brand-marks figure, .brand-type figure { margin: 0; }
+.brand-tile { display: grid; place-items: center; aspect-ratio: auto; height: 160px; padding: 0 var(--as-space-4); border-radius: var(--as-radius); background: var(--as-surface); color: var(--as-ink); font-size: 56px; }
+.brand-word .brand { font-size: 24px; }
+.brand-type .brand-tile { text-align: center; }
+.brand-tile .is-headline { font: var(--as-weight-display) 28px/1.08 var(--as-font-display); letter-spacing: var(--as-tracking-display); text-wrap: balance; }
+.brand-tile .is-text { font: 400 19px/1.45 var(--as-font-text); text-wrap: balance; }
+.brand-tile .is-code { padding: 0; white-space: nowrap; background: none; font: 500 17px/1.4 var(--as-font-code); }
+.brand-marks figcaption, .brand-type figcaption { margin-top: 8px; font: 500 13px/1.4 var(--as-font-text); color: var(--as-ink-soft); }
+@media (max-width: 640px) {
+  .brand-marks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .brand-type { grid-template-columns: minmax(0, 1fr); }
+  .brand-wide { grid-column: 1 / -1; }
+  .brand-tile { height: 120px; }
+}
 

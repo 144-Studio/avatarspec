@@ -1,14 +1,25 @@
-# Authors: make a package
+# Make an avatar
 
-An avatar package is a folder: a manifest, `avatar.json`, and the art for each state an agent can show. This page goes from the smallest conforming package to motion, moods and generators, then how to check and publish it.
+An avatar is a folder: your art, and `avatar.json`, which describes it.
+
+Start with a picture for each state. Add movement, moods or 3D later.
 
 ## What a package is
 
-A package is a directory with `avatar.json` at its root and relative paths inside it. The manifest validates against the [schema](/schema/0.1) and follows [§7 of the specification](/spec/#7-the-avatar-package).
+We call the folder a *package* and `avatar.json` its *manifest*. Paths inside it are relative.
 
-An `instance` carries the assets for one avatar. A `generator` produces an avatar for any identity from a seed, and needs `seed` plus `renderer` or `urls`.
+The [schema](/schema/0.1) checks it, and [§7 of the spec](/spec/#7-the-avatar-package) has every rule.
 
-There are four fidelity levels. L0, Still, is one still per core state. L1, Animated, adds one loop per core state. L2, Embodied 2D, adds a body with facings and locomotion clips. L3, Rigged 3D, adds a glTF 2.0 model with a humanoid rig. Every package must include L0.
+An *instance* is one avatar. A *generator* makes a face for any name. It needs `seed`, plus `renderer` or `urls`.
+
+There are four *levels*:
+
+- L0, Still: one picture per state.
+- L1, Animated: adds a loop per state.
+- L2, Embodied 2D: adds a body that turns and walks.
+- L3, Rigged 3D: adds a 3D model with a skeleton (glTF 2.0).
+
+Every package must include L0.
 
 ## The smallest package
 
@@ -41,7 +52,21 @@ L0 is a still per core state, `idle`, `listening`, `thinking`, `working`, `speak
 }
 ```
 
-PNG sizes follow `{file}-{size}.png`: `disc-idle-64.png`, `disc-idle-512.png`. Ship 32, 64, 128, 256 and 512 px; hosts never upscale. The L0 budget: ≤ 20 KB per still at ≤ 64 px, ≤ 100 KB at 512 px, SVG ≤ 128 KB; the set of the 8 core states ≤ 512 KB per format, mood and event stills extra within the per-still caps, and the whole L0 set ≤ 2 MB per format. An SVG may contain no script, event handler, external reference, `<foreignObject>` or SMIL animation. Add `integrity`, a Subresource Integrity hash per file.
+Name each PNG `{file}-{size}.png`, such as `disc-idle-64.png`. Ship 32, 64, 128, 256 and 512 px, because apps never enlarge them.
+
+The size limits for L0:
+
+| What | Limit |
+|---|---|
+| A still at 64 px or less | ≤ 20 KB |
+| A still at 512 px | ≤ 100 KB |
+| An SVG | ≤ 128 KB |
+| The set of the 8 core states, per format | ≤ 512 KB |
+| The whole L0 set, per format | ≤ 2 MB |
+
+Mood and event stills are extra to the set of 8, within the limits for one still.
+
+An SVG may contain no script, event handler, external reference, `<foreignObject>` or SMIL animation. Add `integrity`, a Subresource Integrity hash per file.
 
 ## Adding motion
 
@@ -49,19 +74,36 @@ L1 adds one loop per core state in animated WebP or APNG. Frame 0 of every loop 
 
 ## Moods and events
 
-Both are optional. The three core moods are `glad`, `curious` and `sheepish`; a mood shows only while the resolved state is `idle`, so a runtime state always wins. The two core events are `celebrate` and `greet`, one-shot gestures live for at most 3 s; `celebrate` resolves into the mood `glad`, `greet` into the current state. They are extra keys in `files`.
+Both are optional.
+
+A *mood* (`glad`, `curious`, `sheepish`) shows only while the agent is idle.
+
+An *event* (`celebrate`, `greet`) is a gesture of up to 3 seconds. After `celebrate` the avatar is `glad`; after `greet` it goes back to its state.
+
+Add them as extra keys in `files`.
 
 ## Generators
 
-A generator gives every name a face. Its `seed` block names the input, `name` or `id`, and the derivation, `sha256`; a raw agent id never reaches a renderer or a URL. Pre-rendered files are `urls` templates (`{hash}`, `{variant}`, `{mode}`, `{size}`) plus an `index` template, a per-avatar `index.json` with every file's `sha256`; a host fetches them through its own proxy, never the viewer's browser, and refuses a file the index does not list. For a DiceBear style, set `renderer.type` to `dicebear-definition/3` and let the converter in the [sample packages repository](https://github.com/144-Studio/avatarspec-packages) (`tools/convert/`) build the remix, stills, baked loops and samples from a style table under `styles/` and a remix under `inputs/`.
+A generator gives every name its own face. Its `seed` block says what to start from (`name` or `id`) and how to scramble it (`sha256`). A raw agent id never reaches a renderer or a URL. Pre-rendered files are `urls` templates (`{hash}`, `{variant}`, `{mode}`, `{size}`) plus an `index` template, a per-avatar `index.json` with every file's `sha256`; a host fetches them through its own proxy, never the viewer's browser, and refuses a file the index does not list.
+
+For a DiceBear style, set `renderer.type` to `dicebear-definition/3` and let the converter in the [sample packages repository](https://github.com/144-Studio/avatarspec-packages) (`tools/convert/`) build the remix, stills, baked loops and samples from a style table under `styles/` and a remix under `inputs/`.
 
 ## Check it
 
-Put the package in `packages/<name>/`. From the repository root, run `node conformance/run.mjs`, then `node tools/validate.mjs` for schema validation (after `npm ci`). The runner prints one line per check, `ok`, `FAIL`, `skip` or `note`, and exits 1 on any failure. A `note` is worth knowing but is not a failure: a manifest whose files are not beside it gets one, while a package under `packages/` must carry its files. What needs a renderer or a person, frame 0, seams and budgets, you run yourself against the [conformance suite](/conformance/) and record in a public implementation report.
+Put your package in `packages/<name>/`. From the repository root, run `npm ci`, then:
 
-## Licences
+```sh
+node conformance/run.mjs
+node tools/validate.mjs
+```
 
-A package carries its own licence: the required `license` member gives `code` and `art` as SPDX ids, or `"TBD"`, with optional `url`, `marks` and a `permissions` block with restrictive defaults that hosts must not silently violate. The sample packages' code is Apache-2.0 and their art CC0 1.0. Credit the artist: a remix of a DiceBear style keeps the original artist in `meta.creator` and names the remixer in `upstream.remixer`, and generated SVGs carry `<metadata>` naming creator, source and licence.
+Each check prints `ok`, `FAIL`, `skip` or `note`. A note isn’t a failure.
+
+Some things need your own eyes, such as smooth loops. Check those against the [conformance suite](/conformance/) and record them in a public report.
+
+## Licenses
+
+A package carries its own license: the required `license` member gives `code` and `art` as SPDX ids, or `"TBD"`, with optional `url`, `marks` and a `permissions` block with restrictive defaults that hosts must not silently violate. The sample packages' code is Apache-2.0 and their art CC0 1.0. Credit the artist: a remix of a DiceBear style keeps the original artist in `meta.creator` and names the remixer in `upstream.remixer`, and generated SVGs carry `<metadata>` naming creator, source and license.
 
 ## Publish it
 

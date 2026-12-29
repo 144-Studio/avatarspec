@@ -1,22 +1,38 @@
-# Producers: emit state
+# Connect your agent
 
-You run agents and want every conforming avatar to show what they are doing. That makes you a **producer**: you know your agents' state and you publish it. A consumer, such as the reference `<as-avatar>` element, reads what you publish and draws the avatar. The vocabulary lives in the specification and the wire protocol in [the stream protocol](/stream/); this page is the practical path through both, with working demos at [/streams/](/streams/).
+Your agent knows what it’s doing. This page shows how to share that, so its avatar can show it.
+
+In the spec you’re the *producer*: you publish state. The avatar is a *consumer*: it reads it.
+
+[See it working in the demos.](/streams/)
 
 ## What you publish
 
-An agent's state is one small record, the expression:
+You publish one small record, called an *expression*:
 
 ```json
 { "state": "needs-you", "attention": "approval", "since": "2026-12-23T18:30:02.117Z", "ttl": 86400, "source": "runtime" }
 ```
 
-`state` is one of eight words: `idle`, `listening`, `thinking`, `working`, `speaking`, `needs-you`, `error`, `offline`. `attention` says what kind of help `needs-you` wants: `input`, `approval`, `auth`, `select` or `alert`. `cause` says why `error` or `offline`: `failed`, `refused`, `timed-out`, `cancelled`, `stuck` for errors; `paused`, `unavailable`, `limit`, `disconnected` for offline. `since` is when the state began, `ttl` how long it stays true without renewal, and `source` who said so: `runtime`, `agent` or `operator`. An optional `detail` is a short verb such as "Running the tests"; an optional `mood` (`glad`, `curious`, `sheepish`) shows only while the agent is idle; an optional `event` (`celebrate`, `greet`) is a one-shot gesture.
+| Field | Meaning | Values |
+|---|---|---|
+| `state` | What it’s doing | `idle`, `listening`, `thinking`, `working`, `speaking`, `needs-you`, `error`, `offline` |
+| `attention` | What `needs-you` needs | `input`, `approval`, `auth`, `select`, `alert` |
+| `cause` | Why it’s in `error` or `offline` | `error`: `failed`, `refused`, `timed-out`, `cancelled`, `stuck`. `offline`: `paused`, `unavailable`, `limit`, `disconnected` |
+| `since` | When it began | A time |
+| `ttl` | How long it stays true unless you renew it | Seconds |
+| `source` | Who said so | `runtime`, `agent`, `operator` |
+| `detail` (optional) | A short phrase | Such as “Running the tests” |
+| `mood` (optional) | Shown only while idle | `glad`, `curious`, `sheepish` |
+| `event` (optional) | One gesture | `celebrate`, `greet` |
 
-You never publish tokens. A speaking turn is one change to `speaking`, and nothing more until the state changes again. That is the point: the avatar shows that the agent is talking, not what it says.
+Send changes, never the agent’s words. One reply is one change to `speaking`, then nothing until the state changes again.
 
 ## Where state comes from: adapters
 
-Your agents already emit a stream of something: Claude Agent SDK messages, OpenAI Responses events, Anthropic Messages events, Vercel AI SDK UI message parts, an OpenAI Agents SDK run stream, an A2A task status, an AG-UI event stream. None of those is an avatar stream, and none should be. They are content streams for one request; the avatar stream is a presence stream for an agent over time. The bridge is an **adapter**: a small pure function that turns each event into a claim.
+Your AI SDK already streams text and tool calls for each request. An avatar needs something simpler: what the agent is doing.
+
+An *adapter* is a small function that turns one into the other.
 
 A claim is the expression without its bookkeeping: `{ state, attention?, cause?, detail?, ttl? }`, or `{ mood, reason, ttl? }`, or `{ event, target? }`. The adapter sees an event, decides what it means, and emits a claim or nothing. The rules of thumb:
 
@@ -28,7 +44,9 @@ A claim is the expression without its bookkeeping: `{ state, attention?, cause?,
 
 The same state again is not a change: it renews the claim's time to live and nothing is published. An adapter can therefore emit freely; the producer coalesces.
 
-Ready-made adapters for the streams above ship with the demos at [/streams/](/streams/), each with a mapping table, a fixture, and a test that pins the expected sequence of states. The full mapping tables for these and other runtimes are in [the mappings](/mappings/). Open any demo to see the source events on one side and the claims they became on the other. If your runtime is not among them, write the table first (source fact, claim, attention or cause), then the function; it is usually under a hundred lines. The adapters are in the repository today; an npm package follows.
+[The demos](/streams/) include ready-made adapters, each with [a table](/mappings/) and a test.
+
+Yours isn’t there? Write the table first (event, claim, reason), then the function. It’s usually under 100 lines.
 
 ## From claims to frames: the producer
 
@@ -47,7 +65,7 @@ Four rules make a producer conforming:
 
 Two more frame types carry the rest: `snapshot`, the current expression of every visible agent, sent first on every connection; and `heartbeat`, liveness and renewal when nothing else flows, at least every 30 seconds. Moods and events have their own frames (`mood.set`, `mood.cleared`, `event`), and `agent.added` and `agent.removed` keep the roster in step.
 
-The demos' producer is a complete, dependency-free implementation of these rules in about two hundred lines, including the SSE and snapshot handlers below. It is the seed of the adapters package and is fine to copy.
+The demos include a complete producer: about 200 lines, no dependencies. You can copy it.
 
 **Privacy.** `detail`, a mood's `reason` and session identifiers are private by default. A producer that serves anyone beyond its own trust boundary publishes the public profile: `state`, `attention`, `cause`, `mood`, `event`, `since`, `ttl` and `source`, nothing else. Make that the default for any route a third party can reach, and make publishing an agent's live state outside your own UI an explicit, recorded opt-in per agent.
 
@@ -77,7 +95,9 @@ The shortest working path, which is what each demo under [/streams/](/streams/) 
 4. Serve the producer's SSE route and snapshot route, authenticated and scoped like any other API of yours, with the public profile for anyone outside your trust boundary.
 5. Point `<as-avatar stream="..." agent="...">` at the route, or any other conforming consumer.
 
-If you only have a page and no server, the adapter can run in the page and hand its claims to the element directly with `setClaims()`; the demos do this in static mode. If you have a process that already knows the state and no model stream at all, skip the adapter and claim directly: a producer does not care where claims come from, only that they follow the vocabulary. The Claude Code hooks demo does exactly that: each hook posts a claim to the producer's `/claims` route.
+No server? Run the adapter in the page and pass its claims to `setClaims()`.
+
+Already know the state? Skip the adapter and send claims yourself, as the [Claude Code hooks demo](/streams/claude-code-hooks/) does.
 
 ## Checklist before you call it conforming
 

@@ -155,9 +155,10 @@ function page({ path, title, description = SITE.description, nav, body, scripts 
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Avatar Spec: avatars that show what an agent is doing. Six sample avatars, each labelled with its state.">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preload" href="/brand/fonts/atkinson-hyperlegible-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/brand/fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/type/anybody-headline.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/type/atkinson-text.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/brand/tokens.css">
+<link rel="stylesheet" href="/type/type.css">
 ${styles.map((s) => `<link rel="stylesheet" href="${s}">`).join('\n')}
 <link rel="stylesheet" href="/assets/site.css">
 <script src="/assets/theme.js"></script>
@@ -165,7 +166,7 @@ ${scripts.map((s) => (typeof s === 'string' ? `<script type="module" src="${s}">
 </head>
 <body${bodyClass ? ` class="${bodyClass}"` : ''}${bodyAttrs}>
 <a class="skip" href="#content">Skip to content</a>
-${shell.header(nav, path === '/')}
+${shell.header(nav, path)}
 ${body}
 ${shell.footer}
 </body>
@@ -220,7 +221,7 @@ function buildListing(dir) {
   if (PAGES.some((p) => p.path === `/${dir}/`)) return;
   const path = folderUrl(dir);
   const section = dir.startsWith('schema') ? 'spec' : undefined;
-  const nav = dir.startsWith('schema') ? 'spec' : dir.startsWith('packages') ? 'packages' : undefined;
+  const nav = dir.startsWith('schema') ? 'spec' : dir.startsWith('packages') ? 'gallery' : undefined;
   const inner = `${LISTING_NOTES[dir] ? `<p>${esc(LISTING_NOTES[dir])}</p>` : ''}${listingHtml(dir)}
     <p class="doc-source">Source: <a href="${sourceHref(dir)}" rel="noreferrer"><code>${esc(dir)}/</code></a></p>`;
   const content = docLayout({ section, path, h1: `<code>${esc(dir)}/</code>`, inner });
@@ -339,7 +340,7 @@ function buildBrand() {
     <figure><div class="brand-tile">${markSvg('mark-brand-b', false)}</div><figcaption><a href="/brand/mark-16.svg">mark-16.svg</a> · under 20 px</figcaption></figure>
     <figure><div class="brand-tile brand-word"><span class="brand">${markSvg('mark-brand-c')}<span>avatarspec</span></span></div><figcaption>The wordmark, set in Atkinson Hyperlegible Mono</figcaption></figure>
   </div>`;
-  const inner = `${marks}${html}<p class="doc-source">Files: <a href="/brand/tokens.css"><code>tokens.css</code></a> · <a href="/brand/mark.svg"><code>mark.svg</code></a> · <a href="/brand/mark-16.svg"><code>mark-16.svg</code></a> · <a href="/favicon.svg"><code>favicon.svg</code></a> · fonts under the <a href="/brand/fonts/OFL.txt">SIL Open Font License</a></p>`;
+  const inner = `${marks}${html}<p class="doc-source">Files: <a href="/brand/tokens.css"><code>tokens.css</code></a> · <a href="/brand/mark.svg"><code>mark.svg</code></a> · <a href="/brand/mark-16.svg"><code>mark-16.svg</code></a> · <a href="/favicon.svg"><code>favicon.svg</code></a> · fonts under the SIL Open Font License: <a href="/type/licenses/Anybody-OFL.txt">Anybody</a>, <a href="/type/licenses/Atkinson-Hyperlegible-Next-OFL.txt">Atkinson Hyperlegible Next</a>, <a href="/type/licenses/Atkinson-Hyperlegible-Mono-OFL.txt">Atkinson Hyperlegible Mono</a></p>`;
   write('/brand/', page({ path: '/brand/', title: 'Brand', body: docLayout({ section: 'project', path: '/brand/', h1: 'Brand', inner }) }));
 }
 
@@ -521,6 +522,7 @@ function copyRepoFiles() {
   }
   if (existsSync(join(DIST, 'demo')) && !readdirSync(join(DIST, 'demo')).length) rmSync(join(DIST, 'demo'), { recursive: true });
   cpSync(join(SITE_DIR, 'brand'), join(DIST, 'brand'), { recursive: true, filter: (src) => !src.endsWith('.md') });
+  cpSync(join(SITE_DIR, 'type'), join(DIST, 'type'), { recursive: true });
   for (const f of [...COPY_FILES, ...planned]) {
     mkdirSync(dirname(join(DIST, f)), { recursive: true });
     cpSync(join(ROOT, f), join(DIST, f));

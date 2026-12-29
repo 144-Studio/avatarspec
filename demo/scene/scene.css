@@ -101,7 +101,7 @@ output { font-variant-numeric: tabular-nums; min-width: 92px; color: var(--soft)
 .entries li.ix { color: var(--ink); }
 .entries li.now { background: var(--tint); color: var(--ink); font-weight: 600; }
 .room:focus-visible, .entries:focus-visible, .scrub input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.entries li .type { display: block; font: 12px/1.3 ui-monospace, "SF Mono", Menlo, monospace; color: var(--soft); }
+.entries li .type { display: block; font: 12px/1.3 var(--as-font-code, ui-monospace, "SF Mono", Menlo, monospace); color: var(--soft); }
 
 @media (max-width: 900px) {
   .scene { grid-template-columns: minmax(0, 1fr); }

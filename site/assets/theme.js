@@ -1,25 +1,17 @@
-// Theme: follows the system unless the reader picks light or dark. Loaded as a classic script in <head>
-// so a stored choice applies before the first paint (no inline script: the CSP forbids it).
+// Theme: follows the device until the reader uses the switch, then remembers. A classic script in <head>, so a stored choice applies before the first paint.
 (() => {
-  const KEY = 'avatarspec-theme';
-  const ORDER = ['system', 'light', 'dark'];
-  const root = document.documentElement;
-  const read = () => { try { return localStorage.getItem(KEY) || 'system'; } catch { return 'system'; } };
-  const apply = (mode) => {
-    if (mode === 'system') root.removeAttribute('data-theme');
-    else root.setAttribute('data-theme', mode);
-  };
-  apply(read());
-  // On a phone the row of tabs scrolls sideways. It opens on the current one: only the row moves, never the page.
-  // (site/styles/more.css asks for the same, but not every browser knows how.)
-  const showTab = () => {
-    const row = document.querySelector('.tabs');
-    const tab = row?.querySelector('[aria-current="page"]');
+  const KEY = 'avatarspec-theme', root = document.documentElement, device = matchMedia('(prefers-color-scheme: dark)');
+  const read = () => { try { const v = localStorage.getItem(KEY); return v === 'light' || v === 'dark' ? v : null; } catch { return null; } };
+  let choice = read();
+  const dark = () => (choice ? choice === 'dark' : device.matches);
+  if (choice) root.setAttribute('data-theme', choice);
+  const showTab = () => { // on a phone the row of tabs opens on the current one
+    const row = document.querySelector('.tabs'), tab = row?.querySelector('[aria-current="page"]');
     if (!tab) return;
-    const over = tab.getBoundingClientRect().right + 96 - row.getBoundingClientRect().right; // 96: some of the next one shows too
+    const over = tab.getBoundingClientRect().right + 96 - row.getBoundingClientRect().right;
     if (over > 0) row.scrollLeft += over;
   };
-  window.addEventListener('load', showTab); // again, once the fonts have settled its width
+  addEventListener('load', showTab); // again, once the fonts have settled its width
   // A browser leaves a tab that is partly in view where it is. Reached with a keyboard, it comes into view whole, with 16px beside it.
   const showFocus = ({ target: tab }) => requestAnimationFrame(() => {
     const row = tab.closest('.tabs');
@@ -31,17 +23,12 @@
   document.addEventListener('DOMContentLoaded', () => {
     showTab();
     document.querySelector('.tabs')?.addEventListener('focusin', showFocus);
-    const btn = document.querySelector('.theme');
-    if (!btn) return;
-    const label = btn.querySelector('.theme-label');
-    const show = (mode) => { btn.setAttribute('aria-label', `Theme: ${mode}. Change theme`); label.textContent = mode; };
-    show(read());
-    btn.hidden = false;
-    btn.addEventListener('click', () => {
-      const next = ORDER[(ORDER.indexOf(read()) + 1) % ORDER.length];
-      try { localStorage.setItem(KEY, next); } catch { /* private mode: this page only */ }
-      apply(next);
-      show(next);
-    });
+    const b = document.querySelector('.theme');
+    if (!b) return;
+    const show = () => b.setAttribute('aria-checked', String(dark()));
+    show(); b.hidden = false;
+    b.addEventListener('click', () => { choice = dark() ? 'light' : 'dark'; try { localStorage.setItem(KEY, choice); } catch { /* private mode: this page only */ } root.setAttribute('data-theme', choice); show(); });
+    device.addEventListener('change', show);
+    addEventListener('storage', (e) => { if (e.key === KEY) { choice = read(); if (choice) root.setAttribute('data-theme', choice); else root.removeAttribute('data-theme'); show(); } }); // another tab
   });
 })();

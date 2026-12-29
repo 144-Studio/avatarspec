@@ -16,13 +16,13 @@
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-top: calc(var(--head-h) + 16px); }
 body {
   margin: 0; background: var(--as-page); color: var(--as-ink);
-  font: var(--as-text-md)/var(--as-leading-body) var(--as-font-sans);
+  font: var(--as-text-md)/var(--as-leading-body) var(--as-font-text);
   font-feature-settings: "kern"; -webkit-font-smoothing: antialiased;
 }
 a { color: var(--as-signal); text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
 a:hover { text-decoration-thickness: 2px; }
 :focus-visible { outline: 2px solid var(--as-signal); outline-offset: 2px; border-radius: 4px; }
-code, pre, kbd, samp { font-family: var(--as-font-mono); font-size: 0.875em; }
+code, pre, kbd, samp { font-family: var(--as-font-code); font-size: 0.875em; }
 img { max-width: 100%; }
 button { font: inherit; color: inherit; }
 

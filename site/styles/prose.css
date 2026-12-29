@@ -1,13 +1,13 @@
 .prose { max-width: var(--as-measure); min-width: 0; }
 .prose h1 {
-  margin: 0 0 var(--as-space-5); font: 600 var(--as-text-3xl)/1.12 var(--as-font-mono);
-  letter-spacing: var(--as-tracking-mono-display); text-wrap: balance; overflow-wrap: anywhere;
+  margin: 0 0 var(--as-space-5); font: var(--as-weight-display) var(--as-text-3xl)/1.12 var(--as-font-display);
+  letter-spacing: var(--as-tracking-display); text-wrap: balance; overflow-wrap: anywhere;
 }
-.prose h1 code { font-size: 1em; background: none; padding: 0; }
-.doc-subtitle { display: block; margin-top: var(--as-space-2); font: 500 var(--as-text-sm)/1.4 var(--as-font-mono); letter-spacing: 0; color: var(--as-ink-faint); }
-.prose h2 { margin: var(--as-space-8) 0 var(--as-space-3); font: 600 var(--as-text-xl)/1.25 var(--as-font-mono); letter-spacing: -0.025em; }
-.prose h3 { margin: var(--as-space-6) 0 var(--as-space-2); font: 600 17px/1.35 var(--as-font-mono); letter-spacing: -0.015em; }
-.prose h4 { margin: var(--as-space-5) 0 var(--as-space-2); font: 600 var(--as-text-md)/1.4 var(--as-font-sans); }
+.prose h1 code { font: inherit; letter-spacing: inherit; background: none; padding: 0; }
+.doc-subtitle { display: block; margin-top: var(--as-space-2); font: 500 var(--as-text-sm)/1.4 var(--as-font-text); letter-spacing: 0; color: var(--as-ink-faint); }
+.prose h2 { margin: var(--as-space-8) 0 var(--as-space-3); font: var(--as-weight-display) var(--as-text-xl)/1.25 var(--as-font-display); letter-spacing: var(--as-tracking-display); }
+.prose h3 { margin: var(--as-space-6) 0 var(--as-space-2); font: 700 17px/1.35 var(--as-font-text); letter-spacing: 0; }
+.prose h4 { margin: var(--as-space-5) 0 var(--as-space-2); font: 600 var(--as-text-md)/1.4 var(--as-font-text); }
 .prose p, .prose ul, .prose ol, .prose pre, .prose .table-wrap, .prose blockquote { margin: 0 0 var(--as-space-4); }
 .prose ul, .prose ol { padding-left: 1.4em; }
 .prose li { margin: 4px 0; }
@@ -48,7 +48,7 @@ h2:hover .anchor, h3:hover .anchor, h4:hover .anchor, .anchor:focus-visible { op
 }
 .prose table { border-collapse: collapse; width: 100%; font-size: var(--as-text-sm); line-height: 1.45; }
 .prose th, .prose td { text-align: left; vertical-align: top; padding: 8px 12px; }
-.prose thead th { font: 600 var(--as-text-xs)/1.3 var(--as-font-mono); letter-spacing: var(--as-tracking-label); background: var(--as-surface); white-space: nowrap; }
+.prose thead th { font: 600 var(--as-text-xs)/1.3 var(--as-font-text); letter-spacing: 0; background: var(--as-surface); white-space: nowrap; }
 .prose tbody tr:nth-child(even) { background: color-mix(in oklab, var(--as-surface) 55%, var(--as-page)); }
 .prose td code { white-space: nowrap; }
 .prose .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }

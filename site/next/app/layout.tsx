@@ -15,10 +15,11 @@ export default function Layout({ children }: { children: ReactNode }) {
     <html lang="en" suppressHydrationWarning>
       <head>
         <meta name="color-scheme" content="light dark" />
-        {['mono', 'next'].map((face) => (
-          <link key={face} rel="preload" href={`/brand/fonts/atkinson-hyperlegible-${face}-latin-wght-normal.woff2`} as="font" type="font/woff2" crossOrigin="" />
+        {['anybody-headline', 'atkinson-text'].map((face) => (
+          <link key={face} rel="preload" href={`/type/${face}.woff2`} as="font" type="font/woff2" crossOrigin="" />
         ))}
         <link rel="stylesheet" href="/brand/tokens.css" />
+        <link rel="stylesheet" href="/type/type.css" />
         <script src="/assets/theme.js" />
       </head>
       <body>

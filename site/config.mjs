@@ -24,7 +24,7 @@ export const PAGES = [
   { file: 'registry/well-known.md', path: '/registry/well-known/', title: 'Well-known document', nav: 'spec', section: 'spec' },
   { file: 'conformance/README.md', path: '/conformance/', title: 'Conformance', listing: 'conformance', nav: 'spec', section: 'spec' },
   { file: 'conformance/voice/README.md', path: '/conformance/voice/', title: 'Voice conformance', listing: 'conformance/voice', nav: 'spec', section: 'spec' },
-  { file: 'packages/PACKAGES.md', path: '/packages/', title: 'Packages', nav: 'packages' },
+  { file: 'packages/PACKAGES.md', path: '/packages/', title: 'Packages', nav: 'gallery' },
   { file: 'component/README.md', path: '/docs/component/', title: 'The <as-avatar> component', nav: 'docs', section: 'docs' },
   { file: 'voice/README.md', path: '/docs/talking/', title: 'The <as-talk> player', nav: 'docs', section: 'docs', next: ['/voice/', 'the voice standard'] },
   { file: 'demo/voice/THIRD-PARTY.md', path: '/voice/sources/', title: 'Talking faces: sources', nav: 'gallery' },
@@ -140,12 +140,13 @@ export const LISTING_NOTES = { 'schema/voice/0.1': 'Draft: these change with the
 // Raw markdown served for llms.txt, at /<FILE>.md.
 export const RAW_MD = ['SPEC.md', 'STREAM.md', 'SCENE.md', 'VOICE.md', 'PERFORMANCE.md', 'VOICE-ADAPTERS.md', 'ADAPTERS.md', 'CHARTER.md', 'GOVERNANCE.md', 'VERSIONING.md', 'TRADEMARKS.md'];
 
+// The header's menu, the same on every page. A page that is not built is left out.
 export const NAV = [
-  { key: 'spec', href: '/spec/', label: 'spec' },
-  { key: 'gallery', href: '/gallery/', label: 'gallery' },
-  { key: 'streams', href: '/streams/', label: 'streams' },
-  { key: 'packages', href: '/packages/', label: 'packages' },
-  { key: 'docs', href: '/docs/', label: 'docs' },
+  { key: 'spec', href: '/spec/', label: 'Spec' },
+  { key: 'gallery', href: '/gallery/', label: 'Gallery' },
+  { key: 'worlds', href: '/worlds/', label: 'Worlds' },
+  { key: 'streams', href: '/streams/', label: 'Streams' },
+  { key: 'docs', href: '/docs/', label: 'Docs' },
 ];
 
 // Footer columns. Paths that are not built are left out.

@@ -69,7 +69,7 @@ export function BrandFiles() {
   return (
     <p className="doc-source">
       Files: {files.map(([href, name]): ReactNode => <span key={name}><a href={href}><code>{name}</code></a> · </span>)}
-      fonts under the <a href="/brand/fonts/OFL.txt">SIL Open Font License</a>
+      fonts under the SIL Open Font License: <a href="/type/licenses/Anybody-OFL.txt">Anybody</a>, <a href="/type/licenses/Atkinson-Hyperlegible-Next-OFL.txt">Atkinson Hyperlegible Next</a>, <a href="/type/licenses/Atkinson-Hyperlegible-Mono-OFL.txt">Atkinson Hyperlegible Mono</a>
     </p>
   );
 }

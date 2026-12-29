@@ -21,9 +21,9 @@
 
 /* It stays on the picture, so that a recording of the page says it too. */
 .wall.live { position: relative; }
-.ai { position: absolute; z-index: 1; top: 12px; left: 12px; margin: 0; padding: 4px 10px; border-radius: 99px; background: #16181a; color: #f8f8f5; font: 500 13px/1.4 var(--as-font-mono); pointer-events: none; }
+.ai { position: absolute; z-index: 1; top: 12px; left: 12px; margin: 0; padding: 4px 10px; border-radius: 99px; background: #16181a; color: #f8f8f5; font: 500 13px/1.4 var(--as-font-text); pointer-events: none; }
 
-.state { flex: none; margin: 0; padding: 6px 14px; border-radius: 99px; background: var(--as-surface); font: 500 var(--as-text-sm)/1.4 var(--as-font-mono); }
+.state { flex: none; margin: 0; padding: 6px 14px; border-radius: 99px; background: var(--as-surface); font: 500 var(--as-text-sm)/1.4 var(--as-font-text); }
 .caption { display: flex; align-items: center; justify-content: center; max-width: none; min-height: 3.4em; margin: 12px 0; padding: 8px 16px; border-radius: 12px; background: #16181a; color: #f8f8f5; font-size: 18px; text-align: center; text-wrap: balance; }
 form { display: flex; gap: 8px; }
 form input:focus-visible { outline-offset: 2px; border-radius: 28px; }
@@ -45,8 +45,8 @@ section { margin-top: 40px; }
 .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 0 0 16px; }
 .facts div { padding: 10px 14px; border-radius: 12px; background: var(--as-surface); }
 .facts dt { color: var(--as-ink-soft); font-size: var(--as-text-xs); }
-.facts dd { margin: 0; font: 500 var(--as-text-md)/1.5 var(--as-font-mono); }
-details pre { max-width: var(--as-measure); padding: 16px; border-radius: 12px; background: var(--as-surface); font: 14px/1.6 var(--as-font-mono); white-space: pre-wrap; }
+.facts dd { margin: 0; font: 500 var(--as-text-md)/1.5 var(--as-font-text); }
+details pre { max-width: var(--as-measure); padding: 16px; border-radius: 12px; background: var(--as-surface); font: 14px/1.6 var(--as-font-code); white-space: pre-wrap; }
 summary { cursor: pointer; min-height: 32px; }
 [hidden] { display: none !important; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

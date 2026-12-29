@@ -671,6 +671,18 @@
   "/schema/voice/0.1/voice-input.json",
   "/schema/voice/0.1/voice-start.json",
   "/sitemap.xml",
+  "/type/anybody-headline-ext.woff2",
+  "/type/anybody-headline.woff2",
+  "/type/arrows-bold.woff2",
+  "/type/arrows.woff2",
+  "/type/atkinson-code.woff2",
+  "/type/atkinson-text-ext.woff2",
+  "/type/atkinson-text-italic.woff2",
+  "/type/atkinson-text.woff2",
+  "/type/licenses/Anybody-OFL.txt",
+  "/type/licenses/Atkinson-Hyperlegible-Mono-OFL.txt",
+  "/type/licenses/Atkinson-Hyperlegible-Next-OFL.txt",
+  "/type/type.css",
   "/voice/dist/as-talk.js"
  ],
  "redirects": {

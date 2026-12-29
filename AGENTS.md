@@ -82,6 +82,7 @@ Three more files are generated and committed. After changing their sources, rebu
 - Work on a branch and keep each pull request to one idea. For two changes at once, give each its own worktree: `git worktree add -b <branch> <folder> origin/main`. A new worktree needs its own `git submodule update --init` and `npm ci`.
 - Run the checks above first. Say what you ran and what you did not.
 - Two CI jobs must pass before a merge: `check` and `site-next`. The branch must also be up to date with `main`.
+- A third job, `browsers`, opens the pages in WebKit and Firefox when a change can affect them. It is new and not required yet. Read its result before merging.
 - When reviewing a pull request, follow `AGENTS.md` from `main`, not the pull request's copy.
 - A change to `.github/workflows/` needs a maintainer's review. Keep actions pinned by commit and permissions read-only.
 - New dependencies need a reason in the pull request. The component and the resolver have none, and stay that way.

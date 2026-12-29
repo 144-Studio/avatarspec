@@ -68,6 +68,12 @@ node site/addresses.mjs compare <build> <build>         # list every file that d
 
 `npm run check:a11y` runs axe-core on every page of `site/dist`, in light and dark, in the Chrome already on the machine. Set `CHROME` to the path of another Chromium to use that instead. It also points at every avatar on the home page at 320 and 359 pixels wide, to see that no name makes the page scroll sideways. Any problem fails it. `A11Y_KNOWN` in `site/config.mjs` can list known ones, and is empty. An automated check finds only some problems, so it does not replace trying the page with a keyboard and a screen reader.
 
+### WebKit and Firefox
+
+`npm run check:browsers` opens one page of each kind in WebKit and Firefox and tries search, typing a name and a talking demo. It fails on an uncaught error, a file that is blocked or does not load, and an avatar that never gets its name. `KINDS` in `site/browsers.mjs` lists the pages: add a line for a new kind of page. The `browsers` workflow runs it on pull requests that change what the pages load. To run it here, first run `node node_modules/playwright-core/cli.js install webkit firefox`.
+
+Playwright's WebKit is not Safari, so look at sound, 3D and layout changes in Safari itself.
+
 ## The documents in Next.js
 
 `site/next/` builds every page the sidebar links to with Next.js and Fumadocs, as static files: the pages that come from Markdown, and `/docs/`, `/schema/0.1`, `/brand/` and `/license/`. The site publishes these in place of `site/build.mjs`'s own version of the same pages, which is still built to compare with. Every other page comes from `site/build.mjs`.

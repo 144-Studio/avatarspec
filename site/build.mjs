@@ -27,6 +27,7 @@ const { descriptionOf, drawsLetter, kindOf, packageHtml, scriptsOf } = await imp
 const { REQUEST_LIMIT, galleryHtml, mostPictures } = await import('./gallery/gallery.mjs');
 const { picture, readCatalog, sharp, stageCss } = await import('./gallery/catalog.mjs');
 const { edges } = await import('./gallery/edges.mjs');
+const { DESCRIPTION: HOME_DESCRIPTION, homePage } = await import('./front/front.mjs');
 const { mouthsFor } = await import('./gallery/mouths.mjs');
 const { foldSections, headingIds, linkSections, plainText, sectionNumber } = await import('./headings.mjs');
 const { copyVendor } = await import('../tools/3d/copy-vendor.mjs');
@@ -135,7 +136,7 @@ function sidebar(section, path) {
 }
 
 function page({ path, title, description = SITE.description, nav, body, scripts = [], styles = [], bodyClass = '', bodyAttrs = '', csp = CSP }) {
-  const fullTitle = path === '/' ? `${SITE.name}: avatars that show what an agent is doing` : `${title} · ${SITE.name}`;
+  const fullTitle = path === '/' ? `${SITE.name}: an open standard for agent avatars` : `${title} · ${SITE.name}`;
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -236,16 +237,18 @@ function buildListing(dir) {
 
 // ---------- home, getting started, gallery ----------
 
-const STATES = ['idle', 'listening', 'thinking', 'working', 'speaking', 'needs-you', 'error', 'offline'];
-const HERO_ROWS = [
-  { pkg: 'moods-states', seed: 'scout', name: 'Scout', label: 'Moods', hero: true },
-  { pkg: 'lorelei-states', seed: 'nova', name: 'Nova', label: 'Lorelei', ground: true },
-  { pkg: 'open-peeps-states', seed: 'echo', name: 'Echo', label: 'Open Peeps', ground: true },
-  { pkg: 'minimal-l0', seed: 'disc', name: 'Disc', label: 'Disc' },
-];
-
-// The wall the home page opens with: the part of demo/wall/index.html from its heading to its player, with its addresses
-// made site paths and its heading one level down. Its script finds everything else from its own address.
+// The wall the Talking page opens with: the part of demo/wall/index.html from its heading to its player, with its
+// addresses made site paths and its heading one level down. Its script finds everything else from its own address.
+// demo/voice/index.html says where it goes. It sits outside .demo-body, whose button styles are not for it.
+const WALL_HERE = /<!-- the wall:[^>]*-->/;
+const WALL = { styles: ['/gallery/wall/wall.css'], scripts: [{ src: '/gallery/wall/start.js', module: true }] };
+function wallSection() {
+  return `<section class="wall-sec" aria-labelledby="wall-title">
+    ${wallHtml()}
+    <p class="caption">One small file drives all five. Each one shows what it can. <a href="/voice/">The voice standard (draft)</a></p>
+    <p class="caption">The voices are computer-made, with Kokoro. Its makers don’t say where each voice comes from. <a href="/voice/sources/five-bodies/">Sources and licenses</a></p>
+  </section>`;
+}
 function wallHtml() {
   const file = 'demo/wall/index.html', part = /<div class="lead"[\s\S]*<\/as-talk>/.exec(read(file));
   if (!part) throw new Error(`${file}: no wall`);
@@ -253,58 +256,11 @@ function wallHtml() {
 }
 
 function buildHome() {
-  const cols = STATES.map((state) => `<li class="state-col">
-        <p class="state-name">${state}</p>
-        <ul class="state-cells">${HERO_ROWS.map((r) => `<li${r.ground ? ' class="ground"' : ''}><as-avatar src="/packages/${r.pkg}/avatar.json" name="${r.seed}" state="${state}" attention="approval" size="64" trusted${r.hero ? ' hero' : ''}></as-avatar></li>`).join('')}</ul>
-      </li>`).join('\n      ');
-  const paths = [
-    ['hosts', 'Render avatars', 'Show any agent\'s avatar in your app: one component, any package.', has('/docs/hosts/') ? '/docs/hosts/' : '/spec/#8-the-host-contract', 'get started'],
-    ['authors', 'Make an avatar', 'Ship a package: an avatar.json and art, from one still image to a rigged 3D body.', has('/docs/authors/') ? '/docs/authors/' : '/gallery/', has('/docs/authors/') ? 'make a package' : 'see the packages'],
-    ['producers', 'Emit state', 'Let your agent drive its avatar: six-field frames over Server-Sent Events.', has('/streams/') ? '/streams/' : '/stream/', has('/streams/') ? 'see the streams' : 'read the stream spec'],
-  ].map(([k, h, d, href, cta]) => `<li class="path"><p class="path-kicker">${k}</p><h3>${h}</h3><p>${d}</p><a href="${href}">${cta}<span aria-hidden="true"> →</span></a></li>`).join('');
-  // The four levels in order, then talking, which is not a level. A card needs its page.
-  const levels = [
-    ['L0', 'Still', 'One image per state.', '/gallery/'],
-    ['L1', 'Animated face', '25 faces that blink and change mood.', '/gallery/'],
-    ['L2', 'Sprite', 'A body that walks and gestures.', '/packages/toon-adventurer/'],
-    ['L3', '3D', 'A rigged model with poses.', '/packages/understudy/'],
-    ['draft', 'Talking', 'The same 25 faces and five more, with a voice.', '/gallery/voice/'],
-  ].filter(([,,, href]) => has(href)).map(([l, h, d, href]) => `<li><span class="level">${l}</span><span class="level-name"><a href="${href}">${h}</a></span><span class="level-desc">${d}</span></li>`).join('');
-  const body = `<main id="content" class="home">
-  <section class="intro" aria-labelledby="intro-title">
-    <h1 id="intro-title">Avatars that show what an agent is doing.</h1>
-    <p class="lede">An open specification: eight states, one package format, one host contract. Any agent, any host.</p>
-  </section>
-  <ul class="actions">
-    <li><a class="btn primary" href="${has('/docs/hosts/') ? '/docs/hosts/' : '/spec/'}">get started</a></li>
-    <li><a class="btn" href="/spec/">read the spec</a></li>
-  </ul>
-  <section class="wall-sec" aria-labelledby="wall-title">
-    ${wallHtml()}
-    <p class="caption">One small file holds the words, the mouth timings and the interruption, and each body draws what it can. <a href="/gallery/voice/">More talking avatars</a> · <a href="/voice/">The voice standard, a draft</a></p>
-    <p class="caption">The voices are computer-made, with Kokoro. Its makers don’t say where each voice comes from. <a href="/voice/sources/five-bodies/">Sources and licences</a></p>
-  </section>
-  <section class="hero-gallery" aria-labelledby="gallery-title">
-    <h2 id="gallery-title" class="sec-title">Eight states, every package</h2>
-    <p class="sec-lede">The same vocabulary drives every avatar. A host maps an agent's activity to one of eight states; the package decides how it looks.</p>
-    <div class="states-scroll" role="region" aria-label="The eight core states in four packages" tabindex="0">
-    <ul class="states">
-      ${cols}
-    </ul>
-    </div>
-    <p class="caption">Rows: Moods, Lorelei and Open Peeps (DiceBear styles, CC0 1.0, with states added) and Disc, drawn by the reference <code>&lt;as-avatar&gt;</code> element. <a href="/gallery/">The full gallery</a></p>
-  </section>
-  <section class="levels-sec" aria-labelledby="levels-title">
-    <h2 id="levels-title" class="sec-title">Any fidelity</h2>
-    <ul class="levels">${levels}</ul>
-  </section>
-  <section class="paths-sec" aria-labelledby="paths-title">
-    <h2 id="paths-title" class="sec-title">Three ways in</h2>
-    <ul class="paths">${paths}</ul>
-  </section>
-  ${nextHtml('/gallery/voice/', 'more talking avatars')}
-</main>`;
-  write('/', page({ path: '/', title: SITE.name, body, styles: ['/gallery/wall/wall.css'], scripts: ['/gallery/wall/start.js', '/component/as-avatar.js'], bodyClass: 'is-home' }));
+  const words = JSON.parse(read('site/gallery/words.json'));
+  const { html, files, stages } = homePage(ROOT, readCatalog(ROOT, words).map(withStage), words, inRepo);
+  for (const [address, text] of Object.entries(files)) write(address, text);
+  write('/assets/front.css', `${read('site/front/front.css')}${stageCss(stages)}`);
+  write('/', page({ path: '/', title: SITE.name, description: HOME_DESCRIPTION, body: html, styles: ['/assets/front.css'], scripts: ['/assets/front/front.js'], bodyClass: 'is-front' }));
 }
 
 function buildGettingStarted() {
@@ -447,6 +403,11 @@ function wrapDemo(m, dir) {
     ? `<div${attrs.replace(/\sclass="([^"]*)"/, ` class="x-${tag} $1"`)}>`
     : `<div class="x-${tag}"${attrs}>`));
   inner = inner.replace(/<\/(header|footer|main)>/g, '</div>');
+  if (WALL_HERE.test(inner)) {
+    inner = inner.replace(WALL_HERE, () => `</div>${wallSection()}<div class="demo-body">`);
+    styles.unshift(...WALL.styles);
+    scripts.push(...WALL.scripts);
+  }
   const path = `${urlFor(dir)}/`;
   const body = `<main id="content" class="demo">${mountTabs(m, path)}<div class="${bodyAttrs.includes('data-look="own"') ? 'demo-own' : 'demo-body'}">${inner}</div></main>`;
   write(path, page({ path, title, nav: WORLDS.some((w) => `${m.from}/${w.dir}` === dir) ? 'worlds' : m.nav, body, styles, scripts, bodyClass: `is-demo is-${m.to}`, bodyAttrs, ...(dir === LIVE_PAGE.from && { csp: connectPolicy(CSP, LIVE_PAGE.connect) }) }));

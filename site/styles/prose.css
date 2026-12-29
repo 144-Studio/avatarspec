@@ -32,7 +32,7 @@ h2:hover .anchor, h3:hover .anchor, h4:hover .anchor, .anchor:focus-visible { op
 .table-wrap:focus-visible { outline-offset: 0; }
 /* What scrolls sideways fades at an edge while there is more past it. Without scroll timelines, it has no fade. */
 @supports (animation-timeline: scroll()) {
-  :is(.table-wrap, .states-scroll):not(:focus-visible) {
+  .table-wrap:not(:focus-visible) {
     mask-image: linear-gradient(to right, transparent, #000 var(--fade-left), #000 calc(100% - var(--fade-right)), transparent);
     animation: edge-fade linear both;
     animation-timeline: scroll(self inline);

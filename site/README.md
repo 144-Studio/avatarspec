@@ -1,6 +1,6 @@
 # The Avatar Spec site
 
-A static site generated at build time from this repository's own files, in two parts. Next.js builds the document pages (`site/next/`). `site/build.mjs` builds everything else as plain HTML and one stylesheet, where the only scripts are the `<as-avatar>` component, the wall on the home page with its voice player, the theme switch (`assets/theme.js`) and the demos' own scripts. `site/join.mjs` puts the two together.
+A static site generated at build time from this repository's own files, in two parts. Next.js builds the document pages (`site/next/`). `site/build.mjs` builds everything else as plain HTML and one stylesheet, where the only scripts are the `<as-avatar>` component, the home page's stage and crowd (`assets/front/`), the wall on the Talking page with its voice player, the theme switch (`assets/theme.js`) and the demos' own scripts. `site/join.mjs` puts the two together.
 
 ```sh
 npm ci --ignore-scripts
@@ -28,11 +28,12 @@ Serve `site/dist` from its root: links are root-relative. `site/dist/` is not co
 | `GOVERNANCE.md`, `CHARTER.md`, `VERSIONING.md`, `TRADEMARKS.md`, `MAINTAINERS.md` | `/governance/` and its sub-pages |
 | `CONTRIBUTING.md`, `SECURITY.md`, `CHANGELOG.md`, `LICENSE` | `/contributing/`, `/security/`, `/changelog/`, `/license/` |
 | `registry/REGISTRY.md`, `registry/well-known.md`, `component/README.md`, the READMEs of `conformance/` and `conformance/voice/`, and `packages/PACKAGES.md` | `/registry/`, `/registry/well-known/`, `/docs/component/`, `/conformance/`, `/conformance/voice/`, and `/packages/` |
+| `site/front/` and `site/assets/front/` | `/`: the page, its first pictures, drawn from the packages at build time, and its scripts. `tools/front/crowd.mjs` takes the crowd's one picture again when a face in it changes |
 | `schema/`, `packages/`, `registry/`, `examples/`, `resolver/`, `conformance/`, `adapters/`, `LICENSES/` | copied as they are, at the same paths, so `$schema` references and package `urls` resolve |
 | `component/as-avatar.js`, and the files of `voice/` named in `COPY_FILES` | the same paths |
 | `VOICE.md`, `PERFORMANCE.md`, `VOICE-ADAPTERS.md` | `/voice/`, `/voice/performance/`, `/voice/services/`, in the "spec" section |
 | `voice/README.md`, and the sources lists of `demo/voice/` and `demo/wall/` | `/docs/talking/`, `/voice/sources/` and `/voice/sources/five-bodies/` |
-| `demo/wall/` | the wall at the top of the home page. `demo/wall/index.html` is held back: the build takes the wall from it. Its files are at `/gallery/wall/`, and it shares three.js with the 3D demo, from `/gallery/3d/vendor/`. `start.js` loads the wall: a file that does not load is tried once more, and then the big button offers to try again |
+| `demo/wall/` | the wall at the top of the Talking page, `/gallery/voice/`. A comment in `demo/voice/index.html` marks its place. `demo/wall/index.html` is held back: the build takes the wall from it. Its files are at `/gallery/wall/`, and it shares three.js with the 3D demo, from `/gallery/3d/vendor/`. `start.js` loads the wall: a file that does not load is tried once more, and then the big button offers to try again |
 | `demo/` (the gallery and every demo folder with an `index.html`) and `examples/stream-adapters/` | served at `/gallery/` and `/streams/` (`MOUNTS` in `config.mjs`); each `index.html` is set in the site's shell in its own folder, so paths it resolves against the page still work. Tabs list the demos that exist. |
 | `site/content/`: `getting-started.md`, `authors.md`, `producers.md` | `/docs/hosts/`, `/docs/authors/`, `/docs/producers/`, under `/docs/` |
 | `site/brand/` | `/brand/` (the kit: tokens, mark, favicon, fonts) and the `/brand/` page from `BRAND.md` |

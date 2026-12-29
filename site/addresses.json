@@ -132,8 +132,10 @@
    "content",
    "everyone",
    "file",
+   "two",
    "use",
-   "voices"
+   "voices",
+   "wall-title"
   ],
   "/gallery/worlds/": [
    "content"

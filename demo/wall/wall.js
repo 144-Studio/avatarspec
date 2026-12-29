@@ -163,7 +163,7 @@ function frame() {
 let whole, answer, base, answered = false, waiting = false, trouble = false, trying = false; // trouble: the conversation did not load
 const [word, key] = act.children;
 function label(s) {
-  const cutting = talk.playing || waiting, text = trying ? 'Loading' : trouble ? 'Try again' : cutting ? 'Cut in' : talk.finished ? 'Hear it again' : talk.offset > 0 ? 'Carry on' : 'Hear Juno';
+  const cutting = talk.playing || waiting, text = trying ? 'Loading' : trouble ? 'Try again' : cutting ? 'Cut in' : talk.finished ? 'Hear it again' : talk.offset > 0 ? 'Resume' : 'Hear Juno';
   if (word.textContent !== text) { word.textContent = text; key.hidden = !cutting; }
   const idle = String(trying || (startled && !waiting && !s.talking)); // it has stopped already, or is loading
   if (act.getAttribute('aria-disabled') !== idle) act.setAttribute('aria-disabled', idle);
@@ -254,7 +254,7 @@ async function converse(again = false) {
     trouble = true;
     if (!talk.live) await talk.load(NOTHING);
     talk.note.textContent = ''; // the big button says it, where it can be seen
-    actNote.textContent = 'The conversation did not load.';
+    actNote.textContent = 'This conversation didn’t load.';
   }
 }
 

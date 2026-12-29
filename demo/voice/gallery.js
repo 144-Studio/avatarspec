@@ -7,16 +7,21 @@ import { dress } from './look.js';
 import { middle, pointing } from './pointer.js';
 
 const $ = (id) => document.getElementById(id);
-const talk = $('talk'), wall = $('wall'), line = $('line'), status = $('status'), reduced = $('reduced'), small = $('small'), everyone = $('all');
+const talk = $('talk'), list = $('faces'), line = $('said'), status = $('status'), reduced = $('reduced'), small = $('small'), everyone = $('all');
 const system = matchMedia('(prefers-reduced-motion: reduce)');
 
 // The player in the site's look. Replaying and saving go down to the words about the file, once there is something to save.
-const player = document.querySelector('as-talk'), session = $('session'), { play, replay, save } = player.buttons;
+const player = $('player'), session = $('session'), { play, replay, save } = player.buttons;
 dress(player);
 play.className = 'main';
 session.append(replay, save);
 player.addEventListener('change', () => { if (!save.disabled) session.hidden = false; });
 replay.addEventListener('click', () => player.scrollIntoView({ block: 'center', behavior: system.matches ? 'auto' : 'smooth' }));
+
+// One voice at a time: whatever starts, the rest of the page goes quiet.
+const players = [...document.querySelectorAll('as-talk')];
+const hush = (but) => { for (const p of players) if (p !== but && p.playing) p.pause(); };
+for (const p of players) p.addEventListener('change', () => { if (!p.playing) return; hush(p); if (playing) stop('interrupted'); });
 
 const json = async (path) => { const r = await fetch(path); if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`); return r; };
 
@@ -29,7 +34,7 @@ for (const f of faces) {
   button.type = 'button';
   button.append(f.element, f.data.name);
   li.append(button);
-  wall.append(li);
+  list.append(li);
 }
 await Promise.all(faces.map((f) => f.ready));
 
@@ -54,6 +59,7 @@ function time() {
 }
 
 async function start() {
+  hush();
   sounding(start);
   context ??= new AudioContext({ latencyHint: 'interactive' });
   await context.resume();
@@ -75,7 +81,7 @@ function stop(reason) {
   if (reason === 'interrupted') p.add({ at: t, type: 'voice.input', agent: 'all', data: { speaking: true } });
   playing = null;
   last = { t, since: performance.now() };
-  talk.textContent = 'Talk';
+  talk.textContent = 'Hear them talk';
 }
 let last = null;
 
@@ -131,6 +137,10 @@ function lookAround(now, calm) {
   });
 }
 
+/** Whether any of the list is on screen. Out of sight, its faces are not drawn: the five bodies above need the time. */
+let listed = true;
+new IntersectionObserver((all) => { for (const e of all) listed = e.isIntersecting; }).observe(list);
+
 export const costs = [];
 function frame() {
   requestAnimationFrame(frame);
@@ -139,7 +149,7 @@ function frame() {
   const t = playing ? time() : last ? last.t + Math.min(1500, performance.now() - last.since) : 0;
   const now = p ?? still;
   lookAround(began, calm());
-  for (const f of faces) {
+  if (listed) for (const f of faces) {
     if (one && f !== one) f.draw({ ...still.at('all', 0), talking: OPEN_AT_REST.has(f.data.style) }, tracks, 0, { reduced: true });
     else f.draw(now.at('all', t), tracks, t, { reduced: calm() });
   }
@@ -167,7 +177,7 @@ addEventListener('keydown', (e) => {
   if (playing) stop('interrupted');
   if (one && !player.contains(e.target)) bringBack(); // Escape in the player above is about the player
 });
-small.addEventListener('change', () => wall.classList.toggle('small', small.checked));
+small.addEventListener('change', () => list.classList.toggle('small', small.checked));
 status.textContent = `${faces.length} avatars ready.`;
 status.className = 'visually-hidden'; // said, and no longer in the way
 window.gallery = { faces, costs, time, get sound() { return playing?.node; } };

@@ -363,8 +363,9 @@ export async function createStage(canvas, opts) {
   // ---------- loop ----------
 
   const timer = new THREE.Timer();
+  let next = 0;
   function tick() {
-    requestAnimationFrame(tick);
+    next = requestAnimationFrame(tick);
     timer.update();
     const dt = Math.min(timer.getDelta(), 0.1);
     clock += dt;
@@ -396,6 +397,13 @@ export async function createStage(canvas, opts) {
     setMouth(shapes) { spoken = shapes; },
     setReducedMotion(r) { change(() => { reduced = !!r; if (reduced) { event = null; walking = false; wantWalk = false; speed = 0; lap = 0; turn = 0; actor.position.x = actor.position.z = 0; } }); }, // back where the walk began, or the jump there would count as a step
     setTheme,
+    /** Stops drawing and gives the graphics memory back. The canvas can't be used again. */
+    dispose() {
+      cancelAnimationFrame(next);
+      VRMUtils.deepDispose(scene);
+      renderer.dispose();
+      renderer.forceContextLoss(); // a browser keeps only a few of these, and frees them late
+    },
     /** Manual mode: draw one exact frame, with no easing. t is seconds into the state's (or mood's) clip. */
     drawAt(s, m, t) {
       state = s; mood = m; stateAt = 0; clock = t;

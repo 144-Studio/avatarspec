@@ -7,19 +7,22 @@ as-talk { margin-bottom: 56px; --as-accent: var(--accent); }
 .bar button { min-width: 96px; min-height: 44px; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .check { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; }
-.line { min-height: 3.2em; margin-bottom: 12px; font-size: 18px; }
-@media (max-width: 389px) { .line { min-height: 4.8em; } } /* the longest caption takes three lines here */
-.line mark { background: none; color: inherit; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 4px; }
-.wall { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 16px; }
-.wall li { text-align: center; font-size: 13px; }
-.wall button { display: block; width: 100%; min-height: 44px; padding: 0; border: 0; border-radius: 12px; background: none; color: inherit; font: inherit; }
-.wall .one { grid-column: 1 / -1; order: -1; font-size: 18px; }
-.wall .one button { width: min(100%, 340px); margin-inline: auto; }
-.wall .face { display: block; position: relative; aspect-ratio: 1; border-radius: 18%; overflow: hidden; margin-bottom: 6px; }
-.wall .face::before { content: ''; position: absolute; inset: 0.5px; border-radius: inherit; background: var(--ground); } /* just inside the tile, or it shows as a pale line round a dark picture */
-.wall .one .face::before { inset: 1.5px; } /* the large face has a wider curve */
-.wall .face img { position: absolute; inset: 0; width: 100%; height: 100%; }
-.wall.small { grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); }
-.wall.small li:not(.one) .face { width: 64px; margin-inline: auto; }
+.said { min-height: 3.2em; margin-bottom: 12px; font-size: 18px; }
+@media (max-width: 389px) { .said { min-height: 4.8em; } } /* the longest caption takes three lines here */
+.said mark { background: none; color: inherit; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 4px; }
+.faces { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 16px; }
+.faces li { text-align: center; font-size: 13px; }
+.faces button { display: block; width: 100%; min-height: 44px; padding: 0; border: 0; border-radius: 12px; background: none; color: inherit; font: inherit; }
+.faces .one { grid-column: 1 / -1; order: -1; font-size: 18px; }
+.faces .one button { width: min(100%, 340px); margin-inline: auto; }
+.faces .face { display: block; position: relative; aspect-ratio: 1; border-radius: 18%; overflow: hidden; margin-bottom: 6px; }
+.faces .face::before { content: ''; position: absolute; inset: 0.5px; border-radius: inherit; background: var(--ground); } /* just inside the tile, or it shows as a pale line round a dark picture */
+.faces .one .face::before { inset: 1.5px; } /* the large face has a wider curve */
+.faces .face img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.faces li { overflow-wrap: anywhere; }
+.faces.small { grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); }
+.faces.small li:not(.one) .face { width: 64px; margin-inline: auto; }
+@media (max-width: 719.98px) { .faces, .faces.small { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 8px; } }
+@media (max-width: 374px) { .faces li:not(.one) { font-size: 11.5px; } } /* two lines at most */
 .bar input:not([type="checkbox"]) { font: inherit; color: var(--ink); background: var(--page); border: 1px solid var(--soft); border-radius: 8px; padding: 8px 12px; min-height: 44px; flex: 1 1 280px; min-width: 0; }
 .bar label[for] { flex-basis: 100%; font-weight: 600; }

@@ -50,8 +50,8 @@
 .is-demo .demo-body .bar button { min-height: 44px; padding: 0 18px; border-radius: var(--as-radius); background: var(--as-surface); box-shadow: none; font-weight: 600; }
 .is-demo .demo-body .bar button:hover { background: var(--as-surface-2); }
 /* A face you can pick is a button, and looks like the face. */
-.is-demo .demo-body .wall button { padding: 0; border-radius: 12px; background: none; color: inherit; box-shadow: none; font: inherit; }
-@media (hover: hover) { .is-demo .demo-body .wall button:hover { text-decoration: underline; text-underline-offset: 3px; } } /* on a phone it would stay after a tap */
+.is-demo .demo-body .faces button { padding: 0; border-radius: 12px; background: none; color: inherit; box-shadow: none; font: inherit; }
+@media (hover: hover) { .is-demo .demo-body .faces button:hover { text-decoration: underline; text-underline-offset: 3px; } } /* on a phone it would stay after a tap */
 
 /* A demo's stylesheet was written for a page of its own: undo what its element selectors do to the shell. */
 body.is-demo { margin: 0; padding: 0; max-width: none; font: var(--as-text-md)/var(--as-leading-body) var(--as-font-text); }
@@ -94,7 +94,7 @@ body.is-demo { margin: 0; padding: 0; max-width: none; font: var(--as-text-md)/v
 }
 @media (forced-colors: active) {
   .btn, .site-nav a[aria-current], .side a[aria-current="page"], .tabs a[aria-current="page"] { border: 1px solid CanvasText; }
-  .fold, .prose pre, .live, .path, .levels li, .brand-tile { border: 1px solid CanvasText; }
+  .fold, .prose pre, .live, .path, .brand-tile { border: 1px solid CanvasText; }
   .mark-tile { fill: CanvasText; }
   .mark-dot { fill: LinkText; }
 }

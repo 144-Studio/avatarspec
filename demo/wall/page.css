@@ -1,4 +1,4 @@
-/* The page around the wall when this folder is opened on its own. The site puts the wall on its home page instead.
+/* The page around the wall when this folder is opened on its own. The site puts the wall on its Talking page instead.
    Fonts, colours and spacing come from the site's own tokens, /brand/tokens.css. */
 *, *::before, *::after { box-sizing: border-box; }
 body { margin: 0; padding: 24px clamp(16px, 4vw, 40px) 48px; background: var(--as-page); color: var(--as-ink); font: var(--as-text-md)/var(--as-leading-body) var(--as-font-text); -webkit-font-smoothing: antialiased; }

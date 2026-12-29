@@ -1,6 +1,6 @@
 # Sources and licenses
 
-For the five bodies on the site's home page. They use the voice player, which is a draft.
+For the five bodies on the site's Talking page. They use the voice player, which is a draft.
 
 | What | Source | License |
 |---|---|---|

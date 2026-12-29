@@ -140,7 +140,7 @@ export const REDIRECTS = [
 export const COPY = ['schema', 'packages', 'registry', 'examples', 'resolver', 'conformance', 'LICENSES', 'demo', 'adapters'];
 
 // Single files copied as they are.
-// The home page loads the voice player's parts, and voice/dist/as-talk.js is the one file for other people's pages.
+// The Talking page loads the voice player's parts, and voice/dist/as-talk.js is the one file for other people's pages.
 export const COPY_FILES = ['component/as-avatar.js', 'voice/dist/as-talk.js',
   ...['as-talk', 'face', 'features', 'listener', 'listener-model', 'live', 'mouth', 'performance', 'sound', 'turn'].map((n) => `voice/${n}.js`)];
 
@@ -157,7 +157,7 @@ export const HOLD = [
   'examples/stream-adapters/live-test/', // a harness for a local run against a real gateway; never served
   ...(LIVE_PAGE.on ? [] : [`${LIVE_PAGE.from}/`]), // needs the live service and a security read before it may be served
   'demo/voice/README.md',
-  'demo/wall/index.html', // the site sets it on the home page
+  'demo/wall/index.html', // the site sets it on the Talking page, /gallery/voice/
   'demo/wall/page.css', // that file's own page
   'demo/wall/script.json', // what the recording is made from
 ];

@@ -11,6 +11,13 @@ import * as playwright from 'playwright-core';
 import { serve } from './a11y.mjs';
 
 const WITHIN = 15_000; // ms, for anything a page has to do
+const AT_MOST = 60_000; // ms, for one page in all
+
+/** Gives up on `work` after `ms`: a frozen page answers nothing, and Playwright would wait for it for good. */
+function atMost(ms, work, why) {
+  let timer;
+  return Promise.race([work, new Promise((_, no) => { timer = setTimeout(() => no(new Error(why)), ms); })]).finally(() => clearTimeout(timer));
+}
 
 // One page of each kind, and every page with scripts of its own. A kind that is new to the site needs a line here.
 export const KINDS = [
@@ -111,6 +118,14 @@ async function look(browser, origin, { path, act, status = 200 }) {
   return [...new Set(problems)].map((p) => p.replaceAll(origin, '').slice(0, 300));
 }
 
+/** Without WebGL a page never asks for its 3D models, so the 3D pages would pass unseen. */
+async function draws3d(browser) {
+  const page = await browser.newPage();
+  const drawn = await page.evaluate(() => Boolean(document.createElement('canvas').getContext('webgl2')));
+  await page.close();
+  return drawn;
+}
+
 /** Every page of `kinds` in every engine, a few at a time. */
 export async function checkBrowsers(dist, { engines = ['webkit', 'firefox'], kinds = KINDS, parallel = 2 } = {}) {
   const site = await serve(dist), problems = [];
@@ -118,14 +133,15 @@ export async function checkBrowsers(dist, { engines = ['webkit', 'firefox'], kin
     await Promise.all(engines.map(async (engine) => {
       const browser = await playwright[engine].launch(), jobs = [...kinds];
       try {
+        if (!await draws3d(browser)) problems.push(`${engine}: no WebGL on this machine, so 3D was not tested. On Linux, run this under xvfb-run`);
         await Promise.all(Array.from({ length: parallel }, async () => {
           while (jobs.length) {
-            const job = jobs.shift(), started = Date.now(), found = await look(browser, site.origin, job);
+            const job = jobs.shift(), started = Date.now(), found = await atMost(AT_MOST, look(browser, site.origin, job), `frozen: no answer within ${AT_MOST / 1000} seconds`).catch((e) => [e.message]);
             console.log(`${found.length ? 'FAIL' : 'ok  '} ${engine} ${job.path} (${job.kind}) ${Date.now() - started} ms`);
             problems.push(...found.map((p) => `${engine} ${job.path}: ${p}`));
           }
         }));
-      } finally { await browser.close(); }
+      } finally { await atMost(10_000, browser.close(), 'the browser did not close').catch((e) => console.log(`${engine}: ${e.message}`)); }
     }));
   } finally { site.close(); }
   return { problems: problems.sort(), runs: engines.length * kinds.length };
@@ -142,5 +158,5 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const { problems, runs } = await checkBrowsers(dist, args.length ? { engines: args } : {});
   for (const p of problems) console.error(`  ${p}`);
   console.log(problems.length ? `browsers: ${problems.length} problem(s) in ${runs} runs` : `browsers: no problems in ${runs} runs`);
-  process.exitCode = problems.length ? 1 : 0;
+  process.exit(problems.length ? 1 : 0); // now, even if a frozen browser is still open
 }

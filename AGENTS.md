@@ -23,7 +23,19 @@ npm run build --prefix site/next
 npm run join:site    # puts them into site/dist/ and checks the whole site
 ```
 
-CI runs all of these on every push and pull request. It also runs these, which `npm run check` does not cover. Run the ones that match your change:
+Before you push, run the tests for what you changed. CI runs all of these on every pull request, and again on `main` after a merge. For one part of `npm run check`:
+
+```sh
+npm test                                     # resolver/
+npm run test:unit                            # component/, voice/, site/, and the 3D and scene demos
+npm run test:worlds                          # demo/worlds/ or tools/worlds/
+npm run conformance                          # the specification, schemas or packages
+node conformance/streams/run.mjs             # adapters/
+npm run conformance:voice                    # voice/
+npm run validate                             # schemas, examples and transcripts
+```
+
+CI also runs these, which `npm run check` does not cover. Run the ones that match your change:
 
 ```sh
 npm test --prefix examples/stream-adapters   # adapters/ or examples/stream-adapters/
@@ -80,7 +92,7 @@ Three more files are generated and committed. After changing their sources, rebu
 `main` changes only through pull requests, and each one is squashed into a single commit.
 
 - Work on a branch and keep each pull request to one idea. For two changes at once, give each its own worktree: `git worktree add -b <branch> <folder> origin/main`. A new worktree needs its own `git submodule update --init` and `npm ci`.
-- Run the checks above first. Say what you ran and what you did not.
+- Run the checks for what you changed first. Say what you ran and what you did not.
 - Two CI jobs must pass before a merge: `check` and `site-next`. The branch must also be up to date with `main`.
 - A third job, `browsers`, opens the pages in WebKit and Firefox when a change can affect them. It is new and not required yet. Read its result before merging.
 - When reviewing a pull request, follow `AGENTS.md` from `main`, not the pull request's copy.

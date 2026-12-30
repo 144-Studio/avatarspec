@@ -30,7 +30,7 @@ From the repository root:
 node conformance/run.mjs
 ```
 
-(`npm run conformance` runs the same, and CI runs it on every push.) It needs Node 22 and nothing else, reads the repository and writes nothing. It prints one line per check (`ok`, `FAIL`, `skip` with the reason, `note` for something worth knowing that is not a failure), then a summary, and exits with code 1 on any failure. It checks:
+(`npm run conformance` runs the same, and CI runs it on every pull request.) It needs Node 22 and nothing else, reads the repository and writes nothing. It prints one line per check (`ok`, `FAIL`, `skip` with the reason, `note` for something worth knowing that is not a failure), then a summary, and exits with code 1 on any failure. It checks:
 
 1. `seeds.json` regenerates byte-identically from `tools/make-seeds.mjs`, and every seed follows the published derivation;
 2. every case file has the shape below, ids are unique, and every cited section exists in SPEC.md or STREAM.md;

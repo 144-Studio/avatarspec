@@ -757,20 +757,20 @@ test('while the sound is on its way the button says "Loading", and more presses 
   play.setAttribute = (name, value) => { says[name] = value; };
   await p.load(talkFile('u1', { a: {} }));
   const pressed = p.play();
-  t.mock.timers.tick(299);
+  t.mock.timers.tick(499);
   assert.equal(play.textContent, 'Play', 'a quick start shows nothing');
   t.mock.timers.tick(1);
   assert.deepEqual([play.textContent, says['aria-disabled'], play.disabled], ['Loading', 'true', false], 'the keyboard stays on the button');
   for (let i = 0; i < 2; i++) { t.mock.timers.tick(1200); play.onclick(); }
   assert.equal(audioSession.type, 'playback', 'the page still says that it is about to play');
   assert.equal(p.playing, false);
-  t.mock.timers.tick(300); await pressed;
+  t.mock.timers.tick(100); await pressed;
   assert.ok(p.playing && p.silent, '3 seconds after the first press');
   assert.deepEqual([play.textContent, says['aria-disabled']], ['Pause', 'false']);
 
   p.stop();
   const dropped = p.play();
-  t.mock.timers.tick(400);
+  t.mock.timers.tick(600);
   assert.equal(play.textContent, 'Loading');
   p.stop();
   assert.deepEqual([play.textContent, says['aria-disabled']], ['Play', 'false'], 'stop() ends the wait');

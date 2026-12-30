@@ -19,6 +19,7 @@ const MIN_ROOM = 120; // px, the narrowest room worth laying out
 const HEADROOM = 28; // px above a name tag for its bubble
 const BACK_ROW = 1.5; // metres from the back wall: the row nearest it that anybody stands in
 const LABEL = 18; // px, the name tag above a card
+const BUBBLE = 30; // px, a bubble's width
 const LOG_MAX = 200;
 const HOLD = 0.9; // seconds a failed bubble holds before it fades
 const FADE_OUT = 0.25; // seconds of fade, ease-in
@@ -405,10 +406,14 @@ function glyph(ctx, kind, x, y, color) {
   ctx.restore();
 }
 
-function bubble(ctx, x, y, kind, { alpha = 1, muted = false } = {}) {
+/** A bubble over the point x, y. `aside` moves its box to one side, and the tail then leans back towards the point. */
+function bubble(ctx, x, y, aside, kind, { alpha = 1, muted = false } = {}) {
   // A failed beat changes shape as well as colour: an outline bubble with a strike through it.
-  const w = 30;
+  const w = BUBBLE;
   const h = 20;
+  x += aside;
+  const back = (most) => x - Math.max(-most, Math.min(most, aside));
+  const tail = back(8), tip = back(16);
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.fillStyle = colors.page;
@@ -416,13 +421,13 @@ function bubble(ctx, x, y, kind, { alpha = 1, muted = false } = {}) {
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.roundRect(x - w / 2, y - h, w, h, 7);
-  ctx.moveTo(x - 4, y);
-  ctx.lineTo(x, y + 6);
-  ctx.lineTo(x + 4, y);
+  ctx.moveTo(tail - 4, y);
+  ctx.lineTo(tip, y + 6);
+  ctx.lineTo(tail + 4, y);
   ctx.fill();
   ctx.stroke();
   // Cover the seam between the box and the tail.
-  ctx.fillRect(x - 3, y - 1.5, 6, 2.5);
+  ctx.fillRect(tail - 3, y - 1.5, 6, 2.5);
   glyph(ctx, kind, x, y - h / 2, muted ? colors.soft : colors.ink);
   if (muted) {
     ctx.strokeStyle = colors.soft;
@@ -617,7 +622,17 @@ function render() {
     const b = where.get(ix.to);
     if (!a || !b) continue;
     const headOf = (id, w) => (bodies.get(id)?.body.kind === 'sprite' && bodies.get(id).top !== undefined ? bodies.get(id).top : w.xy[1] - view.card);
-    const above = (w) => [w.xy[0], headOf(w.id, w) - LABEL - 8 - (bodies.get(w.id)?.up ?? 0)];
+    const above = (w) => {
+      const [x, y] = [w.xy[0], headOf(w.id, w) - LABEL - 8 - (bodies.get(w.id)?.up ?? 0)];
+      // Beside another body the bubble moves just far enough to the free side to leave that body's face clear.
+      const reach = (view.card + BUBBLE) / 2;
+      // Just above or below a face it needs less room the further off it is, so it glides back instead of jumping.
+      const near = (o) => 1 - Math.max(0, headOf(o.id, o) - y - 6, y - 20 - o.xy[1]) / 8;
+      const faces = [...where.values()].filter((o) => o.id !== w.id && near(o) > 0).map((o) => [o.xy[0] - x, reach * near(o)]);
+      const free = (d) => x + d - BUBBLE / 2 >= 2 && x + d + BUBBLE / 2 <= view.w - 2 && faces.every(([f, room]) => Math.abs(f - d) >= room - 1e-6);
+      const moves = [0, ...faces.flatMap(([f, room]) => [f - room, f + room])].filter((d) => Math.abs(d) <= reach && free(d));
+      return [x, y, moves.sort((p, q) => Math.abs(p) - Math.abs(q))[0] ?? 0];
+    };
     if (ix.phase === 'proposed' || ix.phase === 'accepted' || ix.phase === 'anchored' || ix.phase === 'scheduled') {
       bubble(octx, ...above(a), ix.verb);
     } else if (ix.phase === 'playing') {
@@ -628,7 +643,7 @@ function render() {
         // The parcel slides along the line in 300 ms, ease-in-out, then rests over the receiver.
         const s3 = Math.min(1, Math.max(0, (t - ix.t0) / 0.3));
         const e = rm ? 1 : s3 < 0.5 ? 2 * s3 * s3 : 1 - (-2 * s3 + 2) ** 2 / 2;
-        bubble(octx, from[0] + (to[0] - from[0]) * e, from[1] + (to[1] - from[1]) * e, 'handoff');
+        bubble(octx, ...from.map((v, i) => v + (to[i] - v) * e), 'handoff');
       } else {
         bubble(octx, ...above(a), ix.verb);
         bubble(octx, ...above(b), ix.verb);

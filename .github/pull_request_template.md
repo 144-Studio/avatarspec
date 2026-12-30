@@ -4,7 +4,7 @@
 
 ## Checks
 
-- [ ] `npm run check` passes
+- [ ] The tests for what I changed pass. The pull request runs the rest.
 - [ ] `npm run build:site` passes
 - [ ] For a change to anything the site publishes: `npm run site:record` passes, on top of the latest `main`, and `vercel.json` and `site/published.sha256` are committed
 - [ ] `CHANGELOG.md` has a line, if the change is to the specification, schemas, resolver or registries

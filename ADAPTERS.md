@@ -141,7 +141,8 @@ A server's `icons` are a candidate avatar declaration for the server itself.
 | GitHub Copilot agent tasks | `queued` → `thinking`; `in_progress` → `working`; `waiting_for_user` → `needs-you`, `attention: input`; `completed` → `idle`; `failed` → `error`; `timed_out` → `error`, `cause: timed-out`; `cancelled` → `idle` | |
 | Devin | `working` → `working`; `waiting_for_user` → `needs-you`, `attention: input`; `waiting_for_approval` → `needs-you`, `attention: approval`; `finished` → `idle`; `usage_limit_exceeded`, `out_of_credits` → `offline`, `cause: limit`; `error` → `error` | |
 | OpenHands | `running` → `working`; `waiting_for_confirmation` → `needs-you`, `attention: approval`; `paused` → `offline`, `cause: paused`; `stuck` → `error`, `cause: stuck`; `finished` → `idle`; `error` → `error` | |
-| Codex pets / OpenPets | `running` → `working`; `review` → `thinking`; `waiting` (needs input) → `needs-you`, `attention: input`; `done` → `idle`; `failed` → `error`; `message` → event `greet` | |
+| Codex pets | `running` → `working`; `waiting` → `needs-you`, with `attention` `approval`, `input` or `auth` when the reason is known; `review` (finished, not yet seen) → `idle`, with `unread` for that person where the producer supports it; `failed` → `error`, `cause: failed` | |
+| OpenPets | `idle` → `idle`; `thinking` → `thinking`; `working`, `editing`, `running`, `testing` → `working`; `waiting` → `needs-you`, with `attention: approval` for a permission request; `success` → `idle`; `error` → `error`, `cause: failed`; `waving` → event `greet`; `celebrating` → event `celebrate` | |
 | Telegram bot `sendChatAction` | `typing` → `speaking` (TTL 5 s); upload or record actions → `working` (TTL 5 s) | |
 
 ## 10. Agent-chosen moods

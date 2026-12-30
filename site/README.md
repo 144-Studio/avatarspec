@@ -70,7 +70,7 @@ node site/addresses.mjs compare <build> <build>         # list every file that d
 
 ### WebKit and Firefox
 
-`npm run check:browsers` opens one page of each kind in WebKit and Firefox and tries search, typing a name and a talking demo. It fails on an uncaught error, a file that is blocked or does not load, and an avatar that never gets its name. `KINDS` in `site/browsers.mjs` lists the pages: add a line for a new kind of page. The `browsers` workflow runs it on pull requests that change what the pages load. To run it here, first run `node node_modules/playwright-core/cli.js install webkit firefox`. The talking demo needs a sound device in Firefox; on a machine without one, `pulseaudio --start` offers a silent one.
+`npm run check:browsers` opens one page of each kind in WebKit and Firefox and tries search, typing a name and a talking demo. It fails on an uncaught error, a file that is blocked or does not load, and an avatar that never gets its name. `KINDS` in `site/browsers.mjs` lists the pages: add a line for a new kind of page. The `browsers` workflow runs it on pull requests that change what the pages load. To run it here, first run `node node_modules/playwright-core/cli.js install webkit firefox`. The talking demo needs a sound device in Firefox; on a machine without one, `pulseaudio --start` offers a silent one. On Linux without a display, put `xvfb-run -a` in front of the command: Firefox has no WebGL there otherwise, and the check fails because it cannot test 3D.
 
 Playwright's WebKit is not Safari, so look at sound, 3D and layout changes in Safari itself.
 

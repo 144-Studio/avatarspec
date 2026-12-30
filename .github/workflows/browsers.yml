@@ -64,5 +64,6 @@ jobs:
       - name: Join them
         run: npm run join:site
 
+      # Firefox has no WebGL on Linux without a display. The step above that installs the browsers brings this virtual one.
       - name: Open the pages
-        run: npm run check:browsers
+        run: xvfb-run -a npm run check:browsers

@@ -84,6 +84,7 @@
   "/docs/packages/": [
    "content",
    "corrected-pictures",
+   "mouths-for-talking",
    "rebuilding",
    "the-generator-packages",
    "the-l2-sprite-package",
@@ -748,6 +749,7 @@
   "/conformance/cases/package-assets.json",
   "/conformance/cases/package-manifest.json",
   "/conformance/cases/producer-stream.json",
+  "/conformance/initials.json",
   "/conformance/run.mjs",
   "/conformance/seeds.json",
   "/conformance/streams/README.md",

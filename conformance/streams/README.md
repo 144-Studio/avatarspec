@@ -17,7 +17,7 @@ node conformance/streams/run.mjs
 node conformance/streams/run.mjs --adapters path/to/your/adapters/index.mjs   # check your own adapters
 ```
 
-Needs Node 22 and nothing else. `npm run check` runs it after the main suite, so CI runs it on every push. A fixture line `{"__wait": ms}` is skipped (timing is the demo page's concern, not the adapter's); a line `{"__host": "...", ...}` calls the adapter's host-side method of that name, standing in for the application that runs the loop (a permission prompt opening and closing, a run completing with interruptions, an approval being answered).
+Needs Node 22 and nothing else. `npm run check` runs it after the main suite, and CI runs it on every pull request. A fixture line `{"__wait": ms}` is skipped (timing is the demo page's concern, not the adapter's); a line `{"__host": "...", ...}` calls the adapter's host-side method of that name, standing in for the application that runs the loop (a permission prompt opening and closing, a run completing with interruptions, an approval being answered).
 
 An adapter module exports `ADAPTERS`, a map from name to `(emit) => adapter`, where `adapter.feed(event)` takes one source event and `emit(claim)` receives `{ state, attention?, cause?, detail?, ttl? }`, `{ mood, reason, ttl? }` or `{ event, target? }`. Host-side methods are optional and named in the runner.
 

@@ -20,7 +20,7 @@ import { MODEL } from './listener-model.js';
 import { listening, outputDelay, quiet, silentHint, sounding } from './sound.js';
 
 const NO_SOUND = 'Playing without sound. To try the sound, press Pause, then Resume.', NOT_STARTED = 'The sound didn’t start. Press Play to try again.';
-const SLOW = 300; // ms a start may take before the button says "Loading"
+const SLOW = 500; // ms a start may take before the button says "Loading"
 
 const CSS = `
 :host { display: block; color: inherit; font: inherit; }

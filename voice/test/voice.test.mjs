@@ -681,6 +681,115 @@ test('a file whose face does not load cannot be played, and the next one can', a
   p.stop();
 });
 
+test('when the sound does not start, the file runs without it, and the next press tries the sound again', async (t) => {
+  const { audioSession, asked, player, hear } = await browser(t), note = /^Playing without sound\. .*press Pause, then Resume\.$/;
+  let now = 1000;
+  t.mock.method(performance, 'now', () => now);
+  /** Presses Play in a browser that never answers. */
+  const silentPlay = async (p, wait) => { const pressed = p.play(); t.mock.timers.tick(wait); await pressed; };
+
+  const p = await player();
+  await p.load(talkFile('u1', { a: {} }));
+  const early = p.play();
+  t.mock.timers.tick(2999); await settled();
+  assert.equal(p.playing, false, 'the sound has 3 seconds');
+  t.mock.timers.tick(1); await early;
+  assert.ok(p.playing && p.time === 0);
+  assert.match(p.note.textContent, note);
+  t.mock.timers.tick(2000);
+  assert.equal(audioSession.type, 'auto', 'the page does not say that it plays sound');
+  now += 400;
+  assert.equal(p.time, 400, "on the page's own clock");
+  p.pause(); now += 5000;
+  assert.equal(p.time, 400);
+
+  const { context } = p;
+  await silentPlay(p, 1000); // a second try is shorter
+  assert.ok(context.closed && p.context !== context, 'and begins afresh');
+  now += 100;
+  assert.equal(p.time, 500, 'it goes on where it was');
+  p.pause();
+
+  const heard = p.play(); asked.at(-1).yes(); await heard;
+  assert.ok(p.playing && !p.silent);
+  assert.equal(p.note.textContent, '', 'with sound, the note goes');
+  p.stop();
+
+  const q = await player();
+  await q.load(talkFile('u1', { a: {} }));
+  await silentPlay(q, 3000);
+  now += 300;
+  const voice = await hear(q, 'a', new MediaStream());
+  assert.ok(q.time >= 300 && !q.silent, 'a live voice takes over, on the clock of its sound');
+  voice.end();
+});
+
+test('sound that starts late comes in where the talk is, or with the next press', async (t) => {
+  const { asked, player } = await browser(t);
+  let now = 1000;
+  t.mock.method(performance, 'now', () => now);
+  for (const paused of [false, true]) {
+    const p = await player();
+    await p.load(talkFile('u1', { a: {} }));
+    const pressed = p.play(); t.mock.timers.tick(3000); await pressed;
+    const { context } = p;
+    now += 400;
+    if (paused) p.pause();
+    const words = new Set(), { play } = p.buttons;
+    let word = play.textContent;
+    Object.defineProperty(play, 'textContent', { configurable: true, get: () => word, set: (v) => { word = v; words.add(v); } });
+    context.state = 'running'; asked.at(-1).yes(); await settled();
+    if (!paused) assert.deepEqual([...words], ['Pause'], 'the button says nothing else on the way');
+    if (paused) {
+      assert.equal(p.playing, false, 'a pause stays a pause');
+      p.play();
+    }
+    asked.at(-1).yes(); await settled();
+    assert.ok(p.playing && !p.silent && p.context === context && !context.closed, 'the sound that came late is used');
+    assert.ok(Math.abs(p.time - 400) < 100, 'from where it was');
+    assert.equal(p.note.textContent, '');
+    p.stop();
+  }
+});
+
+test('while the sound is on its way the button says "Loading", and more presses change nothing', async (t) => {
+  const { audioSession, player } = await browser(t), p = await player(), { play } = p.buttons, says = {};
+  play.setAttribute = (name, value) => { says[name] = value; };
+  await p.load(talkFile('u1', { a: {} }));
+  const pressed = p.play();
+  t.mock.timers.tick(299);
+  assert.equal(play.textContent, 'Play', 'a quick start shows nothing');
+  t.mock.timers.tick(1);
+  assert.deepEqual([play.textContent, says['aria-disabled'], play.disabled], ['Loading', 'true', false], 'the keyboard stays on the button');
+  for (let i = 0; i < 2; i++) { t.mock.timers.tick(1200); play.onclick(); }
+  assert.equal(audioSession.type, 'playback', 'the page still says that it is about to play');
+  assert.equal(p.playing, false);
+  t.mock.timers.tick(300); await pressed;
+  assert.ok(p.playing && p.silent, '3 seconds after the first press');
+  assert.deepEqual([play.textContent, says['aria-disabled']], ['Pause', 'false']);
+
+  p.stop();
+  const dropped = p.play();
+  t.mock.timers.tick(400);
+  assert.equal(play.textContent, 'Loading');
+  p.stop();
+  assert.deepEqual([play.textContent, says['aria-disabled']], ['Play', 'false'], 'stop() ends the wait');
+  const next = p.play();
+  t.mock.timers.tick(3000); await dropped; await next;
+  assert.ok(p.playing, 'and the next press begins afresh');
+  p.stop();
+});
+
+test('nothing begins by itself when the page has not been touched', async (t) => {
+  const { audioSession, player } = await browser(t), p = await player();
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { audioSession, userActivation: { hasBeenActive: false } } });
+  const pressed = p.play();
+  t.mock.timers.tick(3000); await pressed;
+  assert.equal(p.playing, false);
+  assert.match(p.note.textContent, /Press Play to try again/);
+  assert.equal(p.buttons.play.textContent, 'Play', 'the button is ready again');
+});
+
 test('of two files the later one is shown, whichever arrives first', async (t) => {
   const { player } = await browser(t), give = network(t), shown = (p) => [...p.script.utterances.keys()].join();
   let p = await player();

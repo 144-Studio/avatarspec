@@ -26,6 +26,7 @@ All notable changes to Avatar Spec are listed here, newest first. Versions befor
 - `<as-talk>`: Pause is off while a live voice is heard, and `pause()` and `seek()` do nothing then. Before, the faces froze while the voice went on (`voice/as-talk.js`).
 - `<as-talk>`, and the package pages when an avatar talks, no longer freeze now and then in Firefox on Linux. Before version 164, asking that browser how late the speakers are can lock it up, so they assume 40 ms there. With Bluetooth headphones, those versions show the mouths ahead of the sound (`voice/sound.js`).
 - A note for people who write players: before version 164, Firefox on Linux can freeze a page that asks for `outputLatency`. The rule itself is unchanged (`VOICE.md` §3).
+- `<as-talk>` plays on without sound when the browser cannot start any: captions and mouths run, and a note says why. Before, Play showed only the note. Sound that starts late comes in where the talk is, and each new start tries it again. While it waits for the sound, the button says "Loading", and pressing it again changes nothing (`voice/as-talk.js`).
 - Understudy, a CC0 VRM 1.0 character with all 15 mouth shapes, can be heard and downloaded on the gallery's 3D page.
 
 ## Voice companion 0.1.0-draft (2026-12-26)

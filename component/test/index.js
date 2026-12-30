@@ -579,6 +579,16 @@ test('errors: an unexpected fault while rendering is reported once as internal, 
   });
 });
 
+test('errors: a fault while an image is swapped in is reported too', async (t) => {
+  await withPackage('swap-fault', 16, async (el) => {
+    t.mock.method(URL, 'createObjectURL', () => { throw new TypeError('no room for the image'); });
+    el._applySize();
+    await el._update();
+    for (let i = 0; i < 100 && !errors(el).length; i++) await new Promise((r) => { setTimeout(r, 1); }); // _update() does not wait for the image
+    assert.deepEqual(details(el, 'as-error'), [{ code: 'internal', message: 'no room for the image' }]);
+  });
+});
+
 test('errors: a fault in the emoji fallback is reported too', async () => {
   const el = makeAvatar();
   el._renderEmoji = () => { throw new TypeError('fallback fault'); };

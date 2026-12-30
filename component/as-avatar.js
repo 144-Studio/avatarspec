@@ -912,8 +912,11 @@ export class AsAvatar extends Base {
    */
   async _show(asset, isLoop) {
     const token = ++this._showToken;
-    let blob;
-    try { blob = await imageBlob(asset.url, asset.path, asset.expect); } catch (err) { if (token === this._showToken) this._fail(err); return; }
+    try { await this._swap(asset, isLoop, token); } catch (err) { if (token === this._showToken) this._fail(err); } // nobody awaits _show(), so its faults end here
+  }
+
+  async _swap(asset, isLoop, token) {
+    const blob = await imageBlob(asset.url, asset.path, asset.expect);
     if (token !== this._showToken) return; // a newer call or the emoji fallback took over meanwhile
     const back = 1 - this._front;
     const img = this._imgs[back];

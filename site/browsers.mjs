@@ -60,6 +60,18 @@ async function talk(page) {
   });
 }
 
+/** Waits until nothing has been loading for half a second, and returns the files that never came. Playwright can miss the
+ *  end of a request, so at the end the page itself says which files it has. */
+async function settle(page, open) {
+  for (let busy = Date.now(), until = busy + WITHIN; Date.now() < until;) {
+    if (open.size) busy = Date.now();
+    else if (Date.now() - busy >= 500) return [];
+    await page.waitForTimeout(50);
+  }
+  const have = new Set(await page.evaluate(() => performance.getEntries().filter((e) => e.responseEnd > 0).map((e) => e.name)));
+  return [...open].map((r) => r.url()).filter((url) => !have.has(url));
+}
+
 /** Everything wrong with one page in one browser. */
 async function look(browser, origin, { path, act, status = 200 }) {
   const problems = [];
@@ -68,12 +80,16 @@ async function look(browser, origin, { path, act, status = 200 }) {
   // An avatar that cannot be drawn says so in an event, and shows an emoji in its place.
   await context.addInitScript(() => {
     globalThis.avatarErrors = [];
+    performance.setResourceTimingBufferSize(5000); // settle() reads this list, which stops at 250 files otherwise
     addEventListener('as-error', (e) => globalThis.avatarErrors.push(e.detail?.code ?? 'unknown'), true);
   });
-  const page = await context.newPage();
+  const page = await context.newPage(), open = new Set();
+  page.on('request', (r) => open.add(r));
+  page.on('requestfinished', (r) => open.delete(r));
   page.on('pageerror', (e) => problems.push(`error: ${e.message}`));
   page.on('console', (m) => { if (/Content.Security.Policy|refused to/i.test(m.text())) problems.push(`blocked: ${m.text()}`); });
   page.on('requestfailed', (r) => {
+    open.delete(r);
     const why = r.failure()?.errorText ?? '';
     if (!/abort|cancel/i.test(why)) problems.push(`did not load: ${r.url()} ${why}`); // a page may drop a request it no longer needs
   });
@@ -81,7 +97,7 @@ async function look(browser, origin, { path, act, status = 200 }) {
   try {
     const answer = await page.goto(origin + path, { waitUntil: 'load' });
     if (answer.status() !== status) problems.push(`answered ${answer.status()}, not ${status}`);
-    await page.waitForLoadState('networkidle');
+    for (const url of await settle(page, open)) problems.push(`still loading after ${WITHIN / 1000} seconds: ${url}`);
     await page.waitForFunction(() => !document.querySelector('as-avatar:not([aria-label])')).catch(async () => {
       const unnamed = await page.locator('as-avatar:not([aria-label])').count();
       problems.push(`${unnamed} avatar(s) still have no name after ${WITHIN / 1000} seconds`);

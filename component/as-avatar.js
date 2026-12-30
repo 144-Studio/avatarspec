@@ -7,7 +7,7 @@ import { resolve, glyphFor, STATES, MOODS } from '../resolver/resolver.mjs';
 
 // The element's own version, not the specification's. This is the only place to change it: raise it with every
 // change to this file or the resolver, then run `npm run build:component`.
-export const VERSION = '0.1.2';
+export const VERSION = '0.1.3';
 export const MAX_LOOPS = 8; // concurrent loops per document (SPEC.md §8.4)
 
 const BUSY = new Set(['listening', 'thinking', 'working', 'speaking']);
@@ -229,14 +229,14 @@ export function instanceAsset(assets, level, modes, { size = 64, dpr = 1, seed =
   let cap = null;
   if (level === 'L0') {
     const pref = (Array.isArray(set.formats) ? set.formats : []).find((f) => FORMAT_OK.has(f));
-    const sizes = set.sizes && Array.isArray(set.sizes['image/png']) ? set.sizes['image/png'] : null;
+    const sizes = set.sizes && Array.isArray(set.sizes['image/png']) ? set.sizes['image/png'].filter((n) => Number.isFinite(n) && n > 0) : null;
     if (!(pref === 'image/svg+xml' && path.endsWith('.svg')) && sizes && sizes.length) {
       const n = pickSize(sizes, size * dpr);
       path = `${path.replace(/\.[A-Za-z0-9]+$/, '')}-${n}.png`;
       cap = Math.max(...sizes);
     }
   }
-  return { path, mode: used, fallback: used !== modes[0] };
+  return { path, mode: used, fallback: used !== modes[0], cap };
 }
 
 /**
@@ -250,7 +250,7 @@ export function sampleAsset(level, modes, { size = 64, dpr = 1 } = {}, files = {
   for (const m of [...modes.filter(Boolean), 'idle']) {
     for (const name of names) {
       const file = name(m);
-      if (own(files, file)) return { path: file, mode: m, fallback: m !== modes[0], cap: level === 'L1' ? 512 : null };
+      if (own(files, file)) return { path: file, mode: m, fallback: m !== modes[0], cap: file.endsWith('.svg') || file.endsWith('-64.png') ? null : 512 };
     }
   }
   return null;
@@ -449,8 +449,10 @@ export function loadPackage(url) {
         levels: manifest.levels.filter((l) => l === 'L0' || l === 'L1'),
         renderer: manifest.renderer && typeof manifest.renderer === 'object' ? manifest.renderer : null,
         module: !!(manifest.renderer && manifest.renderer.type === 'module'),
+        ownFiles: false, // whether the pictures are the package's own `assets`, and not samples
         samples: null,
       };
+      pkg.ownFiles = manifest.kind === 'instance' || (pkg.module && !!(manifest.assets && manifest.assets.L0));
       if (manifest.kind === 'generator' && !pkg.module) {
         const folder = samplesFolder(manifest), top = `${folder}index.json`;
         const idx = await fetchJSON(new URL(top, root).href, listedHash(manifest, top));
@@ -593,11 +595,11 @@ const CSS = `
 :host { display: inline-block; position: relative; vertical-align: middle; width: var(--_size, 64px); height: var(--_size, 64px); contain: layout style; }
 :host([hidden]) { display: none; }
 .box { position: absolute; inset: 0; border-radius: var(--as-radius, 12%); background: var(--as-bg, transparent); }
+.frame { position: absolute; inset: 0; margin: auto; width: var(--_shown, 64px); height: var(--_shown, 64px); border-radius: inherit; }
 .stage { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; transform-origin: 50% 70%; }
-img { position: absolute; inset: 0; margin: auto; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity 150ms linear; user-select: none; -webkit-user-drag: none; }
+img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity 150ms linear; user-select: none; -webkit-user-drag: none; }
 img.front { opacity: 1; }
-img.capped { max-width: var(--_cap); max-height: var(--_cap); }
-.emoji { position: absolute; inset: 0; display: grid; place-items: center; font-size: calc(var(--_size, 64px) * 0.62); line-height: 1; color: var(--as-fg, CanvasText); }
+.emoji { position: absolute; inset: 0; display: grid; place-items: center; font-size: calc(var(--_shown, 64px) * 0.62); line-height: 1; color: var(--as-fg, CanvasText); }
 .badge { position: absolute; bottom: -8%; right: -8%; box-sizing: border-box; width: var(--_badge, 20px); height: var(--_badge, 20px);
   display: grid; place-items: center; border-radius: 50%; border: max(1px, calc(var(--_badge, 20px) * 0.1)) solid var(--as-bg-ring, Canvas);
   background: var(--as-accent, #c4320a); color: #fff; font: 700 calc(var(--_badge, 20px) * 0.66) / 1 system-ui, sans-serif; }
@@ -636,6 +638,8 @@ export class AsAvatar extends Base {
     box.className = 'box';
     box.setAttribute('part', 'box');
     box.setAttribute('aria-hidden', 'true');
+    const frame = document.createElement('div'); // as large as the picture is shown; it keeps the badge on the picture
+    frame.className = 'frame';
     this._stage = document.createElement('div');
     this._stage.className = 'stage';
     this._imgs = [0, 1].map(() => {
@@ -655,7 +659,8 @@ export class AsAvatar extends Base {
     this._badge.setAttribute('part', 'badge');
     this._badge.hidden = true;
     this._stage.append(this._emoji);
-    box.append(this._stage, this._badge);
+    frame.append(this._stage, this._badge);
+    box.append(frame);
     root.append(box);
     this._input = 'attr';   // where claims come from: attr | claims | stream
     this._claims = [];
@@ -667,6 +672,7 @@ export class AsAvatar extends Base {
     this._anims = [];
     this._front = 0;
     this._urls = [null, null];
+    this._cap = null;       // the largest size, in CSS px, for what is shown now; null is no limit
     this._loop = null;      // the loop this avatar would play if granted
     this._granted = false;
     this._visible = false;
@@ -796,7 +802,14 @@ export class AsAvatar extends Base {
     const n = Number.parseFloat(this.getAttribute('size'));
     this._size = Number.isFinite(n) && n > 0 ? Math.min(n, 2048) : 64;
     this.style.setProperty('--_size', `${this._size}px`);
-    this.style.setProperty('--_badge', `${Math.max(12, Math.round(this._size * 0.36))}px`);
+    this._fit();
+  }
+
+  /** Size the picture and its badge: the element's own size, or the picture's largest size when that is smaller. */
+  _fit() {
+    const shown = Math.min(this._size, this._cap ?? Infinity);
+    this.style.setProperty('--_shown', `${shown}px`);
+    this.style.setProperty('--_badge', `${Math.max(12, Math.round(shown * 0.36))}px`);
   }
 
   _name() {
@@ -835,8 +848,8 @@ export class AsAvatar extends Base {
       this._sizeMode = disp.mode;
       if (disp.mode !== 'normal') this.dispatchEvent(new CustomEvent('as-below-min', { detail: { size: this._size, minPx: disp.minPx, below: disp.mode } }));
     }
-    if (pkg.module) this._fail(new AvatarError('module-refused', 'renderer modules are not run; showing the L0 still'));
-    if (disp.mode === 'fallback' || (pkg.module && pkg.manifest.kind !== 'instance')) { this._renderEmoji(expr, pkg); return; }
+    if (pkg.module) this._fail(new AvatarError('module-refused', `renderer modules are not run; showing ${pkg.ownFiles ? 'the L0 still' : 'the emoji, because the package has no L0 still'}`));
+    if (disp.mode === 'fallback' || (pkg.module && !pkg.ownFiles)) { this._renderEmoji(expr, pkg); return; }
 
     const reducedMotion = !!(reducedQuery && reducedQuery.matches);
     const motion = this.getAttribute('motion') || 'on';
@@ -846,7 +859,7 @@ export class AsAvatar extends Base {
     let still;
     let loop = null;
     try {
-      if (pkg.manifest.kind === 'instance') {
+      if (pkg.ownFiles) {
         still = this._instanceRef(pkg, instanceAsset(pkg.manifest.assets, 'L0', modes, opts));
         if (choice.level === 'L1') loop = this._instanceRef(pkg, instanceAsset(pkg.manifest.assets, 'L1', modes, opts));
       } else {
@@ -878,6 +891,8 @@ export class AsAvatar extends Base {
     const L1 = pkg.manifest.assets && pkg.manifest.assets.L1;
     this._loopLength = (L1 && L1.loop && L1.loop.seconds) || (pkg.renderer && pkg.renderer.bake && pkg.renderer.bake.seconds);
     if (loop && loop.mode !== still.mode) loop = null; // never loop a different state than the still shows
+    still.cap = Math.min(still.cap ?? Infinity, loop?.cap ?? Infinity); // one limit for both, so starting a loop never changes the size
+    if (loop) loop.cap = still.cap;
     const hadLoop = !!this._loop;
     this._loop = loop;
     if (key !== this._renderKey) {
@@ -950,11 +965,11 @@ export class AsAvatar extends Base {
     const back = 1 - this._front;
     const img = this._imgs[back];
     const objectUrl = URL.createObjectURL(blob); // one URL per avatar, so identical loops do not play in step
-    img.classList.toggle('capped', !!asset.cap && asset.cap < this._size);
-    if (asset.cap) img.style.setProperty('--_cap', `${asset.cap}px`);
     img.src = objectUrl;
     try { await img.decode(); } catch { /* shown anyway; decode() rejects for some animated formats */ }
     if (!this.isConnected || token !== this._showToken) { URL.revokeObjectURL(objectUrl); return; }
+    this._cap = asset.cap ?? null;
+    this._fit();
     img.classList.add('front');
     this._imgs[this._front].classList.remove('front');
     const old = this._urls[this._front];
@@ -970,6 +985,8 @@ export class AsAvatar extends Base {
     const key = core === 'needs-you' && (expr.attention === 'input' || expr.attention === 'select') ? `needs-you/${expr.attention}` : (EMOJI[mode] ? mode : core);
     this._emoji.textContent = EMOJI[key] ?? EMOJI.idle;
     this._emoji.hidden = false;
+    this._cap = null;
+    this._fit();
     this._showToken++; // a _show() still in flight must not land its image over the emoji
     this._imgs.forEach((img) => img.classList.remove('front'));
     this._renderKey = '';

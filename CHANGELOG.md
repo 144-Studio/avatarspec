@@ -4,6 +4,7 @@ All notable changes to Avatar Spec are listed here, newest first. Versions befor
 
 ## Unreleased
 
+- `<as-avatar>` 0.1.3 fixes two faults. A generator drawn by a renderer module now shows its `assets.L0` still, as the README said, and not an emoji. A PNG in a package for one character is no longer shown larger than its largest size, and its loop and badge keep to the size it is shown at (`component/as-avatar.js`).
 - The reference producer's public profile is now an explicit list of members (`adapters/producer.mjs`).
 - New optional, experimental member `unread` on the expression: the agent has finished, and this person has not looked at the result yet. It is private, and apps that do not know it ignore it (`SPEC.md` §4.1 and §12, `STREAM.md` §4, §5 and §8, `schema/0.1/expression.json`).
 - The guide advises a still picture for every generator, and a character people can recognize in every state (`site/content/authors.md`). The module demo now has a still (`examples/module-demo/`).

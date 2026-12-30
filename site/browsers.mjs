@@ -133,7 +133,8 @@ export async function checkBrowsers(dist, { engines = ['webkit', 'firefox'], kin
     await Promise.all(engines.map(async (engine) => {
       const browser = await playwright[engine].launch(), jobs = [...kinds];
       try {
-        if (!await draws3d(browser)) problems.push(`${engine}: no WebGL on this machine, so 3D was not tested. On Linux, run this under xvfb-run`);
+        const drawn = await atMost(WITHIN, draws3d(browser), `no answer about WebGL within ${WITHIN / 1000} seconds`).catch((e) => e.message);
+        if (drawn !== true) problems.push(`${engine}: ${drawn || 'no WebGL on this machine, so 3D was not tested. On Linux, run this under xvfb-run'}`);
         await Promise.all(Array.from({ length: parallel }, async () => {
           while (jobs.length) {
             const job = jobs.shift(), started = Date.now(), found = await atMost(AT_MOST, look(browser, site.origin, job), `frozen: no answer within ${AT_MOST / 1000} seconds`).catch((e) => [e.message]);

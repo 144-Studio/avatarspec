@@ -1098,12 +1098,12 @@ const silentHint = () => (!navigator.audioSession && 'ongesturestart' in globalT
 
 /**
  * How late the speakers are, in seconds. It can change while a sound plays, for one when headphones connect. Firefox on Linux
- * is never asked: the question can freeze the page there for good, even when it is asked only once. It gets a usual value.
- * Two limits. Bluetooth headphones are later than that, by an estimated 0.1 to 0.2 seconds, so mouths come early with them.
- * And a Firefox that hides which system it runs on is asked like any other browser.
+ * is not asked before version 164: the first question can freeze the page there for good (Mozilla bug 2087988, fixed in 164).
+ * It gets a usual value. Two limits there. Bluetooth headphones are later than that, by an estimated 0.1 to 0.2 seconds, so
+ * mouths come early with them. And a Firefox that hides which system it runs on is asked like any other browser.
  */
 function outputDelay(context) {
-  if (/Linux.*Firefox\//.test(navigator.userAgent)) return 0.04;
+  if (/Linux.*Firefox\/(\d+)/.exec(navigator.userAgent)?.[1] < 164) return 0.04;
   return context.outputLatency || context.baseLatency || 0;
 }
 

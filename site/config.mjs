@@ -47,6 +47,10 @@ export const DOC_CONTENT = [
   ['npm.md', '/docs/npm/', 'npm packages'],
 ];
 
+// The guides, by file. Each is a page, and also plain Markdown for agents, at `md`.
+export const GUIDES = [['getting-started.md', '/docs/hosts/'], ...DOC_CONTENT]
+  .map(([name, path]) => ({ file: `site/content/${name}`, path, md: `${path.slice(0, -1)}.md` }));
+
 // The cards on /docs/: the three ways in. A link to a page that is not built is left out.
 export const DOCS_HUB = [
   { kicker: 'for apps', title: 'Show an avatar', text: 'Copy a few files, add one HTML tag, pick an avatar.',

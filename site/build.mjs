@@ -17,7 +17,7 @@ const DIST = join(SITE_DIR, 'dist.partial');
 for (const d of [OUT, DIST]) rmSync(d, { recursive: true, force: true });
 process.on('exit', (code) => { if (code) for (const d of [OUT, DIST]) rmSync(d, { recursive: true, force: true }); });
 
-const { SITE, PAGES, SECTIONS, MOUNTS, WORLDS, REDIRECTS, COPY, COPY_FILES, TEXT_FILES, HOLD, LISTINGS, LISTING_NOTES, LISTING_TITLES, folderUrl, RAW_MD, DOC_CONTENT, DOCS_HUB, CSP, HEADERS, ADDRESS_FILES, PASSING_IDS, LIVE_PAGE, NEXT_LIVE, KEPT_IDS, STACKED_TABLES } = await import('./config.mjs');
+const { SITE, PAGES, SECTIONS, MOUNTS, WORLDS, REDIRECTS, COPY, COPY_FILES, TEXT_FILES, HOLD, LISTINGS, LISTING_NOTES, LISTING_TITLES, folderUrl, RAW_MD, DOC_CONTENT, GUIDES, DOCS_HUB, CSP, HEADERS, ADDRESS_FILES, PASSING_IDS, LIVE_PAGE, NEXT_LIVE, KEPT_IDS, STACKED_TABLES } = await import('./config.mjs');
 const { connectPolicy, connectProblems, splitPolicy } = await import('./policy.mjs');
 const { checkSite, checkHeld } = await import('./check.mjs');
 const { checkAddresses, collect, count, merge } = await import('./addresses.mjs');
@@ -45,7 +45,7 @@ const write = (sitePath, body, url = sitePath) => {
 
 // ---------- what is served, and where a repository path lands on the site ----------
 
-const { held, planned, planProblems, inPlannedFolder, hasDemo, urlFor, siteHref, sourceHref, listFolder } = createLinks(ROOT);
+const { held, planned, planProblems, inPlannedFolder, hasDemo, urlFor, siteHref, plainMarkdown, sourceHref, listFolder } = createLinks(ROOT);
 if (planProblems.length) {
   console.error(`site: ${planProblems.length} problem(s)`);
   for (const x of planProblems) console.error(`  ${x}`);
@@ -477,6 +477,11 @@ function buildNotFound() {
 
 // ---------- llms.txt, headers ----------
 
+// Each guide as plain Markdown, beside its page. {{live}} stands for an example only the page can show.
+function buildGuideFiles() {
+  for (const { file, path, md } of GUIDES) if (has(path)) writeFileSync(join(DIST, md), plainMarkdown(read(file), file).replace('{{live}}\n\n', ''));
+}
+
 function buildLlms() {
   const lines = [
     `# ${SITE.name}`,
@@ -484,6 +489,18 @@ function buildLlms() {
     `> ${SITE.description}`,
     '',
     `Version ${VERSION.replace(' · ', ', ')}. Specification text, schemas and code: Apache-2.0. Sample art: CC0 1.0, except the street corner's people: MIT, Microsoft.`,
+    '',
+    '## Guides',
+    '',
+    `- [Make an avatar](${SITE.origin}/docs/authors.md): start here to make one. The eight states and how to draw them, avatar.json, file sizes, hashes, and how to check the result.`,
+    `- [Get started](${SITE.origin}/docs/hosts.md): show an avatar in a web page.`,
+    `- [Connect your agent](${SITE.origin}/docs/producers.md): make an avatar follow what an agent is doing.`,
+    '',
+    '## Samples and checks',
+    '',
+    `- [minimal-l0/avatar.json](${SITE.origin}/packages/minimal-l0/avatar.json): the smallest complete avatar, to copy. Its files are beside it, and in ${SITE.packagesSource}/tree/main/minimal-l0`,
+    `- [avatar-catalog.json](${SITE.origin}/packages/avatar-catalog.json): every sample avatar, as a list for programs. Experimental.`,
+    `- [Conformance suite](${SITE.origin}/conformance/README.md): what the checks cover and how to run them.`,
     '',
     '## Specification',
     '',
@@ -504,7 +521,6 @@ function buildLlms() {
     `- [resolver.mjs](${SITE.origin}/resolver/resolver.mjs): the reference resolver, with normative vectors at ${SITE.origin}/resolver/vectors.json`,
     `- [as-avatar.js](${SITE.origin}/component/as-avatar.js): the reference web component; documentation at ${SITE.origin}/docs/component/`,
     `- [as-talk.js](${SITE.origin}/voice/dist/as-talk.js): the reference player for talking avatars, one file; documentation at ${SITE.origin}/docs/talking/`,
-    `- [Getting started](${SITE.origin}/docs/hosts/): render an avatar in a page`,
     '',
     '## Governance',
     '',
@@ -615,6 +631,7 @@ buildGallery();
 buildWorlds();
 buildLicense();
 buildNotFound();
+buildGuideFiles();
 buildLlms();
 buildSitemap();
 buildHeaders();

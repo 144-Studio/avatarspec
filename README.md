@@ -4,6 +4,16 @@
 
 Version 0.1.0 (2026-12-24). Status: **draft series (0.x), published for review**. Steward: 144 Studio, LLC. Home: [avatarspec.org](https://avatarspec.org). Versions before 1.0 may change between drafts; [VERSIONING.md](VERSIONING.md) says how.
 
+## What do you want to do?
+
+| I want to | Start here |
+|---|---|
+| Make an avatar | [Make an avatar](site/content/authors.md): the eight pictures, `avatar.json`, and how to check them. Or copy [the smallest sample](https://github.com/144-Studio/avatarspec-packages/tree/main/minimal-l0) |
+| Show an avatar in a web page | [Get started](site/content/getting-started.md), then the [`<as-avatar>` reference](component/README.md) |
+| Show avatars in my own app | [The host contract](SPEC.md#8-the-host-contract) |
+| Make an avatar follow my agent | [Connect your agent](site/content/producers.md) |
+| Change the specification or this repository | [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md) |
+
 ## What is here
 
 | File | What |

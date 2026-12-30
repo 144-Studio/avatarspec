@@ -1,5 +1,7 @@
 # Working in this repository
 
+**Making an avatar? Read [Make an avatar](site/content/authors.md) instead.** You don’t need the rest of this file, which is about changing this repository. To show an avatar in a page, read [Get started](site/content/getting-started.md).
+
 Instructions for coding agents, and for anyone who wants the short version. Avatar Spec is an open specification for agent avatars that show what the agent is doing. This repository holds the specification, its schemas, a reference resolver, a web component, sample packages, the conformance suite and the site.
 
 [CONTRIBUTING.md](CONTRIBUTING.md), [GOVERNANCE.md](GOVERNANCE.md) and [VERSIONING.md](VERSIONING.md) are the full rules. If this file disagrees with them, they win.

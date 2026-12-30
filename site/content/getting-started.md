@@ -15,7 +15,7 @@ your-site/
 
 Get all three from the [source repository](https://github.com/144-Studio/avatarspec) with `git clone --recurse-submodules`. A ZIP can leave `packages/` empty.
 
-Or take an avatar from this site: every one in the [gallery](/gallery/) is served under `/packages/`.
+Or take an avatar from this site: every one in the [gallery](https://avatarspec.org/gallery/) is served under `/packages/`.
 
 Keep this layout, and serve all three from your own site.
 
@@ -57,11 +57,11 @@ avatar.setClaims([{
 }]);
 ```
 
-If two claims disagree, the component picks one by [the spec’s rules](/spec/#3-the-core-vocabulary). It also adds the badge and the screen reader label, and respects reduced motion.
+If two claims disagree, the component picks one by [the spec’s rules](../../SPEC.md#3-the-core-vocabulary). It also adds the badge and the screen reader label, and respects reduced motion.
 
 ## 5. Or follow a stream
 
-If your agent publishes a stream (Server-Sent Events, as in [the stream spec](/stream/)), give the avatar its address:
+If your agent publishes a stream (Server-Sent Events, as in [the stream spec](../../STREAM.md)), give the avatar its address:
 
 ```html
 <as-avatar src="/packages/moods-states/avatar.json" name="scout"
@@ -81,7 +81,7 @@ img-src 'self' data: blob:; connect-src 'self'
 
 ## Next
 
-- See every package in the [gallery](/gallery/).
-- Read the [component reference](/docs/component/): attributes, events, the JavaScript API and its limits.
-- Make your own package: [the avatar package](/spec/#7-the-avatar-package), checked against [`avatar.json`](/schema/0.1/avatar.json).
-- Build your own app that shows avatars: [the host contract](/spec/#8-the-host-contract).
+- [Make an avatar](authors.md) of your own.
+- See every package in the [gallery](https://avatarspec.org/gallery/).
+- Read the [component reference](../../component/README.md): attributes, events, the JavaScript API and its limits.
+- Build your own app that shows avatars: [the host contract](../../SPEC.md#8-the-host-contract).

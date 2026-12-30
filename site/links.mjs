@@ -3,7 +3,7 @@
 
 import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
 import { join, posix } from 'node:path';
-import { COPY, COPY_FILES, HOLD, LISTINGS, MOUNTS, PAGES, SITE, folderUrl } from './config.mjs';
+import { COPY, COPY_FILES, GUIDES, HOLD, LISTINGS, MOUNTS, PAGES, SITE, folderUrl } from './config.mjs';
 import { isHeld, planFrozen, planLicences, planPackages } from './packages.mjs';
 
 /**
@@ -25,7 +25,7 @@ function isAllowed(href) {
 
 /** The site's link rules for the checkout at `root`. `planProblems` lists files the site must not publish. */
 export function createLinks(root) {
-  const pageByFile = new Map(PAGES.map((p) => [p.file, p]));
+  const pageByFile = new Map([...PAGES, ...GUIDES].filter((p) => existsSync(join(root, p.file))).map((p) => [p.file, p]));
   const held = { has: (p) => isHeld(p, HOLD) };
   // What leaves packages/ and the LICENSES/ folders is a closed list, decided before anything is written (site/packages.mjs).
   const packagesPlan = planPackages(root, held.has);
@@ -81,6 +81,15 @@ export function createLinks(root) {
     return sourceHref(p) + hash;
   }
 
+  /** A document as plain Markdown to serve on its own: every link, outside code, is a full address. */
+  function plainMarkdown(source, fromFile) {
+    const full = (href) => {
+      const to = siteHref(href, fromFile);
+      return to.startsWith('/') ? SITE.origin + to : to;
+    };
+    return source.split(/(^```[\s\S]*?^```$)/m).map((part, i) => (i % 2 ? part : part.replace(/\]\(([^()\s]+)\)/g, (all, href) => `](${full(href)})`))).join('');
+  }
+
   // The address of a repository file or folder on GitHub. With SITE.packagesSource set, packages/ is a submodule, and
   // GitHub serves its files only under its own repository.
   function sourceHref(p) {
@@ -105,7 +114,7 @@ export function createLinks(root) {
     return rows;
   }
 
-  return { held, planned, planProblems, inPlannedFolder, isServedFile, hasDemo, urlFor, dirPage, siteHref, sourceHref, listFolder };
+  return { held, planned, planProblems, inPlannedFolder, isServedFile, hasDemo, urlFor, dirPage, siteHref, plainMarkdown, sourceHref, listFolder };
 }
 
 /**

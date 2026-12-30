@@ -4,6 +4,7 @@ All notable changes to Avatar Spec are listed here, newest first. Versions befor
 
 ## Unreleased
 
+- The guide to making an avatar says what each state means, how to draw for small sizes, which PNG sizes to make, how to pick an `id` and how to write the hashes. The README, `AGENTS.md` and `llms.txt` now lead to it, and each guide on the site also has a plain Markdown address (`site/content/`).
 - `<as-avatar>` now has its own version number, starting at 0.1.1. It goes up with every change to the element's file and is apart from the specification's version, which stays 0.1.0 (`component/versions.json`).
 - New optional, experimental members of `avatar.json`: `version`, `summary`, `tags`, `samples`, `mouth`, `color.stage` and `origin`, which tells where the art came from, step by step. Every package that was valid still is (`SPEC.md` §7.10, `schema/0.1/avatar-experimental.json`).
 - New optional, experimental member `renderer.initial`: a DiceBear style that draws an initial shows the first letter or digit of the agent's name, not of the hash made from it. The rule for picking it has test names (`SPEC.md` §7.10, `conformance/initials.json`). Initial Face uses it, so its letter now fits the name and its page takes any name.

@@ -1589,7 +1589,7 @@ const foldersWithoutPackage = (names, packages, roots) =>
   names.filter((n) => !NOT_PACKAGES.has(n) && !roots.some((r) => r === join(packages, n) || r.startsWith(join(packages, n) + sep)));
 
 // The files that may sit beside the packages at the root of packages/, by exact name; .git is a submodule's pointer file.
-const ROOT_FILES = new Set(['README.md', 'PACKAGES.md', 'LICENCES.md', 'LICENSE', 'avatar-catalog.json', '.gitignore', '.git']);
+const ROOT_FILES = new Set(['README.md', 'AGENTS.md', 'PACKAGES.md', 'LICENCES.md', 'LICENSE', 'avatar-catalog.json', '.gitignore', '.git']);
 
 /** The files (paths under packages/) that belong to no package; a folder with no package in it is reported whole instead. */
 function strayFiles(files, packages, roots) {

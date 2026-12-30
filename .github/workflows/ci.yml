@@ -35,6 +35,12 @@ jobs:
       - name: Resolver vectors
         run: node resolver/test.mjs
 
+      # People download the avatar tool by its version, so a version on main keeps its exact bytes.
+      - name: Published versions of the avatar tool are unchanged
+        run: |
+          git fetch --quiet --depth=1 origin main
+          node cli/published.mjs FETCH_HEAD
+
       - name: Component, voice, site, 3D demo and scene demo tests
         run: npm run --silent test:unit
 

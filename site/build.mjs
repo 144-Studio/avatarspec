@@ -6,7 +6,7 @@ import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Marked, Renderer } from 'marked';
 import { samplesFolder } from '../component/as-avatar.js';
-import { FROZEN, planFrozen } from './packages.mjs';
+import { FROZEN, planFrozen, toolVersions } from './packages.mjs';
 
 const SITE_DIR = dirname(fileURLToPath(import.meta.url));
 const ROOT = dirname(SITE_DIR);
@@ -500,6 +500,7 @@ function buildLlms() {
     '',
     `- [minimal-l0/avatar.json](${SITE.origin}/packages/minimal-l0/avatar.json): the smallest complete avatar, to copy. Its files are beside it, and in ${SITE.packagesSource}/tree/main/minimal-l0`,
     `- [avatar-catalog.json](${SITE.origin}/packages/avatar-catalog.json): every sample avatar, as a list for programs. Experimental.`,
+    `- [avatar.mjs](${SITE.origin}/cli/avatar.mjs): one file with no installs that starts, builds, shows and checks an avatar. node avatar.mjs new <folder> makes one to draw over, and node avatar.mjs check <folder> says what is wrong and how to fix it. Add --json for a program.`,
     `- [Conformance suite](${SITE.origin}/conformance/README.md): what the checks cover and how to run them.`,
     '',
     '## Specification',
@@ -596,6 +597,8 @@ function copyRepoFiles() {
     mkdirSync(dirname(join(DIST, f)), { recursive: true });
     cpSync(join(ROOT, f), join(DIST, f));
   }
+  // Every version of the avatar tool, each at an address whose file never changes.
+  for (const { from, to } of toolVersions(ROOT)) cpSync(join(ROOT, from), join(DIST, to));
   for (const f of planFrozen(ROOT).files) {
     mkdirSync(dirname(join(DIST, f)), { recursive: true });
     cpSync(join(ROOT, FROZEN, f), join(DIST, f));

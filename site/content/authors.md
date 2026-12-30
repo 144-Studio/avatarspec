@@ -6,9 +6,29 @@ Start with a picture for each state. Add movement, moods or 3D later.
 
 The short version:
 
-1. Draw [eight pictures](#draw-the-eight-states), one for each thing an agent can be doing.
-2. Save them as PNG, and [write `avatar.json`](#the-smallest-package).
-3. [Check the folder](#check-it), then look at every picture, small and large.
+1. Get the tool, one file that needs Node 22 or newer, and start a folder:
+
+   ```sh
+   curl -O https://avatarspec.org/cli/avatar-0.1.0.mjs
+   node avatar-0.1.0.mjs new my-avatar
+   ```
+
+2. Draw over its [eight SVGs](#draw-the-eight-states), one for each thing an agent can be doing. Set the name and license in `avatar.json`.
+3. Make the PNGs and hashes, and check the result:
+
+   ```sh
+   node avatar-0.1.0.mjs build my-avatar
+   ```
+
+   `build` needs `rsvg-convert`. On a Mac with Homebrew: `brew install librsvg`. On Debian or Ubuntu: `sudo apt install librsvg2-bin`.
+
+4. Look at every state, small and large, on light and dark:
+
+   ```sh
+   node avatar-0.1.0.mjs preview my-avatar
+   ```
+
+You can also do each step by hand. The rest of this page says how.
 
 ## What a package is
 
@@ -116,7 +136,7 @@ An SVG may contain no script, event handler, external reference, `<foreignObject
 "integrity": { "disc-idle-64.png": "sha256-QShSweOQcrrNtSC54eWCVNdEAQSu0/nAWj5mfF/HTLY=" }
 ```
 
-This prints one, to go after `sha256-`:
+`build` writes them for you. By hand, this prints one, to go after `sha256-`:
 
 ```sh
 openssl dgst -sha256 -binary disc-idle-64.png | openssl base64 -A
@@ -144,24 +164,17 @@ For a DiceBear style, set `renderer.type` to `dicebear-definition/3` and let the
 
 ## Check it
 
-You need Git and Node 22 or newer. Get the [repository](https://github.com/144-Studio/avatarspec) with its samples:
+`build` checks the avatar when it’s done. To only check, which changes nothing:
 
 ```sh
-git clone --recurse-submodules https://github.com/144-Studio/avatarspec.git
-cd avatarspec
-npm ci
+node avatar-0.1.0.mjs check my-avatar
 ```
 
-Copy your folder to `packages/<name>/`, then run both checks. Each finds problems the other doesn’t:
+`my-avatar` is the folder with your `avatar.json`. In a copy of [the repository](https://github.com/144-Studio/avatarspec), the same file is `cli/avatar.mjs`.
 
-```sh
-node conformance/run.mjs
-node tools/validate.mjs
-```
+A *problem* breaks a rule. Each one says what to try. A *warning* is worth fixing, but your avatar conforms without it. Add `--json` to read the result with a program. The [tool’s page](../../cli/README.md) has the details.
 
-Each line starts with `ok`, `FAIL`, `skip` or `note`. A note isn’t a failure. Most lines are about our samples, so look for your folder’s name.
-
-**Passing isn’t the whole job.** The checks can’t tell whether `thinking` looks like thinking, or whether two states look the same. Open every picture at 16, 24, 64 and 512 px, on a light and a dark background. To see your avatar in a web page, follow [Get started](getting-started.md) with your folder in place of the sample.
+**Passing isn’t the whole job.** The checks can’t tell whether `thinking` looks like thinking, or whether two different pictures look too much alike. Run `preview`, and look at every state. To see your avatar in a web page, follow [Get started](getting-started.md) with your folder in place of the sample.
 
 Smooth loops need your own eyes too. The [conformance suite](../../conformance/README.md) lists everything a person has to check.
 

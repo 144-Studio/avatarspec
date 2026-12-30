@@ -652,7 +652,7 @@
         },
         "bake": {
           "type": "object",
-          "description": "Declarative generators: parameters the converter uses to bake each state's animated SVG into an L1 loop (frame 0 = rest pose)",
+          "description": "Declarative generators: parameters the converter uses to bake each state's animated SVG into an L1 loop (frame 0 = the state's rest pose)",
           "properties": {
             "seconds": {
               "type": "number",

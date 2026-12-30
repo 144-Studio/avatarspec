@@ -8,7 +8,7 @@ Version 0.1.0 (2026-12-24). Status: **draft series (0.x), published for review**
 
 | I want to | Start here |
 |---|---|
-| Make an avatar | [Make an avatar](site/content/authors.md): the eight pictures, `avatar.json`, and how to check them. Or copy [the smallest sample](https://github.com/144-Studio/avatarspec-packages/tree/main/minimal-l0) |
+| Make an avatar | [Make an avatar](site/content/authors.md): the eight pictures, `avatar.json`, and [one tool](cli/README.md) that starts, builds, shows and checks them. Or copy [the smallest sample](https://github.com/144-Studio/avatarspec-packages/tree/main/minimal-l0) |
 | Show an avatar in a web page | [Get started](site/content/getting-started.md), then the [`<as-avatar>` reference](component/README.md) |
 | Show avatars in my own app | [The host contract](SPEC.md#8-the-host-contract) |
 | Make an avatar follow my agent | [Connect your agent](site/content/producers.md) |
@@ -27,6 +27,8 @@ Version 0.1.0 (2026-12-24). Status: **draft series (0.x), published for review**
 | [`resolver/`](resolver/) | The reference resolver (`resolver.mjs`, zero dependencies), its normative test vectors (`vectors.json`) and the runner (`test.mjs`) |
 | [`registry/`](registry/) | Namespaces, extension values with stages, generator types, the standard motion set, the default expression map and emoji fallback, the well-known document |
 | [`examples/`](examples/) | Example manifests: a DiceBear style with states (Lorelei, large-size only), a module renderer demo with a real integrity hash (`module-demo/`), a minimal L0 instance manifest, and a Server-Sent Events transcript |
+| [`cli/`](cli/) | The avatar tool: one file with no installs that starts, builds, shows and checks one avatar |
+| [`skills/`](skills/) | A skill that teaches a coding agent to make an avatar with the avatar tool |
 | [`conformance/`](conformance/) | The conformance suite: 1,000 test seeds, machine-readable cases per class, and `run.mjs`, the runner |
 | [`packages/`](packages/) | The sample packages: the CC0 DiceBear face styles with states, a minimal L0 instance, an L2 sprite, an L3 body and three Block Buddies. A submodule: clone with `--recurse-submodules`, or run `git submodule update --init` |
 | [`voice/`](voice/) | `<as-talk>`, the reference player for talking avatars (draft, zero dependencies) |

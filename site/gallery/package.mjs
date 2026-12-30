@@ -14,10 +14,10 @@ export function kindOf(p, manifest) {
 }
 
 /**
- * Whether a style writes an initial on its faces. It is the first letter of the seed, and the seed is a hash: beside a name it
- * would look like a mistake. So these pages show the package's samples without names, and ask for none.
+ * Whether a style writes an initial that is not the name's own. It is the first letter of the seed, and the seed is a hash: beside a
+ * name it would look like a mistake. So these pages show the package's samples without names, and ask for none.
  */
-export const drawsLetter = (definition) => JSON.stringify(definition.components ?? {}).includes('{"type":"variable","name":"initial"}');
+export const drawsLetter = (definition, renderer) => renderer.initial !== 'name' && JSON.stringify(definition.components ?? {}).includes('{"type":"variable","name":"initial"}');
 
 const VOICES = '/voice/sources/'; // where the recordings on these pages come from
 const say = (text, values) => text.replace(/\{(\w+)\}/g, (all, key) => values[key] ?? all);
@@ -112,7 +112,11 @@ function use(p, kind, page, words) {
   const moves = [p.capabilities.includes('walks') && 'walk', p.format === '3d' && 'turn'].filter(Boolean); // on this page, but not with the tag
   const html = `&lt;script type="module" src="/as-avatar.js"&gt;&lt;/script&gt;\n&lt;as-avatar src="/${folder}/avatar.json"\n  name="${fill('html-name', quote.html(seed))}" ${fill('html-mode', 'state="idle"')} size="128"&gt;&lt;/as-avatar&gt;`;
   const js = `const avatar = document.querySelector('as-avatar');\navatar.setExpression({ ${fill('js-mode', "state: 'idle'")} });`;
-  const draw = `import { Avatar, Style } from '@dicebear/core'; // version 11, from npm\n\nconst get = async (file) =&gt; (await fetch(\`/${folder}/\${file}\`)).json();\nconst { renderer } = await get('avatar.json');\nconst style = new Style(await get(renderer.definition));\n\nconst bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(${fill('js-name', quote.js(seed))}));\nconst seed = [...new Uint8Array(bytes)].map((b) =&gt; b.toString(16).padStart(2, '0')).join('');\n\nconst svg = new Avatar(style, { ...renderer.options, ...renderer.expressions${fill('js-key', "['idle']")}, seed }).toString();\ndocument.querySelector('img').src = \`data:image/svg+xml,\${encodeURIComponent(svg)}\`;`;
+  // The style and the seed, and for a package that writes the name's initial, the letter to put in the style (SPEC.md §7.10).
+  const named = fill('js-name', quote.js(seed));
+  const plain = "const style = new Style(await get(renderer.definition));\n\n";
+  const lettered = `const name = ${named};\n\n// The first letter or digit of the name, or a dash\nconst first = name.normalize('NFKC').match(/(?!\\p{Default_Ignorable_Code_Point})[\\p{Lu}\\p{Ll}\\p{Lt}\\p{Lo}\\p{Nd}]/u)?.[0] ?? '-';\nconst letter = /\\p{Script=Georgian}/u.test(first) ? first : String.fromCodePoint(first.toUpperCase().codePointAt(0));\nconst own = (key, v) =&gt; (v?.type === 'variable' &amp;&amp; v.name === 'initial' ? letter : v);\nconst style = new Style(JSON.parse(JSON.stringify(await get(renderer.definition)), own));\n\n`;
+  const draw = `import { Avatar, Style } from '@dicebear/core'; // version 11, from npm\n\nconst get = async (file) =&gt; (await fetch(\`/${folder}/\${file}\`)).json();\nconst { renderer } = await get('avatar.json');\n${page.initial ? lettered : plain}const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(${page.initial ? 'name' : named}));\nconst seed = [...new Uint8Array(bytes)].map((b) =&gt; b.toString(16).padStart(2, '0')).join('');\n\nconst svg = new Avatar(style, { ...renderer.options, ...renderer.expressions${fill('js-key', "['idle']")}, seed }).toString();\ndocument.querySelector('img').src = \`data:image/svg+xml,\${encodeURIComponent(svg)}\`;`;
   const [before, after] = esc(w.cannotTag).split('{name}');
   const tab = (id, text, on) => `<button type="button" role="tab" id="tab-${id}" aria-controls="use-${id}" aria-selected="${on}"${on ? '' : ' tabindex="-1"'}>${text}</button>`;
   return `<section class="use" aria-labelledby="use"><h2 id="use">${esc(w.use)}</h2>
@@ -159,7 +163,7 @@ export const scriptsOf = (kind) => [`/assets/package/${kind}.js`, '/assets/packa
  * @param {object} manifest its avatar.json
  * @param {object[]} packages every entry, in the gallery's order
  * @param {object} words site/gallery/words.json
- * @param {{ kind: string, seed: string, talks: boolean, face?: string, mouths?: object, letter?: boolean, samples: { name: string, picture: string }[],
+ * @param {{ kind: string, seed: string, talks: boolean, face?: string, mouths?: object, letter?: boolean, initial?: boolean, samples: { name: string, picture: string }[],
  *   element: string, poster?: string, line?: string, model?: { href: string, size: string }, files: { name: string, href: string, size: string }[], source: string, sharp: (state: string) => string }} page what the build
  *   found in the package's folder
  */

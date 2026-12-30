@@ -55,6 +55,16 @@
       },
       "additionalProperties": true
     },
+    "renderer": {
+      "type": "object",
+      "properties": {
+        "initial": {
+          "const": "name",
+          "description": "Generators of type dicebear-definition/3 whose style draws an initial: draw the first letter or digit of the agent's name, not of the seed"
+        }
+      },
+      "additionalProperties": true
+    },
     "color": {
       "type": "object",
       "properties": {

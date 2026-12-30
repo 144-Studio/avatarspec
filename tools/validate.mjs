@@ -208,7 +208,9 @@ const EXPERIMENTAL = [
   [true, 'plain https: links', ...['https://example.com', 'https://example.com:8443/a?b#c', 'https://xn--bcher-kva.example/', 'https://example.com/@name', "https://example.com/a_(b)/~c%20d?e=1&f='g'#h"].map((url) => by('a', { url }))],
   [false, 'a link with a user part, without a host or not https:', ...['https://example.com@other.example/', 'https://a:b@other.example/', 'https://', 'https:///a', 'https://:443/', 'https://@/', 'http://example.com/', 'javascript:alert(1)', 'https://bücher.example/'].map((url) => by('a', { url }))],
   [true, 'a mouth in a .json file', { mouth: { set: 'shapes-6', file: 'art/mouth.json' } }],
-  [false, 'a mouth in any other file', ...['page.html', 'x.js', 'mouth.json.html', '../mouth.json'].map((file) => ({ mouth: { set: 'shapes-6', file } }))]
+  [false, 'a mouth in any other file', ...['page.html', 'x.js', 'mouth.json.html', '../mouth.json'].map((file) => ({ mouth: { set: 'shapes-6', file } }))],
+  [true, 'the initial of the name', { renderer: { type: 'dicebear-definition/3', initial: 'name' } }, { renderer: {} }],
+  [false, 'the initial of anything else', ...['id', 'Name', '', null, true, ['name']].map((initial) => ({ renderer: { initial } }))]
 ];
 for (const [ok, name, ...cases] of EXPERIMENTAL) {
   const wrong = validateExperimental ? cases.filter((c) => validateExperimental(c) !== ok) : cases;

@@ -410,6 +410,7 @@ These members of `avatar.json` are OPTIONAL and `experimental`: they may change 
 | `tags` | array of strings | words to search by, lower case |
 | `samples` | relative path | generators: the file that lists the sample avatars |
 | `mouth` | object | a drawn face whose mouth can follow speech. `set`: the mouth set it draws (VOICE.md §6.1). `file`: the mouth pictures, one `.json` file of at most 128 KB, in the draft face-file format of the reference voice player |
+| `renderer.initial` | `"name"` | generators of type `dicebear-definition/3` whose style draws an initial: draw the first letter or digit of the agent's name, below |
 | `color.stage` | `#RRGGBB` | the background that suits this avatar; without it, a host MAY use `color.ground` |
 | `origin` | object | where the art came from, below |
 
@@ -430,6 +431,33 @@ These members of `avatar.json` are OPTIONAL and `experimental`: they may change 
 - `license.art` (§7.2) stays the licence of the package. `origin` explains it and never overrides it.
 - A short credit is the names in the first step, then the other names as those who adapted it: "Pablo Stanley, adapted by DiceBear and Avatar Spec contributors".
 - `origin` is what the package says about itself. Anyone can write any name in it, and it proves neither who made the art nor its licence. A host MUST NOT present it with a mark or wording that suggests someone checked it, and SHOULD show which catalog or address the package came from beside it.
+
+**Initial.** Some DiceBear styles draw an initial, and the core takes it from the seed. When the seed is a hash, that is a letter of the hash, not of the name. With `"initial": "name"` in `renderer`, and `seed.input` `name`, a host draws the name's own:
+
+1. Normalise the name to Unicode NFKC.
+2. Take the first code point that is a letter or a digit: General_Category `Lu`, `Ll`, `Lt`, `Lo` or `Nd`, and not `Default_Ignorable_Code_Point`.
+3. Unless its script is Georgian, change it to upper case with Unicode's full mapping, the same in every language, and keep the first code point of the result.
+4. If the name has no such code point, or there is no name, the initial is `-` (U+002D).
+
+Before it builds the style, the host replaces every value `{ "type": "variable", "name": "initial" }` in the definition with that one character. The seed and the options stay the same, so nothing else in the drawing changes. The rules of §7.3 are tested on the definition as it is in the package.
+
+| Name | Initial | Why |
+|---|---|---|
+| `scout` | `S` | |
+| `élodie` | `É` | with the accent typed either way |
+| `ßeta` | `S` | the capital is two letters |
+| `ﬁona` | `F` | a ligature is split |
+| `7up` | `7` | |
+| `李雷` | `李` | |
+| `🚀 Nova` | `N` | |
+| `🚀` | `-` | no letter or digit |
+
+[`conformance/initials.json`](conformance/initials.json) has more.
+
+- A host that does not know this member, or has only the hash and not the name, draws the definition as it is, with the core's letter.
+- The initial is one code point. A host MUST NOT pass any other part of the name to the drawing, and MUST escape the initial wherever it enters an SVG.
+- The picture shows the first letter of the name. A host that hides an agent's name SHOULD NOT use this member.
+- A picture drawn live uses the viewer's own fonts, so the letter's shape can vary.
 
 **Text.** Every string here is untrusted text (§8.2), shown as text and never as markup. `version`, `summary`, `name`, `title` and `license` are one line. They hold no control characters, line breaks, direction controls (U+061C, U+200E, U+200F, U+202A to U+202E), zero-width spaces (U+200B, U+FEFF), invisible marks (U+2060 to U+206F) or tag characters (U+E0000 to U+E007F), and at least one character that shows. `note` and `changes` follow the same rule, but may also hold new lines. The joiners U+200C and U+200D are allowed, because some languages and emoji need them. A host SHOULD cut a long text it shows.
 

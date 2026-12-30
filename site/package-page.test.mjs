@@ -31,9 +31,10 @@ test('what a package holds decides its kind of page', () => {
 
 test('a style that writes a letter shows its samples without names, and asks for none', () => {
   const text = (name) => ({ components: { mouth: { variants: { default: { elements: [{ type: 'text', value: { type: 'variable', name } }] } } } } });
-  assert.ok(drawsLetter(text('initial')));
-  assert.ok(!drawsLetter(text('fontFamily')));
-  assert.ok(!drawsLetter({}));
+  assert.ok(drawsLetter(text('initial'), {}));
+  assert.ok(!drawsLetter(text('initial'), { initial: 'name' }), "the name's own letter needs no hiding");
+  assert.ok(!drawsLetter(text('fontFamily'), {}));
+  assert.ok(!drawsLetter({}, {}));
   const it = entry({ capabilities: ['generative'], summary: 'One style.' });
   const h = packageHtml(it, { license: { art: CC0 }, origin: { steps: [step()] } }, [it, entry({ slug: 'disc', name: 'Disc' })], words, { ...page, talks: false, letter: true });
   assert.doesNotMatch(h, /id="name"|<span>robin<\/span>/);
@@ -55,6 +56,22 @@ test('a name with quotes or tags in it stays a name in the code people copy', ()
     assert.equal(new Function(`return ${string}`)(), seed);
     assert.ok(!string.includes('<'));
   }
+});
+
+test('the code people copy writes the same initial as the site', () => {
+  const text = (h) => h.replace(/<[^>]*>/g, '').replaceAll('&quot;', '"').replaceAll('&#39;', "'").replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&');
+  const { initials } = JSON.parse(readFileSync(new URL('../conformance/initials.json', import.meta.url), 'utf8'));
+  const own = { a: { type: 'variable', name: 'initial' }, b: { type: 'variable', name: 'fontFamily' } };
+  for (const { name, initial } of initials) {
+    const it = entry(), h = packageHtml(it, { license: { art: CC0 }, origin: { steps: [step()] } }, [it, entry({ slug: 'disc', name: 'Disc' })], words, { ...page, seed: name, initial: true });
+    const at = h.indexOf('id="code-any"'), copied = text(h.slice(h.indexOf('<code>', at), h.indexOf('</code>', at)));
+    const lines = copied.slice(copied.indexOf('const name'), copied.indexOf('const bytes')).replace(/await get\([^)]*\)/, 'definition');
+    const { style, given } = new Function('definition', 'Style', `${lines}\nreturn { style, given: name };`)(own, class { constructor(d) { Object.assign(this, d); } });
+    assert.equal(given, name);
+    assert.deepEqual({ ...style }, { a: initial, b: own.b }, JSON.stringify(name));
+    assert.match(copied, /encode\(name\)/);
+  }
+  assert.doesNotMatch(html(), /NFKC/, 'other packages keep the short version');
 });
 
 test('the tag\'s limits are told for avatars that walk or turn, and for no others', () => {

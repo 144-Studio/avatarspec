@@ -19,7 +19,7 @@ globalThis.fetch = async (url) => {
   const f = join(PACKAGES, url.replace(/^\/packages\//, ''));
   return broken?.(url) || !existsSync(f) ? { ok: false, status: 404 } : { ok: true, json: async () => JSON.parse(readFileSync(f, 'utf8')) };
 };
-const { drawer, seedOf } = await import('./assets/draw/draw.js');
+const { drawer, initialOf, seedOf } = await import('./assets/draw/draw.js');
 
 test('the hosted library is what the pinned package builds, with its licence', () => {
   for (const [name, text] of Object.entries(build())) assert.equal(readFileSync(join(DRAW, name), 'utf8') === text, true, `${name} is out of date; run node tools/draw/build.mjs`);
@@ -53,6 +53,24 @@ test('every generative package draws its own sample files, byte for byte', here,
         assert.equal(await d.draw(name, state) === readFileSync(join(PACKAGES, id, 'samples', hash, `${state}.svg`), 'utf8'), true, `${id} ${name} ${state}`);
       }
     }
+  }
+});
+
+test('the initial follows the rule in the specification', () => {
+  const { initials } = JSON.parse(readFileSync(join(ROOT, 'conformance', 'initials.json'), 'utf8'));
+  assert.ok(initials.length > 20);
+  for (const { name, initial } of initials) assert.equal(initialOf(name), initial, JSON.stringify(name));
+  for (const none of [undefined, null]) assert.equal(initialOf(none), '-');
+});
+
+test("a package with its own initial draws the name's, and changes nothing else", here, async () => {
+  const id = 'initial-face-states', d = drawer(id), { renderer } = JSON.parse(readFileSync(join(PACKAGES, id, 'avatar.json'), 'utf8'));
+  const lib = await import(`./assets/draw/${FILE}`), style = new lib.Style(JSON.parse(readFileSync(join(PACKAGES, id, renderer.definition), 'utf8')));
+  const text = /(<text[^>]*>)([^<]*)(<\/text>)/;
+  for (const name of ['scout', 'ada', '李雷', '🚀', '<b>&', '"\'>', '\u202E\uFDFA', ' x']) {
+    const svg = await d.draw(name), plain = new lib.Avatar(style, { ...renderer.options, seed: await seedOf(name) }).toString();
+    assert.equal(svg.match(text)[2], initialOf(name), name);
+    assert.equal(svg.replace(text, '$1$3'), plain.replace(text, '$1$3'), name);
   }
 });
 

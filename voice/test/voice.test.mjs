@@ -9,7 +9,7 @@ import { cuesFrom } from '../headtts.js';
 import { Listener } from '../listener.js';
 import { captionPages, cuesFromSound, cutShort } from '../live.js';
 import { MODEL } from '../listener-model.js';
-import { listening, quiet, silentHint, sounding } from '../sound.js';
+import { listening, outputDelay, quiet, silentHint, sounding } from '../sound.js';
 
 const header = { type: 'performance', format: FORMAT, recording: true };
 const start = (at, utterance, extra = {}) => ({ at, type: 'voice.start', agent: 'scout', data: { utterance, ...extra } });
@@ -477,6 +477,25 @@ test('the page says it plays media only while something plays', (t) => {
   sounding(a); quiet(a); t.mock.timers.tick(2000); // nothing to set, and nothing breaks
   on({ maxTouchPoints: 0 });
   assert.equal(silentHint(), '', 'a desktop has no such switch');
+});
+
+test("the speakers' delay is asked for, but never in Firefox on Linux, where that can freeze the page", (t) => {
+  const was = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  t.after(() => Object.defineProperty(globalThis, 'navigator', was));
+  const on = (userAgent) => Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { userAgent } });
+  let asked = 0;
+  const context = { get outputLatency() { asked++; return 0.25; }, get baseLatency() { asked++; return 0.01; } };
+  for (const system of ['X11; Linux x86_64', 'X11; Ubuntu; Linux aarch64', 'Wayland; Linux x86_64']) {
+    on(`Mozilla/5.0 (${system}; rv:150.0) Gecko/20100101 Firefox/150.0`);
+    assert.equal(outputDelay(context), 0.04);
+  }
+  assert.equal(asked, 0);
+  for (const other of ['(Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0', '(Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0', '(Android 16; Mobile; rv:150.0) Gecko/150.0 Firefox/150.0', '(X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36']) {
+    on(`Mozilla/5.0 ${other}`);
+    assert.equal(outputDelay(context), 0.25);
+  }
+  assert.equal(outputDelay({ baseLatency: 0.01 }), 0.01, 'a browser that only knows its own share');
+  assert.equal(outputDelay({}), 0);
 });
 
 test('a page that already runs an older copy of the player can still play and listen', async (t) => {

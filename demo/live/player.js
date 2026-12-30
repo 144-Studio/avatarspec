@@ -1,6 +1,8 @@
 // Plays an answer that arrives in pieces, and always knows which moment of it is being heard. The mouths follow that
 // moment, so when the network stalls the sound stops and the mouths stop with it.
 
+import { outputDelay } from '../../voice/sound.js';
+
 const ears = () => Promise.all([import('../../voice/live.js'), import('../../voice/listener-model.js')]);
 const RATE = 24_000, FIRST = 0.12, AGAIN = 0.08; // seconds of sound to hold back at the start, and after a stall
 
@@ -70,7 +72,7 @@ export class Player {
   get now() {
     const a = this.answer;
     if (!a) return null;
-    const time = this.context.currentTime - (this.context.outputLatency || this.context.baseLatency || 0) - this.lag;
+    const time = this.context.currentTime - outputDelay(this.context) - this.lag;
     const p = a.pieces.findLast((x) => x.at <= time), playing = !!p && time < p.at + p.length;
     const heard = p ? p.from + Math.min(p.length, time - p.at) : 0;
     return { n: a.n, ms: heard * 1000, playing, begun: !!p, done: a.whole && !!p && !playing && heard >= a.length - 0.001 };

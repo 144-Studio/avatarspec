@@ -248,10 +248,19 @@ const SVG_FORBIDDEN = [
   [/<(?:[\w.-]+:)?script\b/i, 'a <script> element'],
   [/<(?:[\w.-]+:)?foreignObject\b/i, 'a <foreignObject> element'],
   [/<(?:[\w.-]+:)?(?:animate|animateTransform|animateMotion|animateColor|set|discard)\b/i, 'a SMIL animation element'],
-  [/@import\b/i, 'a CSS @import'],
-  [/<!ENTITY\b[^<>]*\b(?:SYSTEM|PUBLIC)\b/i, 'an external entity'],
+  [/<!(?:ENTITY|ATTLIST)\b/i, 'an entity or attribute declaration'],
+  [/<!DOCTYPE\b[^<>\[]*\[/i, 'a DOCTYPE with an internal subset'],
+  [/&(?!(?:lt|gt|amp|quot|apos);|#)[a-z]/i, 'an entity that XML does not define'],
   [/<\?xml-stylesheet\b/i, 'an xml-stylesheet processing instruction'],
+  [/<\?xml\b[^<>]*\bencoding\s*=\s*["'](?!utf-8["'])/i, 'an encoding other than UTF-8'],
+  [/[\0\x1b\uFFFD]/, 'bytes that are not UTF-8 text'],
 ];
+const CSS_FORBIDDEN = [
+  [/@import\b/i, 'a CSS @import'],
+  [/(?<![\w-])(?:-\w+-)?(?:image-set|image|src)\(/i, 'a CSS function that loads a file'],
+];
+const XHTML = 'http://www.w3.org/1999/xhtml';
+const XML_ENTITIES = { lt: '<', gt: '>', amp: '&', quot: '"', apos: "'" };
 // Sticky and without nested repeats, so that the screen reads any text in linear time.
 const SVG_TAG_NAME = /[^\s\/>"'=]+/y;
 const SVG_ATTR = /[\s\/]*([^\s=\/>"']+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/y;
@@ -259,44 +268,145 @@ const SVG_TAG_END = /[\s\/]*>/y;
 const CSS_URL = /url\(\s*(["']?)\s*([^\s"')]*)/gi;
 const CSS_URL_END = /\s*(?:(["'])\s*)?\)/y;
 
+/** Whether the text after a `<` is a start tag, not an end tag, comment, declaration or plain text. */
+const isTag = (segment) => segment !== '' && !/^[\s\/!?=\d]/.test(segment);
+
 /**
- * The start tags of an SVG text as { name, attrs: [[name, value]] }, or { name, broken: true } for one that does not
- * parse. Every `<` starts a new tag, in comments and CDATA too: XML allows no `<` inside a tag or an attribute
+ * The start tags of an SVG text as { name, attrs: [[name, value]], empty, after }, with `broken: true` for one that does
+ * not parse; `empty` is true for <tag/>, and `after` is the text up to the next `<`. Every `<` starts a new tag, in comments and CDATA too: XML allows no `<` inside a tag or an attribute
  * value, so a tag that is not closed before the next `<` is broken, and no text can hide a tag from the screen.
  */
 function* svgTags(text) {
   for (const segment of text.split('<').slice(1)) {
-    if (segment === '' || /^[\s\/!?=\d]/.test(segment)) continue; // an end tag, comment, declaration or plain text
+    if (!isTag(segment)) continue;
     const at = (re, from) => { re.lastIndex = from; return re.exec(segment); };
     const name = at(SVG_TAG_NAME, 0)?.[0] ?? '';
     const attrs = [];
     let pos = name.length;
     for (let a; !at(SVG_TAG_END, pos) && (a = at(SVG_ATTR, pos)); pos = SVG_ATTR.lastIndex) attrs.push([a[1], (a[2] ?? a[3] ?? a[4] ?? '').trim()]);
-    yield { name, attrs, broken: name === '' || !at(SVG_TAG_END, pos) };
+    const end = at(SVG_TAG_END, pos);
+    yield { name, attrs, broken: name === '' || !end, empty: /\/\s*>$/.test(end?.[0] ?? ''), after: end ? segment.slice(pos + end[0].length) : '' };
   }
 }
 
-/** What breaks the SVG content rule in one SVG document or fragment; empty when it passes. */
-function svgProblems(text) {
-  const problems = [];
-  for (const [re, what] of SVG_FORBIDDEN) if (re.test(text)) problems.push(`contains ${what}`);
-  for (const tag of svgTags(text)) {
-    if (tag.broken) problems.push(`<${tag.name.slice(0, 40)}> is not a well-formed tag, so it cannot be screened`);
-    for (const [attr, value] of tag.attrs) {
-      const local = attr.split(':').pop().toLowerCase();
-      if (/^on./.test(local)) problems.push(`<${tag.name}> carries the event handler ${attr}`);
-      if (local === 'href' && !value.startsWith('#') && !/^data:image\//i.test(value)) {
-        problems.push(`<${tag.name}> ${attr}="${value}" is neither a #fragment nor a data: image`);
-      }
-    }
-  }
-  for (const u of text.matchAll(CSS_URL)) {
+const codePoint = (n) => (n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : '\uFFFD');
+/** A text with its XML character references read, as a browser reads them before it looks at any CSS. */
+const readRefs = (text) => text.replace(/&(?:#x([\da-f]+)|#(\d+)|(lt|gt|amp|quot|apos));?/gi,
+  (all, hex, dec, name) => (name ? XML_ENTITIES[name.toLowerCase()] : codePoint(hex ? parseInt(hex, 16) : Number(dec))));
+/** A CSS text with its escapes read. */
+const readEscapes = (css) => css.replace(/\\(?:([\da-f]{1,6})(?:\r\n|[ \t\n\r\f])?|\r\n|[\n\r\f]|([^]))/gi, (all, hex, char) => (hex ? codePoint(parseInt(hex, 16)) : char ?? ''));
+
+/** What breaks the SVG content rule in one CSS text, read as it stands. */
+function cssProblems(css) {
+  const problems = CSS_FORBIDDEN.filter(([re]) => re.test(css)).map(([, what]) => `contains ${what}`);
+  for (const u of css.matchAll(CSS_URL)) {
     CSS_URL_END.lastIndex = u.index + u[0].length;
-    const end = CSS_URL_END.exec(text);
+    const end = CSS_URL_END.exec(css);
     const closed = end !== null && (end[1] ?? '') === u[1]; // the same quote, or none, then the bracket
     if (!closed || !/^#[^(]*$/.test(u[2])) problems.push(`url(${u[2].slice(0, 200)}) is not a same-document fragment`);
   }
   return problems;
+}
+const cssProblemsRead = (text) => cssProblems(readEscapes(readRefs(text)));
+
+/** What breaks the SVG content rule in the attributes of one tag. */
+function attrProblems(name, attrs) {
+  const problems = [];
+  for (const [attr, value] of attrs) {
+    const local = attr.split(':').pop().toLowerCase();
+    if (/^on/.test(local)) problems.push(`<${name}> carries the event handler ${attr}`);
+    if (local === 'href' && !value.startsWith('#') && !/^data:image\//i.test(value)) {
+      problems.push(`<${name}> ${attr}="${value}" is neither a #fragment nor a data: image`);
+    }
+    if (readRefs(value).toLowerCase().includes(XHTML)) problems.push(`<${name}> ${attr} names the XHTML namespace`);
+    problems.push(...cssProblemsRead(value));
+  }
+  return problems;
+}
+
+/** What breaks the SVG content rule in one SVG document or fragment; empty when it passes. */
+function svgProblems(text) {
+  const problems = SVG_FORBIDDEN.filter(([re]) => re.test(text)).map(([, what]) => `contains ${what}`);
+  let style = null; // the text of a <style> that has not ended yet
+  const endStyle = (closed) => {
+    if (!closed) problems.push('<style> holds more than text, so it cannot be screened');
+    problems.push(...cssProblemsRead(style));
+    style = null;
+  };
+  const tags = svgTags(text);
+  for (const segment of text.split('<').slice(1)) {
+    if (style !== null) {
+      const cdata = /^!\[CDATA\[([^]*)\]\]>\s*$/.exec(segment);
+      if (cdata && style.trim() === '' && !cdata[1].includes(']]>')) { style = cdata[1]; continue; }
+      endStyle(segment.startsWith('/'));
+    }
+    if (!isTag(segment)) continue;
+    const tag = tags.next().value;
+    if (tag.broken) problems.push(`<${tag.name.slice(0, 40)}> is not a well-formed tag, so it cannot be screened`);
+    problems.push(...attrProblems(tag.name, tag.attrs));
+    if (tag.name.split(':').pop().toLowerCase() === 'style' && !tag.empty) style = tag.after;
+  }
+  if (style !== null) endStyle(false);
+  return [...new Set([...problems, ...cssProblems(text)])];
+}
+
+/**
+ * What breaks the SVG content rule in a style definition: in each of its strings, and in the elements that it holds as
+ * { type: "element", name, attributes, children }, which are no text to screen until a renderer writes them.
+ */
+function definitionProblems(node) {
+  if (typeof node === 'string') return node.includes('<') ? svgProblems(node) : [...cssProblems(node), ...cssProblemsRead(node)];
+  if (Array.isArray(node)) return node.flatMap(definitionProblems);
+  if (!isObj(node)) return [];
+  const problems = Object.values(node).flatMap(definitionProblems);
+  const name = typeof node.name === 'string' ? node.name : '';
+  if (node.type === 'element') {
+    if (!/^[\w:.-]+$/.test(name)) problems.push(`${JSON.stringify(name.slice(0, 40))} is not an element name`);
+    problems.push(...svgProblems(`<${name}/>`));
+    if (/^(?:.*:)?style$/i.test(name)) problems.push(...cssProblemsRead([node.children].flat().map((c) => stringsIn(c?.value).join('')).join('')));
+  }
+  if (isObj(node.attributes)) {
+    const attrs = Object.entries(node.attributes).map(([k, v]) => [k, stringsIn(v).join('').trim()]);
+    for (const [k] of attrs) if (!/^[\w:.-]+$/.test(k)) problems.push(`${JSON.stringify(k.slice(0, 40))} is not an attribute name`);
+    problems.push(...attrProblems(name, attrs));
+  }
+  return problems;
+}
+
+/** How many drawings a mouth file may hold: the reference voice player's own limit. */
+const MOUTH_DRAWINGS = 100;
+
+/**
+ * What breaks the SVG content rule in a mouth file (SPEC.md §7.10); empty when it passes. Each drawing is screened as the
+ * reference voice player puts it together, because one piece alone is not a whole picture. A file with no drawing passes.
+ */
+function mouthProblems(data) {
+  const problems = new Set();
+  const { pre, post, rest, listening, lid, mouths, turn } = data;
+  if ((lid ?? null) !== null && !(typeof lid === 'string' && /^[\w\s:;.,%()-]*$/.test(lid) && !/url\s*\(/i.test(lid))) {
+    problems.add('lid is not plain CSS declarations without an address');
+  }
+  const drawings = [rest, listening].filter((d) => (d ?? null) !== null).map((d) => [d]);
+  if (mouths !== undefined) {
+    if (!isObj(mouths)) problems.add('mouths is not an object, so it was not screened');
+    else for (const d of Object.values(mouths).flat()) drawings.push([pre, d, post]);
+  }
+  if (turn !== undefined) {
+    const own = isObj(turn) ? turn.own ?? {} : null;
+    if (!isObj(own) || !Array.isArray(turn.parts)) problems.add('turn has no list of parts, so it was not screened');
+    else {
+      const head = Object.entries(own).map(([k, v]) => ` ${k}="${v}"`).join('');
+      for (const part of turn.parts) drawings.push([`<svg${head}>`, part?.art, '</svg>']);
+    }
+  }
+  if (drawings.length > MOUTH_DRAWINGS) return [...problems, `${drawings.length} drawings, over ${MOUTH_DRAWINGS}, so they were not screened`];
+  for (const pieces of drawings) {
+    if (!pieces.every((d) => typeof d === 'string')) { problems.add('a drawing is not text, so it was not screened'); continue; }
+    const svg = pieces.join('');
+    // Eyes open, and shut. What lid may hold is checked above, so any value shows where it lands.
+    for (const drawn of [svg.replaceAll(' data-lid', ''), svg.replaceAll('data-lid', 'style="opacity:0"')]) for (const x of svgProblems(drawn)) problems.add(x);
+  }
+  return [...problems];
 }
 
 // ------------------------------------------------------------------------------------------------ 3. runner self-checks
@@ -319,6 +429,7 @@ function selfChecks() {
       '<defs><clipPath id="c"><circle cx="32" cy="32" r="30"/></clipPath><linearGradient id="g"/></defs>' +
       '<g clip-path="url(#c)" fill="url( \'#g\' )" data-note="turn on=off"><use href="#e"/><use xlink:href="#e"/>' +
       '<image href="data:image/png;base64,iVBORw0KGgo=" width="8" height="8"/><circle class="eye" id="e" cx="20" cy="30" r="6"/></g>' +
+      '<style><![CDATA[a>b{fill:url(#g)}]]></style><style/><text>a &lt; b &amp; c &#169; &#x201C;d&#x201D;</text><desc>A small\\image</desc>' +
       '<metadata><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"/></metadata></svg>';
     const forbidden = [
       ['<svg><script>alert(1)</script></svg>', '<script>'],
@@ -335,7 +446,7 @@ function selfChecks() {
       ['<svg><use href="other.svg#a"/></svg>', 'href'],
       ['<svg><use xlink:href="https://example.com/a.svg#b"/></svg>', 'href'],
       ['<svg><a href="javascript:alert(1)"><text>x</text></a></svg>', 'href'],
-      ['<!DOCTYPE svg [<!ENTITY e SYSTEM "https://example.com/e">]><svg>&e;</svg>', 'external entity'],
+      ['<!DOCTYPE svg [<!ENTITY e SYSTEM "https://example.com/e">]><svg>&e;</svg>', 'entity or attribute declaration'],
       ['<?xml-stylesheet href="https://example.com/s.css"?><svg/>', 'xml-stylesheet'],
     ];
     forbidden.push(
@@ -347,10 +458,33 @@ function selfChecks() {
       ['<svg><rect fill="url(https://example.com/p"/></svg>', 'url('],
       ['<svg><rect fill="url(#a url(https://example.com/p)"/></svg>', 'url('],
       ['<svg><rect width="8"', 'not a well-formed tag'],
+      ['<svg><rect fill="&#117;rl(https://example.com/p)"/></svg>', 'url('],
+      ['<svg><rect fill="&#x0075;rl(https://example.com/p)"/></svg>', 'url('],
+      ['<svg><rect style="fill:u\\72l(https://example.com/p)"/></svg>', 'url('],
+      ['<svg><rect style="fill:u&#92;72 l(https://example.com/p)"/></svg>', 'url('],
+      ['<svg><style>a{fill:u\\72 l(https://example.com/p)}</style></svg>', 'url('],
+      ['<svg><style>&#64;import "x.css";</style></svg>', '@import'],
+      ['<svg><style><![CDATA[@\\69mport "x.css";]]></style></svg>', '@import'],
+      ['<svg><style>a{fill:u<!-- -->rl(https://example.com/p)}</style></svg>', 'more than text'],
+      ['<svg><style><![CDATA[a{fill:u]]>rl(https://example.com/p)}</style></svg>', 'more than text'],
+      ['<svg><style>a{fill:red}', 'more than text'],
+      ['<svg><style>a{background:image-set("https://example.com/a.png" 1x)}</style></svg>', 'loads a file'],
+      ['<svg><style>a{--x:"https://example.com/a.png";background:-webkit-image-set(var(--x) 1x)}</style></svg>', 'loads a file'],
+      ['<svg><style>a{background:image("https://example.com/a.png")}</style></svg>', 'loads a file'],
+      ['<svg><style>a{background:src("https://example.com/a.png")}</style></svg>', 'loads a file'],
+      ['<!DOCTYPE svg [<!ENTITY u "ur">]><svg><rect fill="&u;l(#a)"/></svg>', 'entity or attribute declaration'],
+      ['<!DOCTYPE svg [<!ATTLIST rect onload CDATA "go()">]><svg><rect/></svg>', 'entity or attribute declaration'],
+      ['<!DOCTYPE svg [ ]><svg/>', 'internal subset'],
+      ['<svg><rect fill="url&lpar;https://example.com/p)"/></svg>', 'entity that XML does not define'],
+      ['<svg><h:img xmlns:h="http://www.w3.org/1999/xhtml" src="https://example.com/a.png"/></svg>', 'XHTML'],
+      ['<svg><h:img xmlns:h="http://www.w3.org/1999/&#120;html" src="https://example.com/a.png"/></svg>', 'XHTML'],
+      ['<?xml version="1.0" encoding="ISO-2022-JP"?><svg/>', 'encoding'],
+      ['<svg>\uFFFD</svg>', 'not UTF-8'],
+      ['<svg>\0</svg>', 'not UTF-8'],
     );
     const problems = svgProblems(clean).map((p) => `refused the clean SVG: ${p}`);
     // Texts that make a backtracking screen quadratic; each is 128 KB, and a linear one reads it in milliseconds.
-    for (const part of ['<a ', '<a b', '<a b="', 'url(', 'url( ', 'url(#a ', 'url(#a' + ' '.repeat(128_000), '<!ENTITY ', '<a' + ' '.repeat(500), ' =', '/']) {
+    for (const part of ['<a ', '<a b', '<a b="', 'url(', 'url( ', 'url(#a ', 'url(#a' + ' '.repeat(128_000), '<!ENTITY ', '<a' + ' '.repeat(500), ' =', '/', '<style>', '<style><![CDATA[', '&#', '&#1', '&#x', '\\', '\\6', '-a', 'image(', '<!DOCTYPE ', '<?xml ', '<a b="&#117;rl("/>']) {
       const start = performance.now();
       svgProblems('<svg ' + part.repeat(Math.ceil(128_000 / part.length)));
       const ms = performance.now() - start;
@@ -358,6 +492,46 @@ function selfChecks() {
     }
     for (const [svg, expected] of forbidden) if (!svgProblems(svg).some((p) => p.includes(expected))) problems.push(`did not refuse (${expected}): ${svg}`);
     return problems;
+  });
+  check('the SVG content rule covers the elements and strings of a style definition (SPEC.md §7.3, §7.4)', () => {
+    const definition = (node) => ({ canvas: { elements: [{ type: 'element', name: 'g', children: [node] }] } });
+    const element = (name, attributes, children) => definition({ type: 'element', name, attributes, children });
+    const clean = [
+      element('path', { d: 'M0 0h9', fill: { type: 'color', name: 'skin' }, 'clip-path': 'url(#c)' }), element('use', { href: '#c' }),
+      element('style', {}, [{ type: 'text', value: '.eye{fill:red}' }]), element('text', {}, [{ type: 'text', value: 'a & b' }]),
+    ];
+    const refused = {
+      'a script': element('script'), 'a <foreignObject>': element('foreignObject'), 'a SMIL element': element('animate'), 'an event handler': element('rect', { onload: 'go()' }),
+      'a file in href': element('image', { href: 'https://example.com/a.png' }), 'an address': element('rect', { fill: 'url(https://example.com/p)' }),
+      'an escaped address': element('rect', { fill: 'u\\72l(https://example.com/p)' }), 'an address by reference': element('rect', { fill: '&#117;rl(https://example.com/p)' }),
+      'an address in parts': element('rect', { fill: ['ur', 'l(https://example.com/p)'] }), 'an @import in parts': element('style', {}, [{ type: 'text', value: '@imp' }, { type: 'text', value: 'ort "x.css";' }]),
+      'the XHTML namespace': element('img', { xmlns: 'http://www.w3.org/1999/xhtml' }), 'an element name that is none': element('rect x="1"'), 'an attribute name that is none': element('rect', { 'x="1" onload': 'go()' }),
+      'an event handler on a component': definition({ type: 'component', name: 'eyes', attributes: { onclick: 'go()' } }),
+      'a fragment': definition('<svg><script>1</script></svg>'), 'a CSS value': definition('image-set("https://example.com/a.png" 1x)'),
+    };
+    return [
+      ...clean.flatMap((d, i) => definitionProblems(d).map((p) => `refused clean definition ${i + 1}: ${p}`)),
+      ...Object.entries(refused).filter(([, d]) => definitionProblems(d).length === 0).map(([what]) => `did not refuse ${what}`),
+    ];
+  });
+  check('the SVG content rule covers every drawing in a mouth file (SPEC.md §7.10)', () => {
+    const face = (over) => ({ pre: '<svg xmlns="http://www.w3.org/2000/svg"><g data-lid><circle r="4"/></g>', post: '</svg>', rest: '<svg/>', listening: '<svg/>',
+      lid: 'transform-box:fill-box;transform-origin:50% 50%;transform:scaleY(.1)', mouths: { closed: '<path d="M0 0h9"/>', open: ['<path d="M0 0h8"/>', '<path d="M0 0h7"/>'] },
+      turn: { own: { fill: 'none' }, parts: [{ art: '<path d="M0 0h6"/>' }] }, ...over });
+    const bad = '<image href="https://example.com/a.png"/>', clean = [face({}), {}, face({ lid: null, listening: null }),face({ lid: 'opacity:0', turn: undefined }), face({ mouths: Object.fromEntries(Array.from({ length: 97 }, (_, i) => [`m${i}`, ''])) })];
+    const refused = {
+      'rest': { rest: `<svg>${bad}</svg>` }, 'listening': { listening: `<svg>${bad}</svg>` }, 'pre': { pre: `<svg>${bad}` }, 'post': { post: `${bad}</svg>` },
+      'a mouth': { mouths: { open: bad } }, 'a mouth in a list': { mouths: { open: ['', bad] } }, 'a part': { turn: { parts: [{ art: bad }] } },
+      'own': { turn: { own: { onload: 'go()' }, parts: [{ art: '' }] } }, 'a script': { mouths: { open: '<script>1</script>' } }, 'an event handler': { mouths: { open: '<g onclick="go()"/>' } },
+      'pieces that join up': { pre: '<svg><scr', mouths: { open: 'ipt>1</script>' } }, 'pieces that join up without data-lid': { mouths: { open: '<scr data-lidipt>1</script>' } },
+      'an address in lid': { lid: 'fill:url(a.svg)' }, 'a quoted address in lid': { lid: 'background:image-set("https://example.com/a.png" 1x)' }, 'an escape in lid': { lid: 'fill:u\\72l(a.svg)' }, 'a lid that is no text': { lid: 1 },
+      'a drawing that is no text': { mouths: { open: 1 } }, 'mouths that are no object': { mouths: 'x' }, 'a turn without parts': { turn: {} }, 'a turn that is null': { turn: null }, 'a missing pre': { pre: undefined },
+      'over 100 drawings': { mouths: { open: Array(98).fill('') } },
+    };
+    return [
+      ...clean.flatMap((f, i) => mouthProblems(f).map((p) => `refused clean face ${i + 1}: ${p}`)),
+      ...Object.entries(refused).filter(([, over]) => mouthProblems(face(over)).length === 0).map(([what]) => `did not refuse ${what}`),
+    ];
   });
   check('only LICENSES, tools, .git and .github may hold no package at the root of packages/', () => {
     const at = (...parts) => join(root, 'packages', ...parts);
@@ -921,11 +1095,12 @@ function inspectManifest(path, ctx) {
     return;
   }
   const definition = isObj(m.renderer) && typeof m.renderer.definition === 'string' && present.includes(m.renderer.definition) ? m.renderer.definition : null;
-  if (svgs.size === 0 && !definition) {
-    skip(`${name}: SVG content rule`, 'the package has no SVG files and no style definition');
+  const mouth = present.includes(mouthFile(m)) ? mouthFile(m) : null;
+  if (svgs.size === 0 && !definition && !mouth) {
+    skip(`${name}: SVG content rule`, 'the package has no SVG files, no style definition and no mouth file');
     return;
   }
-  check(`${name}: SVG content rule (${count(svgs.size, 'SVG file')}${definition ? `, and the fragments in ${definition}` : ''})`, () => {
+  check(`${name}: SVG content rule (${count(svgs.size, 'SVG file')}${definition ? `, and the fragments in ${definition}` : ''}${mouth ? `, and the drawings in ${mouth}` : ''})`, () => {
     const problems = [];
     for (const p of [...svgs].sort(byCodeUnit)) {
       const { size } = lstatSync(join(pkgRoot, p));
@@ -934,9 +1109,12 @@ function inspectManifest(path, ctx) {
     }
     if (definition && lstatSync(join(pkgRoot, definition)).size > READ_LIMIT) problems.push(`${definition}: over the ${kb(READ_LIMIT)} the runner reads, so it was not screened`);
     else if (definition) {
-      for (const s of stringsIn(readJson(join(pkgRoot, definition)))) {
-        if (/<|url\(|@import/i.test(s)) for (const x of svgProblems(s)) problems.push(`${definition}: ${x}`);
-      }
+      for (const x of new Set(definitionProblems(readJson(join(pkgRoot, definition))))) problems.push(`${definition}: ${x}`);
+    }
+    if (mouth && lstatSync(join(pkgRoot, mouth)).size > BUDGET.mouth) problems.push(`${mouth}: over 128 KB, so it was not screened`);
+    else if (mouth) {
+      const data = readJson(join(pkgRoot, mouth));
+      problems.push(...(isObj(data) ? mouthProblems(data) : ['does not hold a JSON object']).map((x) => `${mouth}: ${x}`));
     }
     return problems;
   });

@@ -8,6 +8,7 @@ import { createRequire } from 'node:module';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { samplesFolder } from '../../component/as-avatar.js';
 import { CSP } from '../../site/config.mjs';
 import { FILE } from './build.mjs';
 
@@ -77,15 +78,15 @@ async function run(engine) {
     const page = await open();
     const same = await page.evaluate(async (list) => {
       const bad = []; let all = 0;
-      for (const id of list) {
-        const d = window.draw.drawer(id), base = `/packages/${id}/samples/`, { avatars } = await (await fetch(`${base}index.json`)).json();
+      for (const [id, base] of list) {
+        const d = window.draw.drawer(id), { avatars } = await (await fetch(`${base}index.json`)).json();
         await Promise.all(avatars.flatMap((a) => ['idle', 'thinking', 'speaking', 'needs-you', 'glad'].map(async (s) => {
           all++;
           if (await d.draw(a.name, s, { still: true }) !== await (await fetch(`${base}${a.hash}/${s}.svg`)).text()) bad.push(`${id} ${a.name} ${s}`);
         })));
       }
       return { all, bad };
-    }, ids);
+    }, ids.map((id) => [id, `/packages/${id}/${samplesFolder(JSON.parse(readFileSync(join(PACKAGES, id, 'avatar.json'), 'utf8')))}`]));
     check('draws the packages’ own sample files, byte for byte', !same.bad.length, `${same.all - same.bad.length} of ${same.all}`);
 
     step = 'showing';

@@ -51,10 +51,11 @@ export function linkSections() {
       const number = node.type === 'heading' && sectionNumber(textOf(node));
       if (number) numbered.set(number, String(node.data?.hProperties?.id));
     });
-    visit(tree, (node) => {
+    visit(tree, (node, parent) => {
       if (node.type === 'heading' || node.type === 'link' || node.type === 'linkReference') return [node];
       if (node.type !== 'text') return;
-      return splitSections(node.value ?? '', numbered).map((part): Node => (typeof part === 'string'
+      const before = parent.children?.slice(0, parent.children.indexOf(node)).map(textOf).join('');
+      return splitSections(node.value ?? '', numbered, before).map((part): Node => (typeof part === 'string'
         ? { type: 'text', value: part }
         : { type: 'link', url: `#${part.id}`, children: [{ type: 'text', value: part.text }] }));
     });

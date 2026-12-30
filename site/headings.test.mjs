@@ -55,3 +55,12 @@ test('a stacked table names each value and keeps its roles', () => {
   assert.equal(out.match(/role="columnheader"/g).length, 2);
   assert.equal(stackTables('<table><tr><td>x</td></tr></table>'), '<table><tr><td>x</td></tr></table>', 'only tables in a wrap');
 });
+
+test('a section of another document is not linked to this page', () => {
+  const numbered = new Map([['3', 'three'], ['4', 'four'], ['5', 'five']]), linked = (html) => Array.from(linkSections(html, numbered).matchAll(/href="#(\w+)"/g), (m) => m[1]);
+  for (const html of ['VOICE.md §3', '(STREAM.md §3, §4–§5)', 'SPEC.md §3, §4 and §5', 'SPEC.md\n§3', '<code>SPEC.md</code> §3', '<a href="/spec/">SPEC.md</a> §3–§5', 'SPEC.md §9, §3']) assert.deepEqual(linked(`<p>${html}</p>`), [], html);
+  assert.deepEqual(linked('<p>SPEC.md §3 defines it. See §4.</p>'), ['four']);
+  assert.deepEqual(linked('<p>(SPEC.md §3), §4</p>'), ['four']);
+  assert.deepEqual(linked('<p>§3, §4 and <strong>§5</strong></p>'), ['three', 'four', 'five']);
+  assert.deepEqual(linked('<p>Read SPEC.md</p> <p>§3</p>'), ['three']);
+});

@@ -6,7 +6,8 @@ import { join } from 'node:path';
 
 const FILE = 'packages/avatar-catalog.json';
 const PART = /^[a-z0-9][a-z0-9-]*$/; // one folder of a slug
-const PICTURE = /^(?:[a-z0-9][a-z0-9-]*\/)*[a-z0-9][a-z0-9.-]*\.(?:png|svg|webp|apng)$/;
+// A folder may also be a version, for redrawn samples: samples/0.3.0/
+const PICTURE = /^(?:(?:[a-z0-9][a-z0-9-]*|\d+\.\d+\.\d+)\/)*[a-z0-9][a-z0-9.-]*\.(?:png|svg|webp|apng)$/;
 const COLOUR = /^#[0-9a-f]{6}$/i;
 const NAME_MAX = 64;
 const SUMMARY_MAX = 120;

@@ -202,4 +202,5 @@
 .pack .host { color: var(--as-ink-soft); font-size: var(--as-text-xs, 12px); font-weight: 400; overflow-wrap: anywhere; }
 .details a { color: inherit; text-decoration-color: var(--as-ink-faint); text-underline-offset: 3px; }
 @media (pointer: coarse) { .details :is(h3, .facts) a, .id .rights a { padding-block: 6px; } }
-.use .element-version { white-space: nowrap; }
+.use :is(.element-version, .older span) { white-space: nowrap; }
+.use .older { display: block; margin-top: 8px; } /* not a paragraph of its own: the phone layout counts them */

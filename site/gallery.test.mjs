@@ -26,6 +26,8 @@ test('a slug, picture or colour that could leave its place is refused', () => {
   for (const file of ['../../x.png', 'x.html', 'x.js', 'https://example.com/x.png', 'x".png', 7]) {
     assert.match(problems({ preview: { base: 'moods/', still: { idle: file } } })[0], /not a picture's address/, String(file));
   }
+  for (const base of ['moods/samples/0.3.0/aa/', 'moods/samples/aa/']) assert.deepEqual(problems({ preview: { base, still: { idle: 'idle.png' } } }), [], base);
+  for (const base of ['moods/../', 'moods/./', 'moods/0.3/', 'moods/.3.0/', 'moods/0.3.0.html/', 'moods//']) assert.match(problems({ preview: { base, still: { idle: 'idle.png' } } })[0], /not a picture's address/, base);
   assert.match(problems({ preview: { base: 'other/', still: { idle: 'idle.png' } } })[0], /not in its own folder/);
   for (const stage of ['red', '#fff', '#ffffff; } body { display: none', 5]) assert.match(problems({ stage })[0], /not a colour/, String(stage));
 });

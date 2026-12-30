@@ -10,6 +10,7 @@ All notable changes to Avatar Spec are listed here, newest first. Versions befor
 - The SVG content rule of `SPEC.md` §7.4 also covers the pictures in a package's mouth file, and the conformance runner checks them (`SPEC.md` §7.10, `conformance/run.mjs`).
 - Stricter SVG content check, with the rule in `SPEC.md` §7.4 spelled out to match. Every published package still passes (`conformance/run.mjs`).
 - `<as-avatar>` 0.1.2 finds a package's samples in the folder its manifest names, so redrawn samples can have new addresses. It also checks sha384 and sha512 hashes, and refuses a file whose hash it cannot check. The next version of Initial Face needs 0.1.2 or newer (`component/as-avatar.js`).
+- Initial Face 0.3.0: Firefox now shows the colors of the eyes and the letter, which it drew in black. Other browsers show the same picture as before. The new samples have new addresses and need `<as-avatar>` 0.1.2 or newer; the earlier ones stay where they are.
 - When a package's samples are redrawn, the site keeps serving the earlier ones at their old addresses, unchanged (`site/frozen/`, `site/packages.mjs`).
 - A remix of a DiceBear style may move a blend mode or an opacity to an enclosing element, if the drawing stays the same pixel for pixel (`SPEC.md` §7.3 rules (a) and (e), `conformance/cases/generator-declarative.json`).
 - `<as-avatar>`: removing the `expression` attribute gives control back to the stream when one is set, as changing `state` already did (`component/as-avatar.js`).

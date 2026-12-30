@@ -31,7 +31,7 @@ test('what a package holds decides its kind of page', () => {
 
 test('a package with its samples in a named folder says which element it needs', () => {
   const of = (needs) => packageHtml(entry(), { license: { art: 'CC0-1.0' }, origin: { steps: [{ by: [{ name: 'A' }], license: 'CC0-1.0' }] } }, [entry()], words, { ...page, needs });
-  assert.ok(of('0.1.2').includes('to your site first. Needs as-avatar.js 0.1.2 or newer.</p>'));
+  assert.ok(of('0.1.2').includes('to your site first. <span class="older">Already using <span>as-avatar.js</span>? This avatar needs version 0.1.2 or newer.</span></p>'));
   assert.ok(!of(null).includes('or newer'));
 });
 

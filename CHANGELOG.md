@@ -28,6 +28,7 @@ All notable changes to Avatar Spec are listed here, newest first. Versions befor
 - A note for people who write players: before version 164, Firefox on Linux can freeze a page that asks for `outputLatency`. The rule itself is unchanged (`VOICE.md` §3).
 - `<as-talk>` plays on without sound when the browser cannot start any: captions and mouths run, and a note says why. Before, Play showed only the note. Sound that starts late comes in where the talk is, and each new start tries it again. While it waits for the sound, the button says "Loading", and pressing it again changes nothing (`voice/as-talk.js`).
 - Understudy, a CC0 VRM 1.0 character with all 15 mouth shapes, can be heard and downloaded on the gallery's 3D page.
+- The Worlds pages: with the Tab key, the scene's buttons now come before the links below the scene, as on the screen (`demo/worlds/`).
 
 ## Voice companion 0.1.0-draft (2026-12-26)
 

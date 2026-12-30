@@ -76,6 +76,10 @@
         }
       ]
     },
+    "unread": {
+      "type": "boolean",
+      "description": "Experimental. idle only: this person has not looked at the agent's finished result yet (SPEC.md §4.1). Private; never in the public profile"
+    },
     "since": {
       "type": "string",
       "format": "date-time",

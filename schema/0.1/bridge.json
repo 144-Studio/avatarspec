@@ -330,7 +330,7 @@
       "additionalProperties": false
     },
     "opPath": {
-      "description": "A path. d is SVG path data, and only the characters of path data are allowed. The host also counts commands and refuses a path over its own limit.",
+      "description": "A path. d is SVG path data, and only the characters of path data are allowed. The host also counts commands and refuses a path over its own limit. A host SHOULD fill it with the nonzero rule, as SVG does by default. A module that needs another rule sends its frame as SVG.",
       "type": "object",
       "required": ["op", "d"],
       "properties": {
@@ -382,7 +382,7 @@
       "additionalProperties": false
     },
     "opStroke": {
-      "description": "Sets the outline colour and width for the shapes after it.",
+      "description": "Sets the outline colour and width for the shapes after it. A host SHOULD use butt caps and miter joins with a miter limit of 4, as SVG does by default. A module that needs others sends its frame as SVG.",
       "type": "object",
       "required": ["op", "rgba", "width"],
       "properties": {

@@ -9,6 +9,8 @@ import { randomBytes } from 'node:crypto';
 export const DEFAULT_TTL = { listening: 30, thinking: 120, working: 120, speaking: 120, 'needs-you': 86400 };
 export const SCHEMA = 'https://avatarspec.org/schema/0.1';
 const PREFIX = 'org.avatarspec.';
+/** The public profile (STREAM.md §8): these members of an expression and no others. */
+export const PUBLIC_MEMBERS = ['state', 'attention', 'cause', 'mood', 'event', 'since', 'ttl', 'source'];
 
 /** UUIDv7 (RFC 9562): 48-bit ms timestamp, version 7, 74 random bits. */
 export function uuidv7(now = Date.now()) {
@@ -30,7 +32,7 @@ export class AvatarProducer {
    * @param {number} [opts.coalesceMs] at most one state.changed per agent per window (§5), default 250
    * @param {number} [opts.heartbeatMs] heartbeat frame when idle (§5), default 25000
    * @param {() => number} [opts.now]  clock, for tests
-   * @param {boolean} [opts.publicProfile] strip `detail` and `reason` (§8), default false (loopback demo)
+   * @param {boolean} [opts.publicProfile] send only the public profile (§8), default false (loopback demo)
    */
   constructor(opts = {}) {
     this.producerUri = opts.producer ?? 'urn:avatarspec:prototype';
@@ -125,8 +127,8 @@ export class AvatarProducer {
   }
 
   profile(expr) {
-    if (!this.publicProfile) return expr;
-    const { detail, reason, ...rest } = expr;
+    if (this.publicProfile) return Object.fromEntries(PUBLIC_MEMBERS.filter((k) => Object.hasOwn(expr, k)).map((k) => [k, expr[k]]));
+    const { unread, ...rest } = expr; // one person's (SPEC.md §4.1); every subscriber here gets the same frames
     return rest;
   }
 

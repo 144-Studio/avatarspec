@@ -40,6 +40,8 @@ This avatar comes with faces for eight names: `scout`, `nova`, `echo`, `moss`, `
 
 {{live}}
 
+Showing several agents together? Show each one’s name beside its avatar. Faces can look alike, and some change a lot between states.
+
 ## 4. Change its state
 
 Set an attribute. Or send a *claim*: a fact that expires on its own.

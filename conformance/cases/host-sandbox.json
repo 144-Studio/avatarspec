@@ -52,8 +52,8 @@
       "level": "L0",
       "class": "host",
       "requirement": "SPEC.md §8.3, §8.5; STREAM.md §8",
-      "procedure": "Drive an agent whose expressions carry every member (state, attention, cause, detail, mood, reason, event, since, ttl, source, seq, session, sessions and a namespaced member) and log every message the host sends on the port: init, assets, set and the rest.",
-      "pass": "Every set.expression and set.previous carries nothing but state, attention, cause, mood, event, since, ttl and source; detail, reason, session, sessions, namespaced members and the agent's id appear in no message; init.identity is the seed input only, the string the generator is asked to draw; init.theme.cssVariables carries only --as-bg, --as-fg, --as-accent, --as-muted and --as-radius; assets carries only files the package declared, as blobs."
+      "procedure": "Drive an agent whose expressions carry every member (state, attention, cause, detail, mood, reason, event, since, ttl, source, seq, session, sessions, unread and a namespaced member) and log every message the host sends on the port: init, assets, set and the rest.",
+      "pass": "Every set.expression and set.previous carries nothing but state, attention, cause, mood, event, since, ttl and source; detail, reason, session, sessions, unread, namespaced members and the agent's id appear in no message; init.identity is the seed input only, the string the generator is asked to draw; init.theme.cssVariables carries only --as-bg, --as-fg, --as-accent, --as-muted and --as-radius; assets carries only files the package declared, as blobs."
     },
     {
       "id": "host-sandbox/kill-second-load",

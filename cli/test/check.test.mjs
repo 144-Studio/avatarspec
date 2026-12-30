@@ -126,9 +126,12 @@ test('a generator without a still: a warning, unless each sample avatar lists on
     if (p.isDirectory() && existsSync(join(PACKAGES, p.name, 'avatar.json')) && manifest(join(PACKAGES, p.name)).kind === 'generator') assert.deepEqual(about(checkFolder(join(PACKAGES, p.name))), [[], false], p.name);
   }
   const NONE = 'This generator has no still picture. An app that can’t run its renderer has nothing of yours to show.';
-  const demo = checkFolder(join(PACKAGES, '../examples/module-demo'));
+  const STILL = ['idle.svg', 'idle-64.png', 'idle-512.png'];
+  const demo = generator((m, d) => { delete m.assets; for (const f of STILL) { delete m.integrity[f]; rmSync(join(d, f)); } }, '../examples/module-demo');
   assert.deepEqual([demo.conforms, about(demo)], [true, [[NONE], false]]);
   assert.match(only(demo.warnings, 'generator-still').fix, /We plan to require it in version 0\.2/);
+  const withStill = checkFolder(join(PACKAGES, '../examples/module-demo'));
+  assert.deepEqual([withStill.conforms, withStill.warnings], [true, []]);
   assert.deepEqual(about(generator((m) => { delete m.urls; })), [[NONE], false]);
   const indexes = (d) => readdirSync(join(d, 'samples'), { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => join(d, 'samples', e.name, 'index.json'));
   const drop = (file) => { const i = JSON.parse(readFileSync(file, 'utf8')); for (const f of Object.keys(i.files)) if (/^idle-\d+\.png$/.test(f)) delete i.files[f]; writeFileSync(file, JSON.stringify(i)); };

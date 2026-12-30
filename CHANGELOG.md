@@ -4,6 +4,15 @@ All notable changes to Avatar Spec are listed here, newest first. Versions befor
 
 ## Unreleased
 
+- The reference producer's public profile is now an explicit list of members (`adapters/producer.mjs`).
+- New optional, experimental member `unread` on the expression: the agent has finished, and this person has not looked at the result yet. It is private, and apps that do not know it ignore it (`SPEC.md` §4.1 and §12, `STREAM.md` §4, §5 and §8, `schema/0.1/expression.json`).
+- The guide advises a still picture for every generator, and a character people can recognize in every state (`site/content/authors.md`). The module demo now has a still (`examples/module-demo/`).
+- Loops: one pass lasts at most 5 s and repeats until the state changes. A host may still stop it and hold a still frame. The text now says how people stop motion (`SPEC.md` §7.4, §8.4).
+- A body may face 1, 2, 4 or 8 ways everywhere in the text, as the schema already allowed (`SPEC.md` §6.1, §7.6).
+- `glad`, `curious` and `sheepish` now have a meaning in words (`SPEC.md` §3.5).
+- Clearer text on seeds used as they are, path defaults in the drawing list, why SMIL is not allowed, and hover and focus, which the bridge does not carry (`SPEC.md` §7.3, §7.4, §8.3).
+- Codex pets and OpenPets have their own rows, with corrected states (`ADAPTERS.md` §9).
+- The text now says that frame 0 of a loop is the rest pose of its own state, and which way an avatar with no face tilts (`SPEC.md` §6.1 and §7.4, `registry/motion.json`).
 - The guide to making an avatar says what each state means, how to draw for small sizes, which PNG sizes to make, how to pick an `id` and how to write the hashes. The README, `AGENTS.md` and `llms.txt` now lead to it, and each guide on the site also has a plain Markdown address (`site/content/`).
 - A checker for one avatar folder, wherever it is: `node cli/avatar.mjs check <folder>`. It is one file with no installs. Each problem says what is wrong, what was expected and what to try, and `--json` gives the same to a program. It uses the conformance runner's own rules, which are now in `conformance/rules.mjs`, and adds warnings, such as for listed PNGs that are missing, one picture used for two states, or a generator with no still picture, which we plan to require in 0.2 (`cli/`).
 - The avatar tool also makes avatars. `new` starts a folder with eight pictures to draw over, `build` makes the PNGs, lists and hashes from the SVGs, and `preview` shows every state on one page. `build` needs `rsvg-convert` (`cli/`).

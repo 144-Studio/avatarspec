@@ -1,6 +1,6 @@
 {
   "$schema": "https://avatarspec.org/schema/0.1/avatar.json",
-  "$comment": "Demo of a module renderer: the smallest package that exercises the renderer bridge (SPEC.md §8.3). The integrity hash is the real sha256 of render.js in this folder; recompute it whenever render.js changes.",
+  "$comment": "Demo of a module renderer: the smallest package that exercises the renderer bridge (SPEC.md §8.3). The integrity hash is the real sha256 of render.js in this folder; recompute it, and the one under integrity, whenever render.js changes. The idle still is for apps that do not run renderer modules.",
   "avatarSpec": "0.1",
   "kind": "generator",
   "id": "urn:avatarspec:generator:module-demo",
@@ -35,6 +35,13 @@
     "error": "{name}, error",
     "offline": "{name}, offline"
   },
+  "assets": {
+    "L0": {
+      "formats": ["image/svg+xml", "image/png"],
+      "sizes": { "image/png": [64, 512] },
+      "files": { "idle": "idle.svg" }
+    }
+  },
   "motion": {
     "reducedMotion": "frame0",
     "maxFps": 30
@@ -50,5 +57,11 @@
       "allowRedistribution": true,
       "embodiment": "anyone"
     }
+  },
+  "integrity": {
+    "idle-512.png": "sha256-rbSXnG+00bBIyalNml+kohHxfX0ERHJ+tB34rEGrt7c=",
+    "idle-64.png": "sha256-cadaUsH7gpgbiOo2OtxbRftusrB7Fs+A4/agYT0bG2M=",
+    "idle.svg": "sha256-U5bEFIlwLnvABPIaiIbWWYfYSsU314H4iEuY6XIHARE=",
+    "render.js": "sha256-OGOwIIdGtkGRq/f+7whMpNQKQ8rYA2uNoyOqVwYnRdE="
   }
 }

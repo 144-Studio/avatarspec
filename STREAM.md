@@ -57,7 +57,7 @@ Schemas: [`schema/0.1/state-changed.json`](schema/0.1/state-changed.json), [`sch
 
 ## 4. Ordering and resume
 
-- `seq` is an unsigned integer that increases by exactly one per event on a stream. A consumer MUST discard an event whose `seq` is not greater than the last one it applied, and MUST treat a gap as a reason to request a snapshot.
+- `seq` is an unsigned integer that increases by exactly one per event on a stream. A consumer MUST discard an event whose `seq` is not greater than the last one it applied, and MUST treat a gap as a reason to request a snapshot. `seq` counts the events of one stream, and a stream has one consumer (§1). A producer that sends an event to only some of its streams, such as a change of `unread` for one person, counts it only on those. One counter shared by all streams would leave gaps on the others, and the gaps would hint at what other people do.
 - State per agent is last-write-wins by `seq`. A consumer keeps one expression per agent and replaces it whole; no patching is needed because the record is small.
 - A producer MUST emit `snapshot` first on every connection and re-connection. The snapshot carries the stream's current `seq`; deltas continue from `seq + 1`.
 - Resume: a consumer presents its last `seq` (SSE `Last-Event-ID`, or `?since=<seq>` on the route). A producer that can replay sends only the gap. A producer that cannot (the cursor is older than its buffer) sends a fresh `snapshot` with a new `seq` base and MUST NOT send a silent partial replay.
@@ -67,6 +67,7 @@ Schemas: [`schema/0.1/state-changed.json`](schema/0.1/state-changed.json), [`sch
 
 - A producer MUST coalesce to at most one `state.changed` per agent per 250 ms.
 - A claim of the same state as the current one MUST NOT produce a `state.changed`; it renews the TTL. Renewal reaches the consumer implicitly through any later event for the agent and explicitly through `heartbeat` with the agent in `agents`.
+- A change of `unread` (SPEC.md §4.1) is a change of the expression, not a renewal. The producer sends a `state.changed` with the full current expression and the same `since`. On a stream that does not carry `unread`, a change of it sends nothing. Replay after a reconnect follows the same rule.
 - A producer MUST send `heartbeat` (or an SSE comment line, §6) at least every 30 s when idle; it SHOULD list in `agents` every agent whose live state would otherwise lapse within the next half-TTL.
 - A consumer applies SPEC.md §3.3: a state whose TTL has passed without renewal lapses to `idle`, never to `offline`.
 - Token streams are never forwarded. A speaking turn is one `state.changed` to `speaking` and nothing more until the state changes.
@@ -125,7 +126,7 @@ Consumers of the CloudEvents form MUST still apply §4 and §5; CloudEvents itse
 ## 8. Security and privacy
 
 - The producer decides who may read which agents. A stream MUST be authenticated and scoped like any other API of the producer; a consumer sees only agents it is allowed to see.
-- `reason` and `detail` MUST be omitted on any stream that crosses the producer's trust boundary unless the agent or operator opted in (SPEC.md §12). A producer SHOULD offer a **public profile** that carries only `state`, `attention`, `cause`, `mood`, `event`, `since`, `ttl` and `source`; it is also all a host hands a third-party renderer module (SPEC.md §8.3).
+- `reason` and `detail` MUST be omitted on any stream that crosses the producer's trust boundary unless the agent or operator opted in (SPEC.md §12). A producer SHOULD offer a **public profile** that carries only `state`, `attention`, `cause`, `mood`, `event`, `since`, `ttl` and `source`; it is also all a host hands a third-party renderer module (SPEC.md §8.3). `unread` is never in it.
 - Publishing an agent's live state outside the producer's own UI MUST be opt-in per agent. The opt-in is a recorded producer setting (per agent: who set it and when), never a frame member or anything a consumer, package or module can switch on.
 - Consumers MUST key agents by (connection, `agent`), never by the self-declared `producer` member, so one producer can never drive another producer's avatars or name another's agents as gesture targets. `producer` is informative.
 - A `package.url` carried in `snapshot` or `agent.added` is fetched under SPEC.md §7.9, including its server-side rules; a consumer never fetches it with credentials or from inside its own network without those checks.

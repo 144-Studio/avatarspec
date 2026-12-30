@@ -142,9 +142,13 @@ An SVG may contain no script, event handler, external reference, `<foreignObject
 openssl dgst -sha256 -binary disc-idle-64.png | openssl base64 -A
 ```
 
+## Keep it recognizable
+
+People find an agent by its face, so keep something that says who it is in every state: the outline, the colors or the eyes. If thinking turns the whole character into three dots, nobody can tell whose dots they are. Put the dots beside the character instead.
+
 ## Adding motion
 
-L1 adds one loop per core state in animated WebP or APNG. Frame 0 of every loop is the rest pose, the same picture as the L0 still; a host holds it under reduced motion. A loop lasts at most 5 s, then holds, is seamless where the last frame wraps to the first, and flashes at most 3 times per second. The L1 budget line, [specification](../../SPEC.md) §8.4: per loop ≤ 512 KiB (animated WebP or APNG) or ≤ 64 KB (Lottie subset); ≤ 12 state and mood clips (8 states, 3 moods, 1 spare) plus at most one clip per event; package ≤ 2 MB per format.
+L1 adds one loop per core state in animated WebP or APNG. Frame 0 of every loop is that state’s rest pose, the same pose as its L0 still; a host holds it under reduced motion. One pass of a loop lasts at most 5 seconds. The loop repeats until the state changes, though an app may stop it sooner and hold a still picture. The last frame must run smoothly into the first. Allow at most 3 flashes per second, counting across the point where the loop starts again. The L1 budget line, [specification](../../SPEC.md) §8.4: per loop ≤ 512 KiB (animated WebP or APNG) or ≤ 64 KB (Lottie subset); ≤ 12 state and mood clips (8 states, 3 moods, 1 spare) plus at most one clip per event; package ≤ 2 MB per format.
 
 ## Moods and events
 
@@ -161,6 +165,8 @@ Add them as extra keys in `files`.
 A generator gives every name its own face. Its `seed` block says what to start from (`name` or `id`) and how to scramble it (`sha256`). A raw agent id never reaches a renderer or a URL. Pre-rendered files are `urls` templates (`{hash}`, `{variant}`, `{mode}`, `{size}`) plus an `index` template, a per-avatar `index.json` with every file's `sha256`; a host fetches them through its own proxy, never the viewer's browser, and refuses a file the index does not list.
 
 For a DiceBear style, set `renderer.type` to `dicebear-definition/3` and let the converter in the [sample packages repository](https://github.com/144-Studio/avatarspec-packages) (`tools/convert/`) build the remix, stills, baked loops and samples from a style table under `styles/` and a remix under `inputs/`.
+
+Some apps won’t run your code, and some can’t draw your style. Give them a picture to show instead. Ready-made files (`urls`) do this if each avatar’s `index.json` lists an `idle` still. Otherwise, add one `idle` still under `assets.L0`, as in the smallest package above. It can be generic, such as your style’s logo or a plain character, because the app shows the agent’s name with it.
 
 ## Check it
 

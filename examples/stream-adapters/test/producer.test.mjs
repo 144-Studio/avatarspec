@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import Ajv2020 from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
-import { AvatarProducer, uuidv7, cleanText } from '../../../adapters/producer.mjs';
+import { AvatarProducer, PUBLIC_MEMBERS, uuidv7, cleanText } from '../../../adapters/producer.mjs';
 
 const schemaDir = new URL('../../../schema/0.1/', import.meta.url);
 const load = async (f) => JSON.parse(await readFile(new URL(f, schemaDir), 'utf8'));
@@ -86,6 +86,40 @@ test('public profile strips detail and reason', () => {
   assert.equal(frames.find((f) => f.type === 'org.avatarspec.state.changed').data.detail, undefined);
   assert.equal(frames.find((f) => f.type === 'org.avatarspec.mood.set').data.reason, undefined);
   producer.close();
+});
+
+test('the public profile is an explicit list, and unread reaches no subscriber', () => {
+  const expression = {
+    state: 'idle', attention: null, cause: null, mood: null, event: null, since: '2026-12-30T00:00:00Z', ttl: 5, source: 'runtime',
+    detail: 'd', reason: 'r', unread: true, surprise: 1,
+  };
+  for (const publicProfile of [true, false]) {
+    const producer = new AvatarProducer({ publicProfile });
+    const frames = [];
+    producer.subscribe((f) => frames.push(f));
+    producer.addAgent('scout', { expression });
+    const added = frames.find((f) => f.type === 'org.avatarspec.agent.added').data.expression;
+    for (const e of [added, producer.snapshotFrame().data.agents[0].expression]) {
+      assert.equal('unread' in e, false);
+      if (publicProfile) assert.deepEqual(Object.keys(e), PUBLIC_MEMBERS);
+      else assert.equal(e.detail, 'd');
+    }
+    producer.claim('scout', { state: 'working', detail: 'Bash', unread: true, surprise: 1 });
+    const changed = frames.find((f) => f.type === 'org.avatarspec.state.changed').data;
+    assert.equal('unread' in changed, false);
+    assert.equal('surprise' in changed, false);
+    assert.equal('detail' in changed, !publicProfile);
+    producer.close();
+  }
+});
+
+test('the expression schema takes unread as true or false only', async () => {
+  const ajv = new Ajv2020({ strict: false });
+  addFormats(ajv);
+  const valid = ajv.compile(await load('expression.json'));
+  const idle = { state: 'idle', since: '2026-12-30T00:00:00Z', source: 'runtime' };
+  assert.deepEqual([idle, { ...idle, unread: true }, { ...idle, unread: false }].map((e) => valid(e)), [true, true, true]);
+  assert.deepEqual(['yes', null, 1].map((unread) => valid({ ...idle, unread })), [false, false, false]);
 });
 
 test('uuidv7 shape; detail hygiene', () => {

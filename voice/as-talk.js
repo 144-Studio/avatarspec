@@ -17,7 +17,7 @@ import { Performance, FORMAT, CLOSE_MS, LIMITS, soundAddress } from './performan
 import { Face, Tracks, pictureSize } from './face.js';
 import { LiveCues, captionPages, cuesFromSound, cutShort } from './live.js';
 import { MODEL } from './listener-model.js';
-import { listening, quiet, silentHint, sounding } from './sound.js';
+import { listening, outputDelay, quiet, silentHint, sounding } from './sound.js';
 
 const CSS = `
 :host { display: block; color: inherit; font: inherit; }
@@ -227,7 +227,7 @@ export class AsTalk extends HTMLElement {
     if (!this.playing) return this.offset;
     // The audio clock moves in steps of several ms, and the browser's guess at the speakers' delay jumps about. Follow
     // both smoothly on the page's own clock and never run backwards, or mouths come out short.
-    const c = this.context, late = (c.outputLatency || c.baseLatency || 0) * 1000;
+    const c = this.context, late = outputDelay(c) * 1000;
     this.late = this.late === undefined ? late : this.late + (late - this.late) * 0.01;
     const page = performance.now(), ahead = this.offset + (c.currentTime - this.startedAt) * 1000 - this.late - page;
     this.ahead = Math.abs(ahead - this.ahead) < 60 ? this.ahead + (ahead - this.ahead) * 0.02 : ahead;
@@ -487,7 +487,7 @@ export class AsTalk extends HTMLElement {
       this.opening.splice(this.opening.indexOf(counts), 1);
       if (!hearing) this.#count(); // whatever else it hears or plays goes on
     }
-    const c = this.context, lateness = () => (c.outputLatency || c.baseLatency || 0) * 1000;
+    const c = this.context;
     const unknown = this.counts === listening && this.hearing && !this.hearing.voice.stream; // a Web Audio node may still carry a microphone, and does not say
     this.turn = turn;
     if (!this.script) { this.#begin(new Performance({ type: 'performance', format: FORMAT })); }
@@ -506,7 +506,7 @@ export class AsTalk extends HTMLElement {
     const at = this.time;
     this.#add({ at, type: 'voice.start', agent, data: { utterance, ...(text && { text }) } });
     this.#add({ at, type: 'voice.clock', agent, data: { utterance, position: 0, playing: false } });
-    hearing.began = { at: at + hearing.delayMs + lateness(), agent, utterance };
+    hearing.began = { at: at + hearing.delayMs + outputDelay(c) * 1000, agent, utterance };
     this.#buttons();
     return {
       utterance,

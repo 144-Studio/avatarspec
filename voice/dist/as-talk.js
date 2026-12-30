@@ -1096,7 +1096,18 @@ function quiet(player, now = false) {
 /** What to tell the listener where a page cannot do this: an iPhone or iPad with an older system. Empty everywhere else. */
 const silentHint = () => (!navigator.audioSession && 'ongesturestart' in globalThis && navigator.maxTouchPoints > 0 ? 'No sound? Check the silent switch.' : '');
 
-return { sounding, listening, quiet, silentHint };
+/**
+ * How late the speakers are, in seconds. It can change while a sound plays, for one when headphones connect. Firefox on Linux
+ * is never asked: the question can freeze the page there for good, even when it is asked only once. It gets a usual value.
+ * Two limits. Bluetooth headphones are later than that, by an estimated 0.1 to 0.2 seconds, so mouths come early with them.
+ * And a Firefox that hides which system it runs on is asked like any other browser.
+ */
+function outputDelay(context) {
+  if (/Linux.*Firefox\//.test(navigator.userAgent)) return 0.04;
+  return context.outputLatency || context.baseLatency || 0;
+}
+
+return { sounding, listening, quiet, silentHint, outputDelay };
 })();
 M['as-talk'] = (() => {
 // <as-talk>: talking 2D faces from one script tag. Draft. No dependencies.
@@ -1118,7 +1129,7 @@ const { Performance, FORMAT, CLOSE_MS, LIMITS, soundAddress } = M['performance']
 const { Face, Tracks, pictureSize } = M['face'];
 const { LiveCues, captionPages, cuesFromSound, cutShort } = M['live'];
 const { MODEL } = M['listener-model'];
-const { listening, quiet, silentHint, sounding } = M['sound'];
+const { listening, outputDelay, quiet, silentHint, sounding } = M['sound'];
 
 const CSS = `
 :host { display: block; color: inherit; font: inherit; }
@@ -1328,7 +1339,7 @@ class AsTalk extends HTMLElement {
     if (!this.playing) return this.offset;
     // The audio clock moves in steps of several ms, and the browser's guess at the speakers' delay jumps about. Follow
     // both smoothly on the page's own clock and never run backwards, or mouths come out short.
-    const c = this.context, late = (c.outputLatency || c.baseLatency || 0) * 1000;
+    const c = this.context, late = outputDelay(c) * 1000;
     this.late = this.late === undefined ? late : this.late + (late - this.late) * 0.01;
     const page = performance.now(), ahead = this.offset + (c.currentTime - this.startedAt) * 1000 - this.late - page;
     this.ahead = Math.abs(ahead - this.ahead) < 60 ? this.ahead + (ahead - this.ahead) * 0.02 : ahead;
@@ -1588,7 +1599,7 @@ class AsTalk extends HTMLElement {
       this.opening.splice(this.opening.indexOf(counts), 1);
       if (!hearing) this.#count(); // whatever else it hears or plays goes on
     }
-    const c = this.context, lateness = () => (c.outputLatency || c.baseLatency || 0) * 1000;
+    const c = this.context;
     const unknown = this.counts === listening && this.hearing && !this.hearing.voice.stream; // a Web Audio node may still carry a microphone, and does not say
     this.turn = turn;
     if (!this.script) { this.#begin(new Performance({ type: 'performance', format: FORMAT })); }
@@ -1607,7 +1618,7 @@ class AsTalk extends HTMLElement {
     const at = this.time;
     this.#add({ at, type: 'voice.start', agent, data: { utterance, ...(text && { text }) } });
     this.#add({ at, type: 'voice.clock', agent, data: { utterance, position: 0, playing: false } });
-    hearing.began = { at: at + hearing.delayMs + lateness(), agent, utterance };
+    hearing.began = { at: at + hearing.delayMs + outputDelay(c) * 1000, agent, utterance };
     this.#buttons();
     return {
       utterance,

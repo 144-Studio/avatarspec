@@ -1,7 +1,7 @@
 // The world's sound, made in the browser: no files, and no sound until somebody asks for it. Steps, a gate of birds
 // and the machine's slow tick each come from where they are. The street has drips off the awning instead.
 
-import { quiet, sounding } from '../../voice/sound.js';
+import { outputDelay, quiet, sounding } from '../../voice/sound.js';
 import { random } from './runtime/math.js';
 
 const VOICE = 0.55; // speech, against everything else
@@ -103,7 +103,7 @@ export function createSound({ machine = null, drips = null, audio = null } = {})
    */
   function speak(time) {
     const { show, where } = voices;
-    const late = ctx.outputLatency || ctx.baseLatency || 0;
+    const late = outputDelay(ctx);
     for (const u of show.voice.utterances.values()) {
       const start = u.start / 1000;
       const end = u.end ? u.end.at / 1000 : Infinity;

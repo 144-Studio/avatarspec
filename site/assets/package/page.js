@@ -1,7 +1,7 @@
 // What every package page shares: its data, the row of states, and one recorded line any avatar can say.
 import { Performance } from '/voice/performance.js';
 import { Tracks } from '/voice/face.js';
-import { quiet, silentHint, sounding } from '/voice/sound.js';
+import { outputDelay, quiet, silentHint, sounding } from '/voice/sound.js';
 
 export const main = document.getElementById('content');
 export const data = JSON.parse(main.dataset.page);
@@ -110,7 +110,7 @@ export function talks({ start, frame, end }) {
     const tick = () => {
       if (on?.node !== node) return;
       requestAnimationFrame(tick);
-      const t = Math.max(0, (context.currentTime - from - (context.outputLatency || context.baseLatency || 0)) * 1000);
+      const t = Math.max(0, (context.currentTime - from - outputDelay(context)) * 1000);
       frame(recording.at(agent, t), tracks, t);
       const c = recording.caption(agent, t);
       if (!c || c.now === word) return;

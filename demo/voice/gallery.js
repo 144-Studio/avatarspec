@@ -1,7 +1,7 @@
 // Every 2D avatar driven by one utterance: one position on one mouth track, thirty faces.
 import { Performance } from '../../voice/performance.js';
 import { Face, Tracks } from '../../voice/face.js';
-import { quiet, silentHint, sounding } from '../../voice/sound.js';
+import { outputDelay, quiet, silentHint, sounding } from '../../voice/sound.js';
 import { Look, glanceAt } from '../../voice/turn.js';
 import { dress } from './look.js';
 import { middle, pointing } from './pointer.js';
@@ -49,13 +49,11 @@ function fresh() {
   tracks = new Tracks(p);
 }
 const still = new Performance({ type: 'performance', format: file.header.format });
-/** The speakers' delay in seconds. It changes while a line plays, for one when headphones connect. */
-const delay = () => context.outputLatency || context.baseLatency || 0;
 /** Milliseconds of the line heard so far. It follows a new delay within about a second, without a jump and never backwards. */
 function time() {
   if (!playing) return 0;
   const page = performance.now();
-  playing.late += (delay() - playing.late) * (1 - Math.exp((playing.read - page) / 500));
+  playing.late += (outputDelay(context) - playing.late) * (1 - Math.exp((playing.read - page) / 500));
   playing.read = page;
   return playing.heard = Math.max(playing.heard, (context.currentTime - playing.from - playing.late) * 1000);
 }
@@ -70,7 +68,7 @@ async function start() {
   const node = new AudioBufferSourceNode(context, { buffer: start.buffer }), from = context.currentTime + 0.05;
   node.connect(context.destination);
   node.start(from);
-  playing = { node, from, late: delay(), read: performance.now(), heard: 0, length: start.buffer.duration * 1000 };
+  playing = { node, from, late: outputDelay(context), read: performance.now(), heard: 0, length: start.buffer.duration * 1000 };
   talk.textContent = 'Stop';
   $('hint').textContent = silentHint();
 }

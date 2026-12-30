@@ -45,3 +45,14 @@ export function quiet(player, now = false) {
 
 /** What to tell the listener where a page cannot do this: an iPhone or iPad with an older system. Empty everywhere else. */
 export const silentHint = () => (!navigator.audioSession && 'ongesturestart' in globalThis && navigator.maxTouchPoints > 0 ? 'No sound? Check the silent switch.' : '');
+
+/**
+ * How late the speakers are, in seconds. It can change while a sound plays, for one when headphones connect. Firefox on Linux
+ * is never asked: the question can freeze the page there for good, even when it is asked only once. It gets a usual value.
+ * Two limits. Bluetooth headphones are later than that, by an estimated 0.1 to 0.2 seconds, so mouths come early with them.
+ * And a Firefox that hides which system it runs on is asked like any other browser.
+ */
+export function outputDelay(context) {
+  if (/Linux.*Firefox\//.test(navigator.userAgent)) return 0.04;
+  return context.outputLatency || context.baseLatency || 0;
+}

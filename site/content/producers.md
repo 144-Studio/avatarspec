@@ -4,7 +4,7 @@ Your agent knows what it’s doing. This page shows how to share that, so its av
 
 In the spec you’re the *producer*: you publish state. The avatar is a *consumer*: it reads it.
 
-[See it working in the demos.](/streams/)
+[See it working in the demos.](../../examples/stream-adapters/)
 
 ## What you publish
 
@@ -44,7 +44,7 @@ A claim is the expression without its bookkeeping: `{ state, attention?, cause?,
 
 The same state again is not a change: it renews the claim's time to live and nothing is published. An adapter can therefore emit freely; the producer coalesces.
 
-[The demos](/streams/) include ready-made adapters, each with [a table](/mappings/) and a test.
+[The demos](../../examples/stream-adapters/) include ready-made adapters, each with [a table](../../ADAPTERS.md) and a test.
 
 Yours isn’t there? Write the table first (event, claim, reason), then the function. It’s usually under 100 lines.
 
@@ -87,7 +87,7 @@ Whatever the transport, the route is yours: authentication, which agents a given
 
 ## Putting it together
 
-The shortest working path, which is what each demo under [/streams/](/streams/) does:
+The shortest working path, which is what each of [the demos](../../examples/stream-adapters/) does:
 
 1. Pick the adapter for your runtime's stream, or write one from its mapping table.
 2. Feed every event to the adapter; wire the host-side facts it cannot see (a permission prompt opening and closing, a question being asked) into its host methods.
@@ -97,7 +97,7 @@ The shortest working path, which is what each demo under [/streams/](/streams/) 
 
 No server? Run the adapter in the page and pass its claims to `setClaims()`.
 
-Already know the state? Skip the adapter and send claims yourself, as the [Claude Code hooks demo](/streams/claude-code-hooks/) does.
+Already know the state? Skip the adapter and send claims yourself, as the [Claude Code hooks demo](../../examples/stream-adapters/claude-code-hooks/) does.
 
 ## Checklist before you call it conforming
 

@@ -39,6 +39,7 @@ Serve `site/dist` from its root: links are root-relative. `site/dist/` is not co
 | `site/brand/` | `/brand/` (the kit: tokens, mark, favicon, fonts) and the `/brand/` page from `BRAND.md` |
 | `site/type/` | `/type/`: the fonts, their stylesheet and their licences. The old font files stay at `/brand/fonts/` because their addresses were published |
 | The seven spec documents and four governance documents | raw at `/<NAME>.md`, listed in `/llms.txt` |
+| The guides in `site/content/` | also plain Markdown beside each page, such as `/docs/authors.md`, with full addresses for links (`GUIDES` in `config.mjs`) |
 | every page written | `/sitemap.xml`, named in `/robots.txt`, which allows all |
 | `site/config.mjs` `HEADERS` | `/vercel.json` and a `/_headers` twin |
 

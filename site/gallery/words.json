@@ -113,6 +113,7 @@
     "next": "Next",
     "cannotTag": "The tag can’t draw “{name}” yet. Use the JavaScript tab instead.",
     "flat": "This tag shows the avatar as a flat picture. It won’t {moves}.",
+    "version": "(version {version})",
     "js": "Add the HTML first. Then change what it’s doing:",
     "any": "Draw any name, with DiceBear’s free library.",
     "copy": "Copy",

@@ -17,7 +17,7 @@ It works under a strict Content Security Policy: no `'unsafe-inline'`, nothing e
 
 Not on npm yet. Copy the files instead.
 
-One file, `dist/as-avatar.js`, with the resolver built in. Load it with `<script type="module">`, or use a bundler.
+One file, `dist/as-avatar.js`, with the resolver built in. Load it with `<script type="module">`, or use a bundler. The file has its own version number, in its first line. It is not the specification's.
 
 ## Attributes
 

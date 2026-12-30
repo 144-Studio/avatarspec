@@ -479,17 +479,22 @@ test('the page says it plays media only while something plays', (t) => {
   assert.equal(silentHint(), '', 'a desktop has no such switch');
 });
 
-test("the speakers' delay is asked for, but never in Firefox on Linux, where that can freeze the page", (t) => {
+test("the speakers' delay is asked for, but not in Firefox on Linux before 164, where that can freeze the page", (t) => {
   const was = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
   t.after(() => Object.defineProperty(globalThis, 'navigator', was));
   const on = (userAgent) => Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { userAgent } });
   let asked = 0;
   const context = { get outputLatency() { asked++; return 0.25; }, get baseLatency() { asked++; return 0.01; } };
-  for (const system of ['X11; Linux x86_64', 'X11; Ubuntu; Linux aarch64', 'Wayland; Linux x86_64']) {
-    on(`Mozilla/5.0 (${system}; rv:150.0) Gecko/20100101 Firefox/150.0`);
+  const systems = ['X11; Linux x86_64', 'X11; Ubuntu; Linux aarch64', 'Wayland; Linux x86_64'];
+  for (const system of systems) for (const version of ['99.0', '150.0', '163.0.1']) {
+    on(`Mozilla/5.0 (${system}; rv:${version}) Gecko/20100101 Firefox/${version}`);
     assert.equal(outputDelay(context), 0.04);
   }
   assert.equal(asked, 0);
+  for (const system of systems) for (const version of ['164.0', '200.0', '1000.0']) {
+    on(`Mozilla/5.0 (${system}; rv:${version}) Gecko/20100101 Firefox/${version}`);
+    assert.equal(outputDelay(context), 0.25, `${version} has Mozilla's fix`);
+  }
   for (const other of ['(Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0', '(Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0', '(Android 16; Mobile; rv:150.0) Gecko/150.0 Firefox/150.0', '(X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36']) {
     on(`Mozilla/5.0 ${other}`);
     assert.equal(outputDelay(context), 0.25);

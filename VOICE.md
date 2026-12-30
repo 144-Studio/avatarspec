@@ -43,6 +43,8 @@ Out of scope, deliberately: making speech, understanding speech, choosing or clo
 4. The player owns the clock, because only it knows what is being heard. A face shows what is being heard now, asked for again at each picture. Timers started when cues arrive drift away from the sound.
 5. Position is where the sound **leaves the speaker**, not where it was scheduled. A player SHOULD subtract the output delay its platform reports (in browsers, `AudioContext.outputLatency`).
 
+   Note (advice, not a rule): on Linux, the first time a page asks for `outputLatency`, Firefox can freeze that page for good. We saw this in Firefox 162.0.2 ([issue 147](https://github.com/144-Studio/avatarspec/issues/147)). Mozilla has fixed it for Firefox 164 ([bug 2087988](https://bugzilla.mozilla.org/show_bug.cgi?id=2087988)). In older versions on Linux, a player can skip the question and assume a usual delay, such as 40 ms.
+
 The position of an open utterance at time `now` comes from its latest anchor at or before `now`. When two anchors have the same `at`, the one received last counts.
 
 ```

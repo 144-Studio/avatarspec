@@ -69,7 +69,7 @@ test('size selection: next size up, never upscaled', () => {
 
 test('instance assets: SVG first by format preference, PNG by size, missing states fall back to idle', () => {
   const a = minimal.assets;
-  assert.deepEqual(instanceAsset(a, 'L0', ['working']), { path: 'disc-working.svg', mode: 'working', fallback: false });
+  assert.deepEqual(instanceAsset(a, 'L0', ['working']), { path: 'disc-working.svg', mode: 'working', fallback: false, cap: null });
   const pngOnly = { L0: { formats: ['image/png'], files: { idle: 'x-idle.png' }, sizes: { 'image/png': [64, 512] } } };
   assert.equal(instanceAsset(pngOnly, 'L0', ['idle'], { size: 48, dpr: 2 }).path, 'x-idle-512.png');
   assert.equal(instanceAsset(pngOnly, 'L0', ['idle'], { size: 32, dpr: 1 }).path, 'x-idle-64.png');
@@ -79,6 +79,18 @@ test('instance assets: SVG first by format preference, PNG by size, missing stat
   assert.equal(instanceAsset(a, 'L1', ['idle']), null);
   const ext = instanceAsset(a, 'L0', ['acme:dancing', 'glad']);
   assert.equal(ext.path, 'disc-glad.svg');
+});
+
+test('instance assets: a PNG comes with the largest size it may be shown at', () => {
+  const png = (sizes) => ({ L0: { formats: ['image/png'], files: { idle: 'x-idle.png' }, sizes: { 'image/png': sizes } } });
+  assert.deepEqual(instanceAsset(png([64]), 'L0', ['idle'], { size: 300 }), { path: 'x-idle-64.png', mode: 'idle', fallback: false, cap: 64 });
+  assert.equal(instanceAsset(png([64, 512]), 'L0', ['idle'], { size: 32 }).cap, 512); // the largest, not the one picked
+});
+
+test('instance assets: a size that is not a number above zero is ignored, and never becomes the limit', () => {
+  const l0 = (sizes) => ({ L0: { formats: ['image/png'], files: { idle: 'x-idle.png' }, sizes: { 'image/png': sizes } } });
+  assert.deepEqual(instanceAsset(l0([64, 'big', null, -5, 0]), 'L0', ['idle'], { size: 300 }), { path: 'x-idle-64.png', mode: 'idle', fallback: false, cap: 64 });
+  assert.equal(instanceAsset(l0(['big', -5]), 'L0', ['idle'], { size: 300 }).cap, null);
 });
 
 test('instance assets: L1 candidates are picked per seed', () => {
@@ -354,7 +366,7 @@ class FakeNode {
 
 class FakeAvatar extends AsAvatar {
   get isConnected() { return true; }
-  get style() { return { setProperty() {} }; }
+  get style() { const p = (this.props ??= new Map()); return { setProperty: (k, v) => p.set(k, v) }; }
   attachShadow() { this.shadowRoot = new FakeNode('#shadow-root'); return this.shadowRoot; }
   setAttribute(k, v) { (this.attrs ??= new Map()).set(k, String(v)); }
   getAttribute(k) { return this.attrs?.get(k) ?? null; }
@@ -677,6 +689,101 @@ test('size: as-below-min fires each time the element becomes smaller than displa
     }
     assert.deepEqual(details(el, 'as-below-min'), [24, 24].map((size) => ({ size, minPx: 32, below: 'badge' })));
   });
+});
+
+// --- Packages drawn by a renderer module, and PNGs smaller than the element --------------------------------------
+
+/** Renders one made-up package whose files are all `files`, waits for its image, and hands over the element. */
+const renderPackage = async (folder, manifest, files, attrs = {}) => {
+  const el = makeAvatar();
+  const base = `https://host.example/${folder}/`;
+  const shows = [];
+  const show = el._show;
+  el._show = (...args) => { const p = show.apply(el, args); shows.push(p); return p; };
+  for (const [k, v] of Object.entries({ src: `${base}avatar.json`, state: 'idle', ...attrs })) el.setAttribute(k, v);
+  await withGlobals({
+    fetch: routed({
+      [`${base}avatar.json`]: () => new Response(JSON.stringify(manifest), { status: 200 }),
+      ...Object.fromEntries(Object.entries(files).map(([name, bytes]) => [base + name, () => new Response(bytes, { status: 200 })])),
+    }),
+    document: { baseURI: 'https://host.example/app/' },
+    location: { origin: 'https://host.example' },
+  }, async () => {
+    el._applySize();
+    await el._update();
+    await Promise.all(shows);
+  });
+  return el;
+};
+const moduleDemo = read('../../examples/module-demo/avatar.json');
+const moduleStill = readFileSync(new URL('../../examples/module-demo/idle.svg', import.meta.url));
+
+test('modules: a generator drawn by a module shows its L0 still, in every state, and never fetches the module', async () => {
+  for (const state of ['idle', 'working', 'needs-you']) {
+    const el = await renderPackage(`module-still-${state}`, moduleDemo, { 'idle.svg': moduleStill }, { state, name: 'Scout' });
+    assert.deepEqual(levels(el), ['idle.svg'], state);
+    assert.equal(front(el).length, 1, state);
+    assert.equal(emoji(el).hidden, true, state);
+    assert.deepEqual(details(el, 'as-error'), [{ code: 'module-refused', message: 'renderer modules are not run; showing the L0 still' }], state);
+    assert.equal(el._badge.hidden, state !== 'needs-you', state);
+  }
+});
+
+test('modules: a generator drawn by a module that has no still shows the emoji', async () => {
+  const { assets, integrity, ...bare } = moduleDemo;
+  const el = await renderPackage('module-bare', bare, {});
+  assert.deepEqual(levels(el), [null]);
+  assert.equal(front(el).length, 0);
+  assert.equal(emoji(el).hidden, false);
+  assert.deepEqual(errors(el), ['module-refused']);
+});
+
+/** How large the picture and its badge are shown, in px. */
+const shownAt = (el) => ['--_shown', '--_badge'].map((k) => Number.parseFloat(el.props.get(k)));
+/** A character whose only PNGs are `sizes`, and the files it needs. */
+const pngCharacter = (sizes, more = {}) => ({ ...minimal, ...more, assets: { L0: { formats: ['image/png'], files: { idle: 'x-idle.png' }, sizes: { 'image/png': sizes } }, ...more.assets } });
+
+test('image size: a PNG smaller than the element is shown at its own size, with a badge that fits it', async () => {
+  for (const state of ['idle', 'needs-you', 'error', 'offline']) {
+    const el = await renderPackage(`png-large-${state}`, pngCharacter([64]), { 'x-idle-64.png': PNG }, { size: 300, state });
+    assert.equal(front(el).length, 1, state);
+    assert.deepEqual(shownAt(el), [64, 23], state);
+  }
+  // The badge and the pictures share one frame, so the badge sits on the picture and not in the element's corner.
+  const el = await renderPackage('png-frame', pngCharacter([64]), { 'x-idle-64.png': PNG }, { size: 300 });
+  const frame = nodes(el.shadowRoot).find((n) => n.className === 'frame');
+  assert.ok(frame.children.includes(el._badge) && imgs(el).every((img) => nodes(frame).includes(img)));
+  const small = await renderPackage('png-small', pngCharacter([64]), { 'x-idle-64.png': PNG }, { size: 48 });
+  assert.deepEqual(shownAt(small), [48, 17]);
+});
+
+test('image size: the limit still holds when `size` changes, in both directions', async () => {
+  const el = await renderPackage('png-resize', pngCharacter([64]), { 'x-idle-64.png': PNG }, { size: 48 });
+  for (const [size, shown] of [[300, [64, 23]], [40, [40, 14]], [64, [64, 23]], [2000, [64, 23]]]) {
+    el.setAttribute('size', size);
+    el._applySize(); // what the element does first when `size` changes; the file stays the same, so no new image loads
+    assert.deepEqual(shownAt(el), shown, `size ${size}`);
+  }
+});
+
+test('image size: a loop is held to the still\'s limit, and a still to the loop\'s', async () => {
+  const webp = new Uint8Array([...Buffer.from('RIFF'), 4, 0, 0, 0, ...Buffer.from('WEBP')]);
+  const manifest = pngCharacter([64], { levels: ['L0', 'L1'], assets: { L1: { formats: ['image/webp'], files: { idle: 'x-idle.webp' } } } });
+  const el = await renderPackage('png-loop', manifest, { 'x-idle-64.png': PNG }, { size: 300 });
+  assert.deepEqual(shownAt(el), [64, 23]);
+  await withGlobals({ fetch: routed({ [el._loop.url]: () => new Response(webp, { status: 200 }) }) }, () => el._show(el._loop, true));
+  assert.equal(levels(el).at(-1), 'x-idle.webp');
+  assert.deepEqual(shownAt(el), [64, 23]);
+  // A sample's loop is 512 px, so its SVG still stops there too.
+  assert.equal(sampleAsset('L1', ['idle'], { size: 800 }, { 'idle-512.webp': 'h' }).cap, 512);
+  assert.equal(sampleAsset('L0', ['idle'], { size: 800 }, { 'idle.svg': 'h' }).cap, null);
+  assert.equal(sampleAsset('L0', ['idle'], { size: 800 }, { 'idle-512.png': 'h' }).cap, 512);
+});
+
+test('image size: the emoji fills the element after a small picture', async () => {
+  const el = await renderPackage('png-emoji', pngCharacter([64]), { 'x-idle-64.png': PNG }, { size: 300 });
+  el._renderEmoji({ state: 'idle' }, null);
+  assert.deepEqual(shownAt(el), [300, 108]);
 });
 
 test('errors: a request that never gets an answer is reported as fetch', async () => {

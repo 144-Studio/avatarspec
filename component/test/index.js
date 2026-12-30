@@ -1,12 +1,13 @@
 // Tests for the pure parts of <as-avatar>, and for its image swap without a browser. Run from the repository root: node --test component/test/
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import {
   deriveSeed, sha256Hex, pickCandidate, fnv1a, chooseLevel, pickSize, instanceAsset, sampleAsset,
   badgeFor, hostMovesFor, displayMode, isSafePath, substituteName, labelFor, modeFor, moveKeyFor,
   coreStateOf, rankLoops, claimsFromExpression, sriToHex, sniff, cleanName, STANDARD_HOST_MOVES, HOST_MOVES, MAX_LOOPS,
-  checkSameOrigin, loadPackage, AsAvatar, EMOJI,
+  checkSameOrigin, loadPackage, samplesFolder, AsAvatar, EMOJI,
 } from '../as-avatar.js';
 import { resolve } from '../../resolver/resolver.mjs';
 import './dist.js'; // the npm single-file build's checks, so `node --test component/test/` runs them
@@ -206,7 +207,14 @@ test('invalid values: a claim or manifest value of the wrong type is ignored', (
 
 test('integrity and sniffing helpers', async () => {
   assert.equal(sriToHex('sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU='), await sha256Hex(''));
-  assert.equal(sriToHex('sha384-abc'), null);
+  for (const [name, hex] of [['sha384', 96], ['sha512', 128]]) {
+    const digest = createHash(name).update('x');
+    const copy = digest.copy().digest('hex');
+    assert.equal(copy.length, hex);
+    assert.equal(sriToHex(`${name}-${digest.digest('base64')}`), copy);
+  }
+  const one = `sha256-${'A'.repeat(43)}=`;
+  for (const bad of ['sha384-abc', 'sha256-AAAA', `${one} ${one}`, `sha256-${'_'.repeat(43)}=`, `md5-${'A'.repeat(43)}=`, '', 5, null, undefined, [one]]) assert.equal(sriToHex(bad), null, String(bad));
   const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
   assert.equal(sniff(png, 'a.png'), 'image/png');
   assert.equal(sniff(new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"/>'), 'a.svg'), 'image/svg+xml');
@@ -224,6 +232,70 @@ function withGlobals(values, fn) {
   restore();
   return out;
 }
+
+test('samples: the folder comes from the package, and only one its integrity lists', async () => {
+  const at = 'https://avatarspec.org/packages/x/', next = { 'samples/0.3.0/index.json': 'sha256-x', 'samples/0.3.0/aa/index.json': 'sha256-x' };
+  const of = (index, integrity) => samplesFolder({ urls: { index }, integrity });
+  assert.equal(samplesFolder(moods), 'samples/');
+  assert.equal(samplesFolder({}), 'samples/');
+  assert.equal(of(`${at}samples/0.3.0/{hash}/index.json`, next), 'samples/0.3.0/');
+  assert.equal(of('samples/0.3.0/{hash}/index.json', next), 'samples/0.3.0/', 'a relative address');
+  assert.equal(of(`${at}samples/0.3.0/{hash}/index.json`, { ...next, 'samples/index.json': 'sha256-x' }), 'samples/0.3.0/', 'both folders are there');
+  assert.equal(of(`${at}samples/{hash}/index.json`, { ...next, 'samples/index.json': 'sha256-x' }), 'samples/');
+  for (const [index, integrity] of [
+    [`${at}samples/0.4.0/{hash}/index.json`, next], [`${at}other/{hash}/index.json`, { 'other/index.json': 'sha256-x' }],
+    [`${at}samples/../{hash}/index.json`, { 'samples/../index.json': 'sha256-x' }], [`${at}samples/0.3.0/{hash}/index.json?v=1`, next], [1, next],
+  ]) assert.equal(of(index, integrity), 'samples/', `${index}`);
+});
+
+test('samples: a package with its samples in a named folder loads from it, checked by hash', async () => {
+  const hash = 'a'.repeat(64), root = 'https://host.example/packages/named/', saved = globalThis.fetch;
+  const top = JSON.stringify({ avatars: [{ name: 'scout', hash, index: `samples/0.3.0/${hash}/index.json`, sha256: 'x' }, { name: 'old', hash: 'b'.repeat(64), index: `samples/${'b'.repeat(64)}/index.json`, sha256: 'x' }] });
+  const sri = (text) => `sha256-${createHash('sha256').update(text).digest('base64')}`;
+  const manifest = (integrity) => JSON.stringify({ avatarSpec: '0.1', kind: 'generator', levels: ['L0'], label: {}, urls: { index: `${root}samples/0.3.0/{hash}/index.json` }, integrity: { 'samples/0.3.0/index.json': integrity } });
+  const files = { [`${root}avatar.json`]: manifest(sri(top)), [`${root}bad.json`]: manifest(sri('other')), [`${root}samples/0.3.0/index.json`]: top }, asked = [];
+  globalThis.fetch = async (url) => { asked.push(url); return new Response(files[url] ?? '', { status: files[url] ? 200 : 404 }); };
+  try {
+    const pkg = await loadPackage(new URL(`${root}avatar.json`));
+    assert.equal(pkg.samples.folder, 'samples/0.3.0/');
+    assert.deepEqual(pkg.samples.avatars.map((a) => a.name), ['scout'], 'an entry in another folder is left out');
+    assert.deepEqual(asked, [`${root}avatar.json`, `${root}samples/0.3.0/index.json`]);
+    await assert.rejects(loadPackage(new URL(`${root}bad.json`)), { code: 'integrity' });
+  } finally { globalThis.fetch = saved; }
+});
+
+test('hashes: sha256, sha384 and sha512 are checked, and a hash that cannot be checked is refused when its file loads', async () => {
+  const hash = 'a'.repeat(64), saved = globalThis.fetch, sri = (name, text) => `${name}-${createHash(name).update(text).digest('base64')}`;
+  const index = JSON.stringify({ files: { 'idle.svg': hash } });
+  let n = 0;
+  const load = async (folder, integrity, entry = {}) => {
+    const root = `https://host.example/hashes/${n++}/`, top = JSON.stringify({ avatars: [{ name: 'scout', hash, index: `${folder}${hash}/index.json`, ...entry }] });
+    const manifest = { avatarSpec: '0.1', kind: 'generator', levels: ['L0'], label: {}, urls: { index: `${root}${folder}{hash}/index.json` }, integrity: integrity(top) };
+    const files = { [`${root}avatar.json`]: JSON.stringify(manifest), [`${root}${folder}index.json`]: top, [`${root}${folder}${hash}/index.json`]: index };
+    globalThis.fetch = async (url) => new Response(files[url] ?? '', { status: files[url] ? 200 : 404 });
+    const pkg = await loadPackage(new URL(`${root}avatar.json`));
+    return AsAvatar.prototype._folder.call({ _seedHash: hash, toggleAttribute() {} }, pkg);
+  };
+  const right = createHash('sha256').update(index).digest('hex'), refused = { code: 'integrity' };
+  try {
+    for (const folder of ['samples/', 'samples/0.3.0/']) {
+      const key = `${folder}index.json`;
+      for (const name of ['sha256', 'sha384', 'sha512']) {
+        assert.equal((await load(folder, (top) => ({ [key]: sri(name, top) }), { sha256: right })).hash, hash, `${folder} ${name}`);
+        await assert.rejects(load(folder, () => ({ [key]: sri(name, 'other') }), { sha256: right }), refused, `${folder} wrong ${name}`);
+      }
+      for (const bad of ['', 5, null, 'sha256-AAAA', `${sri('sha256', 'a')} ${sri('sha256', 'b')}`]) await assert.rejects(load(folder, () => ({ [key]: bad }), { sha256: right }), refused, `${folder} ${bad}`);
+      for (const bad of ['', 'x', 5, '0'.repeat(64)]) await assert.rejects(load(folder, (top) => ({ [key]: sri('sha256', top) }), { sha256: bad }), refused, `${folder} entry ${bad}`);
+      // An entry for a file that is never loaded refuses nothing.
+      assert.equal((await load(folder, (top) => ({ [key]: sri('sha256', top), 'other.glb': 'sha256-' }), { sha256: right })).hash, hash);
+    }
+    await assert.rejects(load('samples/0.3.0/', (top) => ({ 'samples/0.3.0/index.json': sri('sha256', top) })), refused, 'a named folder needs a hash for each avatar');
+    assert.equal((await load('samples/', (top) => ({ 'samples/index.json': sri('sha256', top) }))).hash, hash, 'samples/ with no hash for an avatar, as before');
+    assert.equal((await load('samples/', () => ({}), { sha256: right })).hash, hash, 'no integrity entry, as before');
+    const ref = (integrity) => AsAvatar.prototype._instanceRef({ root: new URL('https://host.example/p/'), manifest: { integrity } }, { path: 'a.svg' }).expect;
+    assert.deepEqual([ref(undefined), ref({}), ref({ 'a.svg': 'sha384-' }), ref({ 'a.svg': sri('sha512', 'x') })], [null, null, '', createHash('sha512').update('x').digest('hex')]);
+  } finally { globalThis.fetch = saved; }
+});
 
 test('fetching: a same-origin package is fetched with the page\'s own credentials, same-origin mode, no redirects and no referrer', async () => {
   const calls = [];

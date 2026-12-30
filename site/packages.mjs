@@ -6,7 +6,7 @@
 // tools/, node_modules and every name starting with a dot (.git, .github) are never published. In a folder that is
 // published, a symbolic link or a file type not listed here is a problem and fails the build: add a type to
 // PACKAGE_TYPES when a package needs it.
-import { lstatSync, readdirSync } from 'node:fs';
+import { lstatSync, readFileSync, readdirSync } from 'node:fs';
 import { extname, join } from 'node:path';
 
 const DOCUMENTS = new Set(['PACKAGES.md', 'README.md', 'LICENCES.md', 'avatar-catalog.json']);
@@ -54,6 +54,22 @@ export function planPackages(root, isHeld) {
     else if (isFolder(join(root, p))) for (const child of readdirSync(join(root, p))) if (!neverPublished(child) && !isHeld(`${p}/${child}`) && isPackage(`${p}/${child}`)) takePackage(`${p}/${child}`);
   }
   if (packages === 0) plan.problems.push('packages/ is empty: check out the submodule (git submodule update --init) and build again');
+  return plan;
+}
+
+/**
+ * Samples that have left their package, kept at the addresses they were published at: `site/frozen/packages/…` holds
+ * them, at the same paths. A file here never changes, and a package may not put another file at its address.
+ */
+export const FROZEN = 'site/frozen';
+export function planFrozen(root) {
+  const plan = { files: [], problems: [] };
+  if (!isFolder(join(root, FROZEN, 'packages'))) return plan;
+  takeFolder(join(root, FROZEN), 'packages', PACKAGE_TYPES, () => false, plan);
+  for (const p of plan.files) {
+    if (!/^packages\/(?:[\w-]+\/){1,2}samples\//.test(p)) plan.problems.push(`${FROZEN}/${p}: not a sample of a package`);
+    else if (lstatSync(join(root, p), { throwIfNoEntry: false }) && !(isFile(join(root, p)) && readFileSync(join(root, p)).equals(readFileSync(join(root, FROZEN, p))))) plan.problems.push(`${p}: differs from the file published at this address before (${FROZEN}/)`);
+  }
   return plan;
 }
 

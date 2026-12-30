@@ -6,6 +6,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Style } from '@dicebear/core';
+import { samplesFolder } from '../component/as-avatar.js';
 import { build, bundle, FILE } from '../tools/draw/build.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..'), DRAW = join(ROOT, 'site', 'assets', 'draw');
@@ -46,11 +47,11 @@ test("every package's drawing passes the library's own validation", here, () => 
 
 test('every generative package draws its own sample files, byte for byte', here, async () => {
   for (const id of generated) {
-    const d = drawer(id), { avatars } = JSON.parse(readFileSync(join(PACKAGES, id, 'samples', 'index.json'), 'utf8'));
+    const d = drawer(id), samples = join(PACKAGES, id, samplesFolder(JSON.parse(readFileSync(join(PACKAGES, id, 'avatar.json'), 'utf8')))), { avatars } = JSON.parse(readFileSync(join(samples, 'index.json'), 'utf8'));
     for (const { name, hash } of avatars) {
       assert.equal(await seedOf(name), hash);
       for (const state of ['idle', 'speaking', 'needs-you', 'glad']) {
-        assert.equal(await d.draw(name, state) === readFileSync(join(PACKAGES, id, 'samples', hash, `${state}.svg`), 'utf8'), true, `${id} ${name} ${state}`);
+        assert.equal(await d.draw(name, state) === readFileSync(join(samples, hash, `${state}.svg`), 'utf8'), true, `${id} ${name} ${state}`);
       }
     }
   }

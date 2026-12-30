@@ -4,7 +4,7 @@
 import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import { COPY, COPY_FILES, HOLD, LISTINGS, MOUNTS, PAGES, SITE, folderUrl } from './config.mjs';
-import { isHeld, planLicences, planPackages } from './packages.mjs';
+import { isHeld, planFrozen, planLicences, planPackages } from './packages.mjs';
 
 /**
  * A repository file set as a page. It must be a regular file at its own path: a symbolic link, to it or on the way
@@ -32,7 +32,7 @@ export function createLinks(root) {
   const licencesPlan = planLicences(root, 'LICENSES', held.has);
   const planned = new Set([...packagesPlan.files, ...licencesPlan.files]);
   const inPlannedFolder = (p) => ['packages', 'LICENSES'].some((dir) => p === dir || p.startsWith(`${dir}/`));
-  const planProblems = [...packagesPlan.problems, ...licencesPlan.problems];
+  const planProblems = [...packagesPlan.problems, ...licencesPlan.problems, ...planFrozen(root).problems];
   const isServedFile = (p) => {
     if (held.has(p)) return false;
     if (inPlannedFolder(p)) return planned.has(p);

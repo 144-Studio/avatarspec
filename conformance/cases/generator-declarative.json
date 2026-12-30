@@ -16,8 +16,8 @@
       "level": "L0",
       "class": "generator",
       "requirement": "SPEC.md §7.3, §9.1",
-      "procedure": "For each of the 1,000 seeds in conformance/seeds.json, render idle from the package (renderer.definition with the seed, renderer.options and expressions.idle, every <name>Animation switch off) and render the upstream style at upstream.version with the same seed and the package's non-animation base options, both on a vanilla core of major renderer.core. Remove the <metadata> element from both outputs and compare the bytes.",
-      "pass": "All 1,000 pairs are byte-identical once <metadata>, where DiceBear writes the remix attribution, is removed."
+      "procedure": "For each of the 1,000 seeds in conformance/seeds.json, render idle from the package (renderer.definition with the seed, renderer.options and expressions.idle, every <name>Animation switch off) and render the upstream style at upstream.version with the same seed and the package's non-animation base options, both on a vanilla core of major renderer.core. Remove the <metadata> element from both outputs and compare the bytes. If the remix moves a blend mode or an opacity under rule (e), draw both outputs at the same size in one browser that draws the upstream style correctly, and compare the pixels instead.",
+      "pass": "All 1,000 pairs are byte-identical once <metadata>, where DiceBear writes the remix attribution, is removed. For a remix that moves a blend mode or an opacity, all 1,000 pairs are equal pixel for pixel, and the package's check results name the browser, its version and the size drawn."
     },
     {
       "id": "generator-declarative/a-frame0-still",
@@ -61,8 +61,8 @@
       "level": "L0",
       "class": "generator",
       "requirement": "SPEC.md §7.3",
-      "procedure": "Load the upstream definition at upstream.version and renderer.definition, and diff them component by component and variant by variant: geometry, colours, weights, probabilities, hides and constraints. Leave out the definition's remix attribution in meta and its $comment.",
-      "pass": "Every upstream component and variant is present with its geometry, colours, weights and probabilities unchanged; every added variant has weight 0; every added component has probability 0; the only other additions are animations timelines on existing elements and components; meta.creator is still the original artist. An unmodified copy of the upstream style passes."
+      "procedure": "Load the upstream definition at upstream.version and renderer.definition, and diff them component by component and variant by variant: geometry, colours, weights, probabilities, hides and constraints. Leave out the definition's remix attribution in meta and its $comment. For a blend mode or an opacity that has moved to an enclosing reference, compare the resolved identity records (Avatar.toJSON().options) of the 1,000 seeds too.",
+      "pass": "Every upstream component and variant is present with its geometry, colours, weights and probabilities unchanged; every added variant has weight 0; every added component has probability 0; the only other additions are animations timelines on existing elements and components; the only other change is a blend mode or an opacity moved to the reference that encloses it, with every identity record unchanged and the move named in the manifest's origin; meta.creator is still the original artist. An unmodified copy of the upstream style passes."
     },
     {
       "id": "generator-declarative/f-24px",

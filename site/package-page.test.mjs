@@ -29,6 +29,12 @@ test('what a package holds decides its kind of page', () => {
   assert.equal(kindOf(entry({ capabilities: [] }), {}), 'set');
 });
 
+test('a package with its samples in a named folder says which element it needs', () => {
+  const of = (needs) => packageHtml(entry(), { license: { art: 'CC0-1.0' }, origin: { steps: [{ by: [{ name: 'A' }], license: 'CC0-1.0' }] } }, [entry()], words, { ...page, needs });
+  assert.ok(of('0.1.2').includes('to your site first. Needs as-avatar.js 0.1.2 or newer.</p>'));
+  assert.ok(!of(null).includes('or newer'));
+});
+
 test('a style that writes a letter shows its samples without names, and asks for none', () => {
   const text = (name) => ({ components: { mouth: { variants: { default: { elements: [{ type: 'text', value: { type: 'variable', name } }] } } } } });
   assert.ok(drawsLetter(text('initial'), {}));

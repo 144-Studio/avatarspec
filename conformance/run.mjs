@@ -307,7 +307,7 @@ function cssProblems(css) {
   }
   return problems;
 }
-const cssProblemsRead = (text) => cssProblems(readEscapes(readRefs(text)));
+const cssProblemsRead = (text) => [readRefs(text), readEscapes(readRefs(text))].flatMap(cssProblems);
 
 /** What breaks the SVG content rule in the attributes of one tag. */
 function attrProblems(name, attrs) {
@@ -363,7 +363,11 @@ function definitionProblems(node) {
   if (node.type === 'element') {
     if (!/^[\w:.-]+$/.test(name)) problems.push(`${JSON.stringify(name.slice(0, 40))} is not an element name`);
     problems.push(...svgProblems(`<${name}/>`));
-    if (/^(?:.*:)?style$/i.test(name)) problems.push(...cssProblemsRead([node.children].flat().map((c) => stringsIn(c?.value).join('')).join('')));
+    if (/^(?:.*:)?style$/i.test(name)) {
+      const texts = [node.children ?? []].flat();
+      if (!texts.every((c) => isObj(c) && c.type === 'text' && typeof c.value === 'string')) problems.push('<style> holds more than text, so it cannot be screened');
+      problems.push(...cssProblemsRead(texts.map((c) => stringsIn(c?.value).join('')).join('')));
+    }
   }
   if (isObj(node.attributes)) {
     const attrs = Object.entries(node.attributes).map(([k, v]) => [k, stringsIn(v).join('').trim()]);
@@ -383,7 +387,7 @@ const MOUTH_DRAWINGS = 100;
 function mouthProblems(data) {
   const problems = new Set();
   const { pre, post, rest, listening, lid, mouths, turn } = data;
-  if ((lid ?? null) !== null && !(typeof lid === 'string' && /^[\w\s:;.,%()-]*$/.test(lid) && !/url\s*\(/i.test(lid))) {
+  if ((lid ?? null) !== null && !(typeof lid === 'string' && /^[\w\s:;.,%()-]*$/.test(lid) && !/url\s*\(/i.test(lid) && cssProblems(lid).length === 0)) {
     problems.add('lid is not plain CSS declarations without an address');
   }
   const drawings = [rest, listening].filter((d) => (d ?? null) !== null).map((d) => [d]);
@@ -464,6 +468,7 @@ function selfChecks() {
       ['<svg><rect style="fill:u&#92;72 l(https://example.com/p)"/></svg>', 'url('],
       ['<svg><style>a{fill:u\\72 l(https://example.com/p)}</style></svg>', 'url('],
       ['<svg><style>&#64;import "x.css";</style></svg>', '@import'],
+      ['<svg><style>a{background:\\\n&#105;mage-set("https://example.com/a.png" 1x)}</style></svg>', 'loads a file'],
       ['<svg><style><![CDATA[@\\69mport "x.css";]]></style></svg>', '@import'],
       ['<svg><style>a{fill:u<!-- -->rl(https://example.com/p)}</style></svg>', 'more than text'],
       ['<svg><style><![CDATA[a{fill:u]]>rl(https://example.com/p)}</style></svg>', 'more than text'],
@@ -505,6 +510,7 @@ function selfChecks() {
       'a file in href': element('image', { href: 'https://example.com/a.png' }), 'an address': element('rect', { fill: 'url(https://example.com/p)' }),
       'an escaped address': element('rect', { fill: 'u\\72l(https://example.com/p)' }), 'an address by reference': element('rect', { fill: '&#117;rl(https://example.com/p)' }),
       'an address in parts': element('rect', { fill: ['ur', 'l(https://example.com/p)'] }), 'an @import in parts': element('style', {}, [{ type: 'text', value: '@imp' }, { type: 'text', value: 'ort "x.css";' }]),
+      'a component in <style>': element('style', {}, [{ type: 'text', value: 'a{fill:red}' }, { type: 'component', name: 'eyes' }]), 'a variable in <style>': element('style', {}, [{ type: 'text', value: { type: 'variable', name: 'fontFamily' } }]),
       'the XHTML namespace': element('img', { xmlns: 'http://www.w3.org/1999/xhtml' }), 'an element name that is none': element('rect x="1"'), 'an attribute name that is none': element('rect', { 'x="1" onload': 'go()' }),
       'an event handler on a component': definition({ type: 'component', name: 'eyes', attributes: { onclick: 'go()' } }),
       'a fragment': definition('<svg><script>1</script></svg>'), 'a CSS value': definition('image-set("https://example.com/a.png" 1x)'),
@@ -524,7 +530,7 @@ function selfChecks() {
       'a mouth': { mouths: { open: bad } }, 'a mouth in a list': { mouths: { open: ['', bad] } }, 'a part': { turn: { parts: [{ art: bad }] } },
       'own': { turn: { own: { onload: 'go()' }, parts: [{ art: '' }] } }, 'a script': { mouths: { open: '<script>1</script>' } }, 'an event handler': { mouths: { open: '<g onclick="go()"/>' } },
       'pieces that join up': { pre: '<svg><scr', mouths: { open: 'ipt>1</script>' } }, 'pieces that join up without data-lid': { mouths: { open: '<scr data-lidipt>1</script>' } },
-      'an address in lid': { lid: 'fill:url(a.svg)' }, 'a quoted address in lid': { lid: 'background:image-set("https://example.com/a.png" 1x)' }, 'an escape in lid': { lid: 'fill:u\\72l(a.svg)' }, 'a lid that is no text': { lid: 1 },
+      'an address in lid': { lid: 'fill:url(a.svg)' }, 'a quoted address in lid': { lid: 'background:image-set("https://example.com/a.png" 1x)' }, 'a file function in lid': { lid: 'background:image-set(var(--x) 1x)' }, 'src() in lid': { lid: 'fill:src(var(--x))' }, 'an escape in lid': { lid: 'fill:u\\72l(a.svg)' }, 'a lid that is no text': { lid: 1 },
       'a drawing that is no text': { mouths: { open: 1 } }, 'mouths that are no object': { mouths: 'x' }, 'a turn without parts': { turn: {} }, 'a turn that is null': { turn: null }, 'a missing pre': { pre: undefined },
       'over 100 drawings': { mouths: { open: Array(98).fill('') } },
     };
@@ -656,6 +662,12 @@ function selfChecks() {
       ['an animated WebP in an L0 set fails', (m, f) => { m.assets.L0.files.idle = 'idle.webp'; f['idle.webp'] = webp(64, 10_000, 'animated'); }],
       ['samples over the core-state cap fail', (m, f) => samples(m, f, 64_001)],
       ['urls.index that fits no per-avatar index fails', (m, f) => samples(m, f, 10_000, (x) => { x.urls.index += '?v=1'; })],
+      ['urls.index naming a folder whose index integrity does not list fails', (m, f) => {
+        samples(m, f, 10_000, (x, y) => { x.urls.index = 'https://example.com/packages/probe/samples/1.0.0/{hash}/index.json'; for (const s of coreStates) { y[`samples/1.0.0/a/${s}.png`] = y[`samples/a/${s}.png`]; delete y[`samples/a/${s}.png`]; } });
+        f['samples/1.0.0/a/index.json'] = f['samples/a/index.json'];
+        delete f['samples/a/index.json'];
+        m.integrity = Object.fromEntries(Object.keys(f).map((p) => [p, sri(Buffer.from(f[p]))]));
+      }],
       ['urls.index on a path outside packages/ fails', (m, f) => samples(m, f, 10_000, (x) => { x.urls.index = 'https://example.com/{hash}.json'; })],
       ['urls.index with no samples in the package fails', (m) => { m.urls = { index: 'https://example.com/packages/probe/samples/{hash}/index.json' }; }],
       ['an index that lists nothing fails', (m, f) => samples(m, f, 10_000, (x, y, idx) => { idx.files = {}; })],
@@ -1509,6 +1521,12 @@ function sweepTree(m, tree, pkgRoot, coreStates, coreEvents) {
     }
   }
   if (has(m, 'urls') && has(m.urls, 'index') && avatarSets.length === 0) out.index.push('urls.index matches no per-avatar index among the integrity keys, so the samples cannot be measured');
+  // Samples in a named folder, such as samples/0.3.0/: a renderer finds the folder by the integrity key of its index.
+  const sampleFolder = /^(samples\/.+\/)\{hash\}\/index\.json$/.exec(localIndex ?? '')?.[1];
+  if (sampleFolder) {
+    const key = `${sampleFolder}index.json`;
+    if (!isObj(m.integrity) || !has(m.integrity, key)) out.index.push(`urls.index names the folder ${sampleFolder}, but integrity does not list ${key}`);
+  }
   out.indexSets = avatarSets.length;
   out.orphans = onDisk.filter((p) => !reached.has(p)).map((p) => `${p} is reached by nothing in avatar.json, its sets or its indexes`);
 

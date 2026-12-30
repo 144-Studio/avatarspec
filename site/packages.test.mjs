@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { isHeld, planLicences, planPackages } from './packages.mjs';
+import { isHeld, planFrozen, planLicences, planPackages } from './packages.mjs';
 
 const PKG = 'packages/a-states';
 const CLEAN = [
@@ -26,6 +26,23 @@ function plan(t, { files = [], links = {}, hold = [], base = CLEAN }) {
 }
 
 const without = (...drop) => CLEAN.filter((f) => !drop.some((d) => f === d || f.startsWith(`${d}/`))).sort();
+
+test('frozen samples keep their address, and no other file may take it', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'site-frozen-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const put = (p, text) => { mkdirSync(dirname(join(root, p)), { recursive: true }); writeFileSync(join(root, p), text); };
+  assert.deepEqual(planFrozen(root), { files: [], problems: [] });
+  const old = `${PKG}/samples/x/idle.svg`;
+  put(`site/frozen/${old}`, 'old');
+  assert.deepEqual(planFrozen(root), { files: [old], problems: [] }, 'gone from its package');
+  put(old, 'old');
+  assert.deepEqual(planFrozen(root).problems, [], 'the same file is still in its package');
+  put(old, 'new');
+  assert.match(planFrozen(root).problems.join(), /differs from the file published at this address before/);
+  put(old, 'old');
+  put(`site/frozen/${PKG}/avatar.json`, '{}');
+  assert.match(planFrozen(root).problems.join(), /not a sample/);
+});
 
 test('a clean tree is published whole', (t) => {
   assert.deepEqual(plan(t, {}), { files: without(), refused: [] });

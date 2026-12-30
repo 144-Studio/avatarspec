@@ -5,6 +5,8 @@ import { readFileSync, writeFileSync, mkdirSync, renameSync, rmSync, cpSync, rea
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Marked, Renderer } from 'marked';
+import { samplesFolder } from '../component/as-avatar.js';
+import { FROZEN, planFrozen } from './packages.mjs';
 
 const SITE_DIR = dirname(fileURLToPath(import.meta.url));
 const ROOT = dirname(SITE_DIR);
@@ -337,11 +339,12 @@ function packagePage(p, manifest) {
   const inside = readdirSync(join(ROOT, dir), { withFileTypes: true }).filter((e) => e.isDirectory() && e.name !== 'samples').map((e) => `${e.name}/`);
   const mouths = generative && face && p.capabilities.includes('talks') ? mouthsFor(face, renderer, style) : null;
   return {
-    kind, element: JSON.parse(read('component/package.json')).version, seed: p.preview.seed ?? p.name, mouths, letter: generative && drawsLetter(style, renderer), initial: renderer?.initial === 'name', source: sourceHref(dir),
+    kind, element: JSON.parse(read('component/package.json')).version, needs: generative && samplesFolder(manifest) !== 'samples/' ? '0.1.2' : null, // the first version that finds a named folder
+    seed: p.preview.seed ?? p.name, mouths, letter: generative && drawsLetter(style, renderer), initial: renderer?.initial === 'name', source: sourceHref(dir),
     talks: generative ? !!mouths : p.format === '3d' ? p.capabilities.includes('talks') : !!face,
     ...(kind === 'toy' && toyPage(p, manifest)),
     face: face && urlFor(file),
-    samples: generative ? JSON.parse(read(`${dir}/samples/index.json`)).avatars.filter((a) => /^[0-9a-f]{64}$/.test(a.hash)).map((a) => ({ name: a.name, picture: `/${dir}/samples/${a.hash}/idle.svg` })) : [],
+    samples: generative ? JSON.parse(read(`${dir}/${samplesFolder(manifest)}index.json`)).avatars.filter((a) => /^[0-9a-f]{64}$/.test(a.hash)).map((a) => ({ name: a.name, picture: `/${dir}/${samplesFolder(manifest)}${a.hash}/idle.svg` })) : [],
     files: ['', ...inside].flatMap(list),
     sharp: (state) => sharp(p, state, inRepo),
   };
@@ -576,6 +579,10 @@ function copyRepoFiles() {
   for (const f of [...COPY_FILES, ...planned]) {
     mkdirSync(dirname(join(DIST, f)), { recursive: true });
     cpSync(join(ROOT, f), join(DIST, f));
+  }
+  for (const f of planFrozen(ROOT).files) {
+    mkdirSync(dirname(join(DIST, f)), { recursive: true });
+    cpSync(join(ROOT, FROZEN, f), join(DIST, f));
   }
   for (const f of RAW_MD) cpSync(join(ROOT, f), join(DIST, f));
   cpSync(join(SITE_DIR, 'assets'), join(DIST, 'assets'), { recursive: true });

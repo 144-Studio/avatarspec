@@ -11,12 +11,6 @@
 <body data-scene="corner" data-performance="corner" data-still="../people/still.webp" data-tall="../people/still-tall.webp">
 <main>
   <h1>The street corner</h1>
-  <div class="about">
-    <p>Four friends talk on a street corner. Drag the line to turn people into blocks.</p>
-    <p class="note">Both sides play the same scripted recording.</p>
-    <p><a href="../performances/corner.ndjson">See the file behind both sides →</a></p>
-    <p>Fictional people, computer-made voices. The people are from Microsoft's Rocketbox library, under the <a href="../people/LICENSE.md">MIT license, with Microsoft's notice</a>.</p>
-  </div>
   <section class="world night waiting" id="world" aria-label="A street corner at night, a small 3D world. A recording made by a script.">
     <picture class="poster"><source media="(max-aspect-ratio: 4/5)" srcset="../people/still-tall.webp"><img src="../people/still.webp" alt="" width="1600" height="900" fetchpriority="high"></picture>
     <canvas id="view" aria-hidden="true"></canvas>
@@ -36,6 +30,12 @@
       <button type="button" id="captions" disabled>Hide captions</button>
     </div>
   </section>
+  <div class="about">
+    <p>Four friends talk on a street corner. Drag the line to turn people into blocks.</p>
+    <p class="note">Both sides play the same scripted recording.</p>
+    <p><a href="../performances/corner.ndjson">See the file behind both sides →</a></p>
+    <p>Fictional people, computer-made voices. The people are from Microsoft's Rocketbox library, under the <a href="../people/LICENSE.md">MIT license, with Microsoft's notice</a>.</p>
+  </div>
 </main>
 <script type="module" src="../open.js"></script>
 </body>

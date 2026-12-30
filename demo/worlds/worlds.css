@@ -88,7 +88,7 @@ body:not(.is-demo) h1, #world .heard { position: absolute; width: 1px; height: 1
 @media (prefers-reduced-motion: no-preference) { #world .line.ask span { animation: pull 0.7s ease-in-out infinite alternate; } }
 @keyframes pull { to { transform: translateX(-14px); } }
 
-/* Inside the site: the scene first, whole with its buttons on the first screen, then what it is. */
+/* Inside the site: the scene first, whole with its buttons on the first screen, then what it is. Only the title is moved: nothing that takes the keyboard may be, or Tab jumps about. */
 .is-demo .x-main:has(> #world) { display: flex; flex-direction: column; }
 .is-demo #world { order: -1; flex: none; height: clamp(400px, 100svh - 176px, 1000px); margin: 0 0 24px; }
 .is-demo #world.still { height: auto; }

@@ -32,6 +32,7 @@ npm test                                     # resolver/
 npm run test:unit                            # component/, voice/, site/, and the 3D and scene demos
 npm run test:worlds                          # demo/worlds/ or tools/worlds/
 npm run conformance                          # the specification, schemas or packages
+npm run test:cli                             # cli/, conformance/rules.mjs or schema/0.1/
 node conformance/streams/run.mjs             # adapters/
 npm run conformance:voice                    # voice/
 npm run validate                             # schemas, examples and transcripts
@@ -49,7 +50,7 @@ npm run check:a11y                           # after the join: accessibility, in
 
 To build the whole site as it is published, run `node site/publish.mjs install` once, then `npm run site:record`, both on Node 24. The second also writes the two recorded files, which [Publishing the site](#publishing-the-site) explains.
 
-Three more files are generated and committed. After changing their sources, rebuild them: `npm run build:component` writes `component/dist/as-avatar.js` from the component and the resolver, `npm run build:voice` writes `voice/dist/as-talk.js`, and `node tools/scene/record.mjs` writes the scene demo's recording. Tests catch a stale one. A change to the component or the resolver also needs a higher `VERSION` in `component/as-avatar.js`: the build refuses changed code under a version it has already recorded.
+Five more files are generated and committed. After changing their sources, rebuild them: `npm run build:cli` writes `cli/avatar.mjs` and the skill’s copy of it from `cli/src/`, `cli/starter/`, `conformance/rules.mjs`, `schema/0.1/avatar.json` and `registry/motion.json`, `npm run build:component` writes `component/dist/as-avatar.js` from the component and the resolver, `npm run build:voice` writes `voice/dist/as-talk.js`, and `node tools/scene/record.mjs` writes the scene demo's recording. Tests catch a stale one. A change to the component or the resolver also needs a higher `VERSION` in `component/as-avatar.js`: the build refuses changed code under a version it has already recorded. The avatar tool works the same way, with `VERSION` in `cli/src/main.mjs`, and its earlier versions stay in `site/frozen/cli/`.
 
 ## Folders
 
@@ -63,6 +64,8 @@ Three more files are generated and committed. After changing their sources, rebu
 | `resolver/` | The reference resolver and its normative vectors |
 | `registry/` | Namespaces, extension values, generator types, motion |
 | `conformance/` | Test seeds, cases and the runner |
+| `cli/` | The avatar tool: starts, builds, shows and checks one avatar. `cli/avatar.mjs` is built from `cli/src/` and `conformance/rules.mjs`. No dependencies. |
+| `skills/make-an-avatar/` | The one agent skill here. `scripts/avatar.mjs` in it is a copy of `cli/avatar.mjs`, written by `npm run build:cli`. |
 | `component/` | `<as-avatar>`, the reference web component. No dependencies. |
 | `voice/` | `<as-talk>`, the reference player for talking avatars. Draft, no dependencies. |
 | `adapters/` | Stream adapters: agent SDK streams in, states out. No dependencies. |

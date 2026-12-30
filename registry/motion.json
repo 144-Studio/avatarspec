@@ -117,13 +117,13 @@
       "then": "hold"
     },
     "tilt": {
-      "transform": "rotate 0 → 3° toward the glance side",
+      "transform": "rotate 0 → 3° toward the glance side, or clockwise when the avatar has no glance side",
       "duration": 200,
       "easing": "easeOut",
       "then": "HOLD while the state lasts; it never returns on its own"
     },
     "tilt-6": {
-      "transform": "rotate 0 → 6° toward the glance side",
+      "transform": "rotate 0 → 6° toward the glance side, or clockwise when the avatar has no glance side",
       "duration": 200,
       "easing": "easeOut",
       "then": "HOLD while the mood lasts",

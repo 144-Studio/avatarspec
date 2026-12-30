@@ -40,6 +40,11 @@ test('the plain Markdown of a guide has full addresses for links, and its code i
   assert.equal(plainMarkdown('[a](../../SPEC.md#x)\n\n```md\n[a](../../SPEC.md#x)\n```\n', 'site/content/authors.md'), `[a](${SITE.origin}/spec/#x)\n\n\`\`\`md\n[a](../../SPEC.md#x)\n\`\`\`\n`);
 });
 
+test('"Make an avatar" gives the address of the checker of this version', () => {
+  const [version] = /(?<=^export const VERSION = ')[\d.]+/m.exec(read('cli/src/main.mjs'));
+  assert.deepEqual([...new Set(make.match(/avatar-\d[\w.]*\.mjs/g))], [`avatar-${version}.mjs`]);
+});
+
 test('the README and AGENTS.md lead to the guide', () => {
   for (const file of ['README.md', 'AGENTS.md']) assert.ok(linksIn(read(file)).includes('site/content/authors.md'), file);
 });

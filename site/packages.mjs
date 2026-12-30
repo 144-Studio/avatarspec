@@ -6,6 +6,7 @@
 // tools/, node_modules and every name starting with a dot (.git, .github) are never published. In a folder that is
 // published, a symbolic link or a file type not listed here is a problem and fails the build: add a type to
 // PACKAGE_TYPES when a package needs it.
+import { createHash } from 'node:crypto';
 import { lstatSync, readFileSync, readdirSync } from 'node:fs';
 import { extname, join } from 'node:path';
 
@@ -62,6 +63,21 @@ export function planPackages(root, isHeld) {
  * them, at the same paths. A file here never changes, and a package may not put another file at its address.
  */
 export const FROZEN = 'site/frozen';
+/**
+ * Every version of the avatar tool in cli/versions.json as { from, to }: the current one from cli/, and earlier ones from
+ * site/frozen/cli/. Throws when one is missing or isn't the file that was recorded, so a published address never changes.
+ */
+export function toolVersions(root) {
+  const current = /^\/\/ Avatar Spec tool (\d+\.\d+\.\d+)\./m.exec(readFileSync(join(root, 'cli/avatar.mjs'), 'utf8'))?.[1];
+  const recorded = JSON.parse(readFileSync(join(root, 'cli/versions.json'), 'utf8'));
+  if (!Object.hasOwn(recorded, current)) throw new Error(`cli/versions.json has no version ${current}: run npm run build:cli`);
+  return Object.entries(recorded).map(([version, hash]) => {
+    const to = `cli/avatar-${version}.mjs`, from = version === current ? 'cli/avatar.mjs' : `${FROZEN}/${to}`;
+    if (!isFile(join(root, from))) throw new Error(`${from} is missing: copy version ${version} of cli/avatar.mjs there, so its address keeps working`);
+    if (createHash('sha256').update(readFileSync(join(root, from))).digest('hex') !== hash) throw new Error(`${from} is not the file recorded for version ${version} in cli/versions.json`);
+    return { from, to };
+  });
+}
 export function planFrozen(root) {
   const plan = { files: [], problems: [] };
   if (!isFolder(join(root, FROZEN, 'packages'))) return plan;

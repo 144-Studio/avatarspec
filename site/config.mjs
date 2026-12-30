@@ -145,7 +145,8 @@ export const COPY = ['schema', 'packages', 'registry', 'examples', 'resolver', '
 
 // Single files copied as they are.
 // The Talking page loads the voice player's parts, and voice/dist/as-talk.js is the one file for other people's pages.
-export const COPY_FILES = ['component/as-avatar.js', 'voice/dist/as-talk.js',
+// cli/avatar.mjs is the avatar tool, one file to download. The build also serves each version under its own name.
+export const COPY_FILES = ['cli/avatar.mjs', 'component/as-avatar.js', 'voice/dist/as-talk.js',
   ...['as-talk', 'face', 'features', 'listener', 'listener-model', 'live', 'mouth', 'performance', 'sound', 'turn'].map((n) => `voice/${n}.js`)];
 
 // Copied files with no ending in their name, which a host would offer as a download: sent as plain text instead.

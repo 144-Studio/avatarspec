@@ -1131,6 +1131,9 @@ const { LiveCues, captionPages, cuesFromSound, cutShort } = M['live'];
 const { MODEL } = M['listener-model'];
 const { listening, outputDelay, quiet, silentHint, sounding } = M['sound'];
 
+const NO_SOUND = 'Playing without sound. To try the sound, press Pause, then Resume.', NOT_STARTED = 'The sound didn’t start. Press Play to try again.';
+const SLOW = 300; // ms a start may take before the button says "Loading"
+
 const CSS = `
 :host { display: block; color: inherit; font: inherit; }
 [hidden] { display: none !important; }
@@ -1152,7 +1155,7 @@ figcaption span { text-decoration: none; }
 button { font: inherit; min-width: 44px; min-height: 44px; padding: 8px 16px; border: 1px solid currentColor; border-radius: 10px; background: none; color: inherit; cursor: pointer; }
 button:focus-visible { outline: 3px solid var(--as-accent, #2a50b8); outline-offset: 2px; }
 button[aria-pressed="true"]::before { content: "✓ "; }
-button:disabled { opacity: .55; cursor: default; }
+button:disabled, button[aria-disabled="true"] { opacity: .55; cursor: default; }
 .note { text-align: center; min-height: 1.5em; margin: 8px 0 0; }
 .transcript { margin: 12px auto 0; max-width: 60ch; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -1181,6 +1184,7 @@ class AsTalk extends HTMLElement {
     };
     this.buttons.captions.setAttribute('aria-pressed', 'true');
     this.note = el('p', { className: 'note' });
+    this.note.setAttribute('role', 'status');
     this.log = el('div', { className: 'sr' });
     this.log.setAttribute('role', 'log');
     root.append(this.stage, el('div', { className: 'controls' }, ...Object.values(this.buttons)), this.captions, this.note, this.log); // the buttons stay beside the faces while no caption shows
@@ -1200,8 +1204,11 @@ class AsTalk extends HTMLElement {
     this.canvases = new Map();
     this.reducedQuery = matchMedia('(prefers-reduced-motion: reduce)');
     this.playing = false;
+    this.silent = false; // the browser's sound did not start: the file runs on the page's clock, with captions and mouths
     this.loads = 0; // files asked for so far: only the last one is shown, whichever arrives first
-    this.presses = 0; // a play() still getting ready gives up when this changes: after stop(), or another play()
+    this.presses = 0; // a play() still getting ready gives up when this changes: after stop(), or a live voice
+    this.pressed = -1; // which of them is getting ready now, if it is still the last
+    this.loading = false; // it takes long enough to say so
     this.opening = []; // the listen() calls that still wait for the browser's sound, each as how it counts: `listening` or `sounding`
     this.counts = null; // the same for the live voice it hears
     this.asked = 0; // listen() calls so far
@@ -1337,6 +1344,7 @@ class AsTalk extends HTMLElement {
   /** Milliseconds on the performance's clock: what is being heard now, not what was last scheduled. */
   get time() {
     if (!this.playing) return this.offset;
+    if (this.silent) return this.offset + performance.now() - this.startedAt;
     // The audio clock moves in steps of several ms, and the browser's guess at the speakers' delay jumps about. Follow
     // both smoothly on the page's own clock and never run backwards, or mouths come out short.
     const c = this.context, late = outputDelay(c) * 1000;
@@ -1355,9 +1363,17 @@ class AsTalk extends HTMLElement {
     return this.context.resume();
   }
 
-  /** Whether the browser's sound is running. Now and then a browser never answers: then this gives up, so that the page can say so. */
-  #started() {
-    return Promise.race([this.#open().then(() => true, () => false), new Promise((r) => { setTimeout(r, 3000, false); })]);
+  /** Whether the browser's sound is running. Now and then a browser never answers: then this gives up after `wait` ms. */
+  #started(wait) {
+    this.starting = this.#open().then(() => true, () => false);
+    return Promise.race([this.starting, new Promise((r) => { setTimeout(r, wait, false); })]);
+  }
+
+  /** Lets go of a sound that did not start, so the next press begins afresh, unless a live voice needs it. */
+  #drop() {
+    if (this.hearing || this.opening.length) return;
+    this.context?.close().catch(() => {});
+    this.context = null;
   }
 
   async #sound(u) {
@@ -1390,21 +1406,69 @@ class AsTalk extends HTMLElement {
     return this.sounds.get(key);
   }
 
-  /** Starts, or carries on after a pause. Only call it from a tap or a key: browsers keep sound off until then. */
+  /**
+   * Starts, or carries on after a pause. Only call it from a tap or a key: browsers keep sound off until then.
+   * If the sound does not start, the captions and the mouths run without it, and the next play() tries the sound again.
+   * While it gets ready, another play() changes nothing, so nobody makes the wait longer by pressing again.
+   */
   async play() {
     if (this.playing || !this.script) return;
-    const press = ++this.presses, wanted = () => press === this.presses;
+    if (this.pressed === this.presses) { this.#open().catch(() => {}); return; } // it may be the first real tap, which some browsers wait for
+    const press = this.pressed = ++this.presses, wanted = () => press === this.presses;
+    const slow = setTimeout(() => { if (wanted()) { this.loading = true; this.#buttons(); } }, SLOW);
+    try { await this.#play(wanted); } finally {
+      clearTimeout(slow);
+      if (wanted()) {
+        this.pressed = -1;
+        if (this.loading) { this.loading = false; this.#buttons(); } // nothing began
+      }
+    }
+  }
+
+  /** What was still getting ready comes too late. */
+  #giveUp() {
+    this.presses++;
+    this.loading = false;
+  }
+
+  async #play(wanted) {
     sounding(this);
     if (this.finished) this.#begin(this.script);
-    if (!(await this.#started())) {
+    const again = this.silent;
+    if (again && this.context?.state !== 'running') this.#drop();
+    this.silent = false;
+    const silent = !(await this.#started(again ? 1000 : 3000));
+    if (silent) {
       if (!wanted()) return;
-      if (!this.hearing && !this.opening.length) { quiet(this); this.context.close().catch(() => {}); this.context = null; } // the next press starts afresh, unless a live voice needs the sound
-      this.note.textContent = 'The sound didn’t start. Press Play to try again.';
+      if (!this.hearing && !this.opening.length) quiet(this);
+      if (navigator.userActivation?.hasBeenActive === false) { // nobody has touched the page yet, so the browser keeps the sound off: nothing begins by itself
+        this.#drop();
+        this.note.textContent = NOT_STARTED;
+        return;
+      }
+    } else this.#soundNote();
+    const { list, buffers, missing } = await this.#lines(silent);
+    if (!wanted()) return;
+    if (missing) this.note.textContent = 'Some of the sound didn’t play.'; // the mouths and captions still run
+    await this.#hear(list, buffers, wanted);
+    if (this.playing || !wanted()) return; // stopped, or pressed twice, while it was loading
+    if (silent) {
+      this.silent = true;
+      this.note.textContent = NO_SOUND;
+      this.startedAt = performance.now();
+      this.playing = true;
+      this.loading = false;
+      this.#buttons();
+      this.#late(wanted);
       return;
     }
-    if (this.note.textContent.startsWith('The sound didn’t start')) this.note.textContent = '';
+    this.#aloud(list, buffers);
+  }
+
+  /** The lines that have sound, and their sounds. Without sound, only lines with no mouth shapes of their own need theirs. */
+  async #lines(silent = false) {
     // One sound can be used many times, and each use costs as much as another sound: count uses, not names.
-    const lines = [...this.script.utterances.values()].filter((u) => u.audio), list = lines.slice(0, LIMITS.sounds);
+    const lines = [...this.script.utterances.values()].filter((u) => u.audio && !(silent && u.cues.length)), list = lines.slice(0, LIMITS.sounds);
     let used = 0, missing = lines.length > list.length;
     const buffers = (await Promise.all(list.map((u) => this.#sound(u).catch(() => null)))).map((s) => {
       used += s ? unpackedSize(s.buffer) : 0;
@@ -1412,10 +1476,16 @@ class AsTalk extends HTMLElement {
       missing = true;
       return null;
     });
-    if (!wanted()) return;
-    if (missing) this.note.textContent = 'Some of the sound didn’t play.'; // the mouths and captions still run
-    await this.#hear(list, buffers, wanted);
-    if (this.playing || !wanted()) return; // stopped, or pressed twice, while it was loading
+    return { list, buffers, missing };
+  }
+
+  /** The note about sound that did not start goes, once that is no longer so. */
+  #soundNote() {
+    if ([NO_SOUND, NOT_STARTED].includes(this.note.textContent)) this.note.textContent = '';
+  }
+
+  /** Plays the lines from `offset` on. */
+  #aloud(list, buffers) {
     this.note.textContent ||= silentHint();
     const c = this.context, t0 = c.currentTime + 0.06;
     this.out = new GainNode(c);
@@ -1433,8 +1503,22 @@ class AsTalk extends HTMLElement {
     this.startedAt = t0;
     this.latest = this.offset;
     this.ahead = NaN;
+    this.silent = false;
     this.playing = true;
+    this.loading = false;
     this.#buttons();
+  }
+
+  /** The browser was only slow: once its sound runs, and the lines are here, the file goes on with sound from where it is. */
+  async #late(wanted) {
+    if (!(await this.starting)) return;
+    const { list, buffers, missing } = await this.#lines();
+    if (!wanted() || !this.playing || !this.silent) return; // paused: the next play() has the sound
+    sounding(this);
+    this.#soundNote();
+    if (missing) this.note.textContent = 'Some of the sound didn’t play.';
+    this.offset = this.time;
+    this.#aloud(list, buffers);
   }
 
   /** Sound with no mouth shapes of its own: works them out, and puts them in the file as ordinary cues. */
@@ -1499,14 +1583,15 @@ class AsTalk extends HTMLElement {
     }
     this.after = performance.now();
     const names = talking.map(([id]) => this.faces.get(id).name).join(' and ');
-    this.note.textContent = `${names} stopped to listen. You heard ${(heard / 1000).toFixed(1)} seconds.`;
+    const seconds = (heard / 1000).toFixed(1);
+    this.note.textContent = `${names} stopped to listen${this.silent ? ` after ${seconds} seconds` : `. You heard ${seconds} seconds`}.`;
     this.#buttons();
     return { agents: talking.map(([id]) => id), heard, within: CLOSE_MS };
   }
 
   /** Back to the start, silent. */
   stop() {
-    this.presses++;
+    this.#giveUp();
     this.turn = this.asked;
     this.#silence(15);
     this.hearing?.stop(15);
@@ -1544,7 +1629,7 @@ class AsTalk extends HTMLElement {
     const voices = this.hearing ? [...this.opening, this.counts] : this.opening;
     if (voices.includes(listening)) { listening(this); return; }
     quiet(this, true);
-    if (voices.length || this.playing) sounding(this);
+    if (voices.length || (this.playing && !this.silent)) sounding(this);
   }
 
   #node(voice) {
@@ -1570,7 +1655,7 @@ class AsTalk extends HTMLElement {
 
   /** The file gives way to a live voice: its sound stops, and whoever was talking in it is cut off, playing or paused. */
   #endFile() {
-    this.presses++; // a play() still getting ready comes too late
+    this.#giveUp();
     this.#silence(40);
     const at = this.time;
     for (const { id, agent, end } of [...this.live.utterances.values()]) {
@@ -1606,6 +1691,7 @@ class AsTalk extends HTMLElement {
     this.#endLive();
     this.#endFile();
     this.offset = this.time;
+    this.silent = false;
     this.startedAt = c.currentTime;
     this.latest = this.offset;
     this.ahead = NaN;
@@ -1668,10 +1754,11 @@ class AsTalk extends HTMLElement {
   }
 
   #buttons() {
-    if (!this.playing && !this.hearing && !this.opening.length) quiet(this);
+    if (!this.playing && !this.loading && !this.hearing && !this.opening.length) quiet(this);
     const { play, interrupt, replay, save } = this.buttons;
-    play.textContent = this.playing ? 'Pause' : this.finished ? 'Play again' : this.offset > 0 ? 'Resume' : 'Play';
+    play.textContent = this.loading ? 'Loading' : this.playing ? 'Pause' : this.finished ? 'Play again' : this.offset > 0 ? 'Resume' : 'Play';
     play.disabled = !this.script || Boolean(this.hearing); // a live voice cannot be paused here
+    play.setAttribute('aria-disabled', String(this.loading)); // not `disabled`, which would take the keyboard's place on the page away
     interrupt.disabled = !this.playing;
     replay.disabled = save.disabled = this.playing || !(this.finished || this.offset > 0);
     this.dispatchEvent(new Event('change'));
@@ -1691,6 +1778,7 @@ class AsTalk extends HTMLElement {
         this.playing = false;
         this.finished = true;
         this.after = performance.now(); // a saved session that ends in an interruption still shows the reaction
+        this.#soundNote(); // it names buttons that are gone now
         this.#buttons();
         this.dispatchEvent(new Event('ended'));
       }

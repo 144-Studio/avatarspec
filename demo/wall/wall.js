@@ -164,9 +164,9 @@ function frame() {
 let whole, answer, base, answered = false, waiting = false, trouble = false, trying = false; // trouble: the conversation did not load
 const [word, key] = act.children;
 function label(s) {
-  const cutting = talk.playing || waiting, text = trying ? 'Loading' : trouble ? 'Try again' : cutting ? 'Cut in' : talk.finished ? 'Hear it again' : talk.offset > 0 ? 'Resume' : 'Hear Juno';
+  const loading = trying || talk.loading, cutting = !loading && (talk.playing || waiting), text = loading ? 'Loading' : trouble ? 'Try again' : cutting ? 'Cut in' : talk.finished ? 'Hear it again' : talk.offset > 0 ? 'Resume' : 'Hear Juno';
   if (word.textContent !== text) { word.textContent = text; key.hidden = !cutting; }
-  const idle = String(trying || (startled && !waiting && !s.talking)); // it has stopped already, or is loading
+  const idle = String(loading || (startled && !waiting && !s.talking)); // it has stopped already, or is loading
   if (act.getAttribute('aria-disabled') !== idle) act.setAttribute('aria-disabled', idle);
   const pausable = started && talk.playing && !waiting; // whenever the big button starts the sound, it is the only one that does
   if (play.hidden === pausable) {
@@ -196,7 +196,7 @@ async function cutIn() {
   answered = waiting = true;
   const { textContent: said } = talk.note;
   await new Promise((r) => { setTimeout(r, PAUSE - 10 - (performance.now() - at)); }); // starting takes the player a moment
-  try { await swap(answer); talk.note.textContent = said; await talk.play(); } finally { waiting = false; }
+  try { await swap(answer); talk.note.textContent = said; await talk.play(); if (talk.silent) talk.note.textContent = said; } finally { waiting = false; }
 }
 
 /** On a small screen part of the wall can be out of view: bring in the button, all five bodies and the captions. */

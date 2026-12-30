@@ -8,6 +8,7 @@ The machine-readable conformance cases for Avatar Spec 0.1, the 1,000 test seeds
 |---|---|
 | `seeds.json` | The 1,000 test seeds of SPEC.md §7.3 rule (a) and §9.1. Seed *i* (*i* = 0 to 999, in order) is the first 16 hex characters of sha256(`"avatarspec-conformance-0.1:"` + *i*), *i* in decimal. The first 16 are the **sample seeds** used by the cases judged by eye. |
 | `tools/make-seeds.mjs` | Regenerates `seeds.json` byte-identically: `node conformance/tools/make-seeds.mjs`. |
+| `initials.json` | Names, and the initial a host draws for each when a package has `renderer.initial` (SPEC.md §7.10, experimental). For a host's own tests: the runner does not use it. |
 | `cases/*.json` | The cases, one file per area (below). |
 | `run.mjs` | The runner. |
 

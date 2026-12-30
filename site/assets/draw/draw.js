@@ -18,6 +18,14 @@ let tries = 0;
 // A browser may remember that a script failed to load, so a second try asks for a new address.
 const library = once(() => import(tries++ ? `${LIBRARY}?try=${tries}` : LIBRARY));
 
+const LETTER = /(?!\p{Default_Ignorable_Code_Point})[\p{Lu}\p{Ll}\p{Lt}\p{Lo}\p{Nd}]/u;
+/** The initial of a name: one letter or digit, as a capital, or "-" for a name that has neither (SPEC.md §7.10). */
+export function initialOf(name) {
+  const first = String(name ?? '').normalize('NFKC').match(LETTER)?.[0];
+  if (!first) return '-';
+  return /\p{Script=Georgian}/u.test(first) ? first : String.fromCodePoint(first.toUpperCase().codePointAt(0));
+}
+
 const hashes = new Map();
 /** sha256 of the name exactly as given, in hex: what the packages' own sample folders are named after. */
 export async function seedOf(name) {
@@ -59,7 +67,17 @@ export function drawer(id) {
       if (!/^[a-z0-9-]+\.definition\.json$/.test(renderer.definition) || !integrity?.[renderer.definition]) throw new Error(`draw: ${id} has no checked definition`);
       return { renderer, style: await json(base + renderer.definition, integrity[renderer.definition]) };
     })()]);
-    return { Avatar, renderer, style: new Style(style) };
+    const own = new Map();
+    /** The style that draws this name: the same for every name, unless the package writes the name's initial. */
+    const styleOf = (name) => {
+      const letter = renderer.initial === 'name' ? initialOf(name) : null;
+      if (!own.has(letter)) {
+        if (own.size > 100) own.clear();
+        own.set(letter, new Style(letter === null ? style : JSON.parse(JSON.stringify(style), (k, v) => (v?.type === 'variable' && v.name === 'initial' ? letter : v))));
+      }
+      return own.get(letter);
+    };
+    return { Avatar, renderer, styleOf };
   });
 
   /**
@@ -69,7 +87,7 @@ export function drawer(id) {
    *   parts        a drawing to use for a part, such as { mouth: 'open' }: only parts the package's states change
    */
   async function draw(name, state = 'idle', { still = calm.matches, transparent = false, parts = {} } = {}) {
-    const { Avatar, renderer, style } = await ready();
+    const { Avatar, renderer, styleOf } = await ready(), style = styleOf(name);
     if (!Object.hasOwn(renderer.expressions, state)) throw new Error(`draw: ${id} has no such state`);
     const options = { ...renderer.options, ...renderer.expressions[state] };
     if (still) for (const key of Object.keys(options)) if (key.endsWith('Animation')) delete options[key];

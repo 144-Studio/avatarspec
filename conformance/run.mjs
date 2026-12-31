@@ -370,8 +370,11 @@ function selfChecks() {
       return Buffer.concat([start, chunk('IDAT', Buffer.alloc(Math.max(0, n - start.length - 24))), chunk('IEND', Buffer.alloc(0))]);
     };
     const actl = Buffer.alloc(8, 1);
+    // An APNG's chunks before its IDAT: acTL, then one fcTL for each frame, which shows for num/den seconds.
+    const frames = (n, num, den) => { const f = Buffer.alloc(26); f.writeUInt16BE(num, 20); f.writeUInt16BE(den, 22); return [['acTL', actl], ...Array(n).fill(['fcTL', f])]; };
     // A WebP of n bytes: VP8X with the animation flag as given, or a simple VP8 still whose data holds the bytes ANIM.
-    const webp = (width, n, kind) => {
+    // `ms` is how long each frame of an animated one shows.
+    const webp = (width, n, kind, ms = [1000]) => {
       const b = Buffer.alloc(n);
       b.write('RIFF', 0, 'latin1');
       b.writeUInt32LE(n - 8, 4);
@@ -387,6 +390,8 @@ function selfChecks() {
         b[20] = kind === 'animated' ? 0x02 : 0;
         b.writeUIntLE(width - 1, 24, 3);
         b.writeUIntLE(width - 1, 27, 3);
+        b.writeUInt32LE(10, 16);
+        if (kind === 'animated') ms.forEach((x, i) => { const at = 30 + 24 * i; b.write('ANMF', at, 'latin1'); b.writeUInt32LE(16, at + 4); b.writeUIntLE(x, at + 20, 3); });
       }
       return b;
     };
@@ -497,6 +502,15 @@ function selfChecks() {
       ['a sample of another size than its name says fails', (m, f) => samples(m, f, 10_000, named(512))],
       ['an SVG over 128 KB fails', (m, f) => { f['idle.svg'] = Buffer.alloc(128_001, ' '); }],
       ['a loop over 512 KiB fails', (m, f) => { l1(m, { idle: 'l.webp' }); f['l.webp'] = webp(256, 512 * 1024 + 1, 'animated'); }],
+      ['a loop over 5 s fails', (m, f) => { l1(m, { idle: 'l.webp' }); f['l.webp'] = webp(256, 1_000, 'animated', [2500, 2501]); }],
+      ['an APNG loop over 5 s fails', (m, f) => { l1(m, { idle: 'l.apng' }); f['l.apng'] = png(256, 1_000, frames(2, 26, 10)); }],
+      ['a loop over 512 px fails', (m, f) => { l1(m, { idle: 'l.webp' }); f['l.webp'] = webp(513, 1_000, 'animated'); }],
+      ['a loop of one still page over 512 px fails', (m, f) => { l1(m, { idle: 'l.webp' }); f['l.webp'] = webp(513, 1_000, 'page'); }],
+      ['a loop over 30 frames a second at 129 px fails', (m, f) => { l1(m, { idle: 'l.webp' }); f['l.webp'] = webp(129, 1_000, 'animated', Array(30).fill(32)); }],
+      ['a loop over 60 frames a second at 128 px fails', (m, f) => { l1(m, { idle: 'l.webp' }); f['l.webp'] = webp(128, 2_000, 'animated', Array(60).fill(15)); }],
+      ['a short loop that repeats too fast fails', (m, f) => { l1(m, { idle: 'l.apng' }); f['l.apng'] = png(256, 1_000, frames(4, 1, 50)); }],
+      ['a loop whose frames cannot be read fails', (m, f) => { l1(m, { idle: 'l.webp' }); f['l.webp'] = webp(256, 1_000, 'animated', []); }],
+      ['a sample loop over 5 s fails', (m, f) => samples(m, f, 10_000, (x, y, idx) => { x.urls.L1 = 'https://example.com/packages/probe/samples/{hash}/{mode}.webp'; y['samples/a/idle.webp'] = webp(256, 1_000, 'animated', [6000]); idx.files['idle.webp'] = sha256Hex(y['samples/a/idle.webp']); })],
       ['an L1 set over 2 MB fails', (m, f) => { l1(m, {}); for (let i = 0; i < 5; i++) { m.assets.L1.files[`x-${i}`] = `l${i}.webp`; f[`l${i}.webp`] = webp(256, i === 4 ? 400_001 : 400_000, 'animated'); } }],
       ['a Lottie file over 64 KB fails', (m, f) => { l1(m, { idle: 'l.json' }); f['l.json'] = Buffer.alloc(64_001, ' '); }],
       ['Lottie files over 2 MB in an L1 set fail', (m, f) => { l1(m, {}); for (let i = 0; i < 32; i++) { m.assets.L1.files[`x-${i}`] = `l${i}.json`; f[`l${i}.json`] = Buffer.alloc(62_501, ' '); } }],
@@ -521,7 +535,12 @@ function selfChecks() {
       ['a JPEG still of 20 KB at 64 px', (m, f) => { m.assets.L0.formats = ['image/png', 'image/jpeg']; m.assets.L0.files.glad = 'glad.jpg'; f['glad.jpg'] = jpeg(64, 20_000); }],
       ['small L0 stills whose data spells acTL or ANIM are stills', (m, f) => { m.assets.L0.formats.push('image/webp'); f['idle.png'] = png(64, 10_000, [['tEXt', Buffer.from('acTL', 'latin1')]]); f['idle.webp'] = webp(64, 10_000, 'still'); }],
       ['a small L0 still with acTL after its IDAT is a still', (m, f) => { const b = png(64, 1_000); f['idle.png'] = Buffer.concat([b.subarray(0, b.length - 12), chunk('acTL', actl), b.subarray(b.length - 12)]); }],
-      ['an APNG with acTL before IDAT is a loop', (m, f) => { l1(m, { idle: 'l.apng' }); f['l.apng'] = png(64, 512 * 1024, [['acTL', actl]]); }],
+      ['an APNG with acTL before IDAT is a loop', (m, f) => { l1(m, { idle: 'l.apng' }); f['l.apng'] = png(64, 512 * 1024, frames(1, 1, 1)); }],
+      ['a loop of exactly 5 s at 512 px and 30 frames a second', (m, f) => { l1(m, { idle: 'l.apng' }); f['l.apng'] = png(512, 10_000, frames(150, 1, 30)); }],
+      ['30 frames a second in whole milliseconds', (m, f) => { l1(m, { idle: 'l.webp' }); f['l.webp'] = webp(512, 2_000, 'animated', Array(30).fill(33)); }],
+      ['60 frames a second at 128 px', (m, f) => { l1(m, { idle: 'l.webp' }); f['l.webp'] = webp(128, 2_000, 'animated', Array.from({ length: 60 }, (_, i) => (i % 3 ? 17 : 16))); }],
+      ['a fast part in a loop with a pause, which only the avatar tool warns about', (m, f) => { l1(m, { idle: 'l.webp' }); f['l.webp'] = webp(256, 2_000, 'animated', [...Array(40).fill(20), 3000]); }],
+      ['a loop of one still page', (m, f) => { l1(m, { idle: 'l.webp' }); f['l.webp'] = webp(512, 1_000, 'page'); }],
       ['20 unlisted stills of exactly 2 MB', (m, f) => listed(m, f, 20, 'e', '.png', () => png(256, 100_000))],
       ['a raster of 2048 px', (m, f) => { m.assets.L0.files.glad = 'glad.png'; f['glad.png'] = png(2048, 90_000); }],
       ['a still with the pixels its name says', (m, f) => sized(m, f, 64, 64)],

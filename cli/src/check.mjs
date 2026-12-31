@@ -5,11 +5,11 @@ import { lstatSync, readdirSync, realpathSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { motion, schema } from '../../conformance/manifest-schema.mjs';
 import {
-  BUDGET, FORMAT_EXT, PACKAGE_DOC, READ_LIMIT, definitionProblems, diskTree, extOf, fileReferences, has, hostMotionProblems, isObj, kb,
+  BUDGET, FORMAT_EXT, PACKAGE_DOC, READ_LIMIT, averageRate, burstRate, definitionProblems, diskTree, extOf, fileReferences, frameLimit, has, hostMotionProblems, isObj, kb,
   mouthFile, mouthProblems, rasterFacts, safePath, siblingWith, sriEntries, svgProblems, sweepTree, templateRule,
 } from '../../conformance/rules.mjs';
 import { placeOf, shapeProblems } from './shape.mjs';
-import { clean, closest, listed, quote } from './text.mjs';
+import { clean, closest, inWords, listed, quote } from './text.mjs';
 
 export const MANIFEST_LIMIT = 1_000_000; // bytes of avatar.json
 const MAX_FILES = 50_000;
@@ -46,6 +46,10 @@ const ADVICE = [
   [/still .* over 100 KB/, 'at most 100 KB for a picture over 64 px wide', 'Compress the PNG, or use fewer colors.', '§8.4'],
   [/core states .* over 512 KB/, 'at most 512 KB for the eight states together, per format', 'Make the largest pictures smaller.', '§8.4'],
   [/loop .* over 512 KiB/, 'at most 512 KiB for a loop', 'Use fewer frames or colors, or a smaller picture.', '§8.4'],
+  [/loop canvas .* over 512 px/, 'at most 512 px on a side for a loop', 'Export the loop again at 512 px or smaller.', '§8.4'],
+  [/loop lasts .* over 5 s/, 'at most 5 seconds for one pass', 'Use fewer frames, or show each one for less time.', '§7.4'],
+  [/loop runs at/, 'at most 30 frames a second, or 60 when the loop is 128 px or smaller', 'Use fewer frames, and show each one for longer.', '§8.4'],
+  [/frames of this loop/, 'an animated WebP or APNG with its frames in it', 'Export the loop again.', '§7.4'],
   [/its name says/, 'a square picture of the size in its name', 'Make the PNG again at that size, or rename it.', '§7.4'],
   [/over 2048 px/, 'at most 2048 px on a side', 'Make the picture smaller.', '§8.4'],
   [/L0 still is animated/, 'a picture that doesn’t move', 'Use one frame here. Moving pictures go under assets.L1.', '§6.1'],
@@ -196,6 +200,7 @@ export function checkFolder(folder) {
           COMPUTER_FILES.has(path.split('/').pop()) ? 'Delete it. Your computer made it.' : 'Name it in avatar.json, or move it out of this folder.', '§7.4');
       }
     }
+    loops(m, files, root, r.loops, error, warn);
     for (const text of r.budget) {
       // A file that nothing uses has been reported already, and so has an SVG too big to read.
       const [at, words] = splitFile(text, files);
@@ -223,7 +228,7 @@ function states(m, files, root, error, warn) {
   const meant = new Set(Object.keys(set.files).filter((k) => !NAMES.includes(k)).map((k) => closest(k, NAMES)));
   const none = STATES.filter((s) => !has(set.files, s) && !meant.has(s));
   if (none.includes('idle')) error('state-missing', at, 'There is no picture for idle.', 'at least idle, which the other states fall back to', 'Add "idle" with its file.', '§6.1');
-  else if (none.length && m.kind !== 'generator') warn('state-missing', at, `There is no picture for ${none.join(', ')}. Apps will show the idle picture.`, 'one picture for each of the eight states', 'Draw the missing ones, and add them here.', '§6.1');
+  else if (none.length && m.kind !== 'generator') warn('state-missing', at, `There is no picture for ${inWords(none)}. Apps will show the idle picture.`, 'one picture for each of the eight states', 'Draw the missing ones, and add them here.', '§6.1');
   for (const [mode] of named) {
     if (NAMES.includes(mode) || EXTENSION.test(mode)) continue;
     const near = closest(mode, NAMES);
@@ -267,6 +272,38 @@ function states(m, files, root, error, warn) {
   for (const [f, paths] of noFormat) warn('format-missing', 'avatar.json, assets.L0.formats', `The list has ${quote(f)}, but ${listed([...paths].map((x) => quote(x)))} ${paths.size === 1 ? 'isn’t' : 'aren’t'} here.`, 'a file for every format you list', 'Make the files, or take the format out of the list. Keep "image/png", which 0.1 requires.', '§7.4');
   if (vectorOnly && !anyPng) warn('svg-only', 'avatar.json, assets.L0', 'This avatar has no PNG. Some apps can’t show SVG, so they may show nothing.', 'PNGs at 64 and 512 px beside each SVG', 'Make them, and list both sizes under "sizes".', '§7.9');
   if (tooFew.size) error('png-sizes', 'avatar.json, assets.L0', `There is no PNG at both 64 and 512 px for ${[...tooFew].join(', ')}, and no SVG.`, 'a PNG at 64 px and at 512 px for each state, or an SVG', 'Make idle-64.png and idle-512.png, and so on, and list both sizes under "sizes". Add a copy named idle.png, and name that one in "files".', '§6.1');
+}
+
+/** The loops of an avatar that says it is animated. sweepTree holds each one to the limits; these are about the set. */
+function loops(m, files, root, found, error, warn) {
+  const names = (list) => listed(list.map((l) => quote(l.rel)));
+  if (Array.isArray(m.levels) && m.levels.includes('L1')) {
+    const set = isObj(m.assets) && isObj(m.assets.L1) && isObj(m.assets.L1.files) ? m.assets.L1.files : {};
+    const gone = Object.values(set).flat().some((p) => safePath(root, p) && !files.has(p)); // reported as missing
+    const broken = Object.values(set).flat().some((p) => typeof p === 'string' && ['.webp', '.apng'].some((x) => files.has(siblingWith(p, x)))); // reported by the limits
+    if (!found.length && !gone && !broken) {
+      const say = ['loops-missing', 'avatar.json, levels', 'The list has "L1", which is for moving pictures, but there is no animated WebP or APNG here.', 'an animated WebP or APNG for each of the eight states', 'Add the loops under assets.L1, or take "L1" out of the list.', '§6.1'];
+      if (m.kind === 'instance') error(...say);
+      else if (isObj(m.renderer) && m.renderer.type === 'module') warn(...say);
+    } else if (m.kind === 'instance' && !gone && found.length) {
+      const none = STATES.filter((s) => !found.some((l) => l.modes.has(s)));
+      // An app at L0 shows the state's own still. Without one, the state falls back to idle (§7.4).
+      const stills = isObj(m.assets) && isObj(m.assets.L0) && isObj(m.assets.L0.files) ? m.assets.L0.files : {};
+      const drawn = none.filter((s) => [stills[s] ?? []].flat().some((p) => files.has(p))), bare = none.filter((s) => !drawn.includes(s));
+      const badged = bare.filter((s) => ['needs-you', 'error', 'offline'].includes(s));
+      const say = [];
+      if (drawn.length) say.push(`There is no loop for ${inWords(drawn)}. Apps can show ${drawn.length === 1 ? 'its still picture' : 'their still pictures'} instead.`);
+      if (bare.length) say.push(`There is no loop for ${inWords(bare)}.${bare.includes('idle') ? '' : ` Apps will show idle instead${badged.length ? `, with their own badge for ${inWords(badged)}` : ''}.`}`);
+      if (none.length) warn('loop-missing', 'avatar.json, assets.L1.files', say.join(' '), 'one loop for each of the eight states', 'Make the missing ones, and add them here.', '§6.1');
+    }
+  }
+  if (found.length && found.every((l) => l.ms && l.ms.length < 2)) warn('loops-still', 'avatar.json, assets.L1', 'None of the loops here move: each one has a single frame.', 'loops with more than one frame, at least for the states that move', 'Export them again with all their frames, or take "L1" out of levels.', '§6.1');
+  const lasting = (l) => [...l.modes].some((x) => NAMES.includes(x) && !schema.$defs.coreEvent.enum.includes(x));
+  const ends = found.filter((l) => l.ms?.length > 1 && l.plays > 0 && lasting(l));
+  if (ends.length) warn('loop-stops', 'avatar.json, assets.L1.files', `${ends.length === 1 ? 'A loop stops' : `${ends.length} loops stop`} by ${ends.length === 1 ? 'itself' : 'themselves'}: ${names(ends)}.`, 'a loop for a state or a mood that repeats without end', 'Export it again with a loop count of 0, which means forever.', '§7.4');
+  // One that is too fast as a whole is a problem already.
+  const bursts = found.filter((l) => l.ms && burstRate(l.ms, frameLimit(l.side)) && !averageRate(l.ms, frameLimit(l.side)));
+  if (bursts.length) warn('loop-burst', 'avatar.json, assets.L1.files', `${bursts.length === 1 ? 'A loop has a part that runs' : `${bursts.length} loops have a part that runs`} too fast: ${names(bursts)}.`, 'at most 30 frames in any second, or 60 when the loop is 128 px or smaller', 'Use fewer frames there, and show each one for longer.', '§8.4');
 }
 
 /** Whether a generator has a picture for apps that can't run its renderer: true, false after a warning, or null if unknown. */
@@ -352,7 +389,7 @@ function finish(m, errors, warnings, samplesElsewhere = false, stillUnknown = fa
     'Whether the states look different, and fit what they mean. Open every picture at 16, 24, 64 and 512 px, on a light and a dark background.',
     'Whether every picture opens and shows what you meant.',
   ];
-  if (levels.includes('L1')) notChecked.push('Movement: whether every state has a loop, whether loops are smooth, how long they are, and how often they flash.');
+  if (levels.includes('L1')) notChecked.push(`Movement: ${m.kind === 'generator' ? 'whether every state has a loop, ' : ''}whether loops are smooth, and how often they flash.`);
   if (levels.includes('L2')) notChecked.push('The 2D body: its clips, its directions and how it moves.');
   if (levels.includes('L3')) notChecked.push('The 3D model: its skeleton, its clips and how it moves.');
   if (isObj(m) && m.kind === 'generator') notChecked.push('What the generator draws for other names.');

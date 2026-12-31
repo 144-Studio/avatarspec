@@ -744,6 +744,7 @@
   "/brand/social-card.png",
   "/brand/tokens.css",
   "/cli/avatar-0.1.0.mjs",
+  "/cli/avatar-0.1.1.mjs",
   "/cli/avatar.mjs",
   "/component/as-avatar.js",
   "/conformance/README.md",

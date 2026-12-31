@@ -28,6 +28,14 @@ The short version:
    node avatar-0.1.1.mjs preview my-avatar
    ```
 
+**Working with a coding agent?** Give it the [`make-an-avatar` skill](https://github.com/144-Studio/avatarspec/tree/avatar-tool-v0.1.1/skills/make-an-avatar). It teaches these steps and carries its own copy of the tool:
+
+```sh
+npx skills add '144-Studio/avatarspec#avatar-tool-v0.1.1' -s make-an-avatar
+```
+
+[`skills`](https://github.com/vercel-labs/skills) is another project’s installer. It tells skills.sh, its directory, which skill was installed, for which agents, and which agent ran it. It also asks skills.sh whether the skill has known security warnings. To switch both off on macOS or Linux, put `DISABLE_TELEMETRY=1` in front of the command.
+
 You can also do each step by hand. The rest of this page says how.
 
 ## What a package is

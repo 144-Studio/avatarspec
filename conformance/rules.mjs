@@ -459,7 +459,7 @@ export function stringsIn(value, out = []) {
 // The closed list of root documents: README, LICENCES, LICENSE, THIRD-PARTY or VENDOR as .md or .txt, and checks.json.
 export const PACKAGE_DOC = /^(avatar\.json|checks\.json|(README|LICENCES|LICENSE|THIRD-PARTY|VENDOR)\.(md|txt))$/i;
 export const FORMAT_EXT = { 'image/png': '.png', 'image/apng': '.apng', 'image/webp': '.webp', 'image/jpeg': '.jpg', 'image/svg+xml': '.svg', 'image/gif': '.gif', 'image/avif': '.avif', 'application/json': '.json', 'application/json+lottie': '.json', 'application/zip+dotlottie': '.lottie', 'application/x-rive': '.riv' };
-export const BUDGET = { stillSmall: 20_000, stillLarge: 100_000, svg: 128_000, l0Set: 512_000, l0All: 2_000_000, loop: 512 * 1024, lottie: 64_000, l1Package: 2_000_000, l1Clips: 12, atlas: 2_000_000, machine: 50_000, mouth: 128_000, unlisted: 2_000_000, side: 2048 };
+export const BUDGET = { stillSmall: 20_000, stillLarge: 100_000, svg: 128_000, l0Set: 512_000, l0All: 2_000_000, loop: 512 * 1024, loopSide: 512, loopMs: 5000, lottie: 64_000, l1Package: 2_000_000, l1Clips: 12, atlas: 2_000_000, machine: 50_000, mouth: 128_000, unlisted: 2_000_000, side: 2048 };
 export const L3_DOWNLOAD = { lite: 5_000_000, standard: 10_000_000, rich: 50_000_000 }; // by budget.L3.tier
 export const MODEL_EXT = ['.glb', '.gltf', '.vrm', '.vrma']; // a model, its variants and its animation files
 // The raster extensions and the format their bytes must be. GIF and AVIF are formats of no L0 or L1 set and the
@@ -529,6 +529,71 @@ export function rasterFacts(b) {
   if (b.length >= 6 && /^GIF8[79]a$/.test(b.toString('latin1', 0, 6))) return { kind: 'gif' };
   if (b.length >= 12 && b.toString('latin1', 4, 8) === 'ftyp' && /^avi[fs]$/.test(b.toString('latin1', 8, 12))) return { kind: 'avif' };
   return null;
+}
+
+/**
+ * The frames of an animated WebP or APNG, read from its whole file without a decoder: { ms, plays }, where ms lists how
+ * long each frame shows and plays is how many times the file asks to run (0 = without end). WebP: the ANMF and ANIM
+ * chunks. PNG: the fcTL and acTL chunks. Null when it holds no frame that can be read.
+ */
+export function loopFacts(b, kind) {
+  const ms = [];
+  let plays = 0;
+  if (kind === 'webp') {
+    for (let at = 12; at + 8 <= b.length;) {
+      const type = b.toString('latin1', at, at + 4), size = b.readUInt32LE(at + 4);
+      if (!/^[ -~]{4}$/.test(type)) break;
+      if (type === 'ANIM' && size >= 6 && at + 14 <= b.length) plays = b.readUInt16LE(at + 12);
+      if (type === 'ANMF' && size >= 16 && at + 24 <= b.length) ms.push(b.readUIntLE(at + 20, 3));
+      at += 8 + size + (size & 1);
+    }
+  } else if (kind === 'png') {
+    for (let at = 8; at + 8 <= b.length;) {
+      const size = b.readUInt32BE(at), type = b.toString('latin1', at + 4, at + 8);
+      if (!/^[A-Za-z]{4}$/.test(type) || type === 'IEND') break;
+      if (type === 'acTL' && size >= 8 && at + 16 <= b.length) plays = b.readUInt32BE(at + 12);
+      if (type === 'fcTL' && size >= 26 && at + 34 <= b.length) ms.push(1000 * b.readUInt16BE(at + 28) / (b.readUInt16BE(at + 30) || 100));
+      at += 12 + size;
+    }
+  }
+  return ms.length ? { ms, plays } : null;
+}
+/** The frames a second a loop may show at this many pixels (SPEC.md §8.4). */
+export const frameLimit = (side) => (side <= 128 ? 60 : 30);
+/** Whether n frames in this time are over the limit. A file may round a frame down to whole milliseconds: 33 ms counts as 30 a second, and 16 ms as 60. */
+const tooFast = (n, time, limit) => time < n * Math.floor(1000 / limit) - 0.5;
+/** The frame rate of a whole loop, when it is over `limit`, else null. */
+export function averageRate(ms, limit) {
+  const total = ms.reduce((n, x) => n + x, 0);
+  return ms.length > 1 && tooFast(ms.length, total, limit) ? 1000 * ms.length / Math.max(total, 1) : null;
+}
+/**
+ * The frame rate of the fastest second of a loop, when it is over `limit`, else null. It looks at every run of `limit`
+ * frames, over the point where the loop starts again too, so a pause elsewhere doesn't hide a fast part.
+ */
+export function burstRate(ms, limit) {
+  if (ms.length < 2) return null;
+  let run = 0, least = Infinity;
+  for (let i = 0; i < ms.length + limit; i++) {
+    run += ms[i % ms.length];
+    if (i >= limit) run -= ms[(i - limit) % ms.length];
+    if (i >= limit - 1) least = Math.min(least, run);
+  }
+  return tooFast(limit, least, limit) ? 1000 * limit / Math.max(least, 1) : null;
+}
+/** One loop against the canvas, time and frame rate of SPEC.md §8.4. `frames` is what loopFacts read. */
+export function loopProblems(rel, facts, frames) {
+  const problems = [];
+  const side = Math.max(facts.width, facts.height);
+  // Over 2048 px is reported for every raster.
+  if (side > BUDGET.loopSide && side <= BUDGET.side) problems.push(`${rel}: loop canvas is ${facts.width} × ${facts.height} px, over 512 px on a side`);
+  if (!facts.animated) return problems; // a loop that holds one frame may be a single still page
+  if (!frames) return [...problems, `${rel}: the frames of this loop can’t be read`];
+  const total = frames.ms.reduce((n, x) => n + x, 0);
+  if (Math.round(total) > BUDGET.loopMs) problems.push(`${rel}: one pass of the loop lasts ${(total / 1000).toFixed(total < 5100 ? 3 : 1)} s, over 5 s`);
+  const limit = frameLimit(side), fps = averageRate(frames.ms, limit);
+  if (fps) problems.push(`${rel}: loop runs at ${Math.round(fps)} frames a second at ${side} px, over ${limit}`);
+  return problems;
 }
 
 export const isImage = (p) => extOf(p) === '.svg' || Object.hasOwn(RASTER_EXT, extOf(p));
@@ -718,7 +783,7 @@ export function outsideSetProblems(m, tree, outside, indexFiles) {
  * its set's sizes, or the {size} of urls.L0, has exactly that many pixels on each side. Returns the problems of each check, the notes, and how many sets and other files were measured.
  */
 export function sweepTree(m, tree, pkgRoot, coreStates, coreEvents) {
-  const out = { links: [], orphans: [], index: [], budget: [], notes: [], uncapped: [], sets: 0, others: 0, indexed: 0, indexSets: 0 };
+  const out = { links: [], orphans: [], index: [], budget: [], notes: [], uncapped: [], loops: [], sets: 0, others: 0, indexed: 0, indexSets: 0 };
   for (const rel of tree.links) out.links.push(`${rel} is a symbolic link; packages carry files, not links`);
   for (const rel of tree.others) out.links.push(`${rel} is neither a file nor a folder`);
   const onDisk = [...tree.files.keys()];
@@ -823,9 +888,19 @@ export function sweepTree(m, tree, pkgRoot, coreStates, coreEvents) {
     const { problem, facts } = fileBudget({ rel, size: entry.size, head: entry.head, role: role.get(rel) ?? (rel === atlas ? 'atlas' : 'any') });
     if (problem) out.budget.push(problem);
     if (facts) measured.set(rel, facts);
+    if (facts?.loop) {
+      // A loop over its byte cap has failed already, so its frames are not read, and ms is null.
+      const read = entry.size <= BUDGET.loop;
+      const frames = read && facts.animated ? loopFacts(entry.read(), facts.kind) : null;
+      if (read) out.budget.push(...loopProblems(rel, facts, frames));
+      out.loops.push({ rel, side: Math.max(facts.width, facts.height), ms: read ? frames?.ms ?? [] : null, plays: frames?.plays ?? 0 });
+    }
     if (facts && Math.max(facts.width, facts.height) > BUDGET.side) out.budget.push(`${rel}: ${facts.width} × ${facts.height} px is over 2048 px on a side`);
     if (!role.has(rel)) out.others += 1;
   }
+  const modesOf = new Map(); // file → the states, moods and events it is for
+  for (const f of sets.flatMap((s) => s.files)) modesOf.set(f.rel, (modesOf.get(f.rel) ?? new Set()).add(f.mode));
+  for (const l of out.loops) l.modes = modesOf.get(l.rel) ?? new Set();
   const sized = (s) => s.files.map((f) => ({ ...f, size: tree.files.get(f.rel).size }));
   for (const s of sets) out.budget.push(...setBudgetProblems(s.label, sized(s), measured, coreStates, coreEvents, out.notes));
   const wrongSize = new Set();

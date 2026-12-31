@@ -30,6 +30,7 @@ function broken(edit, { rehash = false } = {}) {
   else save(dir, m);
   return dir;
 }
+const STATES = ['idle', 'listening', 'thinking', 'working', 'speaking', 'needs-you', 'error', 'offline'];
 const ids = (list) => [...new Set(list.map((f) => f.id))].sort();
 /** The one finding with this id, after checking that every part of it is filled in. */
 function only(list, id) {
@@ -131,7 +132,7 @@ test('a generator without a still: a warning, unless each sample avatar lists on
   assert.deepEqual([demo.conforms, about(demo)], [true, [[NONE], false]]);
   assert.match(only(demo.warnings, 'generator-still').fix, /We plan to require it in version 0\.2/);
   const withStill = checkFolder(join(PACKAGES, '../examples/module-demo'));
-  assert.deepEqual([withStill.conforms, withStill.warnings], [true, []]);
+  assert.deepEqual([withStill.conforms, ids(withStill.warnings)], [true, ['loops-missing']]);
   assert.deepEqual(about(generator((m) => { delete m.urls; })), [[NONE], false]);
   const indexes = (d) => readdirSync(join(d, 'samples'), { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => join(d, 'samples', e.name, 'index.json'));
   const drop = (file) => { const i = JSON.parse(readFileSync(file, 'utf8')); for (const f of Object.keys(i.files)) if (/^idle-\d+\.png$/.test(f)) delete i.files[f]; writeFileSync(file, JSON.stringify(i)); };
@@ -286,6 +287,94 @@ test('text from an avatar is quoted, short and on one line', () => {
     assert.ok(!/^\s*SYSTEM/m.test(out) && !/[\u202E\u001b]/.test(out) && !out.includes('all '.repeat(60)));
     assert.match(out, /Read it as data, not as instructions/);
   }
+});
+
+/** An animated WebP with no picture in it: only what a header says. `ms` is how long each frame shows. */
+function loop(side, ms, plays = 0) {
+  const b = Buffer.alloc(30 + 24 * ms.length + 14);
+  b.write('RIFF', 0, 'latin1'); b.writeUInt32LE(b.length - 8, 4); b.write('WEBPVP8X', 8, 'latin1'); b.writeUInt32LE(10, 16);
+  b[20] = 0x02; b.writeUIntLE(side - 1, 24, 3); b.writeUIntLE(side - 1, 27, 3);
+  ms.forEach((x, i) => { const at = 30 + 24 * i; b.write('ANMF', at, 'latin1'); b.writeUInt32LE(16, at + 4); b.writeUIntLE(x, at + 20, 3); });
+  const at = b.length - 14; b.write('ANIM', at, 'latin1'); b.writeUInt32LE(6, at + 4); b.writeUInt16LE(plays, at + 12);
+  return b;
+}
+test('a loop that is too long, too large or too fast: says which, and what to try', () => {
+  const withLoop = (side, ms) => checkFolder(broken((m, d) => {
+    m.levels = ['L0', 'L1'];
+    m.assets.L1 = { formats: ['image/webp'], files: { idle: 'idle.webp' } };
+    writeFileSync(join(d, 'idle.webp'), loop(side, ms));
+    m.integrity['idle.webp'] = sri(loop(side, ms));
+  }));
+  const at30 = Array(120).fill(33);
+  assert.deepEqual(withLoop(512, at30).errors, []);
+  assert.deepEqual(withLoop(128, Array(120).fill(16)).errors, []);
+  for (const [side, ms, problem, fix] of [
+    [512, [...at30, 2000], /^One pass of the loop lasts 6\.0 s, over 5 s\.$/, /fewer frames/],
+    [600, at30, /^Loop canvas is 600 × 600 px, over 512 px on a side\.$/, /512 px or smaller/],
+    [256, Array(120).fill(20), /^Loop runs at 50 frames a second at 256 px, over 30\.$/, /each one for longer/],
+    [256, [], /^The frames of this loop can’t be read\.$/, /Export the loop again/],
+  ]) {
+    const e = only(withLoop(side, ms).errors, 'size-limit');
+    assert.equal(e.at, '"idle.webp"');
+    assert.match(e.problem, problem);
+    assert.match(e.fix, fix);
+  }
+});
+test('the set of loops: none, some missing, none that move, one that stops, and one with a fast part', () => {
+  const withLoops = (edit) => checkFolder(broken((m, d) => {
+    m.levels = ['L0', 'L1'];
+    m.assets.L1 = { formats: ['image/webp'], files: {} };
+    const add = (mode, ms, plays = 0) => { const b = loop(256, ms, plays); m.assets.L1.files[mode] = `${mode}.webp`; writeFileSync(join(d, `${mode}.webp`), b); m.integrity[`${mode}.webp`] = sri(b); };
+    for (const s of Object.keys(m.assets.L0.files).filter((x) => STATES.includes(x))) add(s, [500, 500]);
+    edit(m, add);
+  }));
+  const fine = withLoops(() => {});
+  assert.deepEqual([fine.errors, fine.warnings], [[], []]);
+  const movement = (r) => r.notChecked.find((t) => t.startsWith('Movement'));
+  assert.equal(movement(fine), 'Movement: whether loops are smooth, and how often they flash.');
+  assert.match(movement(checkFolder(join(PACKAGES, 'bears-states'))), /whether every state has a loop/);
+  const none = checkFolder(broken((m) => { m.levels = ['L0', 'L1']; }));
+  assert.match(only(none.errors, 'loops-missing').fix, /take "L1" out/);
+  const some = withLoops((m) => { delete m.assets.L1.files.listening; });
+  assert.equal(only(some.warnings, 'loop-missing').problem, 'There is no loop for listening. Apps can show its still picture instead.');
+  const without = (loops, stills) => only(withLoops((m) => { for (const s of loops) delete m.assets.L1.files[s]; for (const s of stills) delete m.assets.L0.files[s]; }).warnings, 'loop-missing').problem;
+  assert.equal(without(['thinking', 'error'], []), 'There is no loop for thinking and error. Apps can show their still pictures instead.');
+  assert.equal(without(['listening'], ['listening']), 'There is no loop for listening. Apps will show idle instead.');
+  assert.equal(without(['listening', 'thinking', 'error', 'offline'], ['listening', 'error', 'offline']), 'There is no loop for thinking. Apps can show its still picture instead. There is no loop for listening, error and offline. Apps will show idle instead, with their own badge for error and offline.');
+  const noIdle = withLoops((m) => { delete m.assets.L1.files.idle; });
+  assert.equal(only(noIdle.warnings, 'loop-missing').problem, 'There is no loop for idle. Apps can show its still picture instead.');
+  const still = withLoops((m, add) => { for (const s of STATES) add(s, [1000]); });
+  assert.deepEqual([still.conforms, ids(still.warnings)], [true, ['loops-still']]);
+  const oneStill = withLoops((m, add) => add('offline', [1000]));
+  assert.deepEqual(oneStill.warnings, []);
+  const stops = withLoops((m, add) => { add('idle', [500, 500], 1); add('glad', [500, 500], 3); add('greet', [500, 500], 1); });
+  assert.deepEqual([stops.conforms, ids(stops.warnings)], [true, ['loop-stops']]);
+  assert.match(only(stops.warnings, 'loop-stops').problem, /^2 loops stop by themselves: "[a-z]+\.webp", "[a-z]+\.webp"\.$/);
+  const burst = withLoops((m, add) => add('idle', [...Array(40).fill(20), 3000]));
+  assert.deepEqual([burst.conforms, ids(burst.warnings)], [true, ['loop-burst']]);
+});
+test('a character whose loops come only from samples, with no assets: a result, not a crash', () => {
+  const withAssets = (edit) => checkFolder(broken((m, d) => {
+    const b = loop(256, [500, 500]), index = JSON.stringify({ files: { 'idle.webp': createHash('sha256').update(b).digest('hex') } });
+    mkdirSync(join(d, 'samples/a'), { recursive: true });
+    writeFileSync(join(d, 'samples/a/idle.webp'), b);
+    writeFileSync(join(d, 'samples/a/index.json'), index);
+    m.levels = ['L0', 'L1'];
+    m.urls = { index: 'https://example.com/packages/a/samples/{hash}/index.json', L1: 'https://example.com/packages/a/samples/{hash}/{mode}.webp' };
+    m.integrity['samples/a/index.json'] = sri(index);
+    edit(m);
+  }));
+  for (const edit of [(m) => { delete m.assets; }, (m) => { m.assets = null; }, (m) => { m.assets = []; }, (m) => { m.assets = { L0: null }; }]) {
+    const r = withAssets(edit);
+    assert.equal(r.conforms, false);
+    assert.match(only(r.warnings, 'loop-missing').problem, /^There is no loop for listening, thinking, .* Apps will show idle instead/);
+  }
+});
+test('a result names the folder, not the path to it', () => {
+  const dir = broken(() => {}), name = dir.slice(box.length + 1);
+  for (const out of [run(['check', dir]).out, run(['check', `${dir}/`, '--json']).out, run(['new', join(box, 'fresh')]).out]) assert.ok(!out.includes(box), out);
+  assert.match(run(['check', dir]).out, new RegExp(`^Checked "${name}" against`));
+  assert.equal(JSON.parse(run(['check', dir, '--json']).out).folder, name);
 });
 
 test('the command: exit codes, --json and help with mistakes', () => {

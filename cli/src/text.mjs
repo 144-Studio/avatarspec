@@ -28,6 +28,9 @@ export function listed(items, max = 4) {
   return items.length > max ? `${shown.join(', ')} and ${items.length - max} more` : shown.join(', ');
 }
 
+/** Names as words: "a", "a and b", "a, b and c". */
+export const inWords = (names) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names.join(''));
+
 const plain = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
 
 /** How many letters to add, remove or change to turn one word into another. */

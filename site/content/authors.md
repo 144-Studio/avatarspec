@@ -9,15 +9,15 @@ The short version:
 1. Get the tool, one file that needs Node 22 or newer, and start a folder:
 
    ```sh
-   curl -O https://avatarspec.org/cli/avatar-0.1.0.mjs
-   node avatar-0.1.0.mjs new my-avatar
+   curl -O https://avatarspec.org/cli/avatar-0.1.1.mjs
+   node avatar-0.1.1.mjs new my-avatar
    ```
 
 2. Draw over its [eight SVGs](#draw-the-eight-states), one for each thing an agent can be doing. Set the name and license in `avatar.json`.
 3. Make the PNGs and hashes, and check the result:
 
    ```sh
-   node avatar-0.1.0.mjs build my-avatar
+   node avatar-0.1.1.mjs build my-avatar
    ```
 
    `build` needs `rsvg-convert`. On a Mac with Homebrew: `brew install librsvg`. On Debian or Ubuntu: `sudo apt install librsvg2-bin`.
@@ -25,7 +25,7 @@ The short version:
 4. Look at every state, small and large, on light and dark:
 
    ```sh
-   node avatar-0.1.0.mjs preview my-avatar
+   node avatar-0.1.1.mjs preview my-avatar
    ```
 
 You can also do each step by hand. The rest of this page says how.
@@ -173,7 +173,7 @@ Some apps won’t run your code, and some can’t draw your style. Give them a p
 `build` checks the avatar when it’s done. To only check, which changes nothing:
 
 ```sh
-node avatar-0.1.0.mjs check my-avatar
+node avatar-0.1.1.mjs check my-avatar
 ```
 
 `my-avatar` is the folder with your `avatar.json`. In a copy of [the repository](https://github.com/144-Studio/avatarspec), the same file is `cli/avatar.mjs`.

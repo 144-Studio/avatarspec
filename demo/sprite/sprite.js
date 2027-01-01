@@ -9,7 +9,7 @@ const TIMEOUT = 10_000; // ms
 const TALL = 330; // atlas px: a frame and some room above it
 const GROUND = 40; // CSS px below the feet
 const METRE = 128; // atlas px per metre on the ground line
-const EDGE = 0.6; // m between the middle of the body and the side of the stage
+const EDGE = 0.6; // m at least between the middle of the body and the side of the stage
 const WALK = 1.2; // m/s
 const RUN = 3.2; // m/s, above the default run threshold of 2.5
 const TAU = 0.08; // s: velocity follows its target critically damped, time constant ~80 ms
@@ -151,7 +151,10 @@ export async function createBody(canvas, { manifest, badge, name }) {
 
   const reduced = () => osReduced.matches;
   const worldWidth = () => width / metre;
-  const inside = (x) => Math.max(EDGE, Math.min(x, worldWidth() - EDGE));
+  // Half its widest frame, so a raised arm isn't cut off; less on a narrow stage, where it needs the room to walk.
+  const half = Math.max(...[...pkg.clips.values()].flatMap(({ e, w }) => [...e.list, ...w.list]).map((f) => f.w)) / 2 / METRE;
+  const edge = () => Math.max(EDGE, Math.min(half, worldWidth() / 4));
+  const inside = (x) => Math.max(edge(), Math.min(x, worldWidth() - edge()));
 
   function readColors() {
     const cs = getComputedStyle(canvas);
@@ -195,8 +198,8 @@ export async function createBody(canvas, { manifest, badge, name }) {
   }
 
   function step(now, dt) {
-    const lo = EDGE;
-    const hi = worldWidth() - EDGE;
+    const lo = edge();
+    const hi = worldWidth() - lo;
     if (sim.goal !== null) { // slow down in time to stop at the place it was sent to, and run if that is far
       const far = inside(sim.goal) - sim.x;
       if (Math.abs(far) < Math.max(0.03, Math.abs(sim.v) * 0.16)) { sim.goal = null; sim.target = 0; }
@@ -289,7 +292,8 @@ export async function createBody(canvas, { manifest, badge, name }) {
     if (!b) return;
     if (badge.textContent !== b.glyph) badge.textContent = b.glyph;
     badge.className = `badge ${b.kind}`;
-    badge.style.transform = `translate(${Math.round(right - 18)}px, ${Math.round(bottom - 18)}px)`;
+    const left = Math.min(right - 18, width - badge.offsetWidth - 4); // all of it on the stage
+    badge.style.transform = `translate(${Math.round(left)}px, ${Math.round(bottom - 18)}px)`;
   }
 
   function status() {

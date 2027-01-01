@@ -4,6 +4,8 @@ All notable changes to Avatar Spec are listed here, newest first. Versions befor
 
 ## Unreleased
 
+- Five more avatars in the gallery, drawn for Avatar Spec and free to use under CC0 1.0: Perry, Crackle, Nibble, Skip and Drift. All five can be moved around on their pages (`packages/`).
+- A walking avatar stops far enough from the side of a wide stage that a raised arm or wing isn't cut off, and its badge stays on the stage (`demo/sprite/`).
 - Polybot and Understudy can be walked around on their package pages, with WASD, the arrow keys, or a tap on the floor. Q, E, a drag and a slider for screen readers turn them (`demo/3d/roam.js`, `site/assets/package/`).
 - Five new avatars in the gallery, drawn for Avatar Spec and free to use under CC0 1.0: Quince, Clover, Purl, Heft and Thatch. The first four can be walked around on their pages (`packages/`).
 - The demo sprite player picks an animation by facing: it reads `walk-s`, `walk-w`, `walk-e` and `walk-n` in a sheet, and plays left and right drawn apart without flipping them (`demo/sprite/`, `demo/scene/`).

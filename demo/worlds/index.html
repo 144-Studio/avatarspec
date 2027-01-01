@@ -6,12 +6,13 @@
 <title>The courtyard</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="/type/type.css" data-own-page>
+<link rel="stylesheet" href="../steer.css">
 <link rel="stylesheet" href="worlds.css">
 </head>
 <body data-scene="main" data-performance="lever" data-still="still.webp" data-tall="still-tall.webp">
 <main>
   <h1>The courtyard</h1>
-  <section class="world waiting" id="world" aria-label="The courtyard, a small 3D world. A recording made by a script.">
+  <section tabindex="-1" class="world waiting" id="world" aria-label="The courtyard, a small 3D world. A recording made by a script.">
     <picture class="poster"><source media="(max-aspect-ratio: 4/5)" srcset="still-tall.webp"><img src="still.webp" alt="" width="1600" height="900" fetchpriority="high"></picture>
     <canvas id="view" aria-hidden="true"></canvas>
     <div class="start" id="start" hidden>
@@ -24,14 +25,19 @@
     <p class="caption" id="caption" aria-live="polite"></p>
     <p class="heard" id="scene" aria-live="polite"></p>
     <section class="gallery" id="gallery" aria-label="Who's next?" hidden><div></div></section>
+    <p class="keys" id="keys" hidden><span class="with-keys"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or the arrow keys walk. <kbd>Shift</kbd> runs, <kbd>E</kbd> waves, <kbd>Esc</kbd> stops.</span><span class="with-stick"> Drag the stick to walk. Push it all the way to run.</span><span class="away">Click the scene to walk again.</span></p>
+    <div class="pad" id="pad" hidden><div id="stick"></div><button type="button" id="wave">Wave</button></div>
+    <p class="heard" id="walked" role="status"></p>
     <div class="controls">
       <button type="button" id="pause" disabled>Pause</button>
       <button type="button" id="sound" disabled>Unmute</button>
       <button type="button" id="captions" disabled>Hide captions</button>
+      <button type="button" id="walk" disabled>Walk around</button>
     </div>
   </section>
   <div class="about">
     <p>Nova and Moss find a machine that takes two. Then you pick who joins in.</p>
+    <p>Press Walk around to step in yourself.</p>
     <p class="note">Scripted, with computer-made voices.</p>
     <p><a href="corner/">Next: a street corner at night →</a></p>
   </div>

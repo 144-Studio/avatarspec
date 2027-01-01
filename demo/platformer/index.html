@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>A side-scrolling game</title>
+  <link rel="stylesheet" href="../demo.css">
+  <link rel="stylesheet" href="platformer.css">
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+  <header class="top">
+    <h1>A side-scrolling game</h1>
+    <p>Pocket has five letters to find and a mailbox to reach. You move its body. Its agent does something else at the same time, and both show.</p>
+  </header>
+
+  <main class="platformer">
+    <section aria-labelledby="game-title">
+      <h2 id="game-title" class="visually-hidden">The game</h2>
+      <div class="screen" id="game" tabindex="0" role="application" aria-labelledby="game-title" aria-describedby="keys">
+        <canvas id="view" role="img" aria-label="Pocket"></canvas>
+        <p class="count" id="count" aria-hidden="true">Letters 0 of 5</p>
+        <p class="hint" id="hint" aria-hidden="true">Click here to play</p>
+        <p class="hint" id="load" role="status">Loading Pocket…</p>
+        <div class="pad" id="pad">
+          <div class="pad-side">
+            <button type="button" data-key="left" tabindex="-1" aria-label="Left">◀</button>
+            <button type="button" data-key="right" tabindex="-1" aria-label="Right">▶</button>
+          </div>
+          <div class="pad-side">
+            <button type="button" data-key="run" tabindex="-1" aria-pressed="false">Run</button>
+            <button type="button" data-key="jump" tabindex="-1">Jump</button>
+          </div>
+        </div>
+      </div>
+      <p class="note" id="keys"><span class="with-keys"><kbd>A</kbd> <kbd>D</kbd> or <kbd>←</kbd> <kbd>→</kbd> walk. <kbd>Shift</kbd> runs. <kbd>W</kbd>, <kbd>↑</kbd> or <kbd>Space</kbd> jumps: hold it to jump higher. <kbd>1</kbd> to <kbd>8</kbd> change what the agent is doing.</span><span class="with-touch">Use the buttons on the game. Hold Jump to jump higher.</span> The wide gap needs a running jump.</p>
+      <p id="say" role="status" class="say">&nbsp;</p>
+
+      <div class="panel">
+        <fieldset class="choice" id="states">
+          <legend>What the agent is doing</legend>
+          <label><input type="radio" name="state" value="idle" checked> Idle</label>
+          <label><input type="radio" name="state" value="listening"> Listening</label>
+          <label><input type="radio" name="state" value="thinking"> Thinking</label>
+          <label><input type="radio" name="state" value="working"> Working</label>
+          <label><input type="radio" name="state" value="speaking"> Speaking</label>
+          <label><input type="radio" name="state" value="needs-you"> Needs you</label>
+          <label><input type="radio" name="state" value="error"> Error</label>
+          <label><input type="radio" name="state" value="offline"> Offline</label>
+        </fieldset>
+        <fieldset class="choice" id="characters">
+          <legend>Which drawing</legend>
+          <label><input type="radio" name="character" value="pocket" checked> Pocket: drawn facing right, flipped to face left</label>
+          <label><input type="radio" name="character" value="pocket-courier"> Pocket with a satchel: left and right are drawn apart</label>
+        </fieldset>
+        <div class="choice row-choice">
+          <label class="check"><input type="checkbox" id="reduced"> Reduced motion</label>
+          <label class="check"><input type="checkbox" id="without"> Take away the jump pictures</label>
+          <button type="button" id="replay">Play the recording</button>
+          <button type="button" id="again">Start again</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="trace" aria-labelledby="trace-title">
+      <h2 id="trace-title">Which picture is showing</h2>
+      <p class="note">The whole sheet, with the frame on screen outlined. Every frame is 192 × 192 on the sheet.</p>
+      <dl id="trace">
+        <dt>The body</dt><dd id="trace-body">&nbsp;</dd>
+        <dt>The picture</dt><dd id="trace-picture">&nbsp;</dd>
+        <dt>The agent</dt><dd id="trace-agent">&nbsp;</dd>
+      </dl>
+      <div class="sheet-scroll" tabindex="0" role="group" aria-label="The sprite sheet"><canvas id="sheet" role="img" aria-label="The sprite sheet, with the frame on screen outlined"></canvas></div>
+      <p class="note">Files: <a id="file-manifest" href="characters/pocket/avatar.json">avatar.json</a> · <a id="file-sheet" href="characters/pocket/body/sheet.png">the sheet</a> · <a id="file-atlas" href="characters/pocket/body/sheet.json">the atlas</a> · <a id="file-still" href="characters/pocket/l0/idle.png">a still</a> · <a id="file-licence" href="characters/pocket/LICENCES.md">licence</a></p>
+    </section>
+
+    <section class="recording" aria-labelledby="recording-title">
+      <h2 id="recording-title">The recording</h2>
+      <p class="note">Ten seconds of keys, and the picture Pocket must show at 17 moments. Another host can play <a href="recording.json">the same file</a> and compare.</p>
+      <ol id="checks" class="checks"></ol>
+    </section>
+
+    <section class="howto" aria-labelledby="notes-title">
+      <h2 id="notes-title">What is Avatar Spec here, and what is not</h2>
+      <ul>
+        <li><strong>In Avatar Spec 0.1:</strong> the clips <code>locomotion.idle</code>, <code>locomotion.walk</code> and <code>locomotion.run</code>, one clip for each of the eight states, <code>directions</code>, <code>order</code>, <code>mirror</code>, <code>fps</code> and the atlas (<a href="../../SPEC.md#7-6-the-body-block-l2-and-l3">SPEC §7.6</a>). The label and the badge over the character are the host's (<a href="../../SPEC.md#8-2-render">SPEC §8.2</a>).</li>
+        <li><strong>This game's own:</strong> a jump is not in 0.1. The game asks the package for <code>org.avatarspec.examples:jump</code>, <code>:fall</code> and <code>:land</code>. The names follow the pattern <a href="../../SPEC.md#5-extensions">SPEC §5</a> uses for extensions, and the 0.1 schema accepts them as clip names. What they mean is this example's own. A package without them stands in its resting pose while it is in the air. Tick "Take away the jump pictures" to see that.</li>
+        <li><strong>Left and right:</strong> the first drawing has one set of frames and <code>mirror: "horizontal"</code>, so the game flips them. The second carries a satchel on one hip, so its atlas has each animation twice, as <code>walk-e</code> and <code>walk-w</code>, and <code>mirror</code> is <code>"none"</code>. Going straight up or down never turns Pocket round.</li>
+        <li><strong>Timing:</strong> 12 pictures a second, from <code>fps</code>. A picture that must last longer is listed more than once in its animation.</li>
+        <li><strong>Moving and the agent's state are two things.</strong> While Pocket moves, the moving clip plays and the state shows as a label and a badge. When Pocket stands still, the state's own clip plays.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>Pocket was drawn for Avatar Spec by <code>tools/platformer/draw.mjs</code> (CC0 1.0). The level and the game are this page's own. Code: Apache-2.0.</p>
+  </footer>
+</body>
+</html>

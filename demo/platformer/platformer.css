@@ -1,0 +1,109 @@
+/* The side-scrolling game. Colours and type come from ../demo.css (and from the site's shell when the site sets the page). */
+.top { margin-bottom: 20px; }
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+.platformer { display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px; max-width: 1040px; }
+.platformer > * { min-width: 0; }
+.platformer h2 { margin-bottom: 6px; }
+
+/* The game. The box keeps 16:9 (4:3 on a phone); the canvas sizes itself to whole pixels inside it, on the sky's colour. */
+.screen {
+  position: relative; display: grid; place-items: end center; overflow: hidden;
+  aspect-ratio: 16 / 9; max-height: 72vh; width: 100%;
+  background: #8fd3ee; border-radius: 12px;
+  touch-action: manipulation; user-select: none; -webkit-user-select: none;
+}
+.screen:focus-visible { outline: 3px solid var(--accent, #2a50b8); outline-offset: 3px; }
+.screen canvas { display: block; image-rendering: pixelated; }
+.hint {
+  position: absolute; left: 50%; bottom: 14%; transform: translateX(-50%); margin: 0; max-width: none;
+  padding: 6px 14px; border-radius: 999px; background: rgb(35 33 58 / 0.86); color: #fff; font-weight: 600; font-size: 14px;
+  pointer-events: none; white-space: nowrap;
+}
+/* The count sits in the corner of the box, not of the picture, which can be shorter than the box. */
+.count {
+  position: absolute; left: 8px; top: 8px; margin: 0; max-width: none;
+  padding: 3px 10px; border-radius: 999px; background: rgb(35 33 58 / 0.86); color: #fff; font-weight: 600; font-size: 12px;
+  pointer-events: none; white-space: nowrap;
+}
+.screen:not(.ready) .count { display: none; }
+#hint { display: none; }
+.screen.ready:not(:focus-within) #hint { display: block; }
+.screen.ready #load { display: none; }
+.screen.failed #load { background: #c2362b; white-space: normal; text-align: center; }
+
+/* Buttons for thumbs, only where there may be no keyboard. */
+.pad { display: none; }
+.with-touch { display: none; }
+@media (any-pointer: coarse) {
+  .pad { position: absolute; inset: auto 0 0 0; display: flex; justify-content: space-between; padding: 10px; pointer-events: none; }
+  .pad-side { display: flex; gap: 10px; pointer-events: auto; }
+  .pad button {
+    min-width: 56px; min-height: 56px; padding: 0 12px; border-radius: 16px; font-size: 16px; font-weight: 600;
+    color: #fff; background: rgb(35 33 58 / 0.62); border: 2px solid rgb(255 255 255 / 0.75);
+    touch-action: none; -webkit-touch-callout: none;
+  }
+  .pad button.down, .pad button[aria-pressed="true"] { background: rgb(35 33 58 / 0.95); }
+  .screen.ready:not(:focus-within) #hint { display: none; }
+  .with-keys { display: none; }
+  .with-touch { display: inline; }
+}
+/* On a touch screen the buttons get a strip of their own under the picture, upright or sideways, so they never cover
+   the character. Choices are 44 px tall for a thumb. */
+@media (any-pointer: coarse) {
+  .screen { box-sizing: border-box; padding-bottom: 76px; background: linear-gradient(#8fd3ee calc(100% - 76px), #23213a 0); }
+}
+@media (any-pointer: coarse) and (max-width: 640px) {
+  .screen.screen { aspect-ratio: 1 / 1; }
+}
+@media (any-pointer: coarse) and (orientation: landscape) and (max-height: 520px) {
+  .screen.screen { max-height: 92vh; }
+}
+
+kbd {
+  display: inline-block; min-width: 1.6em; padding: 0 5px; text-align: center; font: inherit; font-size: 12px;
+  border: 1px solid var(--line, #e4e1da); border-bottom-width: 2px; border-radius: 5px; background: var(--page, #fff);
+}
+#keys { margin-top: 14px; } /* clear of the game's focus ring */
+.say { min-height: 1.5em; margin: 6px 0 0; font-weight: 600; }
+
+.panel { display: grid; gap: 12px; margin-top: 14px; }
+.choice { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; margin: 0; padding: 10px 14px; border: 0; border-radius: 12px; background: var(--tint, #f1efea); }
+.choice legend { float: left; width: 100%; padding: 0; margin-bottom: 4px; font-size: 13px; color: var(--soft, #5d5f66); }
+.choice label { display: flex; gap: 8px; align-items: center; min-height: 36px; font-size: 14px; }
+.choice input[type="radio"] { width: 18px; height: 18px; margin: 0; accent-color: var(--accent, #2a50b8); }
+.row-choice button { margin-left: 0; }
+
+.trace dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 8px 0 12px; font-size: 14px; }
+.trace dt { color: var(--soft, #5d5f66); }
+.trace dd { margin: 0; overflow-wrap: anywhere; }
+.trace code, .howto code, .checks code { font-size: 12.5px; }
+.sheet-scroll { overflow-x: auto; border-radius: 10px; background: var(--tint, #f1efea); padding: 8px; }
+.sheet-scroll:focus-visible { outline: 2px solid var(--accent, #2a50b8); outline-offset: 2px; }
+#sheet { display: block; width: 100%; min-width: 560px; height: auto; image-rendering: pixelated; }
+
+.checks { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 2px; font-size: 14px; }
+.checks li { display: grid; grid-template-columns: 1.4em 3.2em 1fr; gap: 6px; padding: 3px 8px; border-radius: 6px; }
+.checks li.now { background: var(--tint, #f1efea); }
+.checks .bad { color: #c2362b; font-weight: 600; }
+.checks .time { color: var(--soft, #5d5f66); font-variant-numeric: tabular-nums; }
+
+.howto { margin-top: 0; }
+.howto ul { margin: 8px 0 0; padding-left: 20px; max-width: 75ch; }
+.howto li { margin-bottom: 8px; }
+
+@media (max-width: 640px) {
+  .screen { aspect-ratio: 4 / 3; border-radius: 8px; }
+  .platformer { gap: 32px; }
+  .trace dl { grid-template-columns: 1fr; gap: 0; }
+  .trace dd { margin-bottom: 6px; }
+}
+@media (any-pointer: coarse) {
+  .choice label, .row-choice button { min-height: 44px; }
+}
+@media (forced-colors: active) {
+  .choice, .sheet-scroll { border: 1px solid CanvasText; }
+  .pad button { border-color: CanvasText; }
+}

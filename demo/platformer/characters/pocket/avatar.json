@@ -1,0 +1,232 @@
+{
+  "$schema": "https://avatarspec.org/schema/0.1/avatar.json",
+  "avatarSpec": "0.1",
+  "kind": "instance",
+  "id": "urn:avatarspec:example:pocket",
+  "name": "Pocket",
+  "version": "1.0.0",
+  "summary": "A small robot for a side-scrolling game, drawn facing right and flipped to face left.",
+  "description": "An L2 (embodied 2D) sample drawn for Avatar Spec: a small courier robot for a side-scrolling game. It is drawn facing east only, and `mirror` is `horizontal`, so a host flips it to face west. Besides the clips Avatar Spec 0.1 names (locomotion, the eight states, glad and a greet), it has three under this example's own names for a jump, a fall and a landing. Stills and loops show the head and shoulders of the same frames the body plays.",
+  "levels": [
+    "L0",
+    "L1",
+    "L2"
+  ],
+  "label": {
+    "idle": "{name}",
+    "listening": "{name}, listening",
+    "thinking": "{name}, thinking",
+    "working": "{name}, working",
+    "speaking": "{name}, speaking",
+    "needs-you": "{name}, needs you",
+    "error": "{name}, error",
+    "offline": "{name}, offline"
+  },
+  "display": {
+    "minPx": 24,
+    "below": "badge"
+  },
+  "assets": {
+    "L0": {
+      "formats": [
+        "image/png"
+      ],
+      "files": {
+        "idle": "l0/idle.png",
+        "listening": "l0/listening.png",
+        "thinking": "l0/thinking.png",
+        "working": "l0/working.png",
+        "speaking": "l0/speaking.png",
+        "needs-you": "l0/needs-you.png",
+        "error": "l0/error.png",
+        "offline": "l0/offline.png",
+        "glad": "l0/glad.png"
+      },
+      "sizes": {
+        "image/png": [
+          64,
+          128,
+          512
+        ]
+      },
+      "purpose": [
+        "any"
+      ]
+    },
+    "L1": {
+      "formats": [
+        "image/apng"
+      ],
+      "loop": {
+        "seconds": 2.67,
+        "frame0": "rest"
+      },
+      "files": {
+        "idle": "l1/idle.apng",
+        "listening": "l1/listening.apng",
+        "thinking": "l1/thinking.apng",
+        "working": "l1/working.apng",
+        "speaking": "l1/speaking.apng",
+        "needs-you": "l1/needs-you.apng",
+        "error": "l1/error.apng",
+        "offline": "l1/offline.apng",
+        "glad": "l1/glad.apng",
+        "greet": "l1/greet.apng"
+      }
+    }
+  },
+  "body": {
+    "directions": 2,
+    "order": [
+      "e"
+    ],
+    "mirror": "horizontal",
+    "atlas": {
+      "image": "body/sheet.png",
+      "data": "body/sheet.json",
+      "format": "texturepacker"
+    },
+    "clips": {
+      "locomotion.idle": [
+        "idle"
+      ],
+      "locomotion.walk": [
+        "walk"
+      ],
+      "locomotion.run": [
+        "run"
+      ],
+      "idle": [
+        "idle"
+      ],
+      "listening": [
+        "listen"
+      ],
+      "thinking": [
+        "think"
+      ],
+      "working": [
+        "work"
+      ],
+      "speaking": [
+        "talk"
+      ],
+      "needs-you": [
+        "call"
+      ],
+      "error": [
+        "fail"
+      ],
+      "offline": [
+        "sleep"
+      ],
+      "glad": [
+        "cheer"
+      ],
+      "interact.greet.initiator": [
+        "wave"
+      ],
+      "interact.greet.responder": [
+        "wave"
+      ],
+      "org.avatarspec.examples:jump": [
+        "jump"
+      ],
+      "org.avatarspec.examples:fall": [
+        "fall"
+      ],
+      "org.avatarspec.examples:land": [
+        "land"
+      ]
+    },
+    "fps": 12
+  },
+  "motion": {
+    "reducedMotion": "frame0",
+    "maxFps": 12
+  },
+  "card": {
+    "height": 1
+  },
+  "color": {
+    "stage": "#bfe3f2"
+  },
+  "license": {
+    "code": "Apache-2.0",
+    "art": "CC0-1.0",
+    "permissions": {
+      "avatarPermission": "everyone",
+      "commercialUsage": "corporation",
+      "modification": "allowModificationRedistribution",
+      "creditNotation": "unnecessary",
+      "allowRedistribution": true,
+      "embodiment": "anyone"
+    }
+  },
+  "origin": {
+    "steps": [
+      {
+        "by": [
+          {
+            "name": "Avatar Spec contributors",
+            "url": "https://avatarspec.org"
+          }
+        ],
+        "title": "Pocket",
+        "license": "CC0-1.0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Drawn for Avatar Spec by the code in tools/platformer/draw.mjs. Nothing was copied or traced."
+      }
+    ]
+  },
+  "integrity": {
+    "body/sheet.json": "sha256-B/nQ5/q3jXv2w4NWEXOMfCLXDJtUsY1F3/SfYR4vZAM=",
+    "body/sheet.png": "sha256-GqL5S2cr2SQo3xWx7jS9ZYNMdFGCayd/tOxOQDolh5Y=",
+    "l0/error-128.png": "sha256-cHUTNuU0z/yaXepnwY3fX39AHj7jM9J0WSNai2krml0=",
+    "l0/error-512.png": "sha256-gBmm/CIBqnNzdivqsrT9fdfzAT/bIyM0cAU2/3iaxGc=",
+    "l0/error-64.png": "sha256-ahIh1YagQJoiRQ91605B4CcGm7STI5n8usUj4T9yCZk=",
+    "l0/error.png": "sha256-iA7cDBj2UlbZzFuWNQMFomzfxWQWz3BitGLiiuLWduQ=",
+    "l0/glad-128.png": "sha256-5iL0ncIVkuf3IeQUZELARtOOkv2l2Ujd+LorItng3/Q=",
+    "l0/glad-512.png": "sha256-agwGvcxshTzW9Ulwj0dQVeWCTmxcsQY0CW4E0Yr8ois=",
+    "l0/glad-64.png": "sha256-kHZvOQ06R25pbWlkyIOw0Ww+r6+Lwr01ZMP57Xi1tyU=",
+    "l0/glad.png": "sha256-1PKNpD1DIaesonVxGqkaS1w8DgWpIDoFPOqmkyMchoo=",
+    "l0/idle-128.png": "sha256-R76YFudSo9wEQKKwH/WzRYP8oRh9YGIfrRGA8sKfRqg=",
+    "l0/idle-512.png": "sha256-zRK5grTr405f1KWWxUsfNzBEYPJNRo9G2SmvEpPZ8H0=",
+    "l0/idle-64.png": "sha256-WCAMjPG1OL/L/aTJJpcn9FT7H5CHuazLrQdy3A+odGc=",
+    "l0/idle.png": "sha256-mzlipaGs5XHfN6ZRlRuqWaGXKN8BsAsRBtwHgpWah1M=",
+    "l0/listening-128.png": "sha256-9tT0txOYuj0LsEiFISzt1YP52XwD/jdfyFMs3Lz+rZE=",
+    "l0/listening-512.png": "sha256-zoqSpS6LdTNZGEg2NpmQtzAdwlSGRhiW7wPQT6jbBaQ=",
+    "l0/listening-64.png": "sha256-CXvlCCvX4s/lp+tE+blOB12YmDkDh8OJZnXYeS5TUmQ=",
+    "l0/listening.png": "sha256-qcVPjJhCsntQYikQkW0LnykTzA7KE0ckjDvoDm9563o=",
+    "l0/needs-you-128.png": "sha256-ZrJPBs8xozMIFWXJpqEDjE+FkciKEVit4ovryFvkoMg=",
+    "l0/needs-you-512.png": "sha256-8Q97NzkyJbMajj1Y2hXhlguwF+FSCSkK5yxgGKuuOvU=",
+    "l0/needs-you-64.png": "sha256-Rg6mbTXKyhacS/Agm4qrZjUc/aZ3sAEA8O4D4BvVr1I=",
+    "l0/needs-you.png": "sha256-cZpLfbwhB1HxWbVNrLQ4hYfttSvsaxpau6e5dJZPvcs=",
+    "l0/offline-128.png": "sha256-gQLLB9I4JKPGEYu55Qh7ZfdfHyk82ewHUT34VOJihs0=",
+    "l0/offline-512.png": "sha256-XEBcj/1avWYQSc717W3qdwxt7Mgvg8FbsHs0T+XRbP8=",
+    "l0/offline-64.png": "sha256-QnW3r9Ofncej3Mx+o5C6rOZQGiWOfmqLVOh8/zJLXog=",
+    "l0/offline.png": "sha256-e3YGYdrQTSRhvJdd3ItXepr52c+rgDzOpBTiug5qMRM=",
+    "l0/speaking-128.png": "sha256-aB0S1rzt8jzJ/hil59iUa3B0suVVJpGvh0aadJzpQl0=",
+    "l0/speaking-512.png": "sha256-v6vqFMwKfM2HTVfR5Bfb5G2eNV/9jAJictbCFkxj400=",
+    "l0/speaking-64.png": "sha256-jGX9o04nw7sRWHLzmUoeG2nOfConwypODLl1nvzjgq0=",
+    "l0/speaking.png": "sha256-GvwyFLTYUuKejQOiHotl2YIqvb7mpp4xNLdEyiFEt0Y=",
+    "l0/thinking-128.png": "sha256-bpt+WdVJH4fenUDnb/2VtSbF7J9ws2f1S1i4iMIm5y4=",
+    "l0/thinking-512.png": "sha256-hvmZRkyTJ9Y7Ar5RYhy+c8XNKLPKUyUuFUpUfQEs9u8=",
+    "l0/thinking-64.png": "sha256-2Ha6W6W+6P2/0pd8KUILHctw9hN77rnx8QCKve8+m2c=",
+    "l0/thinking.png": "sha256-uiRZG77Z4Z3EMk7b2Q8vHdk2J98FpNFzirJqzoj0nCE=",
+    "l0/working-128.png": "sha256-pwXmpjg1EU76Y4PA8DaOHW1wYbPjxn60QVkjr8B3sqA=",
+    "l0/working-512.png": "sha256-CD7hV0TO+2SKeL/hefHisj1HB+oWuDumqbixpw4vLec=",
+    "l0/working-64.png": "sha256-F26MgWgHd+1UyOSrfRzV7Z1OI5xQAtAhPVIDmmFySXE=",
+    "l0/working.png": "sha256-BOTeYPWVEBlhjOejENUiGKLup67zF8NfaCiZP7fZwdw=",
+    "l1/error.apng": "sha256-Q+l+j0oRkShAz02/pw7uEJ0cfRj3+TEe5PPYDE5hvok=",
+    "l1/glad.apng": "sha256-VVxL/SGx9hQTmjDJCU5iDqZnxvvf+1oRSnbD3nZDUrM=",
+    "l1/greet.apng": "sha256-mPcW4Y7RvsVlSpb+mjhhVvH3gutiIub13wm6AkpUzjI=",
+    "l1/idle.apng": "sha256-P4Qse1qstsDppu0iL/FJmVlAUP0kcpeoOzkdMun7SJ0=",
+    "l1/listening.apng": "sha256-fkE9v3rgZyzdK4OQWiG8kjB3yYDIrfo2MaOcdu/dPVY=",
+    "l1/needs-you.apng": "sha256-da+hALzUrnDR6CHMZ3zYNk8rVbGz7GbS88c/Ue+Bvt4=",
+    "l1/offline.apng": "sha256-T1677CT+tD8trZ1GIBhWe+bJgmrQP5OoCguA1Hueurg=",
+    "l1/speaking.apng": "sha256-0v8eCeW4QLcEUDAjAcGp+6H7MCD7Wk7LWSKL+WhwXaU=",
+    "l1/thinking.apng": "sha256-YWFLiiEvfo2r4H1ZavIO9kY6LhtYaj8MlA8/QJisHv4=",
+    "l1/working.apng": "sha256-YPiYCxxGuVgSXKiy/a/opW9sDW6NcYZFTo0Vw9e4CNo="
+  }
+}

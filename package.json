@@ -12,7 +12,7 @@
     "conformance": "node conformance/run.mjs",
     "validate": "node tools/validate.mjs",
     "check": "node resolver/test.mjs && npm run --silent test:unit && node conformance/run.mjs && node conformance/streams/run.mjs && node conformance/voice/run.mjs && node tools/validate.mjs && npm run --silent test:worlds",
-    "test:unit": "node --test component/test/ voice/test/*.test.mjs site/*.test.mjs cli/test/*.test.mjs tools/3d/test/ tools/scene/test/",
+    "test:unit": "node --test component/test/ voice/test/*.test.mjs site/*.test.mjs cli/test/*.test.mjs tools/3d/test/ tools/scene/test/ tools/platformer/test/*.test.mjs",
     "test:worlds": "node tools/worlds/copy-vendor.mjs && node --test tools/worlds/test/*.test.js",
     "test:component": "node --test component/test/",
     "test:voice": "node --test voice/test/*.test.mjs",

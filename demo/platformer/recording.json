@@ -1,0 +1,607 @@
+{
+  "about": "Keys held from each tick until the next entry, at 60 ticks a second, and what the character must show at each checkpoint. Written by tools/platformer/record.mjs; checked by tools/platformer/test/.",
+  "ticksPerSecond": 60,
+  "ticks": 600,
+  "keys": [
+    {
+      "tick": 0,
+      "x": 0,
+      "run": false,
+      "jump": false
+    },
+    {
+      "tick": 20,
+      "x": 1,
+      "run": false,
+      "jump": false
+    },
+    {
+      "tick": 80,
+      "x": 0,
+      "run": false,
+      "jump": false
+    },
+    {
+      "tick": 120,
+      "x": 1,
+      "run": true,
+      "jump": false
+    },
+    {
+      "tick": 150,
+      "x": 1,
+      "run": true,
+      "jump": true
+    },
+    {
+      "tick": 175,
+      "x": 1,
+      "run": true,
+      "jump": false
+    },
+    {
+      "tick": 215,
+      "x": 0,
+      "run": false,
+      "jump": false
+    },
+    {
+      "tick": 240,
+      "x": -1,
+      "run": false,
+      "jump": false
+    },
+    {
+      "tick": 300,
+      "x": 0,
+      "run": false,
+      "jump": false
+    },
+    {
+      "tick": 330,
+      "x": 0,
+      "run": false,
+      "jump": true
+    },
+    {
+      "tick": 350,
+      "x": 0,
+      "run": false,
+      "jump": false
+    },
+    {
+      "tick": 420,
+      "x": 1,
+      "run": false,
+      "jump": false
+    },
+    {
+      "tick": 470,
+      "x": 1,
+      "run": false,
+      "jump": true
+    },
+    {
+      "tick": 474,
+      "x": 1,
+      "run": false,
+      "jump": false
+    },
+    {
+      "tick": 540,
+      "x": 0,
+      "run": false,
+      "jump": false
+    }
+  ],
+  "states": [
+    {
+      "tick": 0,
+      "state": "idle"
+    },
+    {
+      "tick": 90,
+      "state": "thinking"
+    },
+    {
+      "tick": 225,
+      "state": "working"
+    },
+    {
+      "tick": 310,
+      "state": "needs-you"
+    },
+    {
+      "tick": 560,
+      "state": "idle"
+    }
+  ],
+  "checkpoints": [
+    {
+      "tick": 10,
+      "name": "Standing at the start",
+      "x": 40,
+      "y": 144,
+      "facing": "e",
+      "state": "idle"
+    },
+    {
+      "tick": 60,
+      "name": "Walking right",
+      "x": 94.48,
+      "y": 144,
+      "facing": "e",
+      "state": "idle"
+    },
+    {
+      "tick": 112,
+      "name": "Standing still while the agent thinks",
+      "x": 128.86,
+      "y": 144,
+      "facing": "e",
+      "state": "thinking"
+    },
+    {
+      "tick": 146,
+      "name": "Running right while the agent thinks",
+      "x": 178.96,
+      "y": 144,
+      "facing": "e",
+      "state": "thinking"
+    },
+    {
+      "tick": 160,
+      "name": "Jumping, on the way up",
+      "x": 215.36,
+      "y": 102.25,
+      "facing": "e",
+      "state": "thinking"
+    },
+    {
+      "tick": 175,
+      "name": "Falling",
+      "x": 254.36,
+      "y": 105.25,
+      "facing": "e",
+      "state": "thinking"
+    },
+    {
+      "tick": 185,
+      "name": "Landing on a block",
+      "x": 266,
+      "y": 128,
+      "facing": "e",
+      "state": "thinking"
+    },
+    {
+      "tick": 236,
+      "name": "Standing still while the agent works",
+      "x": 266,
+      "y": 128,
+      "facing": "e",
+      "state": "working"
+    },
+    {
+      "tick": 260,
+      "name": "Walking off the block: falling, facing left",
+      "x": 241.52,
+      "y": 135.35,
+      "facing": "w",
+      "state": "working"
+    },
+    {
+      "tick": 280,
+      "name": "Walking left while the agent works",
+      "x": 211.52,
+      "y": 144,
+      "facing": "w",
+      "state": "working"
+    },
+    {
+      "tick": 325,
+      "name": "Standing still, facing left: the agent needs you",
+      "x": 177.14,
+      "y": 144,
+      "facing": "w",
+      "state": "needs-you"
+    },
+    {
+      "tick": 340,
+      "name": "Jumping straight up: still facing left",
+      "x": 177.14,
+      "y": 102.25,
+      "facing": "w",
+      "state": "needs-you"
+    },
+    {
+      "tick": 355,
+      "name": "Falling straight down: still facing left",
+      "x": 177.14,
+      "y": 105.25,
+      "facing": "w",
+      "state": "needs-you"
+    },
+    {
+      "tick": 400,
+      "name": "Standing again, facing left: the agent needs you",
+      "x": 177.14,
+      "y": 144,
+      "facing": "w",
+      "state": "needs-you"
+    },
+    {
+      "tick": 450,
+      "name": "Walking right while the agent needs you",
+      "x": 216.62,
+      "y": 144,
+      "facing": "e",
+      "state": "needs-you"
+    },
+    {
+      "tick": 480,
+      "name": "A short hop: the key was let go early",
+      "x": 253.36,
+      "y": 116.05,
+      "facing": "e",
+      "state": "needs-you"
+    },
+    {
+      "tick": 580,
+      "name": "Standing at the end",
+      "x": 266,
+      "y": 128,
+      "facing": "e",
+      "state": "idle"
+    }
+  ],
+  "expected": {
+    "pocket": [
+      {
+        "clip": "idle",
+        "frame": "idle-0",
+        "flip": false
+      },
+      {
+        "clip": "locomotion.walk",
+        "frame": "walk-1",
+        "flip": false
+      },
+      {
+        "clip": "thinking",
+        "frame": "think-0",
+        "flip": false
+      },
+      {
+        "clip": "locomotion.run",
+        "frame": "run-2",
+        "flip": false
+      },
+      {
+        "clip": "org.avatarspec.examples:jump",
+        "frame": "jump-1",
+        "flip": false
+      },
+      {
+        "clip": "org.avatarspec.examples:fall",
+        "frame": "fall-0",
+        "flip": false
+      },
+      {
+        "clip": "org.avatarspec.examples:land",
+        "frame": "land-0",
+        "flip": false
+      },
+      {
+        "clip": "working",
+        "frame": "work-1",
+        "flip": false
+      },
+      {
+        "clip": "org.avatarspec.examples:fall",
+        "frame": "fall-0",
+        "flip": true
+      },
+      {
+        "clip": "locomotion.walk",
+        "frame": "walk-1",
+        "flip": true
+      },
+      {
+        "clip": "needs-you",
+        "frame": "call-0",
+        "flip": true
+      },
+      {
+        "clip": "org.avatarspec.examples:jump",
+        "frame": "jump-1",
+        "flip": true
+      },
+      {
+        "clip": "org.avatarspec.examples:fall",
+        "frame": "fall-0",
+        "flip": true
+      },
+      {
+        "clip": "needs-you",
+        "frame": "call-1",
+        "flip": true
+      },
+      {
+        "clip": "locomotion.walk",
+        "frame": "walk-5",
+        "flip": false
+      },
+      {
+        "clip": "org.avatarspec.examples:jump",
+        "frame": "jump-1",
+        "flip": false
+      },
+      {
+        "clip": "idle",
+        "frame": "idle-0",
+        "flip": false
+      }
+    ],
+    "pocket-courier": [
+      {
+        "clip": "idle",
+        "frame": "idle-e-0",
+        "flip": false
+      },
+      {
+        "clip": "locomotion.walk",
+        "frame": "walk-e-1",
+        "flip": false
+      },
+      {
+        "clip": "thinking",
+        "frame": "think-e-0",
+        "flip": false
+      },
+      {
+        "clip": "locomotion.run",
+        "frame": "run-e-2",
+        "flip": false
+      },
+      {
+        "clip": "org.avatarspec.examples:jump",
+        "frame": "jump-e-1",
+        "flip": false
+      },
+      {
+        "clip": "org.avatarspec.examples:fall",
+        "frame": "fall-e-0",
+        "flip": false
+      },
+      {
+        "clip": "org.avatarspec.examples:land",
+        "frame": "land-e-0",
+        "flip": false
+      },
+      {
+        "clip": "working",
+        "frame": "work-e-1",
+        "flip": false
+      },
+      {
+        "clip": "org.avatarspec.examples:fall",
+        "frame": "fall-w-0",
+        "flip": false
+      },
+      {
+        "clip": "locomotion.walk",
+        "frame": "walk-w-1",
+        "flip": false
+      },
+      {
+        "clip": "needs-you",
+        "frame": "call-w-0",
+        "flip": false
+      },
+      {
+        "clip": "org.avatarspec.examples:jump",
+        "frame": "jump-w-1",
+        "flip": false
+      },
+      {
+        "clip": "org.avatarspec.examples:fall",
+        "frame": "fall-w-0",
+        "flip": false
+      },
+      {
+        "clip": "needs-you",
+        "frame": "call-w-1",
+        "flip": false
+      },
+      {
+        "clip": "locomotion.walk",
+        "frame": "walk-e-5",
+        "flip": false
+      },
+      {
+        "clip": "org.avatarspec.examples:jump",
+        "frame": "jump-e-1",
+        "flip": false
+      },
+      {
+        "clip": "idle",
+        "frame": "idle-e-0",
+        "flip": false
+      }
+    ],
+    "pocket, without the jump clips": [
+      {
+        "clip": "idle",
+        "frame": "idle-0",
+        "flip": false
+      },
+      {
+        "clip": "locomotion.walk",
+        "frame": "walk-1",
+        "flip": false
+      },
+      {
+        "clip": "thinking",
+        "frame": "think-0",
+        "flip": false
+      },
+      {
+        "clip": "locomotion.run",
+        "frame": "run-2",
+        "flip": false
+      },
+      {
+        "clip": "locomotion.idle",
+        "frame": "idle-0",
+        "flip": false
+      },
+      {
+        "clip": "locomotion.idle",
+        "frame": "idle-0",
+        "flip": false
+      },
+      {
+        "clip": "thinking",
+        "frame": "think-0",
+        "flip": false
+      },
+      {
+        "clip": "working",
+        "frame": "work-1",
+        "flip": false
+      },
+      {
+        "clip": "locomotion.idle",
+        "frame": "idle-0",
+        "flip": true
+      },
+      {
+        "clip": "locomotion.walk",
+        "frame": "walk-3",
+        "flip": true
+      },
+      {
+        "clip": "needs-you",
+        "frame": "call-0",
+        "flip": true
+      },
+      {
+        "clip": "locomotion.idle",
+        "frame": "idle-0",
+        "flip": true
+      },
+      {
+        "clip": "locomotion.idle",
+        "frame": "idle-0",
+        "flip": true
+      },
+      {
+        "clip": "needs-you",
+        "frame": "call-1",
+        "flip": true
+      },
+      {
+        "clip": "locomotion.walk",
+        "frame": "walk-5",
+        "flip": false
+      },
+      {
+        "clip": "locomotion.idle",
+        "frame": "idle-0",
+        "flip": false
+      },
+      {
+        "clip": "idle",
+        "frame": "idle-0",
+        "flip": false
+      }
+    ],
+    "pocket, reduced motion": [
+      {
+        "clip": "idle",
+        "frame": "idle-0",
+        "flip": false
+      },
+      {
+        "clip": "idle",
+        "frame": "idle-0",
+        "flip": false
+      },
+      {
+        "clip": "thinking",
+        "frame": "think-0",
+        "flip": false
+      },
+      {
+        "clip": "thinking",
+        "frame": "think-0",
+        "flip": false
+      },
+      {
+        "clip": "org.avatarspec.examples:jump",
+        "frame": "jump-0",
+        "flip": false
+      },
+      {
+        "clip": "org.avatarspec.examples:fall",
+        "frame": "fall-0",
+        "flip": false
+      },
+      {
+        "clip": "thinking",
+        "frame": "think-0",
+        "flip": false
+      },
+      {
+        "clip": "working",
+        "frame": "work-0",
+        "flip": false
+      },
+      {
+        "clip": "org.avatarspec.examples:fall",
+        "frame": "fall-0",
+        "flip": true
+      },
+      {
+        "clip": "working",
+        "frame": "work-0",
+        "flip": true
+      },
+      {
+        "clip": "needs-you",
+        "frame": "call-0",
+        "flip": true
+      },
+      {
+        "clip": "org.avatarspec.examples:jump",
+        "frame": "jump-0",
+        "flip": true
+      },
+      {
+        "clip": "org.avatarspec.examples:fall",
+        "frame": "fall-0",
+        "flip": true
+      },
+      {
+        "clip": "needs-you",
+        "frame": "call-0",
+        "flip": true
+      },
+      {
+        "clip": "needs-you",
+        "frame": "call-0",
+        "flip": false
+      },
+      {
+        "clip": "org.avatarspec.examples:jump",
+        "frame": "jump-0",
+        "flip": false
+      },
+      {
+        "clip": "idle",
+        "frame": "idle-0",
+        "flip": false
+      }
+    ]
+  }
+}

@@ -165,6 +165,7 @@ export const HOLD = [
   'demo/wall/index.html', // the site sets it on the Talking page, /gallery/voice/
   'demo/wall/page.css', // that file's own page
   'demo/wall/script.json', // what the recording is made from
+  'demo/platformer/', // the side-scrolling example: in the repository, not yet given a page on the site
 ];
 
 // A folder's address on the site: /schema/0.1 has no slash, every other folder has one (see pageAddress).

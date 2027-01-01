@@ -344,6 +344,7 @@ function packagePage(p, manifest) {
     talks: generative ? !!mouths : p.format === '3d' ? p.capabilities.includes('talks') : !!face,
     ...(kind === 'toy' && toyPage(p, manifest)),
     face: face && urlFor(file),
+    waves: !!manifest.body?.clips?.['interact.greet.initiator'],
     samples: generative ? JSON.parse(read(`${dir}/${samplesFolder(manifest)}index.json`)).avatars.filter((a) => /^[0-9a-f]{64}$/.test(a.hash)).map((a) => ({ name: a.name, picture: `/${dir}/${samplesFolder(manifest)}${a.hash}/idle.svg` })) : [],
     files: ['', ...inside].flatMap(list),
     sharp: (state) => sharp(p, state, inRepo),

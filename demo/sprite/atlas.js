@@ -51,6 +51,30 @@ export function checkTexturePacker(atlas, bitmap, imagePath) {
   return { frames, anims };
 }
 
+const MIRROR = { w: 'e', e: 'w', nw: 'ne', ne: 'nw', sw: 'se', se: 'sw', n: 'n', s: 's' };
+const DIRECTED = /[-_](?:n|ne|e|se|s|sw|w|nw)$/;
+
+/**
+ * The frames an animation shows for one direction: { run, flip }, or null if the sheet has none. A `dir` the package
+ * can't show, even as a mirror image, becomes the first in its `order`. A sheet says its directions in one of two ways:
+ * - by name: `walk-s`, `walk-w` and so on (or `walk_s`), while the manifest lists only `walk`. In such a sheet a plain name
+ *   is one drawing for every direction, never cut up and never flipped;
+ * - by order, if no name has a direction: an animation is cut into equal runs, one for each direction in `order`.
+ */
+export function directedRun(anims, name, dir, { order, mirror = false }) {
+  const named = (d) => anims.get(`${name}-${d}`) ?? anims.get(`${name}_${d}`);
+  if (!order.includes(dir) && !(mirror && order.includes(MIRROR[dir]))) dir = order[0];
+  const other = mirror ? MIRROR[dir] : null;
+  if (named(dir)) return { run: named(dir), flip: false };
+  if (other && named(other)) return { run: named(other), flip: other !== dir };
+  const all = anims.get(name);
+  if (!all) return null;
+  if ([...anims.keys()].some((n) => DIRECTED.test(n))) return { run: all, flip: false };
+  const flip = !order.includes(dir) && !!other && order.includes(other);
+  const per = Math.floor(all.length / order.length), row = Math.max(0, order.indexOf(flip ? other : dir));
+  return { run: per >= 1 ? all.slice(row * per, row * per + per) : all, flip };
+}
+
 /** Width and height from a PNG's IHDR, so an oversized atlas is refused before it is decoded; null if not a PNG. */
 export function pngSize(bytes) {
   const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);

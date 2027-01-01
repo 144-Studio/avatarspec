@@ -88,6 +88,7 @@
    "corrected-pictures",
    "mouths-for-talking",
    "rebuilding",
+   "the-characters-drawn-for-avatar-spec",
    "the-generator-packages",
    "the-l2-sprite-package",
    "the-minimal-l0-package",
@@ -267,6 +268,14 @@
    "story",
    "use"
   ],
+  "/packages/clover/": [
+   "content",
+   "details",
+   "doing",
+   "sizes",
+   "story",
+   "use"
+  ],
   "/packages/critters-states/": [
    "content",
    "details",
@@ -290,6 +299,14 @@
    "details",
    "doing",
    "others",
+   "sizes",
+   "story",
+   "use"
+  ],
+  "/packages/heft/": [
+   "content",
+   "details",
+   "doing",
    "sizes",
    "story",
    "use"
@@ -435,6 +452,22 @@
    "story",
    "use"
   ],
+  "/packages/purl/": [
+   "content",
+   "details",
+   "doing",
+   "sizes",
+   "story",
+   "use"
+  ],
+  "/packages/quince/": [
+   "content",
+   "details",
+   "doing",
+   "sizes",
+   "story",
+   "use"
+  ],
   "/packages/shape-face-states/": [
    "content",
    "details",
@@ -449,6 +482,14 @@
    "details",
    "doing",
    "others",
+   "sizes",
+   "story",
+   "use"
+  ],
+  "/packages/thatch/": [
+   "content",
+   "details",
+   "doing",
    "sizes",
    "story",
    "use"
@@ -832,9 +873,11 @@
   "/packages/blockbuddies/trench-trawler/avatar.json",
   "/packages/cats-states/avatar.json",
   "/packages/clay-states/avatar.json",
+  "/packages/clover/avatar.json",
   "/packages/critters-states/avatar.json",
   "/packages/cutouts-states/avatar.json",
   "/packages/dogs-states/avatar.json",
+  "/packages/heft/avatar.json",
   "/packages/initial-face-states/avatar.json",
   "/packages/jonna-kids-states/avatar.json",
   "/packages/jonna-states/avatar.json",
@@ -851,8 +894,11 @@
   "/packages/pixel-art-states/avatar.json",
   "/packages/pixelbot-states/avatar.json",
   "/packages/polybot-l3/avatar.json",
+  "/packages/purl/avatar.json",
+  "/packages/quince/avatar.json",
   "/packages/shape-face-states/avatar.json",
   "/packages/sprouts-states/avatar.json",
+  "/packages/thatch/avatar.json",
   "/packages/thumbs-states/avatar.json",
   "/packages/toon-adventurer/avatar.json",
   "/packages/understudy/avatar.json",

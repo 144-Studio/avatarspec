@@ -90,12 +90,19 @@ test('the tag\'s limits are told for avatars that walk or turn, and for no other
 
 test('buttons that need the loaded avatar are off until its script turns them on', () => {
   for (const kind of ['sprite', 'body']) {
-    const it = entry({ capabilities: ['walks'] });
-    const buttons = packageHtml(it, { license: { art: CC0 }, origin: { steps: [step()] } }, [it], words, { ...page, kind, talks: false, sharp: () => '/x.png' }).match(/<button[^>]*data-do=[^>]*>/g);
+    const it = entry({ capabilities: ['walks'] }), waves = true;
+    const buttons = packageHtml(it, { license: { art: CC0 }, origin: { steps: [step()] } }, [it], words, { ...page, kind, waves, talks: false, sharp: () => '/x.png' }).match(/<button[^>]*data-do=[^>]*>/g);
     assert.equal(buttons.length, 3, kind);
     for (const b of buttons) assert.match(b, / disabled>$/);
   }
   assert.match(readFileSync(new URL('gallery/package.css', import.meta.url), 'utf8'), /\[data-do\]:disabled \{[^}]*opacity/, 'and they look off');
+});
+
+test('a walking sprite offers a wave only if it has one', () => {
+  const it = entry({ capabilities: ['walks'] }), of = (waves) => packageHtml(it, { license: { art: CC0 }, origin: { steps: [step()] } }, [it], words, { ...page, kind: 'sprite', waves, talks: false, sharp: () => '/x.png' });
+  assert.match(of(true), /data-do="wave"[\s\S]*Space<\/kbd> waves/);
+  assert.doesNotMatch(of(false), /data-do="wave"|waves/);
+  assert.match(of(false), /Shift<\/kbd> runs\.</);
 });
 
 test('the order is title, stage, controls, facts', () => {

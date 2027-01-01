@@ -33,7 +33,7 @@ try {
       walking = x !== 0;
       if (x) body.walk(x, run); else body.stop();
     },
-    actions: { Space: () => { moved(); body.greet(); } },
+    actions: all('[data-do="wave"]').length ? { Space: () => { moved(); body.greet(); } } : {}, // without a wave, Space stays the page's
   });
   for (const b of all('[data-do]')) b.addEventListener('click', () => {
     moved();

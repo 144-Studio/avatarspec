@@ -4,6 +4,9 @@ All notable changes to Avatar Spec are listed here, newest first. Versions befor
 
 ## Unreleased
 
+- Five new avatars in the gallery, drawn for Avatar Spec and free to use under CC0 1.0: Quince, Clover, Purl, Heft and Thatch. The first four can be walked around on their pages (`packages/`).
+- The demo sprite player picks an animation by facing: it reads `walk-s`, `walk-w`, `walk-e` and `walk-n` in a sheet, and plays left and right drawn apart without flipping them (`demo/sprite/`, `demo/scene/`).
+- Package pages offer a wave only when the avatar has one (`site/`).
 - Characters in the demos can be steered with WASD as well as the arrow keys, while the demo has the focus. The shared space has a body for the visitor, who can walk around the room and wave at the agents (`demo/steer.js`, `demo/scene/`, `demo/sprite/`).
 - The avatar tool 0.1.1 and the conformance runner now measure animated WebP and APNG loops against the limits the specification already had: one pass of at most 5 s, a canvas of at most 512 px, and at most 30 frames a second, or 60 at 128 px or smaller. Every published package passes. The tool also says when an avatar that lists L1 has no loops or misses some, when none of its loops move, when a loop for a state or mood stops by itself, and when part of a loop runs too fast. Its results now name the folder and not its full path (`conformance/rules.mjs`, `cli/`).
 - `<as-avatar>` 0.1.3 fixes two faults. A generator drawn by a renderer module now shows its `assets.L0` still, as the README said, and not an emoji. A PNG in a package for one character is no longer shown larger than its largest size, and its loop and badge keep to the size it is shown at (`component/as-avatar.js`).

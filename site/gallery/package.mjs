@@ -74,7 +74,7 @@ const term = (words, capability) => `<p class="term">${esc(words.capabilities[ca
 // Off until the avatar has loaded and can answer: its script turns them on.
 const button = (action, text, more = '') => `<button type="button" data-do="${action}"${more} disabled>${esc(text)}</button>`;
 const hint = (text) => `<span class="hint">${esc(text)}</span>`;
-const KEYS = '<p class="note keys" id="keys">Keys: <kbd>A</kbd> <kbd>D</kbd> or <kbd>←</kbd> <kbd>→</kbd> walk, <kbd>Shift</kbd> runs, <kbd>Space</kbd> waves.</p>';
+const keys = (waves) => `<p class="note keys" id="keys">Keys: <kbd>A</kbd> <kbd>D</kbd> or <kbd>←</kbd> <kbd>→</kbd> walk, <kbd>Shift</kbd> runs${waves ? ', <kbd>Space</kbd> waves' : ''}.</p>`;
 
 function controls(kind, p, page, words) {
   const w = words.package;
@@ -86,11 +86,11 @@ function controls(kind, p, page, words) {
   return {
     generative: () => [`<div class="stage${open}" id="stage">${who}${trouble}</div>`,
       page.letter ? `<div class="call"><div><button type="button" id="shuffle">${esc(w.shuffle)}</button></div></div>${talk}` : `<div class="call"><label for="name">${esc(w.name)}</label><div><input id="name" type="text" maxlength="40" placeholder="${esc(p.preview.seed)}" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="done"><button type="button" id="shuffle">${esc(w.shuffle)}</button></div>${term(words, 'generative')}</div>${talk}`],
-    character: () => [`<div class="stage open" id="stage">${who}${hint(w.follows)}${trouble}</div>`, talk],
+    character: () => [`<div class="stage open" id="stage">${who}${page.face ? hint(w.follows) : ''}${trouble}</div>`, talk],
     set: () => [`<div class="stage set" id="stage"><div id="set">${modesOf(p).map((s) => `<button type="button" data-mode="${esc(s)}" aria-pressed="false"><span class="cell"><img src="${page.sharp(s)}" alt="" width="160" height="160"></span><span>${esc(spoken(s))}</span></button>`).join('')}</div><div class="who" id="who"></div>${trouble}</div>`,
       `<p class="term" id="means" aria-live="polite">${esc(w.press)}</p>${talk}`],
     sprite: () => [`<div class="stage" id="stage"><img class="wait" src="${page.sharp('idle')}" alt="" width="512" height="512"><canvas role="img" tabindex="0" aria-label="${esc(say(w.loading, { name: p.name }))}" aria-describedby="keys"></canvas><span class="badge" id="badge" hidden></span><div class="who" id="who"></div>${hint(w.tap)}${trouble}</div>`,
-      `<div><div class="acts">${button('left', w.walkLeft)}${button('right', w.walkRight)}${button('wave', w.wave)}</div>${term(words, 'walks')}${KEYS}</div>${talk}`],
+      `<div><div class="acts">${button('left', w.walkLeft)}${button('right', w.walkRight)}${page.waves ? button('wave', w.wave) : ''}</div>${term(words, 'walks')}${keys(page.waves)}</div>${talk}`],
     body: () => [`<div class="stage" id="stage"><img class="wait" src="${page.sharp('idle')}" alt="${esc(p.name)}, idle" width="512" height="512">${slider}${hint(w.drag)}${trouble}</div>`,
       `<div><div class="acts">${button('walk', w.walk, ' aria-pressed="false"')}${button('greet', w.wave)}${button('celebrate', w.celebrate)}</div>${term(words, 'walks')}</div>${talk}`],
     toy: () => [`<div class="stage portrait" id="stage"><img class="wait" src="${page.poster ?? page.sharp('idle')}" alt="${esc(p.name)}, idle" width="1600" height="800">${slider}${hint(w.drag)}${trouble}</div>`,

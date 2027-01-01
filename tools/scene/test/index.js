@@ -11,6 +11,7 @@ import {
 } from '../../../demo/scene/scene-core.js';
 import { classifyBody, spriteFrame, normaliseAseprite } from '../../../demo/scene/bodies.js';
 import { checkTexturePacker, pngSize } from '../../../demo/sprite/atlas.js';
+import './steer.test.js'; // running the folder loads this file alone
 
 const recordingPath = fileURLToPath(new URL('../../../demo/scene/recording.ndjson', import.meta.url));
 const rec = parseRecording(readFileSync(recordingPath, 'utf8'));

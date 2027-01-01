@@ -74,7 +74,7 @@ const term = (words, capability) => `<p class="term">${esc(words.capabilities[ca
 // Off until the avatar has loaded and can answer: its script turns them on.
 const button = (action, text, more = '') => `<button type="button" data-do="${action}"${more} disabled>${esc(text)}</button>`;
 const hint = (text) => `<span class="hint">${esc(text)}</span>`;
-const KEYS = '<p class="note keys" id="keys">Keys: <kbd>←</kbd> <kbd>→</kbd> walk, <kbd>Shift</kbd> runs, <kbd>Space</kbd> waves.</p>';
+const KEYS = '<p class="note keys" id="keys">Keys: <kbd>A</kbd> <kbd>D</kbd> or <kbd>←</kbd> <kbd>→</kbd> walk, <kbd>Shift</kbd> runs, <kbd>Space</kbd> waves.</p>';
 
 function controls(kind, p, page, words) {
   const w = words.package;

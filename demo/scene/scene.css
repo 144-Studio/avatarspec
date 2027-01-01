@@ -64,6 +64,16 @@
   background: var(--page); border-radius: 6px; padding: 0 5px;
 }
 .body.sprite as-avatar { display: none; }
+.body.you .name { background: var(--accent); color: var(--page); font-weight: 600; }
+
+/* The visitor's own controls */
+.room { cursor: pointer; touch-action: manipulation; }
+.steer { display: flex; align-items: center; gap: 8px 14px; margin: 12px 0 0; }
+.steer[hidden] { display: none; }
+.steer #walk { margin: 0; font-size: 14px; color: var(--soft); }
+.steer #wave { flex: none; }
+.steer kbd { padding: 1px 6px; border-radius: 5px; background: var(--tint); color: var(--ink); font: inherit; }
+@media (hover: none) { .steer .with-keys { display: none; } }
 
 /* The site's own control styles load after this file, so the rules that must hold inside the site select by id. */
 #controls { min-width: 0; margin: 12px 0 8px; border: 0; position: static; gap: 12px 16px; }
@@ -87,7 +97,7 @@ output { font-variant-numeric: tabular-nums; min-width: 92px; color: var(--soft)
 .log-head .check { display: flex; gap: 6px; align-items: center; min-height: 36px; font-size: 13px; color: var(--soft); }
 /* Full-size touch targets; the boxes and the slider's track stay the same. */
 @media (pointer: coarse) {
-  .log-head .check, #controls button, #controls select, #controls label { min-height: 44px; }
+  .log-head .check, .steer button, #controls button, #controls select, #controls label { min-height: 44px; }
   .scrub input[type="range"] { height: 44px; }
   .tick { pointer-events: none; } /* the ticks lie over the slider's touch area */
 }

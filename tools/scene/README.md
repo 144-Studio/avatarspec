@@ -21,7 +21,8 @@ The page runs under the gallery's strict Content Security Policy: no inline scri
 | `demo/scene/bodies.js` | One loader for every body. An L2 package with a TexturePacker or Aseprite atlas (SPEC §7.6) becomes a sprite in the room's canvas; anything else, or a sprite that fails a check, becomes a card |
 | `demo/scene/recording.ndjson` | About 60 s of STREAM frames, one per line, with `scene.pose`, `scene.path` and `interaction.*` events |
 | `tools/scene/record.mjs` | Writes the recording, deterministically, and checks its timing; `--check` compares with the committed file |
-| `tools/scene/test/index.js` | Tests for the pure parts: `node --test tools/scene/test/` |
+| `demo/scene/walker.js` | The visitor's own body: speed, walls and keeping clear of the others |
+| `tools/scene/test/` | Tests for the pure parts: `node --test tools/scene/test/` |
 
 ## On the page
 
@@ -37,7 +38,8 @@ Cards are sample packages drawn by `<as-avatar>`: each plays its state loop and 
 - **Cards have no body**, so at `t0` each plays the semantic `greet`: the component's standard host move, one bob (SPEC §8.2, SCENE §6.3).
 - **The overlay.** Lines and bubbles annotate the handshake for this demo. A host's observers draw only the bodies, and for bodiless participants nothing beyond the greet; "Show the handshake" switches the annotation off.
 - **Reduced motion** sets every card to `motion="off"`, moves bodies cell by cell, snaps the facing tick and skips the bob; the beat glyphs still show.
-- **Keys:** Space plays and pauses; the arrow keys scrub 1 s (Shift: 5 s). A polite live region announces beats while playing, never every frame.
+- **The visitor:** a seventh body, tagged "You", that is not in the recording. WASD, the arrow keys or a tap in the room move it, Shift runs, and E or the button waves; the nearest agent within 2.5 m waves back. It moves on the page's own clock, so it can walk while the recording is paused (`demo/scene/walker.js`, `demo/steer.js`). Under reduced motion it goes cell by cell, like everybody else.
+- **Keys:** in the room, Space plays and pauses. On the controls, the arrow keys scrub 1 s (Shift: 5 s). A polite live region announces beats while playing, never every frame.
 
 ## Untrusted input
 

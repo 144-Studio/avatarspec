@@ -15,17 +15,22 @@
   <header class="top">
     <h1>A shared space</h1>
     <p>Six agents share a room for 60 seconds. Press Play.</p>
-    <p class="note">Five are flat, so they greet in place. The sixth walks over.</p>
+    <p class="note">Five are flat, so they greet in place. The sixth walks over. You are in the room too.</p>
   </header>
 
   <main class="scene">
     <section class="stage" aria-labelledby="stage-title">
       <h2 id="stage-title" class="visually-hidden">The room</h2>
-      <div class="room" id="room" tabindex="0" role="group" aria-labelledby="stage-title" aria-describedby="keys">
+      <div class="room" id="room" tabindex="0" role="group" aria-labelledby="stage-title" aria-describedby="walk keys">
         <canvas id="floor" class="layer" aria-hidden="true"></canvas>
         <div id="bodies" class="layer bodies"></div>
         <canvas id="overlay" class="layer" aria-hidden="true"></canvas>
         <p id="load" role="status">Loading the recording…</p>
+      </div>
+
+      <div class="steer" id="steer">
+        <button type="button" id="wave" disabled>Wave</button>
+        <p id="walk">Tap or click where you want to go. <span class="with-keys">Then <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or the arrow keys work too. <kbd>Shift</kbd> runs, <kbd>E</kbd> waves.</span></p>
       </div>
 
       <!-- Disabled as a whole until the recording is ready; the script lifts it. -->
@@ -45,7 +50,7 @@
         <label class="check"><input type="checkbox" id="reduced"> Reduced motion</label>
       </fieldset>
       <p class="note" id="status">&nbsp;</p>
-      <p class="note" id="keys">Keys: Space plays or pauses. ← and → move 1 second, or 5 with Shift.<span class="visually-hidden"> They work while the focus is in the room or on its controls.</span></p>
+      <p class="note" id="keys">Space plays or pauses. On the controls, ← and → move 1 second, or 5 with Shift.<span class="visually-hidden"> The keys work while the focus is in the room or on its controls.</span></p>
       <p id="announce" class="visually-hidden" aria-live="polite"></p>
     </section>
 

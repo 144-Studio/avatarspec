@@ -1,7 +1,7 @@
 // The street corner page: one recording, two worlds. Four people talk on a street at night; on the other side of a line
 // the same four, saying the same words, are made of blocks and stand in the sun.
 // For measuring: ?webgl forces the fallback, ?quality=low or high, ?ao=0, ?ratio=1 fixes the resolution, ?t=12 starts there,
-// ?split=0.5 holds the line.
+// ?split=0.5 holds the line. "Walk around" puts the visitor on the corner too: stroll.js.
 
 import * as THREE from './vendor/three.webgpu.js';
 import { asked, within } from './runtime/math.js';
@@ -21,6 +21,7 @@ import { createCaptions } from './captions.js';
 import { createCamera } from './shots.js';
 import { createLine } from './line.js';
 import { createSound } from './sound.js';
+import { company, createStroll } from './stroll.js';
 import { createView } from './view.js';
 
 const query = new URLSearchParams(location.search);
@@ -68,7 +69,7 @@ export async function start({ slow, audio, loaded, giveUp, webgl = query.has('we
   const calmly = matchMedia('(prefers-reduced-motion: reduce)');
   const spare = new THREE.PerspectiveCamera();
   const viewer = (t) => { spare.aspect = view.camera.aspect; camera(spare, t, calmly.matches); return spare.position; };
-  for (const p of night) p.seenFrom(viewer);
+  for (const p of night) p.seenFrom((t) => (stroll.active ? view.camera.position : viewer(t)));
   const spoken = [...show.voice.utterances.values()].map((u) => [u.start / 1000 - 0.25, u.agent]);
   const shots = () => (view.camera.aspect < 0.8 ? CORNER_UPRIGHT : CORNER_SHOTS);
   const words = document.getElementById('caption');
@@ -94,6 +95,43 @@ export async function start({ slow, audio, loaded, giveUp, webgl = query.has('we
     const metres = bodies[0].get(on).eyes().distanceTo(view.camera.position);
     sharp = sharp?.shot === shot && !calmly.matches ? { shot, metres: sharp.metres + (metres - sharp.metres) * 0.12 } : { shot, metres };
     city.finish.focus = sharp.metres;
+  }
+  // ---------- walking around ----------
+  // The visitor is made of blocks on both sides of the line: nobody else on the street is, so nobody is there twice.
+  let paused = false;
+  let over = false;
+  const stroll = createStroll({
+    place: CORNER,
+    starts: [{ x: 0.3, z: 1.75 }, { x: -2.6, z: 1.6 }, { x: 1.4, z: 1.7 }, { x: -4.5, z: 1 }],
+    async make() {
+      const model = await loadModel(file('bodies/understudy-notch.vrm.gz'));
+      const two = await Promise.all([city, court].map(() => dressed('you', { shape: 'notch' }, model, null)));
+      two.forEach((you, i) => { you.group.position.y = -50; [city, court][i].scene.add(you.group); }); // out of sight until everything they need is ready
+      await view.compile();
+      for (const you of two) you.group.position.y = 0;
+      return two;
+    },
+    others: company(show, player),
+    calm: () => calmly.matches,
+    playing: () => !paused && !over,
+    answer: (id, seconds) => { for (const cast of bodies) cast.get(id).gesture('wave', seconds, undefined, 0, player.time); },
+    steps: (landings) => sound.steps(landings),
+  });
+  /** Both worlds from behind the visitor, all of it sharp. */
+  function follow(shot) {
+    for (const { camera: eye } of view.layers) {
+      eye.fov = shot.fov;
+      eye.position.fromArray(shot.position);
+      eye.lookAt(...shot.target);
+      eye.updateProjectionMatrix();
+      eye.updateMatrixWorld();
+    }
+    for (const b of [...day, ...stroll.shapes]) b.seenFrom(view.camera.position);
+    words.classList.remove('aside');
+    fill.intensity = soft;
+    glow.intensity = 0;
+    if (city.finish) city.finish.focus = 0;
+    sharp = null;
   }
   const setCalm = () => { for (const w of worlds) w.setCalm(calmly.matches); };
   setCalm();
@@ -139,11 +177,9 @@ export async function start({ slow, audio, loaded, giveUp, webgl = query.has('we
   if (fixed) line.put(split);
 
   const update = (time) => { if (seen[0]) city.update(time); if (seen[1]) court.update(time); };
-  window.__world = { backend: view.backend, quality, frames: [], cpu: [], marks, player, view, bodies: bodies[0], day: bodies[1], THREE, stage: { ...city, update }, aim, sound, captions, line, things() {}, choosing() { if (!fixed) line.follow(player.time, calmly.matches); }, advance, seek(t) { for (const w of worlds) w.seek(t); } };
+  window.__world = { stroll, backend: view.backend, quality, frames: [], cpu: [], marks, player, view, bodies: bodies[0], day: bodies[1], THREE, stage: { ...city, update }, aim, sound, captions, line, things() {}, choosing() { if (!fixed) line.follow(player.time, calmly.matches); }, advance, seek(t) { for (const w of worlds) w.seek(t); } };
   const stats = window.__world;
 
-  let paused = false;
-  let over = false;
   let was = null;
   let elapsed = 0;
   for (const w of worlds) w.advance(1 / 60);
@@ -176,14 +212,15 @@ export async function start({ slow, audio, loaded, giveUp, webgl = query.has('we
       sound.update(view.camera, dt, player.time);
       if (player.ended !== over) { over = player.ended; label(); }
     }
-    aim(player.time);
+    const shot = stroll.frame(dt, view.camera.aspect); // the visitor walks while the recording is paused too
+    if (shot) follow(shot); else aim(player.time);
     stats.choosing(); // after the camera: the line may rest on somebody in the picture
     view.draw();
     stats.cpu.push(performance.now() - begin);
     stats.frames.push(ms);
     if (!marks.first) { mark('first'); document.getElementById('world').classList.add('live'); }
     view.pace(ms);
-    if (slow(ms, view.scale)) { view.renderer.setAnimationLoop(null); wanted = false; sound.set(false); giveUp(); }
+    if (slow(ms, view.scale)) { view.renderer.setAnimationLoop(null); wanted = false; sound.set(false); stroll.stop(); giveUp(); }
   });
   new ResizeObserver(() => view.resize()).observe(canvas.parentElement);
 
@@ -206,5 +243,6 @@ export async function start({ slow, audio, loaded, giveUp, webgl = query.has('we
   button('sound', () => { wanted = !wanted; hear(wanted && !paused); });
   button('captions', () => { captions.shown = !captions.shown; label(); });
   document.addEventListener('visibilitychange', () => { was = null; if (wanted) hear(!document.hidden && !paused); });
+  stroll.open();
   if (audio) hear(!document.hidden); else label();
 }

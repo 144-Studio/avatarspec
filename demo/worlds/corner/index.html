@@ -6,12 +6,13 @@
 <title>The street corner</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="/type/type.css" data-own-page>
+<link rel="stylesheet" href="../../steer.css">
 <link rel="stylesheet" href="../worlds.css">
 </head>
 <body data-scene="corner" data-performance="corner" data-still="../people/still.webp" data-tall="../people/still-tall.webp">
 <main>
   <h1>The street corner</h1>
-  <section class="world night waiting" id="world" aria-label="A street corner at night, a small 3D world. A recording made by a script.">
+  <section tabindex="-1" class="world night waiting" id="world" aria-label="A street corner at night, a small 3D world. A recording made by a script.">
     <picture class="poster"><source media="(max-aspect-ratio: 4/5)" srcset="../people/still-tall.webp"><img src="../people/still.webp" alt="" width="1600" height="900" fetchpriority="high"></picture>
     <canvas id="view" aria-hidden="true"></canvas>
     <div class="line" id="line" role="slider" tabindex="0" aria-label="The line between night and day" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><span></span></div>
@@ -24,14 +25,19 @@
     <noscript><p class="loading on">Turn on JavaScript to watch this scene.</p></noscript>
     <p class="caption" id="caption" aria-live="polite"></p>
     <p class="heard" id="scene" aria-live="polite"></p>
+    <p class="keys" id="keys" hidden><span class="with-keys"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or the arrow keys walk. <kbd>Shift</kbd> runs, <kbd>E</kbd> waves, <kbd>Esc</kbd> stops.</span><span class="with-stick"> Drag the stick to walk. Push it all the way to run.</span><span class="away">Click the scene to walk again.</span></p>
+    <div class="pad" id="pad" hidden><div id="stick"></div><button type="button" id="wave">Wave</button></div>
+    <p class="heard" id="walked" role="status"></p>
     <div class="controls">
       <button type="button" id="pause" disabled>Pause</button>
       <button type="button" id="sound" disabled>Unmute</button>
       <button type="button" id="captions" disabled>Hide captions</button>
+      <button type="button" id="walk" disabled>Walk around</button>
     </div>
   </section>
   <div class="about">
     <p>Four friends talk on a street corner. Drag the line to turn people into blocks.</p>
+    <p>Press Walk around to join them. You are made of blocks on both sides.</p>
     <p class="note">Both sides play the same scripted recording.</p>
     <p><a href="../performances/corner.ndjson">See the file behind both sides →</a></p>
     <p>Fictional people, computer-made voices. The people are from Microsoft's Rocketbox library, under the <a href="../people/LICENSE.md">MIT license, with Microsoft's notice</a>.</p>

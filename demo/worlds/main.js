@@ -2,6 +2,7 @@
 // For measuring: ?webgl forces the fallback, ?ao=0 drops ambient occlusion, ?ratio=1 fixes the resolution, ?t=12 starts there.
 // ?show=walk plays the first recording, six people crossing the courtyard; ?show=live what tools/worlds/bridge.mjs saved.
 // ?face=cats puts another gallery avatar in the picture.
+// "Walk around" puts the visitor in it too: stroll.js.
 
 import * as THREE from './vendor/three.webgpu.js';
 import { asked, smoothstep, within } from './runtime/math.js';
@@ -20,6 +21,7 @@ import { createCaptions } from './captions.js';
 import { createGallery, loadTiles } from './gallery.js';
 import { createCamera } from './shots.js';
 import { createSound } from './sound.js';
+import { company, createStroll } from './stroll.js';
 import { createView } from './view.js';
 
 const query = new URLSearchParams(location.search);
@@ -88,7 +90,37 @@ export async function start({ slow, audio, loaded, giveUp, webgl = query.has('we
     turned = state.angle;
   }
 
-  const stats = { gallery: () => gallery, choosing: () => choosing(), backend: view.backend, frames: [], cpu: [], marks, player, view, bodies, THREE, stage, aim, sound, captions, things };
+  // ---------- walking around ----------
+  // The visitor is the third shape of body, the one nobody in this recording has, and comes in where the audience is.
+  const stroll = createStroll({
+    place,
+    starts: [{ x: 0.2, z: 2.7 }, { x: -1.6, z: 2.7 }, { x: 2, z: 2.7 }, { x: -4, z: 2 }],
+    async make() {
+      const you = await dressed('you', { shape: 'notch' }, models.notch || await loadModel(file('bodies/understudy-notch.vrm.gz')), null);
+      you.group.position.y = -50; // out of sight until everything it needs is ready
+      stage.scene.add(you.group);
+      await view.compile();
+      you.group.position.y = 0;
+      return [you];
+    },
+    others: company(show, player),
+    calm: () => calmly.matches,
+    playing: () => !paused, // after the end too: the bodies go on living
+    answer: (id, seconds) => bodies.get(id).gesture('wave', seconds, undefined, 0, player.time),
+    steps: (landings) => sound.steps(landings),
+    onchange() { if (stroll.active && gallery.shown && !gallery.place()) leave(); },
+  });
+  const follow = (shot) => {
+    const eye = view.camera;
+    eye.fov = shot.fov;
+    eye.position.fromArray(shot.position);
+    eye.lookAt(...shot.target);
+    eye.updateProjectionMatrix();
+    eye.updateMatrixWorld();
+    for (const b of [...bodies.values(), ...stroll.shapes]) b.seenFrom(eye.position);
+  };
+
+  const stats = { stroll, gallery: () => gallery, choosing: () => choosing(), backend: view.backend, frames: [], cpu: [], marks, player, view, bodies, THREE, stage, aim, sound, captions, things };
   window.__world = stats;
   // ---------- who's next ----------
   const world = document.getElementById('world');
@@ -173,14 +205,15 @@ export async function start({ slow, audio, loaded, giveUp, webgl = query.has('we
       sound.update(view.camera, dt, player.time);
       if (player.ended !== over) { over = player.ended; label(); }
     }
-    aim(player.time);
-    choosing();
+    const shot = stroll.frame(dt, view.camera.aspect); // the visitor walks while the recording is paused too
+    if (shot) follow(shot); else aim(player.time);
+    if (!shot || gallery.place()) choosing(); // nobody is asked to choose while they walk
     view.draw();
     stats.cpu.push(performance.now() - begin);
     stats.frames.push(ms);
     if (!marks.first) { mark('first'); document.getElementById('world').classList.add('live'); }
     view.pace(ms);
-    if (slow(ms, view.scale)) { view.renderer.setAnimationLoop(null); wanted = false; sound.set(false); giveUp(); }
+    if (slow(ms, view.scale)) { view.renderer.setAnimationLoop(null); wanted = false; sound.set(false); stroll.stop(); giveUp(); }
   });
   new ResizeObserver(() => view.resize()).observe(canvas.parentElement);
 
@@ -208,5 +241,6 @@ export async function start({ slow, audio, loaded, giveUp, webgl = query.has('we
   button('captions', () => { captions.shown = !captions.shown; label(); });
   // A hidden page stops drawing but not speaking, so it stops both.
   document.addEventListener('visibilitychange', () => { was = null; if (wanted) hear(!document.hidden && !paused); });
+  stroll.open();
   if (audio) hear(!document.hidden); else label();
 }

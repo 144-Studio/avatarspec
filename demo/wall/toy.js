@@ -25,12 +25,13 @@ async function loadCharacter(url, integrity) {
 }
 
 /**
- * Returns draw(s, t, { reduced, gaze, wide, blink, plain, turn, emotion, pose }), which says whether the mouth is open or moving: s is Performance.at()
+ * Returns draw(s, t, { reduced, gaze, wide, blink, plain, turn, emotion, pose, place }), which says whether the mouth is open or moving: s is Performance.at()
  * for the agent, t the moment in milliseconds, gaze where to look (-1 to 1 each way), wide how wide the eyes are.
  * With plain it does not smile: its mouth is level, a little concerned, and its hand stays down.
  * turn is how far the whole body is turned, in radians (to its left is more). emotion is one of EMOTIONS, held until it
  * changes, in place of the page's own smile and brows; it goes on talking and blinking.
  * pose(vrm, { reduced }) may change the pose and the face before they are drawn (demo/3d/vrma.js).
+ * place is where it stands, and the camera: { x, z, camera: { eye, target } } (demo/3d/roam.js), in place of `shot`.
  * `shot` frames it another way: [metres from top to bottom, height of the middle].
  * `integrity` is the model's hash in its package's manifest; without one it is not checked.
  */
@@ -82,8 +83,16 @@ export async function createToy(canvas, url, { shot, integrity } = {}) {
     camera.updateProjectionMatrix();
   }
 
-  return (s, t, { reduced = false, gaze = { x: 0, y: 0 }, wide = 0, blink = false, plain = false, turn: around = 0, emotion = null, pose = null } = {}) => {
+  return (s, t, { reduced = false, gaze = { x: 0, y: 0 }, wide = 0, blink = false, plain = false, turn: around = 0, emotion = null, pose = null, place = null } = {}) => {
     frame();
+    if (place) {
+      vrm.scene.position.set(place.x, 0, place.z);
+      key.position.set(place.x - 1.1, 3.4, place.z + 1.7); // the light goes along, so its shadow does too
+      key.target.position.set(place.x, 0, place.z);
+      key.target.updateMatrixWorld();
+      camera.position.set(...place.camera.eye);
+      camera.lookAt(...place.camera.target);
+    }
     const now = performance.now(), dt = Math.min(0.1, (now - life.at) / 1000);
     life.at = now;
     life.clock += dt;
@@ -101,6 +110,7 @@ export async function createToy(canvas, url, { shot, integrity } = {}) {
     const ear = life.listen, calm = reduced ? 0 : smoothstep(0, 1.2, c), /* it starts from the still picture, so taking over from that never jumps */ breath = Math.sin(c * 1.6) * calm;
 
     vrm.scene.rotation.y = around;
+    if (pose) vrm.humanoid.resetNormalizedPose(); // a clip also moves the legs, which nothing below puts back
     bone('hips').position.set(hips.x + sway(c * 0.5, 1) * 0.006 * calm, hips.y, hips.z);
     bone('spine').quaternion.copy(turn(ear * 0.06 * calm, 0, 0));
     bone('chest').quaternion.copy(turn(breath * 0.012, 0, 0));

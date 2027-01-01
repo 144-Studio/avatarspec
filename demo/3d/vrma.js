@@ -37,8 +37,9 @@ async function load(url, integrity) {
 /**
  * @param {string} base the package's folder
  * @param {{ integrity: Record<string, string>, body: { clips: Record<string, string>, expressions?: Record<string, [string, number][]> } }} manifest
- * @returns {{ show: (name: string | null) => Promise<void>, pose: (vrm: object, options: { reduced: boolean }) => void }}
- *   show() names a state or mood, or null to give the body back; call pose() after the body's own pose is set
+ * @returns {{ show: (name: string | null, options?: { at?: () => number }) => Promise<void>, pose: (vrm: object, options: { reduced: boolean }) => void }}
+ *   show() names a state or mood, or null to give the body back. With `at` the clip doesn't run by the clock: at() says which
+ *   second of it shows, and the face stays the body's own, so a walk can keep pace with the floor. Call pose() after the body's own pose is set
  */
 export function createClips(base, { integrity, body }) {
   const files = new Map();
@@ -47,7 +48,7 @@ export function createClips(base, { integrity, body }) {
     return files.get(file);
   };
   let asked = 0;
-  let playing = null; // { clip, face, at }
+  let playing = null; // { clip, face, at, own }: own is the caller's at()
   let from = null; // what was on screen when it changed
   let shown = null;
   let changed = -Infinity;
@@ -55,20 +56,22 @@ export function createClips(base, { integrity, body }) {
   const now = () => performance.now() / 1000;
 
   return {
-    async show(name) {
+    /** Fetches a clip ahead of use. */
+    async ready(name) { await get([body.clips[name]].flat()[0]); },
+    async show(name, { at: own = null } = {}) {
       asked += 1;
       const me = asked;
       const file = name === null ? null : [body.clips[name]].flat()[0];
       const clip = file ? await get(file) : null;
       if (me !== asked) return; // something newer was chosen while it loaded
-      playing = clip && { clip, face: body.expressions?.[name] ?? [], at: now() };
+      playing = clip && { clip, face: body.expressions?.[name] ?? [], at: now(), own };
       from = shown;
       changed = now();
       used = true;
     },
     pose(vrm, { reduced }) {
       if (!used) return; // the body has only been its own
-      const k = Math.min(1, (now() - changed) / FADE), ease = k * k * (3 - 2 * k), t = playing && !reduced ? (now() - playing.at) % playing.clip.seconds : 0;
+      const k = Math.min(1, (now() - changed) / FADE), ease = k * k * (3 - 2 * k), t = playing && !reduced ? (playing.own?.() ?? now() - playing.at) % playing.clip.seconds : 0;
       const next = { bones: {}, hips: null, face: {} };
       for (const bone of Object.keys(vrm.humanoid.humanBones)) {
         const node = vrm.humanoid.getNormalizedBoneNode(bone);
@@ -82,7 +85,7 @@ export function createClips(base, { integrity, body }) {
       hips.position.copy(next.hips);
       for (const name of Object.keys(vrm.expressionManager.expressionMap)) {
         const held = playing?.face.find(([n]) => n === name)?.[1] ?? 0, moving = reduced ? 0 : playing?.clip.face[name]?.(t) ?? 0;
-        const own = playing ? Math.max(held, moving) : vrm.expressionManager.getValue(name) ?? 0;
+        const own = playing && !playing.own ? Math.max(held, moving) : vrm.expressionManager.getValue(name) ?? 0;
         next.face[name] = from ? from.face[name] + (own - from.face[name]) * ease : own;
         vrm.expressionManager.setValue(name, next.face[name]);
       }

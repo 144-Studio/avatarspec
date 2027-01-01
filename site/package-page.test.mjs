@@ -105,6 +105,19 @@ test('a walking sprite offers a wave only if it has one', () => {
   assert.match(of(false), /Shift<\/kbd> runs\.</);
 });
 
+test('a 3D stage takes the keys, says which, and has a slider of its own for turning', () => {
+  for (const kind of ['body', 'toy']) {
+    const it = entry({ name: 'Bot', capabilities: ['walks', 'talks'], format: '3d' });
+    const h = packageHtml(it, { license: { art: CC0 }, origin: { steps: [step()] } }, [it], words, { ...page, kind });
+    assert.match(h, /<canvas tabindex="0" role="application" aria-label="Walk Bot around" aria-describedby="keys">/, kind);
+    assert.match(h, /<label class="spin"><span>Turn Bot<\/span><input type="range" id="spin" min="-180" max="180" step="15" value="0" disabled><\/label>/, kind);
+    const keys = h.match(/id="keys">(.*?)<\/p>/)[1].replace(/<[^>]*>/g, '');
+    assert.match(keys, /W A S D or the arrow keys walk, Q E turn/);
+    assert.equal(keys.includes('Space'), kind === 'body', 'only where Space does something');
+    assert.doesNotMatch(h, /role="slider"/);
+  }
+});
+
 test('the order is title, stage, controls, facts', () => {
   const h = html(), at = ['<h1>', 'id="stage"', 'class="toy"', 'class="id"', 'class="strip"', 'class="quiet"', 'id="details"'].map((s) => h.indexOf(s));
   assert.ok(at.every((v, i) => v > (at[i - 1] ?? -1)), at.join());

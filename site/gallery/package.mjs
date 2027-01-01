@@ -75,12 +75,17 @@ const term = (words, capability) => `<p class="term">${esc(words.capabilities[ca
 const button = (action, text, more = '') => `<button type="button" data-do="${action}"${more} disabled>${esc(text)}</button>`;
 const hint = (text) => `<span class="hint">${esc(text)}</span>`;
 const keys = (waves) => `<p class="note keys" id="keys">Keys: <kbd>A</kbd> <kbd>D</kbd> or <kbd>←</kbd> <kbd>→</kbd> walk, <kbd>Shift</kbd> runs${waves ? ', <kbd>Space</kbd> waves' : ''}.</p>`;
+const key = (...names) => names.map((k) => `<kbd>${k}</kbd>`).join(' ');
+/** For a body that walks every way. The keys count once the stage has the focus, and a click gives it that. */
+const keys3d = (waves) => `<p class="note keys" id="keys">Keys: click the stage first. ${key('W', 'A', 'S', 'D')} or the arrow keys walk, ${key('Q', 'E')} turn${waves ? `, ${key('Space')} waves` : ''}.</p>`;
 
 function controls(kind, p, page, words) {
   const w = words.package;
   const talk = page.talks ? `<div class="try-it"><button type="button" class="main" id="talk">${esc(w.talk)}</button><p class="line" id="line">${esc(words.capabilities.talks.means)}</p></div>` : '';
   const who = `<div class="who" id="who"><img src="${page.sharp('idle')}" alt="${esc(p.name)}, idle" width="512" height="512"></div>`;
-  const slider = `<canvas tabindex="0" role="slider" aria-label="${esc(say(w.turn, { name: p.name }))}" aria-valuemin="-180" aria-valuemax="180" aria-valuenow="0"></canvas>`;
+  // The stage takes the keys for itself, so it is an application. Turning also has a slider of its own, which shows while it has the focus.
+  const roams = `<canvas tabindex="0" role="application" aria-label="${esc(say(w.steer, { name: p.name }))}" aria-describedby="keys"></canvas><label class="spin"><span>${esc(say(w.turn, { name: p.name }))}</span><input type="range" id="spin" min="-180" max="180" step="15" value="0" disabled></label>`;
+  const sends = `<span class="hint">${esc(w.floor)}<span> ${esc(w.drag)}</span></span>`; // a phone has room for the first part only
   const trouble = '<p class="trouble" id="trouble" role="status"></p>';
   const open = p.open ? ' open' : '';
   return {
@@ -91,10 +96,10 @@ function controls(kind, p, page, words) {
       `<p class="term" id="means" aria-live="polite">${esc(w.press)}</p>${talk}`],
     sprite: () => [`<div class="stage" id="stage"><img class="wait" src="${page.sharp('idle')}" alt="" width="512" height="512"><canvas role="img" tabindex="0" aria-label="${esc(say(w.loading, { name: p.name }))}" aria-describedby="keys"></canvas><span class="badge" id="badge" hidden></span><div class="who" id="who"></div>${hint(w.tap)}${trouble}</div>`,
       `<div><div class="acts">${button('left', w.walkLeft)}${button('right', w.walkRight)}${page.waves ? button('wave', w.wave) : ''}</div>${term(words, 'walks')}${keys(page.waves)}</div>${talk}`],
-    body: () => [`<div class="stage" id="stage"><img class="wait" src="${page.sharp('idle')}" alt="${esc(p.name)}, idle" width="512" height="512">${slider}${hint(w.drag)}${trouble}</div>`,
-      `<div><div class="acts">${button('walk', w.walk, ' aria-pressed="false"')}${button('greet', w.wave)}${button('celebrate', w.celebrate)}</div>${term(words, 'walks')}</div>${talk}`],
-    toy: () => [`<div class="stage portrait" id="stage"><img class="wait" src="${page.poster ?? page.sharp('idle')}" alt="${esc(p.name)}, idle" width="1600" height="800">${slider}${hint(w.drag)}${trouble}</div>`,
-      `<fieldset class="feel"><legend>${esc(w.feels)}</legend><div class="acts">${Object.entries(words.emotions).map(([key, text]) => `<button type="button" data-emotion="${esc(key)}" aria-pressed="${key === 'none'}">${esc(text)}</button>`).join('')}</div></fieldset>${talk}`],
+    body: () => [`<div class="stage" id="stage"><img class="wait" src="${page.sharp('idle')}" alt="${esc(p.name)}, idle" width="512" height="512">${roams}${sends}${trouble}</div>`,
+      `<div><div class="acts">${button('walk', w.walk, ' aria-pressed="false"')}${button('greet', w.wave)}${button('celebrate', w.celebrate)}</div>${term(words, 'walks')}${keys3d(true)}</div>${talk}`],
+    toy: () => [`<div class="stage portrait" id="stage"><img class="wait" src="${page.poster ?? page.sharp('idle')}" alt="${esc(p.name)}, idle" width="1600" height="800">${roams}${sends}${trouble}</div>`,
+      `<fieldset class="feel"><legend>${esc(w.feels)}</legend><div class="acts">${Object.entries(words.emotions).map(([key, text]) => `<button type="button" data-emotion="${esc(key)}" aria-pressed="${key === 'none'}">${esc(text)}</button>`).join('')}</div></fieldset>${keys3d(false)}${talk}`],
   }[kind]();
 }
 

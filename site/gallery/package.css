@@ -130,7 +130,11 @@
 :is(.is-sprite, .is-body, .is-toy) .stage:not(.ready) canvas { opacity: 0; } .ready .wait { visibility: hidden; }
 
 /* 3D */
-.stage canvas[role="slider"] { cursor: grab; touch-action: pan-y; } .stage canvas[role="slider"]:active { cursor: grabbing; }
+:is(.is-body, .is-toy) .stage canvas { cursor: grab; touch-action: pan-y; } :is(.is-body, .is-toy) .stage canvas:active { cursor: grabbing; }
+/* The slider that turns it is for the keyboard and for screen readers. Everybody else drags. */
+.spin { position: absolute; z-index: 2; left: 50%; bottom: 16px; translate: -50% 0; display: flex; align-items: center; gap: 10px; max-width: calc(100% - 32px); box-sizing: border-box; padding: 6px 14px; border-radius: 14px; background: #16181a; color: #f8f8f5; font: 500 13px/20px var(--as-font-text); white-space: nowrap; opacity: 0; pointer-events: none; }
+.is-body .stage canvas:focus-visible { outline-color: #f8f8f5; } /* its stage is dark */
+.spin input { min-width: 0; width: 160px; margin: 0; accent-color: #f8f8f5; outline: none !important; } .spin:has(:focus-visible) { opacity: 1; pointer-events: auto; outline: 3px solid #f8f8f5; }
 .portrait .wait { inset: 0; translate: none; width: 100%; height: 100%; object-fit: cover; }
 .feel { min-width: 0; margin: 0; padding: 0; border: 0; } .feel legend { margin-bottom: 8px; padding: 0; font: 600 var(--as-text-sm)/1.3 var(--as-font-text); }
 .take { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 20px; } .take .note { margin: 0; }
@@ -156,14 +160,14 @@
   .call label { grid-row: 3; margin: 12px 0 6px; } .call > div, .toy .acts, .feel { grid-row: 4; } .toy .acts { margin-top: 12px; } .feel { margin-top: 12px; } .toy .feel .acts { margin-top: 0; }
   .is-letter .call > div { margin-top: 12px; }
   .main { grid-row: 5; margin-top: 8px; }
-  .term { grid-row: 6; } .line { grid-row: 7; } .toy > .note { grid-row: 6; }
+  .term { grid-row: 6; } .line { grid-row: 7; } .toy > .note { grid-row: 6; } .toy .keys { grid-row: 8; } /* under everything a thumb needs */
   .show:has(.try-it) { --said: calc(2.9em + 10px); }
   /* What it says goes on the avatar, where people look: at the top, never over a mouth. The row below keeps its height, so nothing moves. */
   .gal .toy .line.live { grid-area: 2 / 1; align-self: start; justify-self: center; z-index: 2; max-width: calc(100% - 16px); min-height: 0; margin: 16px 0 0 !important; padding: 4px 12px; font-size: 14px; line-height: 20px; border-radius: 10px; background: #16181a; color: #f8f8f5; }
   .show:has(.line.live) .hint { opacity: 0; }
-  :is(.is-body, .is-toy) .hint { left: 8px; top: auto; bottom: 8px; translate: none; padding: 4px 10px; font-size: 12px; } /* beside the feet: at the top it hides the head */
+  :is(.is-body, .is-toy) .hint { left: 8px; top: auto; bottom: 8px; translate: none; padding: 4px 10px; font-size: 12px; } /* beside the feet: at the top it hides the head */ .hint span { display: none; }
   .gal .toy > .term { margin-top: 10px; }
-  .show > .id { grid-area: 8 / 1; margin-top: var(--as-space-4); } .id dl { gap: 8px 24px; } .id .about { margin-bottom: 12px; font-size: var(--as-text-md); }
+  .show > .id { grid-area: 9 / 1; margin-top: var(--as-space-4); } .id dl { gap: 8px 24px; } .id .about { margin-bottom: 12px; font-size: var(--as-text-md); }
   /* The keyboard is open: the avatar fits in what is left above it, with the name field (generative.js) */
   .show.typing > .stage { height: clamp(120px, var(--seen) - 116px, min(100vw - 2 * var(--pad), 460px)); }
 

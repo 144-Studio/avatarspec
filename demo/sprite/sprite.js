@@ -3,7 +3,7 @@
 // No inline script or style (strict CSP), no network beyond same-origin package files, no package code.
 
 import { badgeFor, cleanName, substituteName } from '../../component/as-avatar.js';
-import { LIMITS, checkTexturePacker, frameIndex, pngSize } from './atlas.js';
+import { LIMITS, checkTexturePacker, directedRun, frameIndex, pngSize } from './atlas.js';
 
 const TIMEOUT = 10_000; // ms
 const TALL = 330; // atlas px: a frame and some room above it
@@ -92,18 +92,22 @@ async function load(from) {
 
   const { frames, anims } = checkTexturePacker(atlas, bitmap, body.atlas.image);
   if (Object.keys(body.clips).length > LIMITS.clips) throw new Error('more than 24 clips');
-  const clips = new Map();
+  const clips = new Map(); // clip → the frames to the right (e) and to the left (w), each { list, flip }
+  const order = Array.isArray(body.order) && body.order.length ? body.order : ['e'], mirror = body.mirror === 'horizontal';
   for (const [clip, candidates] of Object.entries(body.clips)) {
     const name = Array.isArray(candidates) ? candidates[0] : candidates;
-    const list = anims.get(name);
-    if (!list) throw new Error(`clip ${clip.slice(0, 64)} has no usable animation`);
-    clips.set(clip, list.map((i) => frames[i].frame));
+    const side = (dir) => {
+      const found = directedRun(anims, name, body.directions === 1 ? order[0] : dir, { order, mirror });
+      if (!found) throw new Error(`clip ${clip.slice(0, 64)} has no usable animation`);
+      return { list: found.run.map((i) => frames[i].frame), flip: found.flip };
+    };
+    clips.set(clip, { e: side('e'), w: side('w') });
   }
   if (!clips.has('locomotion.idle') || !clips.has('locomotion.walk')) throw new Error('no locomotion clips');
 
   const fps = typeof body.fps === 'number' && body.fps > 0 && body.fps <= 60 ? body.fps : 8;
   const runThreshold = typeof body.runThreshold === 'number' && body.runThreshold > 0 && body.runThreshold <= LIMITS.runThreshold ? body.runThreshold : 2.5;
-  return { manifest, bitmap, clips, fps, runThreshold, mirror: body.mirror === 'horizontal' };
+  return { manifest, bitmap, clips, fps, runThreshold };
 }
 
 // A label as plain text (SPEC.md §8.2): {name} replaced once, literally; control and bidi characters and
@@ -175,7 +179,7 @@ export async function createBody(canvas, { manifest, badge, name }) {
   function clipNow(now) {
     if (sim.greetAt !== null) {
       const greet = pkg.clips.get(GREET);
-      if (greet && now - sim.greetAt < (greet.length * 1000) / pkg.fps) return GREET;
+      if (greet && now - sim.greetAt < (greet.e.list.length * 1000) / pkg.fps) return GREET;
       sim.greetAt = null;
     }
     // Under reduced motion there is no walk cycle: the state's pose steps along, as an L1 card would (SCENE.md §5).
@@ -186,9 +190,8 @@ export async function createBody(canvas, { manifest, badge, name }) {
   }
 
   function frameOf(clip, since, now) {
-    const list = pkg.clips.get(clip);
-    if (reduced()) return list[0];
-    return list[frameIndex(now - since, pkg.fps, list.length, clip !== GREET)];
+    const { list, flip } = pkg.clips.get(clip)[sim.facing];
+    return { ...list[reduced() ? 0 : frameIndex(now - since, pkg.fps, list.length, clip !== GREET)], flip };
   }
 
   function step(now, dt) {
@@ -218,7 +221,7 @@ export async function createBody(canvas, { manifest, badge, name }) {
 
     const clip = clipNow(now);
     if (clip !== sim.clip) {
-      if (sim.clip) { sim.prev = { frame: frameOf(sim.clip, sim.clipAt, now), facing: sim.facing }; sim.prevAt = now; }
+      if (sim.clip) { sim.prev = frameOf(sim.clip, sim.clipAt, now); sim.prevAt = now; }
       sim.clip = clip;
       sim.clipAt = clip === GREET ? sim.greetAt : now;
     }
@@ -235,14 +238,14 @@ export async function createBody(canvas, { manifest, badge, name }) {
     return { tilt, lift };
   }
 
-  function drawFrame(f, facing, x, ground, alpha, move) {
+  function drawFrame(f, x, ground, alpha, move) {
     const w = f.w * scale;
     const h = f.h * scale;
     ctx.save();
     ctx.globalAlpha = alpha;
     ctx.translate(x, ground - move.lift);
-    if (move.tilt) { ctx.translate(0, -h / 2); ctx.rotate(facing === 'w' && pkg.mirror ? -move.tilt : move.tilt); ctx.translate(0, h / 2); }
-    if (facing === 'w' && pkg.mirror) ctx.scale(-1, 1);
+    if (move.tilt) { ctx.translate(0, -h / 2); ctx.rotate(f.flip ? -move.tilt : move.tilt); ctx.translate(0, h / 2); }
+    if (f.flip) ctx.scale(-1, 1);
     // One pixel in from the frame's edge, or a line of the next frame on the sheet shows at in-between sizes.
     ctx.drawImage(pkg.bitmap, f.x + 1, f.y + 1, f.w - 2, f.h - 2, -w / 2 + scale, -h + scale, w - 2 * scale, h - 2 * scale);
     ctx.restore();
@@ -270,12 +273,12 @@ export async function createBody(canvas, { manifest, badge, name }) {
     ctx.fillRect(0, ground, width, height - ground);
     // Under reduced motion the body steps between positions half a metre apart and poses swap without a fade.
     const x = (reduced() ? Math.round(sim.x / STEP_M) * STEP_M : sim.x) * metre;
-    const move = hostMove(now, pkg.clips.get('idle')?.[0]?.h * scale || 256 * scale);
+    const move = hostMove(now, pkg.clips.get('idle')?.e.list[0]?.h * scale || 256 * scale);
     const t = sim.prev && !reduced() ? Math.min(1, (now - sim.prevAt) / FADE) : 1;
     shadow(x, ground, move.lift);
-    if (sim.prev && t < 1) drawFrame(sim.prev.frame, sim.prev.facing, x, ground, 1 - t, move);
+    if (sim.prev && t < 1) drawFrame(sim.prev, x, ground, 1 - t, move);
     else sim.prev = null;
-    const box = drawFrame(frameOf(sim.clip, sim.clipAt, now), sim.facing, x, ground, t, move);
+    const box = drawFrame(frameOf(sim.clip, sim.clipAt, now), x, ground, t, move);
     placeBadge(x + box.w / 2, ground);
   }
 

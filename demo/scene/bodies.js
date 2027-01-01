@@ -4,7 +4,7 @@
 // The pure parts (classifyBody, normaliseAseprite, spriteFrame, and the atlas checks in ../sprite/atlas.js) have no DOM and are tested in Node.
 
 import { isSafePath, sniff, sriToHex, sha256Hex } from '../../component/as-avatar.js';
-import { LIMITS, FRAME_NAME, checkTexturePacker, pngSize } from '../sprite/atlas.js';
+import { LIMITS, FRAME_NAME, checkTexturePacker, directedRun, pngSize } from '../sprite/atlas.js';
 import { facingFor, COMPASS } from './scene-core.js';
 
 const MAX_BYTES = 2 * 1024 * 1024; // the component's per-file cap
@@ -43,14 +43,11 @@ export function normaliseAseprite(data, bitmap = null) {
   return { frames, anims };
 }
 
-const MIRROR = { w: 'e', e: 'w', nw: 'ne', ne: 'nw', sw: 'se', se: 'sw', n: 'n', s: 's' };
-
 /**
  * The atlas frame a sprite shows for a clip, a facing and a time in seconds since the clip started, or null when
  * the package has no frames for the clip (the caller then falls back, SCENE §5, §6.3).
- * Direction rows: an animation named `<name>-<dir>` or `<name>_<dir>` if the atlas has one; otherwise the clip's
- * frames are split into equal runs, one per facing in the body's `order`. `mirror: "horizontal"` lets a missing side
- * reuse its mirror image, with `flip: true`. One-shot clips (`loop: false`) hold their last frame.
+ * directedRun (../sprite/atlas.js) finds the frames for the facing. `mirror: "horizontal"` lets a missing side reuse its
+ * mirror image, with `flip: true`. One-shot clips (`loop: false`) hold their last frame.
  */
 export function spriteFrame(atlas, body, clip, facing, seconds, { loop = true } = {}) {
   const candidates = body.clips?.[clip];
@@ -58,20 +55,11 @@ export function spriteFrame(atlas, body, clip, facing, seconds, { loop = true } 
   if (!names.length) return null;
   const directions = body.directions ?? 1;
   const order = Array.isArray(body.order) && body.order.length ? body.order : COMPASS.slice(0, directions);
-  let dir = facingFor(facing, { directions, order });
-  let flip = false;
-  if (!order.includes(dir) && body.mirror === 'horizontal' && order.includes(MIRROR[dir])) { dir = MIRROR[dir]; flip = true; }
-  if (!order.includes(dir)) dir = order[0];
+  const dir = facingFor(facing, { directions, order });
   for (const name of names) {
-    let run = atlas.anims.get(`${name}-${dir}`) ?? atlas.anims.get(`${name}_${dir}`);
-    if (!run) {
-      const all = atlas.anims.get(name);
-      if (!all) continue;
-      const per = Math.floor(all.length / order.length);
-      const row = Math.max(0, order.indexOf(dir));
-      run = per >= 1 ? all.slice(row * per, row * per + per) : all;
-    }
-    if (!run.length) continue;
+    const found = directedRun(atlas.anims, name, dir, { order, mirror: body.mirror === 'horizontal' });
+    if (!found?.run.length) continue;
+    const { run, flip } = found;
     const fallbackMs = 1000 / (body.fps > 0 && body.fps <= 60 ? body.fps : 8);
     const durations = run.map((i) => atlas.frames[i].duration ?? fallbackMs);
     const total = durations.reduce((a, b) => a + b, 0);

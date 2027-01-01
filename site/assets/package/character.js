@@ -1,4 +1,4 @@
-// One drawn character, which looks where you point.
+// One drawn character. It looks where you point if its package has a face made of parts.
 import { Face } from '/voice/face.js';
 import { Look, glanceAt } from '/voice/turn.js';
 import { middle, pointing } from '/gallery/voice/pointer.js';
@@ -21,7 +21,7 @@ const made = data.face ? getJson(data.face).then(async (file) => {
   face.element.hidden = mode !== 'idle';
   who.append(face.element);
   requestAnimationFrame(loop);
-}) : Promise.reject(new Error('no face file'));
+}) : Promise.resolve(); // pictures alone: nothing to turn, and no button that talks
 made.catch((e) => console.error('face:', e)); // the picture stays, and the button says what happened
 
 function see(now) {

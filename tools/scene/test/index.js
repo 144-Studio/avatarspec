@@ -232,6 +232,24 @@ test('sprite frames come from the clip, the facing row and the clock', () => {
   assert.equal(spriteFrame(model, body, 'interact.greet.initiator', 's', 0), null);
 });
 
+test('a sheet that names its directions: the manifest lists the plain name, and a plain drawing is never cut up', () => {
+  const runs = ['walk-s', 'walk-w', 'walk-e', 'walk-n', 'think'];
+  const atlas = (names) => ({ frames: Array.from({ length: names.length * 4 }, (_, i) => ({ frame: { x: i }, duration: null })), anims: new Map(names.map((n, k) => [n, [0, 1, 2, 3].map((i) => k * 4 + i)])) });
+  const body = { directions: 4, order: ['s', 'w', 'e', 'n'], clips: { 'locomotion.walk': ['walk'], thinking: ['think'] }, fps: 4 };
+  const at = (b, names, clip, facing, t = 0) => { const f = spriteFrame(atlas(names), b, clip, facing, t); return f && [f.frame.x, f.flip]; };
+  for (const [k, dir] of body.order.entries()) {
+    assert.deepEqual(at(body, runs, 'locomotion.walk', dir), [k * 4, false], dir);
+    assert.deepEqual([0, 0.25, 0.5, 0.75].map((t) => at(body, runs, 'thinking', dir, t)[0]), [16, 17, 18, 19], `${dir}: all four frames`);
+  }
+  const mirrored = { ...body, order: ['s', 'e', 'n'], mirror: 'horizontal' }, three = ['walk-s', 'walk-e', 'walk-n', 'think'];
+  assert.deepEqual(at(mirrored, three, 'locomotion.walk', 'w'), [4, true], 'the right side, flipped');
+  assert.deepEqual(at(mirrored, three, 'thinking', 'w'), [12, false], 'a plain drawing is not flipped');
+  const sides = { ...body, directions: 2, order: ['e', 'w'] }, two = ['walk-e', 'walk-w'];
+  assert.deepEqual([at(sides, two, 'locomotion.walk', 'e'), at(sides, two, 'locomotion.walk', 'w')], [[0, false], [4, false]], 'left and right drawn apart');
+  assert.deepEqual(at({ ...body, directions: 2, order: ['e'] }, ['walk-e'], 'locomotion.walk', 'w'), [0, false], 'no mirror and no left: the first direction');
+  assert.equal(at({ ...body, mirror: 'none' }, ['walk-s'], 'locomotion.walk', 'n'), null, 'a direction nobody drew');
+});
+
 // --- Strictness and untrusted input
 
 const accept = [

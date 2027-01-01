@@ -166,6 +166,7 @@ export async function createStage(canvas, opts) {
   let lightScale = 1;
   let spin = 0; // a turn from outside, on top of the way it faces, in radians
   let spoken = null; // mouth shapes from outside, in place of the state's own
+  let roamer = null; // where somebody steers it, in place of the circle and the spin
 
   // ---------- pose ----------
 
@@ -222,6 +223,15 @@ export async function createStage(canvas, opts) {
   // ---------- walk ----------
 
   function step(dt) {
+    if (roamer) {
+      const { x, z, facing: way, speed: pace, moving } = roamer.step(dt, canvas.clientWidth / canvas.clientHeight, reduced);
+      if (moving !== walking) change(() => { if (moving) stride = 0; walking = moving; });
+      stride += (dt * pace) / clip('locomotion.walk').speed; // feet keep pace with the ground
+      actor.position.x = x;
+      actor.position.z = z;
+      actor.rotation.y = way;
+      return;
+    }
     const goal = wantWalk && !reduced && state !== 'offline' ? clip('locomotion.walk').speed : 0;
     speed += (goal - speed) * (1 - Math.exp(-dt / 0.15));
     if (goal === 0 && speed < 0.01) speed = 0;
@@ -340,6 +350,12 @@ export async function createStage(canvas, opts) {
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
     }
+    if (roamer) {
+      const { eye, target } = roamer.camera;
+      camera.position.set(...eye);
+      camera.lookAt(...target);
+      return;
+    }
     const want = wantedView();
     for (const n of Object.keys(view)) view[n] += (want[n] - view[n]) * k;
     const tan = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
@@ -391,6 +407,8 @@ export async function createStage(canvas, opts) {
     play(e) { if (!reduced && clip(e)) change(() => { event = e; eventAt = clock; }); },
     setWalking(on) { wantWalk = !!on; },
     setCard: showCard,
+    /** Hands its place, its facing and the camera to a body from roam.js. Not together with a card, setWalking() or setSpin(). */
+    setRoamer(r) { roamer = r; },
     /** Turns the body by this many radians, on top of the way it faces. */
     setSpin(radians) { spin = radians; },
     /** Mouth shapes by the model's own names, such as { aa: 0.8 }, and a closer view of the face; null gives both back. */

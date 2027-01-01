@@ -1,6 +1,7 @@
 // Tests for the 3D demo's model download. Run from the repository root:  node --test tools/3d/test/
 
-import './understudy.test.js'; // the folder runs through this file
+import './roam.test.js'; // the folder runs through this file
+import './understudy.test.js';
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';

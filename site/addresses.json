@@ -276,6 +276,14 @@
    "story",
    "use"
   ],
+  "/packages/crackle/": [
+   "content",
+   "details",
+   "doing",
+   "sizes",
+   "story",
+   "use"
+  ],
   "/packages/critters-states/": [
    "content",
    "details",
@@ -299,6 +307,14 @@
    "details",
    "doing",
    "others",
+   "sizes",
+   "story",
+   "use"
+  ],
+  "/packages/drift/": [
+   "content",
+   "details",
+   "doing",
    "sizes",
    "story",
    "use"
@@ -390,6 +406,14 @@
    "story",
    "use"
   ],
+  "/packages/nibble/": [
+   "content",
+   "details",
+   "doing",
+   "sizes",
+   "story",
+   "use"
+  ],
   "/packages/notionists-neutral-states/": [
    "content",
    "details",
@@ -413,6 +437,14 @@
    "details",
    "doing",
    "others",
+   "sizes",
+   "story",
+   "use"
+  ],
+  "/packages/perry/": [
+   "content",
+   "details",
+   "doing",
    "sizes",
    "story",
    "use"
@@ -473,6 +505,14 @@
    "details",
    "doing",
    "others",
+   "sizes",
+   "story",
+   "use"
+  ],
+  "/packages/skip/": [
+   "content",
+   "details",
+   "doing",
    "sizes",
    "story",
    "use"
@@ -874,9 +914,11 @@
   "/packages/cats-states/avatar.json",
   "/packages/clay-states/avatar.json",
   "/packages/clover/avatar.json",
+  "/packages/crackle/avatar.json",
   "/packages/critters-states/avatar.json",
   "/packages/cutouts-states/avatar.json",
   "/packages/dogs-states/avatar.json",
+  "/packages/drift/avatar.json",
   "/packages/heft/avatar.json",
   "/packages/initial-face-states/avatar.json",
   "/packages/jonna-kids-states/avatar.json",
@@ -887,9 +929,11 @@
   "/packages/marbles-states/avatar.json",
   "/packages/minimal-l0/avatar.json",
   "/packages/moods-states/avatar.json",
+  "/packages/nibble/avatar.json",
   "/packages/notionists-neutral-states/avatar.json",
   "/packages/notionists-states/avatar.json",
   "/packages/open-peeps-states/avatar.json",
+  "/packages/perry/avatar.json",
   "/packages/pixel-art-neutral-states/avatar.json",
   "/packages/pixel-art-states/avatar.json",
   "/packages/pixelbot-states/avatar.json",
@@ -897,6 +941,7 @@
   "/packages/purl/avatar.json",
   "/packages/quince/avatar.json",
   "/packages/shape-face-states/avatar.json",
+  "/packages/skip/avatar.json",
   "/packages/sprouts-states/avatar.json",
   "/packages/thatch/avatar.json",
   "/packages/thumbs-states/avatar.json",

@@ -22,7 +22,7 @@
     },
     "walks": {
       "label": "walks",
-      "means": "It can walk around."
+      "means": "It can move around."
     }
   },
   "gallery": {

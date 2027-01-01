@@ -1,13 +1,13 @@
-// A body to walk around: tap the stage and it goes there. The arrow keys work too, on the stage only, so they never take
-// over the page's own scrolling.
+// A body to walk around: tap the stage and it goes there. A and D or the arrow keys work too, on the stage only, so they
+// never take over the page's own scrolling.
 import { Face } from '/voice/face.js';
 import { createBody } from '/gallery/sprite/sprite.js';
+import { steer } from '/gallery/steer.js';
 import { $, all, calm, data, getJson, hush, say, states, talks } from './page.js';
 
 const box = $('stage');
 const canvas = box.querySelector('canvas');
 const who = $('who');
-const KEY = { ArrowLeft: -1, ArrowRight: 1 };
 
 let body = null;
 const made = createBody(canvas, { manifest: `/packages/${data.slug}/avatar.json`, badge: $('badge'), name: data.title });
@@ -25,20 +25,16 @@ try {
     free();
     body.go(e.clientX - canvas.getBoundingClientRect().left);
   });
-  canvas.addEventListener('keydown', (e) => {
-    if (KEY[e.key]) {
-      e.preventDefault();
-      if (e.repeat) return;
-      moved();
-      free();
-      body.walk(KEY[e.key], e.shiftKey);
-    } else if (e.key === ' ') {
-      e.preventDefault();
-      if (!e.repeat) { moved(); body.greet(); }
-    }
+  let walking = false;
+  steer(canvas, {
+    axes: 'x', // it walks left and right, so up and down stay the page's
+    onchange: ({ x, run }) => {
+      if (x && !walking) { moved(); free(); }
+      walking = x !== 0;
+      if (x) body.walk(x, run); else body.stop();
+    },
+    actions: { Space: () => { moved(); body.greet(); } },
   });
-  canvas.addEventListener('keyup', (e) => { if (KEY[e.key]) body.stop(); });
-  canvas.addEventListener('blur', () => body.stop());
   for (const b of all('[data-do]')) b.addEventListener('click', () => {
     moved();
     if (b.dataset.do === 'wave') { body.greet(); return; }

@@ -4,9 +4,11 @@
 
 import {
   parseRecording, lintRecording, localPackagePath, bodilessOf, MAX_RECORDING_BYTES, buildTracks, motionAt, facingAt, gazeAt, conversationAt, interactionsAt,
-  expressionsAt, rosterOf, describe, partOf, roleClip, locomotionClip, rolesFor, at, dist, COMPASS, isLive, CONVERSATION_DISTANCE,
+  expressionsAt, rosterOf, describe, partOf, roleClip, locomotionClip, rolesFor, at, dist, compassOf, COMPASS, isLive, CONVERSATION_DISTANCE,
 } from './scene-core.js';
 import { loadBody, spriteFrame, readCapped } from './bodies.js';
+import { createWalker } from './walker.js';
+import { steer } from '../steer.js';
 import { cleanName, labelFor } from '../../component/as-avatar.js';
 
 const COLS = 12; // metres across
@@ -26,6 +28,14 @@ const FADE_OUT = 0.25; // seconds of fade, ease-in
 const CLIP_FADE = 0.15; // seconds of cross-fade between two sprite clips (as the L2 sprite demo)
 const WALK_SPEED = 1.2; // m/s the walk cycle is drawn for; the run cycle's is RUN_SPEED
 const RUN_SPEED = 3.2;
+// The visitor's own body. It is not in the recording, so it has no track: it goes where the visitor steers it.
+const YOU = Symbol('you'); // no agent in a stream can have this id
+const YOUR_PACKAGE = '../../packages/toon-adventurer/avatar.json';
+const YOUR_PLACE = { x: 7.5, z: 2.5 }; // nobody in the recording walks here
+const WAVE = 'interact.greet.initiator';
+const WAVE_TIME = 1.25; // seconds a wave lasts
+const WAVE_BACK = 0.45; // seconds until the one you wave at answers
+const WAVE_REACH = 2.5; // metres
 /** How much of a failed beat's bubble is left `dt` seconds after it failed (1 → 0), or 1 under reduced motion. */
 const failedAlpha = (dt, rm) => (rm ? (dt < HOLD + FADE_OUT ? 1 : 0) : dt < HOLD ? 1 : dt < HOLD + FADE_OUT ? 1 - ((dt - HOLD) / FADE_OUT) ** 2 : 0);
 
@@ -60,6 +70,10 @@ let lastApplyWall = 0;
 let logCount = 0;
 let lastRenderWall = null;
 let announced = '';
+let you = null; // the visitor's walker, once its body has loaded
+let live = 0; // seconds on the page's own clock: the visitor moves while the recording is paused
+let lastTick = null;
+let answer = null; // { agent, at }: who waves back, and when
 
 // Every name and line of text from the recording is untrusted: control and bidi characters out, length capped.
 const plain = (s) => cleanName(s);
@@ -239,6 +253,32 @@ function spriteClip(b, id, m, part, exprs, rm) {
   if (e?.state && clips[e.state]) return e.state;
   return clips.idle ? 'idle' : 'locomotion.idle';
 }
+
+/** The visitor waves, and the nearest agent close enough waves back. */
+function wave() {
+  if (!you) return;
+  you.stop();
+  bodies.get(YOU).waveAt = live;
+  const exprs = expressionsAt(rec, t);
+  const near = [...bodies.keys()].filter((id) => tracks.has(id) && exprs.get(id)?.expression.state !== 'offline')
+    .map((id) => ({ id, p: motionAt(tracks.get(id), t).position })).map((o) => ({ ...o, d: dist(you.position, o.p) }))
+    .filter((o) => o.d <= WAVE_REACH).sort((a, b) => a.d - b.d)[0];
+  answer = near ? { agent: near.id, at: live + WAVE_BACK } : null;
+  if (near) you.face(compassOf(near.p[0] - you.position[0], near.p[2] - you.position[2]));
+  $('announce').textContent = near ? `You wave at ${nameOf(near.id)}.` : 'You wave. Nobody is near.';
+  dirty = true;
+}
+
+function waveBack() {
+  const b = bodies.get(answer.agent);
+  const entry = expressionsAt(rec, t).get(answer.agent);
+  if (b.body.kind === 'sprite') b.waveAt = live;
+  else if (entry) greet(b, entry);
+  $('announce').textContent = `${nameOf(answer.agent)} waves back.`;
+  answer = null;
+}
+
+const waving = (b) => b.waveAt !== undefined && live - b.waveAt < WAVE_TIME && Boolean(b.body.body.clips?.[WAVE]);
 
 // The host's attention badge for a sprite (SPEC §8.2): drawn by the page over any package it has not reviewed.
 const BADGE = { input: '?', select: '?', approval: '!', auth: '!', alert: '!' };
@@ -506,6 +546,10 @@ function render() {
     const xy = toScreen(p);
     where.set(id, { id, xy, m, p, facing: facingAt(tr, t) });
   }
+  if (you) {
+    const p = rm ? snapCell(you.position) : you.position;
+    where.set(YOU, { id: YOU, xy: toScreen(p), m: you, p, facing: you.facing, side: you.side });
+  }
 
   spread([...where.values()]);
 
@@ -527,9 +571,10 @@ function render() {
     if (ca?.status === 'participating' && cb?.status === 'participating' && ca.id === cb.id && dist(a.p, b.p) <= CONVERSATION_DISTANCE + 1e-6) ring(fctx, a.xy, b.xy);
   }
 
-  for (const [id, b] of bodies) {
-    const w = where.get(id);
-    if (!w) continue;
+  // From the back of the room to the front, so a sprite further back is drawn first.
+  for (const w of [...where.values()].sort((a, b) => a.p[2] - b.p[2])) {
+    const { id } = w;
+    const b = bodies.get(id);
     const goal = angleOf(w.facing);
     if (rm || b.tickAngle === undefined) b.tickAngle = goal;
     else {
@@ -540,7 +585,7 @@ function render() {
     }
     shadow(fctx, octx, w.xy, b.tickAngle);
     // Gaze: a short dotted ray toward the agent this body looks at.
-    const gaze = gazeAt(tracks.get(id), t);
+    const gaze = tracks.has(id) ? gazeAt(tracks.get(id), t) : null;
     const target = typeof gaze?.target === 'string' && gaze.target.startsWith('agent:') ? where.get(gaze.target.slice(6)) : null;
     if (target && !(overlayOn() && partOf(ixs, id))) {
       const head = [w.xy[0], w.xy[1] - view.card * 0.55];
@@ -562,41 +607,49 @@ function render() {
       b.el.style.zIndex = String(Math.round(w.p[2] * 100));
     } else {
       const part = partOf(ixs, id);
-      const clip = spriteClip(b, id, w.m, part, exprs, rm);
+      const waves = waving(b) && part?.ix.phase !== 'playing';
+      const clip = waves ? WAVE : spriteClip(b, id, w.m, part, exprs, rm);
+      // A wave of the visitor's making, like everything the visitor does, runs on the page's clock.
+      const now = waves || id === YOU ? live : t;
       // The clip's own clock. A walk or run cycle advances with the body's speed over the speed it was drawn for
       // (clamped), so feet don't slide; other clips run in replay time. A jump in the replay restarts it.
-      const dt = t - (b.lastT ?? t);
-      b.lastT = t;
+      const dt = now - (b.lastT ?? now);
+      b.lastT = now;
       if (clip !== b.clip) {
-        if (b.clip && b.lastFr && !rm) b.prev = { fr: b.lastFr, at: t };
+        if (b.clip && b.lastFr && !rm) b.prev = { fr: b.lastFr, at: now };
         b.clip = clip;
-        b.clipStart = t;
+        b.clipStart = now;
         b.phase = 0;
-      } else if (dt < 0 || dt > 0.5) b.phase = t - b.clipStart;
+      } else if (dt < 0 || dt > 0.5) b.phase = now - b.clipStart;
       else {
         const nominal = clip === 'locomotion.run' ? RUN_SPEED : clip === 'locomotion.walk' ? WALK_SPEED : 0;
         b.phase += nominal ? dt * Math.min(2, Math.max(0.5, w.m.speed / nominal)) : dt;
       }
       const loop = !clip.startsWith('interact.');
-      const fr = spriteFrame(b.body.atlas, b.body.body, clip, w.facing, rm ? 0 : b.phase, { loop })
-        ?? spriteFrame(b.body.atlas, b.body.body, 'locomotion.idle', w.facing, 0);
+      // A body drawn from the side alone keeps the side it last faced while it walks up or down the room.
+      const facing = b.body.body.directions === 2 && w.side ? w.side : w.facing;
+      const fr = spriteFrame(b.body.atlas, b.body.body, clip, facing, rm ? 0 : b.phase, { loop })
+        ?? spriteFrame(b.body.atlas, b.body.body, 'locomotion.idle', facing, 0);
       const tall = Math.max(CARD_MIN, view.cell * 1.3);
       let top = w.xy[1] - tall;
+      // The cards lie over the floor's canvas. In front of one, and behind none, a sprite goes on the canvas above them.
+      const beside = [...where.values()].filter((o) => bodies.get(o.id).body.kind === 'card' && Math.abs(o.xy[0] - w.xy[0]) < view.card && Math.abs(o.xy[1] - w.xy[1]) < tall + LABEL);
+      const ctx = beside.length && beside.every((o) => o.p[2] < w.p[2]) ? octx : fctx;
       const draw = (f, alpha) => {
         const scale = tall / f.frame.h;
         const dw = f.frame.w * scale;
         const dh = f.frame.h * scale;
-        fctx.save();
-        fctx.globalAlpha = alpha;
-        fctx.imageSmoothingEnabled = false;
-        fctx.translate(w.xy[0], w.xy[1] + 2);
-        if (f.flip) fctx.scale(-1, 1);
-        fctx.drawImage(b.body.image, f.frame.x, f.frame.y, f.frame.w, f.frame.h, -dw / 2, -dh, dw, dh);
-        fctx.restore();
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.imageSmoothingEnabled = false;
+        ctx.translate(w.xy[0], w.xy[1] + 2);
+        if (f.flip) ctx.scale(-1, 1);
+        ctx.drawImage(b.body.image, f.frame.x, f.frame.y, f.frame.w, f.frame.h, -dw / 2, -dh, dw, dh);
+        ctx.restore();
         return dh;
       };
       // A clip change cross-fades over CLIP_FADE (none under reduced motion).
-      const k = b.prev && !rm ? (t - b.prev.at) / CLIP_FADE : 1;
+      const k = b.prev && !rm ? (now - b.prev.at) / CLIP_FADE : 1;
       if (b.prev && k >= 0 && k < 1) { draw(b.prev.fr, 1 - k); turning = true; } else b.prev = null;
       if (fr) {
         top = w.xy[1] + 2 - draw(fr, Math.min(1, Math.max(0, k)));
@@ -609,7 +662,7 @@ function render() {
         const others = [...where.values()].filter((o) => o.id !== id).map((o) => o.xy);
         b.up = chip(octx, w.xy[0], top - 5, label, b.name.offsetWidth, others, w.xy[1]);
       } else if (label) chip(octx, w.xy[0] + view.cell * 0.55, top + 18, label);
-      b.el.style.transform = `translate(${(w.xy[0] - 36).toFixed(1)}px, ${(top - LABEL - 2).toFixed(1)}px)`;
+      b.el.style.transform = `translate(${(w.xy[0] - 36).toFixed(1)}px, ${Math.max(2, top - LABEL - 2).toFixed(1)}px)`; // at the back wall the tag stays in the room
       b.el.style.zIndex = String(Math.round(w.p[2] * 100));
       b.top = top;
     }
@@ -662,12 +715,12 @@ function render() {
   updateLog();
   scrub.value = String(t);
   clock.value = `${t.toFixed(1)} / ${rec.duration.toFixed(1)} s`;
-  const live = [...ixs.values()].filter(isLive);
-  say(live.length
-    ? live.map((ix) => `${nameOf(ix.from)} → ${nameOf(ix.to)}: ${plain(ix.verb)}, ${ix.phase}`).join(' · ')
+  const running = [...ixs.values()].filter(isLive);
+  say(running.length
+    ? running.map((ix) => `${nameOf(ix.from)} → ${nameOf(ix.to)}: ${plain(ix.verb)}, ${ix.phase}`).join(' · ')
     : playing ? 'Playing.' : 'Paused.');
   prevT = t;
-  dirty = turning;
+  dirty = turning || [...bodies.values()].some((b) => waving(b));
 }
 
 /** The playback line, written only when it changes: render() runs every frame. */
@@ -772,7 +825,22 @@ function seek(to) {
   dirty = true;
 }
 
+/** The visitor's body, and whoever waves back: on the page's clock, whether or not the recording plays. */
+function tickLive(now) {
+  const dt = lastTick === null ? 0 : Math.min(0.05, (now - lastTick) / 1000);
+  lastTick = now;
+  live += dt;
+  if (!you || !dt) return;
+  const [x, , z] = you.position;
+  const others = [...bodies.keys()].filter((id) => tracks.has(id)).map((id) => motionAt(tracks.get(id), t).position);
+  const wasMoving = you.moving;
+  if (you.step(dt, others) || wasMoving || you.position[0] !== x || you.position[2] !== z) dirty = true;
+  if (you.moving) bodies.get(YOU).waveAt = undefined;
+  if (answer && live >= answer.at) { waveBack(); dirty = true; }
+}
+
 function tick(now) {
+  tickLive(now);
   if (playing) {
     if (lastNow !== null) t = Math.min(rec.duration, t + ((now - lastNow) / 1000) * speed);
     lastNow = now;
@@ -816,8 +884,14 @@ function wire() {
   colorScheme.addEventListener('change', readColors);
   $('poses').addEventListener('change', rebuildLog);
   $('beats').addEventListener('change', () => { dirty = true; });
-  // Space plays and pauses; arrows scrub 1 s, with Shift 5 s. Only while the room or its controls have the focus, so
-  // the page keeps its own keys, and controls that own those keys keep them.
+  // In the room the keys steer the visitor, and Space plays and pauses. On the controls Space does the same, and arrows
+  // scrub 1 s, with Shift 5 s. Everywhere else the page keeps its own keys, and controls that own those keys keep them.
+  steer(room, { onchange: (way) => you?.point(way), actions: { Space: () => setPlaying(!playing), KeyE: wave } });
+  room.addEventListener('click', (e) => {
+    const r = floor.getBoundingClientRect();
+    you?.go((e.clientX - r.left - view.pad) / view.cell, (e.clientY - r.top - view.top) / view.depth);
+  });
+  $('wave').addEventListener('click', wave);
   const onKey = (e) => {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
     const el = e.target;
@@ -830,7 +904,6 @@ function wire() {
       seek(t + (e.key === 'ArrowRight' ? 1 : -1) * (e.shiftKey ? 5 : 1));
     }
   };
-  room.addEventListener('keydown', onKey);
   $('controls').addEventListener('keydown', onKey);
   new ResizeObserver(layout).observe(room);
   document.addEventListener('as-error', (e) => console.warn('as-error', e.target.getAttribute('src'), e.detail), true);
@@ -864,12 +937,19 @@ async function init() {
   tracks = buildTracks(rec).agents;
   roster = rosterOf(rec);
   // Only the site's own sample packages are fetched; any other package URL leaves that agent out.
-  const loaded = await Promise.all(roster.map((r) => {
+  const [yours, ...loaded] = await Promise.all([loadBody(YOUR_PACKAGE), ...roster.map((r) => {
     const path = localPackagePath(r.package?.url);
     if (!path) { console.warn('package not loaded', r.agent); return null; }
     return loadBody(path);
-  }));
+  })]);
   roster.forEach((r, i) => { if (loaded[i]) bodies.set(r.agent, makeBody(r, loaded[i])); });
+  if (yours?.kind === 'sprite') {
+    const b = makeBody({ name: 'You' }, yours);
+    b.el.classList.add('you');
+    b.image.setAttribute('aria-label', 'You');
+    bodies.set(YOU, b);
+    you = createWalker({ ...YOUR_PLACE, cols: COLS, rows: ROWS });
+  } else $('steer').hidden = true; // the recording still plays
   // Whether a participant has a body is the stream's fact (the package level its snapshot declares), not what this page
   // managed to draw: a sprite that fell back to a card still anchors, because its host anchors it.
   bodiless = bodilessOf(rec);
@@ -884,6 +964,7 @@ async function init() {
   say('Paused.');
   $('controls').disabled = false;
   $('poses').disabled = false;
+  $('wave').disabled = false;
   requestAnimationFrame(tick);
 }
 

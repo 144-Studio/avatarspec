@@ -1,0 +1,15 @@
+/* The stick of steer.js. It shows only where there is no keyboard to hand: a touch screen. Put it where a thumb rests. */
+.stick { display: none; }
+@media (any-pointer: coarse) {
+  .stick {
+    position: relative; display: block; width: 112px; height: 112px; flex: none;
+    border-radius: 50%; background: rgb(22 24 26 / 0.5); border: 2px solid rgb(248 248 245 / 0.7);
+    touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  }
+  .stick::after {
+    content: ""; position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px;
+    border-radius: 50%; background: #f8f8f5;
+    transform: translate(calc(var(--x, 0) * 32px), calc(var(--y, 0) * 32px));
+  }
+}
+@media (forced-colors: active) { .stick { border-color: CanvasText; } .stick::after { background: CanvasText; } }

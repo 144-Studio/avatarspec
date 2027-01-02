@@ -52,6 +52,7 @@ function release() {
 game.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.altKey || e.metaKey) { release(); return; } // a shortcut, and a Mac never reports the key coming up
   if (e.target !== game) return; // a key on one of the game's own buttons belongs to the button
+  if (e.code === 'Escape') { game.blur(); return; } // the keys go back to the page
   const digit = /^Digit([1-8])$/.exec(e.code);
   if (digit) { e.preventDefault(); if (!e.repeat) chooseState(STATES[digit[1] - 1]); return; }
   const key = KEYS[e.code];

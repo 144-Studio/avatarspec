@@ -221,6 +221,14 @@
    "the-minimal-l0-package",
    "what-the-converter-checks"
   ],
+  "/packages/bap/": [
+   "content",
+   "details",
+   "doing",
+   "sizes",
+   "story",
+   "use"
+  ],
   "/packages/bears-states/": [
    "content",
    "details",
@@ -300,6 +308,14 @@
    "story",
    "use"
   ],
+  "/packages/cubby/": [
+   "content",
+   "details",
+   "doing",
+   "sizes",
+   "story",
+   "use"
+  ],
   "/packages/cutouts-states/": [
    "content",
    "details",
@@ -319,6 +335,14 @@
    "use"
   ],
   "/packages/drift/": [
+   "content",
+   "details",
+   "doing",
+   "sizes",
+   "story",
+   "use"
+  ],
+  "/packages/glim/": [
    "content",
    "details",
    "doing",
@@ -551,6 +575,22 @@
    "use"
   ],
   "/packages/toon-adventurer/": [
+   "content",
+   "details",
+   "doing",
+   "sizes",
+   "story",
+   "use"
+  ],
+  "/packages/tuft/": [
+   "content",
+   "details",
+   "doing",
+   "sizes",
+   "story",
+   "use"
+  ],
+  "/packages/twill/": [
    "content",
    "details",
    "doing",
@@ -914,6 +954,7 @@
   "/examples/stream-transcript.sse",
   "/favicon.svg",
   "/llms.txt",
+  "/packages/bap/avatar.json",
   "/packages/bears-states/avatar.json",
   "/packages/blockbuddies/gritty-sphinx/avatar.json",
   "/packages/blockbuddies/heavy-kakapo/avatar.json",
@@ -923,9 +964,11 @@
   "/packages/clover/avatar.json",
   "/packages/crackle/avatar.json",
   "/packages/critters-states/avatar.json",
+  "/packages/cubby/avatar.json",
   "/packages/cutouts-states/avatar.json",
   "/packages/dogs-states/avatar.json",
   "/packages/drift/avatar.json",
+  "/packages/glim/avatar.json",
   "/packages/heft/avatar.json",
   "/packages/initial-face-states/avatar.json",
   "/packages/jonna-kids-states/avatar.json",
@@ -953,6 +996,8 @@
   "/packages/thatch/avatar.json",
   "/packages/thumbs-states/avatar.json",
   "/packages/toon-adventurer/avatar.json",
+  "/packages/tuft/avatar.json",
+  "/packages/twill/avatar.json",
   "/packages/understudy/avatar.json",
   "/packages/voxel-art-states/avatar.json",
   "/packages/voxel-bot-states/avatar.json",

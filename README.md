@@ -30,7 +30,7 @@ Version 0.1.0 (2026-12-24). Status: **draft series (0.x), published for review**
 | [`cli/`](cli/) | The avatar tool: one file with no installs that starts, builds, shows and checks one avatar |
 | [`skills/`](skills/) | A skill that teaches a coding agent to make an avatar with the avatar tool |
 | [`conformance/`](conformance/) | The conformance suite: 1,000 test seeds, machine-readable cases per class, and `run.mjs`, the runner |
-| [`packages/`](packages/) | The sample packages: the CC0 DiceBear face styles with states, a minimal L0 instance, an L2 sprite, an L3 body, three Block Buddies and fifteen characters drawn for Avatar Spec. A submodule: clone with `--recurse-submodules`, or run `git submodule update --init` |
+| [`packages/`](packages/) | The sample packages: the CC0 DiceBear face styles with states, a minimal L0 instance, an L2 sprite, an L3 body, three Block Buddies and nineteen characters drawn for Avatar Spec. A submodule: clone with `--recurse-submodules`, or run `git submodule update --init` |
 | [`voice/`](voice/) | `<as-talk>`, the reference player for talking avatars (draft, zero dependencies) |
 | [`component/`](component/) | `as-avatar.js`, the reference web component (zero dependencies), its tests and its reference |
 | [`adapters/`](adapters/) | Stream adapters (zero dependencies) that turn the Claude Agent SDK, Claude Code hooks, Anthropic Messages, OpenAI Chat, Responses and Agents, and Vercel AI SDK streams into states, and `producer.mjs`, a minimal producer; demos in `examples/stream-adapters/` |
@@ -76,10 +76,10 @@ Open before 1.0:
 
 - The budget numbers in SPEC.md §8.4 are first estimates from shipped systems and will move with measurement.
 - Attested state (STREAM.md §8) is planned for 0.2. Until then a stream is advisory: a host must not present it as verification of who an agent is (SPEC.md §11).
-- The sample packages cover the CC0 DiceBear face styles, one minimal instance, one L2 sprite, one L3 body, three Block Buddies and fifteen characters drawn for Avatar Spec. More packages, and a second independent host implementation, are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
+- The sample packages cover the CC0 DiceBear face styles, one minimal instance, one L2 sprite, one L3 body, three Block Buddies and nineteen characters drawn for Avatar Spec. More packages, and a second independent host implementation, are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Reference implementations
 
 - **Component:** [`component/as-avatar.js`](component/as-avatar.js) renders any L0 or L1 package, resolves claims with the reference resolver, follows a stream, honours reduced motion and draws the badge and label itself (SPEC.md §8, informative). [`demo/`](demo/) shows it.
-- **Packages:** [`packages/`](packages/) is the [sample packages repository](https://github.com/144-Studio/avatarspec-packages), mounted here as a submodule: the CC0 DiceBear face styles with states, a minimal L0 instance, an L2 sprite, an L3 body, three Block Buddies and fifteen characters drawn for Avatar Spec. The tools that build them are there too, except for those fifteen, which come as finished pictures. Each is checked by the conformance suite, and the built ones are rebuilt byte for byte.
+- **Packages:** [`packages/`](packages/) is the [sample packages repository](https://github.com/144-Studio/avatarspec-packages), mounted here as a submodule: the CC0 DiceBear face styles with states, a minimal L0 instance, an L2 sprite, an L3 body, three Block Buddies and nineteen characters drawn for Avatar Spec. The tools that build them are there too, except for those nineteen, which come as finished pictures. Each is checked by the conformance suite, and the built ones are rebuilt byte for byte.
 - **Manifests:** [`examples/`](examples/) shows the other shapes a package can take, including a module renderer with a real integrity hash and the manifest of a production generator, Block Buddies, whose renderer is on npm: `npm install --save-exact blockbuddies@1.11.0`.

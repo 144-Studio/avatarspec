@@ -4,6 +4,7 @@ All notable changes to Avatar Spec are listed here, newest first. Versions befor
 
 ## Unreleased
 
+- Four more avatars in the gallery, drawn for Avatar Spec and free to use under CC0 1.0: Postie, Neep, Dollop and Muffle. All but Muffle can be moved around on their pages (`packages/`).
 - Another five avatars in the gallery, drawn for Avatar Spec and free to use under CC0 1.0: Bap, Twill, Tuft, Glim and Cubby. All but Glim can be walked around on their pages (`packages/`).
 - The side-scrolling game is now on the site, at `/gallery/platformer/` and among the Worlds (`demo/platformer/`).
 - The courtyard and the street corner have a "Walk around" button. It puts a body for the visitor in the world, steered with WASD, the arrow keys or a stick on touch screens, with a camera behind it. The recording plays on, and the visitor cannot walk through people, walls or things. Escape or the same button goes back to watching (`demo/worlds/visitor.js`, `demo/worlds/stroll.js`).

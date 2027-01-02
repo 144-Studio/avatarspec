@@ -113,6 +113,7 @@ export const STACKED_TABLES = ['/docs/component/', '/conformance/', '/streams/']
 export const MOUNTS = [
   { from: 'demo', to: 'gallery', nav: 'gallery', label: 'Gallery', tabs: [
     ['', 'Faces'], ['voice', 'Talking'], ['live', 'Live'], ['scene', 'Shared space'], ['worlds/corner', 'Street corner'], ['worlds', 'Courtyard'],
+    ['platformer', 'Side-scroller'],
   ] },
   { from: 'examples/stream-adapters', to: 'streams', nav: 'streams', label: 'Streams', folded: ['what-has-been-tested', 'layout', 'tests'], tabs: [
     ['', 'Overview'], ['claude-agent-sdk', 'Claude Agent SDK'], ['claude-code-hooks', 'Claude Code hooks'], ['openai-agents', 'OpenAI Agents SDK'],
@@ -125,6 +126,7 @@ export const WORLDS = [
   { dir: 'worlds/corner', picture: 'worlds/people/still.webp', size: [1600, 900], name: 'Street corner', text: 'One scene, two looks: realistic people or blocks.' },
   { dir: 'worlds', picture: 'worlds/still.webp', size: [1600, 900], name: 'Courtyard', text: 'A blocky world where you pick who joins next.' },
   { dir: 'scene', picture: 'scene/still.webp', dark: 'scene/still-dark.webp', size: [1280, 800], name: 'Shared space', text: 'Six avatars meet in one room.' },
+  { dir: 'platformer', picture: 'platformer/still.webp', size: [1536, 864], name: 'Side-scroller', text: 'A small game: run, jump and find five letters.' },
 ];
 
 // Old addresses → new ones, so links written against earlier drafts keep working. Permanent, unless the third value is
@@ -165,7 +167,8 @@ export const HOLD = [
   'demo/wall/index.html', // the site sets it on the Talking page, /gallery/voice/
   'demo/wall/page.css', // that file's own page
   'demo/wall/script.json', // what the recording is made from
-  'demo/platformer/', // the side-scrolling example: in the repository, not yet given a page on the site
+  'demo/platformer/README.md',
+  'demo/platformer/screenshot.png',
 ];
 
 // A folder's address on the site: /schema/0.1 has no slash, every other folder has one (see pageAddress).
@@ -196,7 +199,7 @@ export const NAV = [
 // Footer columns, each a group that opens on a phone. Paths that are not built are left out.
 export const FOOTER = [
   ['Spec', [['/spec/', 'Spec'], ['/stream/', 'Stream'], ['/scene/', 'Scene'], ['/voice/', 'Voice'], ['/mappings/', 'Mappings'], ['/schema/0.1', 'Schemas'], ['/registry/', 'Registries'], ['/conformance/', 'Conformance']]],
-  ['Examples', [['/gallery/', 'Gallery'], ['/worlds/', 'Worlds'], ['/gallery/voice/', 'Talking'], ['/packages/toon-adventurer/', 'Sprite'], ['/gallery/scene/', 'Shared space'], ['/packages/understudy/', '3D'], ['/gallery/worlds/corner/', 'Street corner'], ['/gallery/worlds/', 'Courtyard'], ['/streams/', 'Streams']]],
+  ['Examples', [['/gallery/', 'Gallery'], ['/worlds/', 'Worlds'], ['/gallery/voice/', 'Talking'], ['/packages/toon-adventurer/', 'Sprite'], ['/gallery/scene/', 'Shared space'], ['/packages/understudy/', '3D'], ['/gallery/worlds/corner/', 'Street corner'], ['/gallery/worlds/', 'Courtyard'], ['/gallery/platformer/', 'Side-scroller'], ['/streams/', 'Streams']]],
   ['Developers', [['/docs/', 'Docs'], ['/docs/hosts/', 'Get started'], ['/docs/component/', 'Web component'], ['/docs/talking/', 'Talking'], ['/docs/npm/', 'npm'], ['/llms.txt', 'llms.txt']]],
   ['Project', [['/governance/', 'Governance'], ['/governance/versioning/', 'Versioning'], ['/governance/trademarks/', 'Trademarks'], ['/security/', 'Security'], ['/changelog/', 'Changelog'], ['/contributing/', 'Contributing'], ['/brand/', 'Brand'], ['/license/', 'License']]],
 ];

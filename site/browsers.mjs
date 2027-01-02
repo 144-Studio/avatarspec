@@ -39,6 +39,7 @@ export const KINDS = [
   { path: '/gallery/scene/', kind: 'shared space' },
   { path: '/gallery/worlds/', kind: '3D world' },
   { path: '/gallery/worlds/corner/', kind: '3D street corner' },
+  { path: '/gallery/platformer/', kind: 'side-scrolling game' },
   { path: '/no-such-page/', kind: 'not found', status: 404 },
 ];
 

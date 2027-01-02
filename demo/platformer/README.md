@@ -25,8 +25,8 @@ python3 -m http.server 8137
 | Jump | `W`, the up arrow or `Space`; hold it to jump higher |
 | What the agent is doing | `1` to `8`, or the choices under the game |
 
-The keys work while the game has the keyboard focus: click it, or reach it with `Tab`. On a touch screen the game
-shows its own buttons. Under reduced motion, which the page takes from your system and lets you switch, each clip shows
+The keys work while the game has the keyboard focus: click it, or reach it with `Tab`. `Esc` gives them back to the page.
+On a touch screen the game shows its own buttons. Under reduced motion, which the page takes from your system and lets you switch, each clip shows
 its first picture only and the view moves a screen at a time.
 
 ## What is in the folder
@@ -39,6 +39,7 @@ its first picture only and the view moves a screen at a time.
 | `render.js`, `main.js`, `package.js` | The page: drawing, keys and touch, loading a package and checking its hashes. Left, right and run come from the demos' shared [`../steer.js`](../steer.js); jump is the game's own, because it must know how long the key is held. |
 | `level.js` | The level, as rows of text. |
 | `recording.json` | Ten seconds of keys and the picture the character must show at 17 moments. |
+| `still.webp` | The game's picture on the site's Worlds page. |
 | `characters/pocket/` | Pocket: one set of frames facing right, mirrored to face left. |
 | `characters/pocket-courier/` | Pocket with a satchel on one hip: left and right are drawn apart. |
 

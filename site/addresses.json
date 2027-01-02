@@ -125,6 +125,13 @@
    "content",
    "states"
   ],
+  "/gallery/platformer/": [
+   "content",
+   "game-title",
+   "notes-title",
+   "recording-title",
+   "trace-title"
+  ],
   "/gallery/scene/": [
    "content",
    "log-title",

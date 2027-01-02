@@ -334,6 +334,14 @@
    "story",
    "use"
   ],
+  "/packages/dollop/": [
+   "content",
+   "details",
+   "doing",
+   "sizes",
+   "story",
+   "use"
+  ],
   "/packages/drift/": [
    "content",
    "details",
@@ -437,6 +445,22 @@
    "story",
    "use"
   ],
+  "/packages/muffle/": [
+   "content",
+   "details",
+   "doing",
+   "sizes",
+   "story",
+   "use"
+  ],
+  "/packages/neep/": [
+   "content",
+   "details",
+   "doing",
+   "sizes",
+   "story",
+   "use"
+  ],
   "/packages/nibble/": [
    "content",
    "details",
@@ -508,6 +532,14 @@
    "use"
   ],
   "/packages/polybot-l3/": [
+   "content",
+   "details",
+   "doing",
+   "sizes",
+   "story",
+   "use"
+  ],
+  "/packages/postie/": [
    "content",
    "details",
    "doing",
@@ -967,6 +999,7 @@
   "/packages/cubby/avatar.json",
   "/packages/cutouts-states/avatar.json",
   "/packages/dogs-states/avatar.json",
+  "/packages/dollop/avatar.json",
   "/packages/drift/avatar.json",
   "/packages/glim/avatar.json",
   "/packages/heft/avatar.json",
@@ -979,6 +1012,8 @@
   "/packages/marbles-states/avatar.json",
   "/packages/minimal-l0/avatar.json",
   "/packages/moods-states/avatar.json",
+  "/packages/muffle/avatar.json",
+  "/packages/neep/avatar.json",
   "/packages/nibble/avatar.json",
   "/packages/notionists-neutral-states/avatar.json",
   "/packages/notionists-states/avatar.json",
@@ -988,6 +1023,7 @@
   "/packages/pixel-art-states/avatar.json",
   "/packages/pixelbot-states/avatar.json",
   "/packages/polybot-l3/avatar.json",
+  "/packages/postie/avatar.json",
   "/packages/purl/avatar.json",
   "/packages/quince/avatar.json",
   "/packages/shape-face-states/avatar.json",
